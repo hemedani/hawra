@@ -2,6 +2,8 @@ package ir.hawraa.quran.data.quran
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import ir.hawraa.quran.domain.quran.ContentLayer
+import ir.hawraa.quran.domain.quran.LayerKind
 import ir.hawraa.quran.domain.quran.QuranContent
 import ir.hawraa.quran.domain.quran.QuranPage
 import ir.hawraa.quran.domain.quran.QuranVerse
@@ -45,6 +47,17 @@ class QuranContentRepository @Inject constructor(
             schemaVersion = dto.schemaVersion,
             mushaf = dto.mushaf,
             basmalaUthmani = dto.basmalaUthmani,
+            layers = dto.layers.mapNotNull { l ->
+                LayerKind.fromWire(l.kind)?.let {
+                    ContentLayer(
+                        key = l.key,
+                        kind = it,
+                        nameFa = l.nameFa,
+                        nameEn = l.nameEn,
+                        language = l.language,
+                    )
+                }
+            },
             surahs = dto.surahs.associate { s ->
                 s.number to SurahInfo(
                     number = s.number,
@@ -67,6 +80,9 @@ class QuranContentRepository @Inject constructor(
                             ayah = v.ayah,
                             textUthmani = v.textUthmani,
                             translations = translationsOf(v),
+                            commentaries = v.commentaries.map {
+                                VerseTranslation(key = it.key, text = it.text)
+                            },
                             juz = v.juz,
                             hizb = v.hizb,
                             rubElHizb = v.rubElHizb,
@@ -81,9 +97,9 @@ class QuranContentRepository @Inject constructor(
     /**
      * Translations for one verse.
      *
-     * The asset currently carries a single `translationFa`; a future build emits a
-     * `translations` array instead. Both shapes map to the same keyed list, so the reader
-     * never needs to know which one it is looking at.
+     * The v2 asset emits a `translations` array keyed by the Tanzil identifiers
+     * (`fa.ansarian`, …); the v1 shape carried a single `translationFa`. Both map to the
+     * same keyed list, so the reader never needs to know which one it is looking at.
      */
     private fun translationsOf(verse: VerseDto): List<VerseTranslation> {
         if (verse.translations.isNotEmpty()) {
@@ -91,11 +107,11 @@ class QuranContentRepository @Inject constructor(
         }
         if (verse.translationFa.isBlank()) return emptyList()
         return listOf(
-            VerseTranslation(key = TranslationKeys.ANSARIAN, text = verse.translationFa),
+            VerseTranslation(key = TranslationKeys.LEGACY_ANSARIAN, text = verse.translationFa),
         )
     }
 
     private companion object {
-        const val ASSET_PATH = "quran/pages-v1.json"
+        const val ASSET_PATH = "quran/pages-v2.json"
     }
 }

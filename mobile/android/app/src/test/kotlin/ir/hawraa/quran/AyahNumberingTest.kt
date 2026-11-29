@@ -172,6 +172,6 @@ class AyahNumberingTest {
     }
 
     private fun asset() = Json.parseToJsonElement(
-        File("src/main/assets/quran/pages-v1.json").readText(),
+        File("src/main/assets/quran/pages-v2.json").readText(),
     )
 }

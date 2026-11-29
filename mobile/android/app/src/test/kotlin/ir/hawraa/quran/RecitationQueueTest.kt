@@ -127,7 +127,7 @@ class RecitationQueueTest {
     @Test
     fun bundled_pages_produce_contiguous_playlists() {
         val pages = Json.parseToJsonElement(
-            File("src/main/assets/quran/pages-v1.json").readText(),
+            File("src/main/assets/quran/pages-v2.json").readText(),
         ).jsonObject.getValue("pages").jsonArray
 
         var checked = 0
