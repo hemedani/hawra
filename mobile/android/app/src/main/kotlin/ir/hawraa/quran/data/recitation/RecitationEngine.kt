@@ -25,6 +25,14 @@ data class PlaybackState(
     val failed: Boolean = false,
 ) {
     val hasQueue: Boolean get() = queueSize > 0
+
+    /**
+     * Whether the listener is on the audio side of a pause.
+     *
+     * Buffering counts as sounding: a track that is loading has not been paused, and reporting it
+     * as paused would offer the reader a play button for audio that is already on its way.
+     */
+    val sounding: Boolean get() = isPlaying || buffering
 }
 
 /**

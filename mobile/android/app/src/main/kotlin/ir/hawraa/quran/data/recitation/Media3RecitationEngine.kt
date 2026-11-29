@@ -51,6 +51,21 @@ class Media3RecitationEngine @Inject constructor(
 
     private var player: ExoPlayer? = null
 
+    /**
+     * The queue the player was last given, where in it it stood, and how far into that item it got.
+     *
+     * The engine is a `@Singleton`; the player is not. [release] frees the player when the screen
+     * that owns playback goes away, while the dock's row and the caller's queue outlive that moment.
+     * A bare [play] on a released engine would then build an **empty** player: no sound, no error,
+     * no state change — a transport button that looks dead until the process is killed. Remembering
+     * what was armed is what lets the next tap put the queue back.
+     *
+     * [clear] drops it (an intentional stop must not come back); [release] deliberately keeps it.
+     */
+    private var armedTracks: List<RecitationTrack> = emptyList()
+    private var armedIndex: Int = 0
+    private var armedPositionMs: Long = 0L
+
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _state.update { it.copy(isPlaying = isPlaying) }
@@ -138,6 +153,22 @@ class Media3RecitationEngine @Inject constructor(
             clear()
             return
         }
+        arm(tracks, startIndex, 0L, playWhenReady)
+    }
+
+    /**
+     * Loads [tracks] onto the player and remembers them as the armed queue.
+     *
+     * The single place the media is handed over, so a first play and a self-healed replay cannot
+     * drift apart. [startPositionMs] matters only for a whole-juz file, where the item index alone
+     * does not say where the listener was.
+     */
+    private fun arm(
+        tracks: List<RecitationTrack>,
+        startIndex: Int,
+        startPositionMs: Long,
+        playWhenReady: Boolean,
+    ) {
         val target = startIndex.coerceIn(0, tracks.lastIndex)
         val exo = ensurePlayer()
         exo.setMediaItems(
@@ -148,7 +179,7 @@ class Media3RecitationEngine @Inject constructor(
                     .build()
             },
             target,
-            0L,
+            startPositionMs,
         )
         exo.playWhenReady = playWhenReady
         // Prepare explicitly. `setMediaItems` + `playWhenReady = true` is documented to
@@ -157,6 +188,9 @@ class Media3RecitationEngine @Inject constructor(
         // and nothing errors. A real `prepare()` is the one call that demonstrably works;
         // calling it after the items are set is harmless when auto-prepare does fire.
         exo.prepare()
+        armedTracks = tracks
+        armedIndex = target
+        armedPositionMs = startPositionMs
         _state.update {
             it.copy(
                 queueSize = tracks.size,
@@ -169,23 +203,53 @@ class Media3RecitationEngine @Inject constructor(
     }
 
     override fun play() {
-        ensurePlayer().play()
+        val exo = player
+        if (exo != null && exo.mediaItemCount > 0) {
+            exo.play()
+            return
+        }
+        // No player, or a player with nothing loaded: the singleton outlived the screen that owned
+        // it. Re-arm the queue it was last given, at the verse and position it stood on, instead of
+        // starting an empty player that plays nothing and never reports an error.
+        val tracks = armedTracks
+        if (tracks.isEmpty()) {
+            ensurePlayer().play()
+            return
+        }
+        val index = _state.value.index.takeIf { it in tracks.indices } ?: armedIndex
+        arm(tracks, index, armedPositionMs, playWhenReady = true)
     }
 
     override fun pause() {
-        player?.pause()
+        val exo = player ?: return
+        // A juz file resumes where it stopped, so the position is worth keeping across the pause
+        // that a dropped Bluetooth connection or a backgrounded screen leaves behind.
+        rememberPosition(exo)
+        exo.pause()
     }
 
     override fun seekToIndex(index: Int, play: Boolean) {
-        val exo = player ?: return
-        if (index !in 0 until _state.value.queueSize) return
+        val tracks = armedTracks
+        if (index !in tracks.indices) return
+        val exo = player
+        if (exo == null) {
+            // Same recovery as play(): the queue is known, only the player is gone.
+            arm(tracks, index, 0L, play)
+            return
+        }
         exo.seekToDefaultPosition(index)
         exo.playWhenReady = play
+        armedIndex = index
+        armedPositionMs = 0L
         _state.update { it.copy(index = index, ended = false, failed = false) }
     }
 
     override fun seekToPosition(positionMs: Long) {
-        player?.seekTo(positionMs.coerceAtLeast(0L))
+        val safe = positionMs.coerceAtLeast(0L)
+        // Recorded even when there is no player: a scrub on a released engine sets where the next
+        // play lands rather than vanishing into a no-op.
+        armedPositionMs = safe
+        player?.seekTo(safe)
     }
 
     override fun setSpeed(speed: PlaybackSpeed) {
@@ -204,16 +268,33 @@ class Media3RecitationEngine @Inject constructor(
             it.stop()
             it.clearMediaItems()
         }
+        // An intentional stop stays stopped: nothing is left behind for a later tap to resurrect.
+        armedTracks = emptyList()
+        armedIndex = 0
+        armedPositionMs = 0L
         _state.update {
             PlaybackState(speed = it.speed, repeatAyah = it.repeatAyah)
         }
     }
 
     override fun release() {
-        player?.removeListener(listener)
-        player?.release()
+        player?.let { exo ->
+            rememberPosition(exo)
+            exo.removeListener(listener)
+            exo.release()
+        }
         player = null
-        _state.value = PlaybackState()
+        // The armed queue survives on purpose — this frees the player, not the reader's place in
+        // the recitation. Speed and repeat survive for the same reason: a re-arm must not silently
+        // drop a listener back to 1×.
+        _state.update { PlaybackState(speed = it.speed, repeatAyah = it.repeatAyah) }
+    }
+
+    /** Keeps the current item position for a later [arm], which is what a resume restores from. */
+    private fun rememberPosition(exo: ExoPlayer) {
+        if (exo.mediaItemCount == 0) return
+        val position = exo.currentPosition
+        if (position > 0) armedPositionMs = position
     }
 
     private fun applyRepeat(exo: ExoPlayer) {

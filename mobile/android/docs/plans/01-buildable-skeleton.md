@@ -1264,3 +1264,33 @@ no hardcoded direction; pure logic in `domain/`; single-owner repositories. Full
   the backend only via `10.0.2.2` while the macOS firewall blocks the LAN IP for a freshly launched
   `deno` (not in the allow-list); on-device sign-in here needs a `-Phawraa.baseUrl=http://10.0.2.2:1407`
   build, while the committed `local.properties` (LAN IP) is for the phone.
+
+- **2026-11-28 — dead play/pause after a dropped Bluetooth connection (the Pejvak twin).** The owner
+  reported the Pejvak symptom here too: listen for a few minutes, leave the phone, come back, and the
+  transport button does nothing until the app is swiped out of RAM. Hawraa has no `MediaSessionService`
+  (background playback is still ⬜ next), so the mechanism is different but the **root cause is the
+  same class**: app-scoped state that describes a track the player no longer holds, driving commands
+  that silently no-op. Two concrete faults:
+  (1) `Media3RecitationEngine` is a `@Singleton` but its `ExoPlayer` is not — `release()` (called from
+  `ReaderViewModel.onCleared()`, e.g. when a dock tab pops the reader) frees the player while the dock's
+  row and the caller's queue survive. `play()` then built a **brand-new empty player**: no sound, no
+  error, no state change. `seekToIndex()` was `player ?: return`, so next/previous were dead too.
+  (2) `PresetPlayer` kept its **own** `isPlaying`, set optimistically and never re-read from the engine.
+  Any pause the engine took on its own — `setHandleAudioBecomingNoisy` on a Bluetooth drop or unplug,
+  audio-focus loss, `onReaderStopped()` on `ON_STOP` — left the run claiming it was playing, so the dock
+  showed a pause icon over silent speakers and the first tap only corrected the flag.
+  **Fix:** the engine now remembers the queue it was last armed with (`armedTracks`/`armedIndex`/
+  `armedPositionMs`, captured on `pause()`/`release()`), and `play()`/`seekToIndex()` **re-arm** it at
+  the verse and position it stood on instead of no-op'ing — so a juz file resumes mid-file rather than
+  restarting. `clear()` drops the arm (an intentional stop stays stopped); `release()` keeps speed and
+  repeat so a re-arm never drops the reader to 1×. `PresetPlayer` mirrors the engine through
+  `PlaybackState.sounding` (`isPlaying || buffering`) while a cue's audio is in flight, so buffering is
+  never mistaken for a pause, and `play()` publishes the engine's answer instead of the request.
+  **Verified:** `test` + `assembleDebug` **BUILD SUCCESSFUL**; full JVM suite **459/459**, +7 new cases
+  (5 in `RecitationEngineTest`: re-arm on play after release, speed/repeat preserved, cleared queue stays
+  cleared, seek after release lands on the verse, out-of-range seek still ignored; 2 in `PresetPlayerTest`:
+  an externally silenced cue is not reported as playing and resumes, a buffering cue still reads as playing).
+  **Not device-tested:** the real Bluetooth-disconnect recovery, the mid-juz resume position, and whether
+  Media3's audio-focus re-grant behaves as the fake does — owner's phone check. **Not done:** the mini
+  row still has no close/stop affordance (`NowPlayingStore.close()` only collapses the full-screen sheet),
+  and there is still no foreground service, so playback stops when the app leaves the foreground.

@@ -1,5 +1,6 @@
 package ir.hawraa.quran.data.preset
 
+import ir.hawraa.quran.data.recitation.PlaybackState
 import ir.hawraa.quran.data.recitation.RecitationEngine
 import ir.hawraa.quran.data.recitation.SpeechEngine
 import ir.hawraa.quran.di.ApplicationScope
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -194,6 +196,8 @@ class PresetPlayer @Inject constructor(
         engine.clear()
         engine.setSpeed(restoreSpeed)
         audioStartedFor = -1
+        lastVerseMs = 0L
+        voiceResolver = { null }
         sequence = PresetSequence()
         listener = null
         _state.value = PresetPlaybackState()
@@ -343,9 +347,27 @@ class PresetPlayer @Inject constructor(
             engine.setSpeed(PlaybackSpeed.fromValue(speed))
             engine.setQueue(listOf(track), startIndex = 0, playWhenReady = true)
         }
-        val terminal = engine.state.first { it.ended || it.failed }
+        val terminal = engine.state
+            .onEach { playback -> mirrorAudio(playback, index) }
+            .first { playback -> playback.ended || playback.failed }
         audioStartedFor = -1
         return !terminal.failed
+    }
+
+    /**
+     * Keeps the run's [PresetPlaybackState.isPlaying] honest about the player underneath it.
+     *
+     * The engine can go silent without the cue ending — Bluetooth dropped, headphones unplugged,
+     * another app taking audio focus, the reader screen pausing it as it stops. If the run still
+     * claims to be playing, the dock shows a pause icon over silent speakers and the first tap only
+     * corrects the flag, which is exactly what a dead play/pause button looks and feels like. Buffering
+     * counts as sounding (see `PlaybackState.sounding`), so a slow first ayah is never mistaken for a
+     * pause.
+     */
+    private fun mirrorAudio(playback: PlaybackState, index: Int) {
+        if (audioStartedFor != index) return
+        val sounding = playback.sounding
+        if (_state.value.isPlaying != sounding) _state.update { it.copy(isPlaying = sounding) }
     }
 
     /**

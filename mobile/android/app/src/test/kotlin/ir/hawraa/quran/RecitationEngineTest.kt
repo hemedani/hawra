@@ -137,4 +137,77 @@ class RecitationEngineTest {
         engine.setQueue(tracks(2), startIndex = 1, playWhenReady = false)
         assertEquals(1, engine.state.value.index)
     }
+
+    // ---- the singleton outliving its screen -------------------------------------
+    //
+    // `release()` frees the player, but the dock's row and the caller's queue outlive it. Every case
+    // here is the dead play/pause button: a transport tap that used to build an *empty* player and
+    // report nothing at all.
+
+    @Test
+    fun play_after_release_rearms_the_queue_instead_of_an_empty_player() {
+        engine.setQueue(tracks(5), startIndex = 2, playWhenReady = true)
+        engine.release()
+        assertFalse(engine.state.value.hasQueue)
+
+        engine.play()
+
+        val state = engine.state.value
+        assertTrue(state.hasQueue)
+        assertEquals(5, state.queueSize)
+        // Back on the verse it was on, not the top of the queue and not nowhere.
+        assertEquals(2, state.index)
+        assertTrue(state.isPlaying)
+    }
+
+    @Test
+    fun a_rearmed_play_keeps_the_reader_s_speed_and_repeat() {
+        engine.setSpeed(PlaybackSpeed.ONE_AND_HALF)
+        engine.setRepeatAyah(true)
+        engine.setQueue(tracks(3), startIndex = 1, playWhenReady = true)
+
+        engine.release()
+        engine.play()
+
+        // `ensurePlayer` copies both from the state onto the new player, so dropping them here
+        // would resume a recitation at 1× with repeat off.
+        assertEquals(PlaybackSpeed.ONE_AND_HALF, engine.state.value.speed)
+        assertTrue(engine.state.value.repeatAyah)
+    }
+
+    @Test
+    fun a_cleared_queue_stays_cleared_after_a_release() {
+        engine.setQueue(tracks(3), startIndex = 0, playWhenReady = true)
+        engine.clear()
+        engine.release()
+
+        engine.play()
+
+        // An intentional stop is not a pause: there is nothing to come back.
+        assertFalse(engine.state.value.hasQueue)
+        assertEquals(-1, engine.state.value.index)
+    }
+
+    @Test
+    fun seeking_a_released_engine_lands_on_the_requested_verse() {
+        engine.setQueue(tracks(4), startIndex = 0, playWhenReady = false)
+        engine.release()
+
+        engine.seekToIndex(3, play = true)
+
+        val state = engine.state.value
+        assertTrue(state.hasQueue)
+        assertEquals(3, state.index)
+        assertTrue(state.isPlaying)
+    }
+
+    @Test
+    fun seeking_past_an_armed_queue_is_still_ignored_after_release() {
+        engine.setQueue(tracks(2), startIndex = 0, playWhenReady = false)
+        engine.release()
+
+        engine.seekToIndex(7, play = true)
+
+        assertFalse(engine.state.value.hasQueue)
+    }
 }

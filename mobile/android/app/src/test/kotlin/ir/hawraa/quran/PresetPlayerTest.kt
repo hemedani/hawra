@@ -97,6 +97,12 @@ class PresetPlayerTest {
 
         fun finishCue() = _state.update { it.copy(ended = true, isPlaying = false) }
         fun failCue() = _state.update { it.copy(failed = true, isPlaying = false) }
+
+        /** The player stopped sounding on its own — Bluetooth dropped, focus taken — mid-cue. */
+        fun goSilent() = _state.update { it.copy(isPlaying = false) }
+
+        /** Loading the next byte of the same cue: silent for a moment, but not paused. */
+        fun startBuffering() = _state.update { it.copy(isPlaying = false, buffering = true) }
     }
 
     private class FakeSpeech : SpeechEngine {
@@ -609,5 +615,54 @@ class PresetPlayerTest {
 
         assertEquals(listOf(ansarian.text), speech.spoken)
         assertTrue(engine.played.isEmpty())
+    }
+
+    // ---- the run's `isPlaying` follows the player, not the request ---------------
+    //
+    // The engine can go silent without the cue ending: the car turns off and the Bluetooth device
+    // disappears, another app takes audio focus, the reader screen pauses as it stops. The run used
+    // to keep claiming it was playing, so the dock drew a pause icon over silent speakers and the
+    // first tap only corrected the flag — which is the dead play/pause button.
+
+    @Test
+    fun a_cue_the_player_went_silent_on_is_not_reported_as_playing() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val player = player(engine, speech)
+        advanceUntilIdle()
+
+        player.play()
+        advanceUntilIdle()
+        assertTrue(player.state.value.isPlaying)
+
+        engine.goSilent()
+        advanceUntilIdle()
+        assertFalse(player.state.value.isPlaying)
+
+        // The next tap resumes for real, and the state follows the engine's answer.
+        player.play()
+        advanceUntilIdle()
+        assertTrue(player.state.value.isPlaying)
+        assertFalse(engine.paused)
+    }
+
+    /**
+     * Buffering is the ordinary state of a first ayah over the network. Counting it as silence would
+     * flip the dock to a play button for audio that is already on its way.
+     */
+    @Test
+    fun a_cue_that_is_only_buffering_is_still_reported_as_playing() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val player = player(engine, speech)
+        advanceUntilIdle()
+
+        player.play()
+        advanceUntilIdle()
+
+        engine.startBuffering()
+        advanceUntilIdle()
+
+        assertTrue(player.state.value.isPlaying)
     }
 }

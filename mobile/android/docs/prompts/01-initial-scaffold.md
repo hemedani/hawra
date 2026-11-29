@@ -121,4 +121,23 @@ replaces the play action with "Play selection": recitation-only → plain queue 
 verses; with tarjomeh/tafsir → ad-hoc preset sequence through PresetPlayer, never persisted).
 Also: removal of the HawraaQA instrumentation + QaPlayerActivity probe from the playback-hunt
 session (root causes fixed: missing `prepare()` in `setQueue`, missing `get` projection on
-`reciter/gets`, and `file://` URLs routed through the HTTP data source). 
+`reciter/gets`, and `file://` URLs routed through the HTTP data source).
+
+## Addendum — 2026-11-28 (dead play/pause after a Bluetooth drop)
+
+Owner: "I think we have the exact same problem (play pause button bug) in this project:
+`/Users/syd/work/Hawraa/mobile/android`, if you have access please fix it." — referring to the Pejvak
+report: play for a few minutes, leave the phone (car Bluetooth turns off and the audio stops), reopen
+the app, and the transport button does nothing. Clearing the app from RAM is the only way to get rid of
+the stuck mini player.
+
+Diagnosis: same **root cause class** as Pejvak — process-singleton state describing a track the player
+no longer holds — but a different mechanism, because Hawraa has no `MediaSessionService` at all. The
+engine's `ExoPlayer` is released with the screen that owned it while the singleton engine and the
+published dock row survive, and `PresetPlayer` reported its own optimistic `isPlaying` instead of the
+player's. Fixed by making the transport self-healing (re-arm the remembered queue, at the verse and
+position it stood on) and making "is it sounding" a fact read from the engine.
+
+Left open on purpose: the mini row still has no close/stop button (`NowPlayingStore.close()` only
+collapses the full-screen sheet), and background playback still needs a foreground service — both are
+separate asks, the second already tracked as ⬜ next.
