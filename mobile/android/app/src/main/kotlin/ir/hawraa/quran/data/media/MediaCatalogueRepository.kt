@@ -46,6 +46,14 @@ class MediaCatalogueRepository @Inject constructor(
         val verified = cached().filter { it.contentType == contentType && it.isVerified }
         return chooseMediaEdition(verified, textKey)
     }
+
+    /**
+     * A verified edition pinned by a preset step (plan 03 D37). Only `verified` rows answer —
+     * a step cannot pin its way into an unverified edition; the caller falls back to the
+     * text-key selection, then to TTS.
+     */
+    suspend fun editionByKey(key: String): MediaEdition? =
+        cached().firstOrNull { it.key == key && it.isVerified }
 }
 
 /**

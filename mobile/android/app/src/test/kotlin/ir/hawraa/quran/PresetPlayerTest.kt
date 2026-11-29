@@ -30,6 +30,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -215,7 +216,7 @@ class PresetPlayerTest {
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
             provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
-            guya = GuyaAudioSource { _, _, _, _ -> null },
+            guya = GuyaAudioSource { _, _, _, _, _ -> null },
             main = mainDispatcher(),
             scope = playerScope(),
         )
@@ -230,6 +231,97 @@ class PresetPlayerTest {
     }
 
     // ---- the run -----------------------------------------------------------------
+
+    @Test
+    fun a_pinned_step_voice_resolves_through_the_loader_resolver() = runTest {
+        // Plan 03 D37: the recipe names different reciters per ayah step. The player asks the
+        // resolver passed at load time, and the URL of each cue proves which voice answered.
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val pinned = recipe.copy(
+            steps = listOf(
+                PresetStep.ayah(reciterKey = "other"),
+                PresetStep.ayah(reciterKey = "missing"),
+            ),
+        )
+        val other = reciter.copy(key = "other", urlTemplate = "https://other.test/{ayah}.mp3")
+        val player = PresetPlayer(
+            engine = engine,
+            speech = speech,
+            clock = Clock { now },
+            audio = LocalAudioSource { LocalAudioIndex.EMPTY },
+            provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
+            guya = GuyaAudioSource { _, _, _, _, _ -> null },
+            main = mainDispatcher(),
+            scope = playerScope(),
+        )
+        player.load(
+            sequence = PresetSequenceBuilder.build(pinned, listOf(verse(1, 1))),
+            presetName = pinned.name,
+            reciter = reciter,
+            speed = PlaybackSpeed.NORMAL,
+            voiceResolver = { key -> if (key == "other") other else null },
+        )
+        player.play()
+        advanceUntilIdle()
+        engine.finishCue()
+        advanceUntilIdle()
+        engine.finishCue()
+        advanceUntilIdle()
+
+        // "other" answered the first cue; the unresolvable key fell back to the run's default.
+        assertEquals(
+            listOf("https://other.test/1.mp3", "https://cdn.test/1.mp3"),
+            engine.played,
+        )
+    }
+
+    @Test
+    fun a_verse_sized_pause_waits_the_length_of_the_recitation_that_just_ended() = runTest {
+        // Plan 03 D37: the pause is not a guessed constant — it is measured from what sounded.
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val paused = recipe.copy(
+            steps = listOf(
+                PresetStep.ayah(),
+                PresetStep.silence(gapMs = 500, fromVerse = true),
+                PresetStep.translation("ansarian"),
+            ),
+        )
+        val player = PresetPlayer(
+            engine = engine,
+            speech = speech,
+            clock = Clock { now },
+            audio = LocalAudioSource { LocalAudioIndex.EMPTY },
+            provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
+            guya = GuyaAudioSource { _, _, _, _, _ -> null },
+            main = mainDispatcher(),
+            scope = playerScope(),
+        )
+        player.load(
+            sequence = PresetSequenceBuilder.build(paused, listOf(verse(1, 1))),
+            presetName = paused.name,
+            reciter = reciter,
+            speed = PlaybackSpeed.NORMAL,
+        )
+        player.play()
+        advanceUntilIdle()
+
+        // The recitation ends 4_000 ms after it started — the ruler for the next pause.
+        // Note: no `advanceUntilIdle` here — it would run the pause out entirely.
+        now += 4_000
+        engine.finishCue()
+
+        // The spoken cue is gated behind the pause: still unspeaking at +3_999 ms…
+        advanceTimeBy(3_999)
+        runCurrent()
+        assertTrue(speech.spoken.isEmpty())
+        // …and spoken right after the measured length elapses.
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(listOf("ترجمه"), speech.spoken)
+    }
+
 
     @Test
     fun a_recipe_alternates_recitation_and_speech_in_order() = runTest {
@@ -310,7 +402,7 @@ class PresetPlayerTest {
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
             provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
-            guya = GuyaAudioSource { _, _, _, _ -> null },
+            guya = GuyaAudioSource { _, _, _, _, _ -> null },
             main = mainDispatcher(),
             scope = playerScope(),
         )
@@ -370,7 +462,7 @@ class PresetPlayerTest {
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
             provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
-            guya = GuyaAudioSource { _, _, _, _ -> null },
+            guya = GuyaAudioSource { _, _, _, _, _ -> null },
             main = mainDispatcher(),
             scope = playerScope(),
         )
@@ -411,7 +503,7 @@ class PresetPlayerTest {
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
             provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
-            guya = GuyaAudioSource { _, _, _, _ -> null },
+            guya = GuyaAudioSource { _, _, _, _, _ -> null },
             main = mainDispatcher(),
             scope = playerScope(),
         )
@@ -478,7 +570,7 @@ class PresetPlayerTest {
             Clock { now },
             LocalAudioSource { LocalAudioIndex.EMPTY },
             VerseAudioProvisioner { _, _, _, _ -> null },
-            GuyaAudioSource { _, _, _, _ -> null },
+            GuyaAudioSource { _, _, _, _, _ -> null },
             mainDispatcher(),
             playerScope(),
         )
@@ -506,7 +598,7 @@ class PresetPlayerTest {
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
             provisioner = VerseAudioProvisioner { _, _, _, _ -> "/data/recitation/test/ayah-1.mp3" },
-            guya = GuyaAudioSource { _, _, _, _ -> null },
+            guya = GuyaAudioSource { _, _, _, _, _ -> null },
             main = mainDispatcher(),
             scope = playerScope(),
         )
@@ -568,7 +660,7 @@ class PresetPlayerTest {
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
             provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
-            guya = GuyaAudioSource { _, _, _, _ -> guyaUrl },
+            guya = GuyaAudioSource { _, _, _, _, _ -> guyaUrl },
             main = mainDispatcher(),
             scope = playerScope(),
         )

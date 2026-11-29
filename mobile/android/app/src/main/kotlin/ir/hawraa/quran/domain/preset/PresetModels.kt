@@ -104,6 +104,11 @@ data class Preset(
                     repeat = step.repeat.coerceIn(1, PresetStep.MAX_REPEAT),
                     gapMs = step.gapMs.coerceIn(0, MAX_GAP_MS),
                     speed = step.speed?.takeIf { it.isFinite() && it > 0f },
+                    // Blank keys are "no explicit choice", not a key of empty string.
+                    reciterKey = step.reciterKey?.ifBlank { null },
+                    audioEditionKey = step.audioEditionKey?.ifBlank { null },
+                    // A verse-sized pause is a property of a silence step only.
+                    pauseFromVerse = step.pauseFromVerse && step.kind == PresetStepKind.SILENCE,
                 )
             },
             reciterKey = reciterKey,
@@ -120,9 +125,14 @@ data class Preset(
 /**
  * One instruction inside a preset.
  *
- * [textKey] names *which* translation or tafsir, in the same vocabulary as
- * [ir.hawraa.quran.domain.quran.VerseTranslation.key], so adding a second translation to
- * the content asset needs no change here.
+ * [textKey] names *which* translation or tafsir, in the same vocabulary as the bundled content
+ * registry (`fa.ansarian`, `ar.muyassar`, …), so adding a layer to the asset needs no change here.
+ *
+ * Preset v2 (plan 03 D37) makes the **voice** of every step explicit: an AYAH step names its
+ * [reciterKey] (blank = the preset's pinned/default voice), and a spoken step may name a specific
+ * [audioEditionKey] media edition (blank = pick the verified edition for [textKey], else TTS).
+ * A SILENCE step with [pauseFromVerse] lasts about the recitation of the verse itself — measured
+ * at play time from the preceding verse track, [gapMs] as the fallback.
  */
 data class PresetStep(
     val kind: PresetStepKind,
@@ -134,6 +144,12 @@ data class PresetStep(
     val gapMs: Int = 0,
     /** TTS voice hint for a spoken step. */
     val languageCode: String? = null,
+    /** Which reciter performs an AYAH step; null = the run's default voice. */
+    val reciterKey: String? = null,
+    /** Which spoken media edition narrates a TRANSLATION/TAFSIR step; null = auto-select. */
+    val audioEditionKey: String? = null,
+    /** A SILENCE step sized to the verse's own tartil length (plan 03 D37). */
+    val pauseFromVerse: Boolean = false,
 ) {
     /**
      * Whether this step can produce sound. A spoken step without a text key has nothing to
@@ -153,17 +169,29 @@ data class PresetStep(
          */
         const val MAX_REPEAT = 10
 
-        fun ayah(repeat: Int = 1, gapMs: Int = 0, speed: Float? = null): PresetStep =
-            PresetStep(PresetStepKind.AYAH, repeat = repeat, gapMs = gapMs, speed = speed)
+        fun ayah(repeat: Int = 1, gapMs: Int = 0, speed: Float? = null, reciterKey: String? = null): PresetStep =
+            PresetStep(PresetStepKind.AYAH, repeat = repeat, gapMs = gapMs, speed = speed, reciterKey = reciterKey)
 
-        fun translation(textKey: String, repeat: Int = 1, gapMs: Int = 0): PresetStep =
-            PresetStep(PresetStepKind.TRANSLATION, textKey = textKey, repeat = repeat, gapMs = gapMs)
+        fun translation(textKey: String, repeat: Int = 1, gapMs: Int = 0, audioEditionKey: String? = null): PresetStep =
+            PresetStep(
+                PresetStepKind.TRANSLATION,
+                textKey = textKey,
+                repeat = repeat,
+                gapMs = gapMs,
+                audioEditionKey = audioEditionKey,
+            )
 
-        fun tafsir(textKey: String, repeat: Int = 1, gapMs: Int = 0): PresetStep =
-            PresetStep(PresetStepKind.TAFSIR, textKey = textKey, repeat = repeat, gapMs = gapMs)
+        fun tafsir(textKey: String, repeat: Int = 1, gapMs: Int = 0, audioEditionKey: String? = null): PresetStep =
+            PresetStep(
+                PresetStepKind.TAFSIR,
+                textKey = textKey,
+                repeat = repeat,
+                gapMs = gapMs,
+                audioEditionKey = audioEditionKey,
+            )
 
-        fun silence(gapMs: Int): PresetStep =
-            PresetStep(PresetStepKind.SILENCE, gapMs = gapMs)
+        fun silence(gapMs: Int, fromVerse: Boolean = false): PresetStep =
+            PresetStep(PresetStepKind.SILENCE, gapMs = gapMs, pauseFromVerse = fromVerse)
     }
 }
 

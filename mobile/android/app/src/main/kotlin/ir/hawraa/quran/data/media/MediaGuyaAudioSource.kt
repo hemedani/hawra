@@ -36,8 +36,16 @@ class MediaGuyaAudioSource @Inject constructor(
         textKey: String?,
         surah: Int,
         ayah: Int,
+        editionKey: String?,
     ): String? {
-        val edition = catalogue.editionFor(contentType, textKey) ?: return null
+        // A step may pin its audio version (plan 03 D37); a pinned edition that is not
+        // verified, not ayah-granular, or not of this step's content type is refused here and
+        // the step falls back to the text's edition.
+        val edition = editionKey?.ifBlank { null }
+            ?.let { catalogue.editionByKey(it) }
+            ?.takeIf { it.contentType == contentType }
+            ?: catalogue.editionFor(contentType, textKey)
+            ?: return null
         if (edition.granularity != EditionGranularity.AYAH) return null
         val global = AyahNumbering.globalAyah(surah, ayah) ?: return null
 

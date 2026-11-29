@@ -17,6 +17,8 @@ fun interface GuyaAudioSource {
      * or a stream URL when the server can serve it now — or `null` when there is no verified,
      * available edition, in which case the caller speaks the text aloud instead.
      *
+     * [editionKey] pins a specific media edition (plan 03 D37 — "which specific audio version
+     * should be played"); null or unusable falls back to the verified edition for [textKey].
      * `null` is a normal outcome, not an error: guya editions are seeded unverified until the owner
      * drops the audio, and a verse with no narration must still be heard (via TTS), never skipped.
      */
@@ -25,5 +27,6 @@ fun interface GuyaAudioSource {
         textKey: String?,
         surah: Int,
         ayah: Int,
+        editionKey: String?,
     ): String?
 }

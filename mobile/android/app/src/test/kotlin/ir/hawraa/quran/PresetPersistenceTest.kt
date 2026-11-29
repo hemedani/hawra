@@ -211,6 +211,40 @@ class PresetPersistenceTest {
     }
 
     @Test
+    fun preset_v2_step_fields_survive_the_json_column() {
+        // Plan 03 D37: per-step voice, pinned audio edition and the verse-sized pause flag
+        // must round-trip through Room's JSON column *and* the wire codec unchanged — a
+        // silently dropped field would play the wrong reciter on the next launch.
+        val steps = listOf(
+            PresetStep.ayah(repeat = 2, reciterKey = "shakernejad"),
+            PresetStep.translation("fa.ansarian", audioEditionKey = "tarjomeh-guya-ansarian-ayah"),
+            PresetStep.silence(800, fromVerse = true),
+        )
+        val back = PresetCodec.stepsOf(PresetCodec.encodeSteps(steps))
+        assertEquals(3, back.size)
+        assertEquals("shakernejad", back[0].reciterKey)
+        assertEquals(2, back[0].repeat)
+        assertEquals("tarjomeh-guya-ansarian-ayah", back[1].audioEditionKey)
+        assertTrue(back[2].pauseFromVerse)
+        assertEquals(800, back[2].gapMs)
+    }
+
+    @Test
+    fun sanitized_steps_drop_blank_keys_and_non_silence_pause_flags() {
+        val preset = Preset.sanitized(
+            clientId = "p", name = "x",
+            steps = listOf(
+                PresetStep.ayah(reciterKey = "  "),
+                PresetStep.translation("fa.ansarian").copy(pauseFromVerse = true),
+            ),
+            reciterKey = null, autoAdvance = true, ayahGapMs = 0,
+            isDefault = false, isArchived = false, revision = 1, updatedAtMs = 0L,
+        )
+        assertNull(preset.steps[0].reciterKey)
+        assertFalse(preset.steps[1].pauseFromVerse)
+    }
+
+    @Test
     fun an_unknown_step_kind_is_dropped_instead_of_played_as_something_else() {
         val steps = PresetCodec.stepsOf(
             """[{"kind":"ayah"},{"kind":"hologram","repeat":2},{"kind":"translation","textKey":"x"}]""",

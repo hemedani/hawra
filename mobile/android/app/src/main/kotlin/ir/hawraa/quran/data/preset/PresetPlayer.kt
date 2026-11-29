@@ -102,10 +102,24 @@ class PresetPlayer @Inject constructor(
     private var reciter: Reciter? = null
     private var listener: PresetPlaybackListener? = null
 
+    /**
+     * Resolves a step's pinned `reciterKey` to a per-ayah [Reciter] (plan 03 D37), or null to
+     * fall back to the run's default voice. Passed at load time so the player stays free of the
+     * catalogue's concrete type and remains unit-testable on the JVM.
+     */
+    private var voiceResolver: suspend (String?) -> Reciter? = { null }
+
     /** The reader's own speed, restored when the preset run ends. */
     private var restoreSpeed: PlaybackSpeed = PlaybackSpeed.NORMAL
 
     private var job: Job? = null
+
+    /**
+     * Wall-clock length of the last recited verse (plan 03 D37). A `pauseFromVerse` silence
+     * waits about this long — the tartil *is* the ruler, so the pause is measured from what
+     * actually sounded, never estimated from text length.
+     */
+    private var lastVerseMs = 0L
 
     /**
      * Index whose audio has actually been handed to the engine. `-1` when the current cue is
@@ -126,11 +140,13 @@ class PresetPlayer @Inject constructor(
         speed: PlaybackSpeed,
         startIndex: Int = 0,
         listener: PresetPlaybackListener? = null,
+        voiceResolver: suspend (reciterKey: String?) -> Reciter? = { null },
     ) {
         stop()
         this.sequence = sequence
         this.reciter = reciter
         this.listener = listener
+        this.voiceResolver = voiceResolver
         restoreSpeed = speed
         val start = startIndex.coerceIn(0, (sequence.size - 1).coerceAtLeast(0))
         _state.value = PresetPlaybackState(
@@ -148,7 +164,9 @@ class PresetPlayer @Inject constructor(
             // Resuming a paused recitation: the engine still holds the queue and its position.
             if (audioStartedFor == _state.value.index) {
                 engine.play()
-                _state.update { it.copy(isPlaying = true) }
+                // Report what the engine actually did, never what was asked for: an optimistic
+                // `isPlaying` is how the dock ends up showing a pause icon over silent speakers.
+                _state.update { it.copy(isPlaying = engine.state.value.sounding) }
             }
             return
         }
@@ -239,9 +257,17 @@ class PresetPlayer @Inject constructor(
                 // scope. An uncaught throw there has no handler and would kill the process, so a
                 // reader must never be able to crash the app by choosing a preset.
                 val played = try {
-                    if (cue.gapBeforeMs > 0) {
+                    // Gaps are real waits. A `pauseFromVerse` silence waits about the tartil of
+                    // the verse that just sounded (plan 03 D37) — measured, never estimated; the
+                    // declared gap is the floor and the fallback when no verse has played yet.
+                    val gapMs = if (cue.gapBeforeFromVerse && lastVerseMs > 0L) {
+                        maxOf(cue.gapBeforeMs, lastVerseMs.toInt())
+                    } else {
+                        cue.gapBeforeMs
+                    }
+                    if (gapMs > 0) {
                         _state.update { it.copy(waiting = true) }
-                        delay(cue.gapBeforeMs.toLong())
+                        delay(gapMs.toLong())
                         _state.update { it.copy(waiting = false) }
                     }
 
@@ -250,7 +276,12 @@ class PresetPlayer @Inject constructor(
                         is PresetCue.Recite -> awaitAudio(cue, index)
                         is PresetCue.Speak -> playSpeak(cue, index)
                     }
-                    if (ok) listener?.onCueFinished(cue, clock.nowMillis() - startedAt)
+                    if (ok) {
+                        val elapsed = clock.nowMillis() - startedAt
+                        // A recited verse becomes the ruler for the next verse-sized pause.
+                        if (cue is PresetCue.Recite) lastVerseMs = elapsed
+                        listener?.onCueFinished(cue, elapsed)
+                    }
                     ok
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -279,9 +310,13 @@ class PresetPlayer @Inject constructor(
      * position are the engine's business. Because the queue is a single item, "the queue
      * ended" and "this ayah ended" are the same event — the same property that makes
      * follow-along highlighting work without a poll.
+     *
+     * A step may pin its own reciter (plan 03 D37). A pinned voice that cannot recite
+     * verse-by-verse (a whole-juz file cannot start at verse 17) is *not* silently used —
+     * the run's default voice takes the cue, the same honesty rule as D22.
      */
     private suspend fun awaitAudio(cue: PresetCue.Recite, index: Int): Boolean {
-        val voice = reciter ?: return false
+        val voice = cue.reciterKey?.let { voiceResolver(it) } ?: reciter ?: return false
         return playUrl(
             url = resolveReciteUrl(voice, cue),
             surah = cue.surah,
@@ -294,14 +329,15 @@ class PresetPlayer @Inject constructor(
     }
 
     /**
-     * A translation/tafsir step: play its **guya audio** when the backend has one for this verse,
+     * A translation/tafsir step: play its **guya audio** when the backend has one for this verse —
+     * the step's pinned media edition first, else the verified edition for its text key —
      * otherwise speak the bundled text aloud (TTS). Audio wins because the owner asked to hear real
      * narrated translation/tafsir verse by verse; TTS is the honest fallback so a step is never
      * skipped silently.
      */
     private suspend fun playSpeak(cue: PresetCue.Speak, index: Int): Boolean {
         val contentType = if (cue.tafsir) MediaContentType.TAFSIR else MediaContentType.TRANSLATION
-        val url = guya.resolveUrl(contentType, cue.textKey, cue.surah, cue.ayah)
+        val url = guya.resolveUrl(contentType, cue.textKey, cue.surah, cue.ayah, cue.audioEditionKey)
         if (url == null) {
             speech.speak(cue.text, cue.languageCode, cue.speed)
             return true

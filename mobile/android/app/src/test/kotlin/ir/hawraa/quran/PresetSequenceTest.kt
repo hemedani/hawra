@@ -55,6 +55,75 @@ class PresetSequenceTest {
     // ---- the two recipes from the brief ----------------------------------------
 
     @Test
+    fun brief03_recipe_pins_voices_repeats_and_verse_sized_pauses() {
+        // The prompt-03 example, verbatim: verse (Shakernejad) ×2 → translation (Ansarian) →
+        // pause → commentary (Al-Mizan) → pause → verse (Parhizgar) → translation (Maleki).
+        val withTafsir = verse(
+            1, 1,
+            translations = listOf(ansarian, maleki),
+        ).let { item ->
+            item.copy(
+                verse = item.verse.copy(
+                    commentaries = listOf(VerseTranslation("almizan", "تفسیر المیزان")),
+                ),
+            )
+        }
+        val sequence = PresetSequenceBuilder.build(
+            preset = preset(
+                PresetStep.ayah(repeat = 2, reciterKey = "shakernejad"),
+                PresetStep.translation("ansarian"),
+                PresetStep.silence(gapMs = 800, fromVerse = true),
+                PresetStep.tafsir("almizan"),
+                PresetStep.silence(gapMs = 800, fromVerse = true),
+                PresetStep.ayah(reciterKey = "parhizgar"),
+                PresetStep.translation("maleki"),
+            ),
+            verses = listOf(withTafsir),
+        )
+
+        assertEquals(
+            listOf(
+                PresetStepKind.AYAH, PresetStepKind.AYAH,
+                PresetStepKind.TRANSLATION,
+                PresetStepKind.TAFSIR,
+                PresetStepKind.AYAH,
+                PresetStepKind.TRANSLATION,
+            ),
+            sequence.cues.map { it.kind },
+        )
+        // Per-step voices ride on the cues; the pause flags land on the cue that waits.
+        val recites = sequence.cues.filterIsInstance<PresetCue.Recite>()
+        assertEquals(listOf("shakernejad", "shakernejad", "parhizgar"), recites.map { it.reciterKey })
+        assertEquals(listOf(false, false, true), recites.map { it.gapBeforeFromVerse })
+        assertEquals(listOf(0, 0, 800), recites.map { it.gapBeforeMs })
+        val speaks = sequence.cues.filterIsInstance<PresetCue.Speak>()
+        assertEquals(listOf("ansarian", "almizan", "maleki"), speaks.map { it.textKey })
+        // The first silence rides on the tafsir cue (after the translation), the second on the
+        // third recitation (after the tafsir) — which the recites assertion above already proves.
+        assertEquals(listOf(false, true, false), speaks.map { it.gapBeforeFromVerse })
+        assertEquals(listOf(0, 800, 0), speaks.map { it.gapBeforeMs })
+        assertTrue(sequence.missingTextKeys.isEmpty())
+    }
+
+    @Test
+    fun tafsir_steps_read_from_the_commentary_list() {
+        // Preset v2 resolves spoken steps against commentaries as well as translations, so a
+        // bundled tafsir needs no special-casing anywhere downstream.
+        val withTafsir = verse(1, 1, translations = emptyList()).let { item ->
+            item.copy(verse = item.verse.copy(commentaries = listOf(VerseTranslation("almizan", "…"))))
+        }
+        val sequence = PresetSequenceBuilder.build(
+            preset = preset(PresetStep.tafsir("almizan")),
+            verses = listOf(withTafsir),
+        )
+        assertEquals(1, sequence.size)
+        val cue = sequence.cues.single() as PresetCue.Speak
+        assertEquals(PresetStepKind.TAFSIR, cue.kind)
+        assertTrue(cue.tafsir)
+    }
+
+
+    @Test
     fun recipe_one_is_verse_then_ansarian_then_maleki_then_tafsir() {
         val sequence = PresetSequenceBuilder.build(
             preset = preset(

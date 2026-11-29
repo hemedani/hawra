@@ -28,6 +28,12 @@ data class PresetStepDto(
     val speed: Float? = null,
     val gapMs: Int = 0,
     val languageCode: String? = null,
+    /** Preset v2 (plan 03 D37): the voice for an ayah step, when the step pins one. */
+    val reciterKey: String? = null,
+    /** Preset v2: the media edition narrating a translation/tafsir step, when pinned. */
+    val audioEditionKey: String? = null,
+    /** Preset v2: a silence step sized to the verse's own tartil length. */
+    val pauseFromVerse: Boolean = false,
 )
 
 @Serializable
@@ -161,6 +167,9 @@ object PresetCodec {
         speed = step.speed,
         gapMs = step.gapMs,
         languageCode = step.languageCode,
+        reciterKey = step.reciterKey,
+        audioEditionKey = step.audioEditionKey,
+        pauseFromVerse = step.pauseFromVerse,
     )
 
     /**
@@ -177,6 +186,9 @@ object PresetCodec {
             speed = dto.speed,
             gapMs = dto.gapMs,
             languageCode = dto.languageCode,
+            reciterKey = dto.reciterKey,
+            audioEditionKey = dto.audioEditionKey,
+            pauseFromVerse = dto.pauseFromVerse,
         )
     }
 

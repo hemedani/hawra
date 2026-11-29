@@ -26,6 +26,12 @@ sealed interface PresetCue {
     val repeatIndex: Int
     val repeatCount: Int
     val gapBeforeMs: Int
+    /**
+     * The declared gap is a floor: the wait is actually the **tartil length of the verse**
+     * (plan 03 D37), measured by the player from the preceding recitation. A `silence` step
+     * with `pauseFromVerse` rides on the next sounding cue as this flag.
+     */
+    val gapBeforeFromVerse: Boolean
     /** Resolved playback rate: the step's override, else the reader's own speed. */
     val speed: Float
 
@@ -38,9 +44,12 @@ sealed interface PresetCue {
         override val repeatIndex: Int,
         override val repeatCount: Int,
         override val gapBeforeMs: Int,
+        override val gapBeforeFromVerse: Boolean = false,
         override val speed: Float,
         /** Global ayah number, 1…6236 — how per-ayah CDNs address a file. */
         val globalAyah: Int,
+        /** The voice this step pins; null = the run's default voice. */
+        val reciterKey: String? = null,
     ) : PresetCue {
         override val kind: PresetStepKind get() = PresetStepKind.AYAH
     }
@@ -54,12 +63,15 @@ sealed interface PresetCue {
         override val repeatIndex: Int,
         override val repeatCount: Int,
         override val gapBeforeMs: Int,
+        override val gapBeforeFromVerse: Boolean = false,
         override val speed: Float,
         /** Which translation/tafsir this text came from. */
         val textKey: String,
         val text: String,
         val languageCode: String?,
         val tafsir: Boolean,
+        /** The media edition this step pins for its spoken audio; null = auto-select. */
+        val audioEditionKey: String? = null,
     ) : PresetCue {
         override val kind: PresetStepKind
             get() = if (tafsir) PresetStepKind.TAFSIR else PresetStepKind.TRANSLATION
@@ -172,9 +184,11 @@ object PresetSequenceBuilder {
         /**
          * Silence accumulated but not yet attached to a cue: a `silence` step, the gap a
          * step declares after itself, and the preset's inter-ayah pause all land here and
-         * are spent by the next cue that makes a sound.
+         * are spent by the next cue that makes a sound. A `pauseFromVerse` silence also
+         * flags the next cue — its wait is the tartil of the verse, measured at play time.
          */
         var pendingGapMs = 0
+        var pendingGapFromVerse = false
 
         verses.forEachIndexed { verseIndex, item ->
             val verse = item.verse
@@ -185,6 +199,7 @@ object PresetSequenceBuilder {
                     PresetStepKind.SILENCE -> {
                         // Nothing to play: a silence step is just more gap.
                         pendingGapMs += step.gapMs
+                        pendingGapFromVerse = pendingGapFromVerse || step.pauseFromVerse
                     }
 
                     PresetStepKind.AYAH -> {
@@ -204,10 +219,13 @@ object PresetSequenceBuilder {
                                     repeatIndex = repetition,
                                     repeatCount = step.repeat,
                                     gapBeforeMs = pendingGapMs,
+                                    gapBeforeFromVerse = pendingGapFromVerse,
                                     speed = step.speed ?: defaultSpeed,
                                     globalAyah = global,
+                                    reciterKey = step.reciterKey,
                                 )
                                 pendingGapMs = step.gapMs
+                                pendingGapFromVerse = false
                             }
                             recitedAyahs += verse.surah to verse.ayah
                         }
@@ -217,6 +235,7 @@ object PresetSequenceBuilder {
                         val key = step.textKey
                         val text = key?.let { wanted ->
                             verse.translations.firstOrNull { it.key == wanted }?.text
+                                ?: verse.commentaries.firstOrNull { it.key == wanted }?.text
                         }
                         if (key == null || text.isNullOrBlank()) {
                             if (key != null) missingTextKeys += key
@@ -230,13 +249,16 @@ object PresetSequenceBuilder {
                                     repeatIndex = repetition,
                                     repeatCount = step.repeat,
                                     gapBeforeMs = pendingGapMs,
+                                    gapBeforeFromVerse = pendingGapFromVerse,
                                     speed = step.speed ?: defaultSpeed,
                                     textKey = key,
                                     text = text,
                                     languageCode = step.languageCode,
                                     tafsir = step.kind == PresetStepKind.TAFSIR,
+                                    audioEditionKey = step.audioEditionKey,
                                 )
                                 pendingGapMs = step.gapMs
+                                pendingGapFromVerse = false
                             }
                         }
                     }
