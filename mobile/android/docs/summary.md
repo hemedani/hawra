@@ -22,7 +22,7 @@ Development is **incremental over weeks**, with frequent testing on the owner's 
 Cross-cutting infrastructure (i18n fa-RTL/en-LTR, light/dark theming, offline-first sync) is wired
 from the first scaffold, not retrofitted.
 
-## 2. Current status (Phases 1–8 complete)
+## 2. Current status (Phases 1–9 complete)
 
 **The first five mushaf pages are readable, recitable, tracked and synced.** Uthmani text with
 independently colorable letters and diacritics, **silent letters muted**, Ansarian translation,
@@ -69,6 +69,40 @@ therefore does not offer tafsir steps), server-side history restore (needs a bac
 background playback (needs a foreground service). **Shakernejad remains juz-granular** — there is no
 public per-ayah source for him, so his edition plays and downloads as whole juz files (D13), and the
 mirror currently holds juz 1 (the first five mushaf pages, 36 ayahs).
+
+**Phase 9 round 3 (owner review)** made the rails visible everywhere: the shown translation gets
+its Phosphor strip in the **default** arrangement too (`defaultRail`), icons grew to 20 dp, and
+the rotated label was fixed (`requiredSize` — the narrow slot had been clipping it to a sliver).
+Boundary separators were rebuilt around **full Estedad labels centred on the line** inside a
+simple double-rule Iranian cartouche («صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»; juz/hizb carry
+end ◆ start in one separator), and the verse divider became wide with a **khatam at the start and
+a boteh (paisley) at the end** — motifs as Row members so RTL mirrors them. The Uthmani-numeral
+rosette (`toArabicIndicDigits`) was retired with its last use (D46–D48). Verified: `clean
+assembleDebug testDebugUnitTest` zero warnings, **477/477**, furniture captures light + dark.
+
+**Phase 9 round 2 (owner review)** trimmed the reader header to the single `layout` bubble (D42),
+moved the ayah number **inside the shamsa with the pair on the left in both locales** (D44),
+replaced the Material rail glyphs with **Phosphor duotone** (MIT, D43) and gathered the rails into
+the left gutter **under the number**, and recast all demarcation as **Iranian-style separators**
+(D45): slim centred khatam dividers between verse/translation/commentary, and full-width framed
+boundary separators (page numeral in Uthmani script inside the cartouche; a juz/hizb boundary is
+one separator carrying end ◆ start).
+
+**Phase 9 answered prompt 03.** The app in English no longer drags the mushaf into LTR: the whole
+verse block composes RTL (D34) — ayah number at the right in **Estedad** (D33, which superseded
+Vazirmatn as the Persian face), the Rub el Hizb symbol at the left, Persian panes right-to-left —
+while chrome follows the locale. The reader is **full-bleed** (D35): the opaque page fills the
+screen and scrolls under the frosted header. The content asset is **v2** (D38): three Tanzil
+Persian translations (`fa.ansarian`, `fa.fooladvand`, `fa.khorramshahi`) plus `ar.muyassar` tafsir
+and a `layers` registry, with a drop-file hook for an owner-supplied Persian tafsir. A preset is
+now also a **page layout** (D36): its ordered steps arrange the verse block (each spoken layer
+with a vertical name rail + audio/text icons, D40) and *are* the play recipe — tapping a verse and
+pressing play runs that layout (D41). Preset steps carry explicit voices (D37): per-step reciter,
+per-step guya edition, and pauses sized to the verse's own tartil (measured at play time). The
+scroll is **demarcated** (D39): page rosettes in Uthmani-script numerals, hizb/rub'/juz bands, and
+a dynamic page · juz · hizb header. Verified: `clean assembleDebug` zero warnings, **474/474
+unit tests**, new captures `reader-en-rtl-content`, `reader-layout-rails(-dark)`; backend
+`presetStep` extension passes `deno check/lint/fmt`.
 
 **Phase 7 made recitation actually play, and Phase 8 shaped its range.** Three defects had made
 every verse silent — `setQueue` never called `prepare()` (Media3 1.11.1 reports BUFFERING then stalls),
@@ -119,10 +153,14 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | Playback fix: explicit `prepare()`, `get` projection on `reciter/gets`, `file://` scheme routing | ✅ done |
 | Surah-wide plain play (D31): queue to end of surah across pages, no scroll re-queue, cache-on-cross | ✅ done |
 | Play selection (D32): multi-verse / spoken-layer → "Play selection", ad-hoc non-persisted preset | ✅ done |
+| Dead-transport fix: engine re-arms after `release()`, preset `isPlaying` follows the real player | ✅ done |
 | Accounts: register / sign in screen, forced gate, offline-first session cache | ✅ done |
 | Gate UI: drawn khatam, `GlassField`, confirm password + eye reveal, tinted error strip | ✅ done |
 | Auth wire + repository: `AuthApi`/`LesanAuthApi`, `AuthRepository`, `AuthState` | ✅ done |
-| Shakernejad per-ayah audio (no public source — see D13), tafsir bundle, background playback | ⬜ next |
+| **Phase 9 (plan 03):** Estedad face, always-RTL verse block, full-bleed reader under the header, content v2 (3 translations + tafsir registry), layout presets with vertical rails, preset v2 (per-step voices, pinned audio, verse-sized pauses), page/hizb/juz demarcation + dynamic header | ✅ done |
+| **Phase 9 round 2:** header = layout bubble only; number inside the shamsa, both left; Phosphor duotone rails in a left gutter under the number; Iranian separators (centred khatam divider + full-width framed boundary) | ✅ done |
+| **Phase 9 round 3:** rails (20 dp, un-clipped vertical names) in the default arrangement too; Estedad full-detail boundary labels centred on the line in a diamond-knot cartouche; wide khatam↔boteh verse dividers | ✅ done |
+| Shakernejad per-ayah audio (no public source — see D13), background playback, Persian tafsir drop-file | ⬜ next |
 
 ## 3. Tech stack (pinned, verified stable Nov 2026)
 
@@ -318,6 +356,8 @@ mobile/android/
         │       ├── values/{themes,colors}.xml
         │       ├── font/quran_letters.ttf  # generated: letters only
         │       ├── font/quran_marks.ttf    # generated: diacritics only
+        │       ├── font/estedad_*.ttf      # Persian UI/content face (plan 03 D33)
+        │       ├── drawable/ph_*.xml       # Phosphor duotone rail icons (MIT, plan 03 D43)
         │       ├── xml/locales_config.xml  # fa, en
         │       ├── drawable/ayah_marker.xml            # Rub el Hizb by Delapouite (CC BY 3.0)
         │       ├── drawable/ic_launcher_foreground.xml  # Rub el Hizb ۞
@@ -345,7 +385,9 @@ mobile/android/
             ├── ReaderScreenshotTest.kt             # 12 PNGs: mushaf in both themes/inks, both selection
             │                                       #   cases, page boundary, recitation (light/dark),
             │                                       #   and the shell (dock light / dark / idle)
-            ├── PresetSequenceTest.kt               # 16 cases: the recipe language, both brief recipes
+            ├── PresetSequenceTest.kt               # 18 cases: the recipe language, both brief recipes
+            │                                       #   + the plan-03 voices/pauses recipe verbatim
+            ├── PageLayoutTest.kt                   # 6 cases: the preset→page projection
             ├── PresetSittingTest.kt                # 10 cases: one row per sitting, idle clamping
             ├── PresetCoverageTest.kt               # 13 cases: high-water merge, ranges, percent
             ├── PresetPlayerTest.kt                 # 10 cases: order, repeats, gaps, pause, seek
@@ -564,6 +606,28 @@ shadda of the `uni0647.fina.allah` ligature).
 
 ## 10. Known pitfalls (already hit — don't repeat)
 
+- **A rotated label inside a narrow slot must be laid out with `requiredSize`**, not `size`:
+  the parent's constraints clamp `size` to the slot width, so the text ellipses to an invisible
+  sliver *before* the rotation ever happens (the rail name, round 3).
+- **Motifs drawn at a canvas's local origin do not mirror with RTL** — in an always-RTL row,
+  put the end ornaments in their own Row members; a canvas `weight(1f)` reverses position but not
+  internal geometry (the verse divider, round 3).
+- **Third-party SVG glyphs belong in `res/drawable` vector XML**, not hand-built `ImageVector`
+  path data: parse once, ship `android:fillAlpha` for the duotone back layer, read with
+  `painterResource` (the Phosphor rails, D43). Building `ImageVector`s from raw path strings
+  fought the graphics API (`pathFromVectorData`/`addPath` resolution) for no gain.
+- **A `fun interface` cannot declare default parameter values** — Kotlin rejects it at compile
+  time. `GuyaAudioSource.resolveUrl(…, editionKey)` therefore has no default at the interface;
+  callers pass it explicitly and the SAM fakes in tests take all five parameters.
+- **`Icons.Rounded.ViewQuilt` is deprecated** — the AutoMirrored variant is the one to import
+  (the zero-warning gate catches this at `clean` time, not on incremental builds).
+- **`advanceUntilIdle` after ending a cue runs declared pauses out entirely** — to assert a
+  pause is *gating* something, advance with `advanceTimeBy(len − 1)` + `runCurrent()`, then cross
+  the boundary with `advanceTimeBy(1)` + `runCurrent()`.
+- **A layout preset that names an unbundled key must drop the pane, not show it empty** —
+  `PageLayout.fromPreset` filters against the registry; playback reports the miss separately
+  (`missingTextKeys`). An empty rail-labelled pane reads as a content bug.
+
 - **The "strip the marks and redraw" colour trick fails under HarfBuzz** (see §9). Do not reintroduce it.
 - **Tanzil embeds the basmala inside the first ayah** of every surah that has one. The content script
   asserts and strips that exact prefix; never strip sacred text by hand.
@@ -670,6 +734,15 @@ shadda of the `uni0647.fina.allah` ligature).
   that is 40 % wrong is worse than no number, because it is trusted.
 - **`IntArray` has no `zipWithNext`.** The juz-table check ("strictly increasing") needs an explicit
   `for (index in 1 until size)` loop; the extension exists for `Iterable`, not for arrays.
+- **A singleton that describes playback outlives the player it describes.** `Media3RecitationEngine`
+  is `@Singleton`; its `ExoPlayer` is released with the screen that owned it. `play()` on a released
+  engine built a *fresh, empty* player — no sound, no error, no state change — and `seekToIndex()` was
+  `player ?: return`. Same shape in `PresetPlayer`: its `isPlaying` was set when a cue *asked* for
+  audio and never re-read, so a Bluetooth drop, a focus loss or an `ON_STOP` pause left the dock
+  showing a pause icon over silent speakers and the first tap only corrected the flag. Both read as
+  "the play/pause button is dead, I have to kill the app". Keep the facts needed to **rebuild** the
+  player from the state (here: the armed queue, index and position), and derive "is it sounding" from
+  the player — never from the request. Buffering counts as sounding; a cached `Boolean` does not.
 
 ## 11. Conventions (condensed — full rules in `../AGENTS.md`)
 

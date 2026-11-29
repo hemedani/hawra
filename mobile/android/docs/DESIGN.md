@@ -28,9 +28,10 @@ floating frosted panes over a soft, colourful ambient field — but it is bent t
 
 Three ideas carry everything:
 
-1. **The page floats.** Chrome does not touch the edges of the screen. The reading surface is a
-   pane with generous corners, the top bar is a floating capsule, the dock and the action box float
-   above the content with a visible gap. Nothing is bolted to a bezel.
+1. **Chrome floats; the mushaf fills.** Chrome does not touch the edges of the screen: the top bar
+   is a floating capsule, and the dock and the action box float above the content with a visible
+   gap. **The reader is the exception** (plan 03 D35): the opaque page runs edge-to-edge and the
+   scroll passes *under* the floating header — the text is the screen, the chrome rides on it.
 2. **Glass is for chrome, never for scripture.** Frosted panes carry navigation, controls and
    metadata. The Quran text sits on the most stable, most opaque surface in the app, because
    legibility of sacred text outranks any material effect (§3.7 — the one deliberate divergence from
@@ -241,11 +242,12 @@ has a light and a dark variant (`ui/theme/Color.kt`). Do not add a preset with o
 |---|---|---|
 | Quran text | **Scheherazade New** (OFL), split into `quran_letters.ttf` + `quran_marks.ttf` | Two derived ink layers with identical metrics (`ui/quran/QuranFont.kt`). See `summary.md` — do not "simplify" this to one font. |
 | UI body | system sans (`Roboto` for Latin; the platform Naskh face for Persian) | the `HawraaTypography` default |
-| UI chrome (Persian) | bundled **Vazirmatn** (OFL) | header titles, sheet titles, primary buttons, identity numerals, shared empty/error states |
+| UI chrome + Persian content (Estedad) | bundled **Estedad** (OFL 1.1) | header titles, sheet titles, primary buttons, identity numerals, shared empty/error states, **translation/commentary panes and the ayah numerals** (plan 03 D33 — supersedes Vazirmatn by owner request). |
+| Rail icons | **Phosphor duotone** (MIT) | the layer strips' kind + audio/text glyphs (D43); chrome icons stay Material Rounded. |
 
-Vazirmatn is bundled in `res/font/` and wrapped as `Vazirmatn` in `ui/theme/Fonts.kt`. It is applied
-where Persian chrome is most visible; body copy remains the system face so the app stays fast and
-predictable.
+Estedad is bundled in `res/font/` (regular/medium/semibold/bold; sources in `tools/fonts/`,
+licence in `assets/licenses/Estedad-OFL.txt`) and wrapped as `Estedad` in `ui/theme/Fonts.kt`.
+It is applied where Persian is most visible; Latin body copy remains the system face.
 
 ### 4.2 Scale
 
@@ -466,7 +468,7 @@ to `app/src/main/kotlin/ir/hawraa/quran/`.
   `[leading bubble] [overline + title + optional subtitle] [weight] [ActionCluster]`. Owns the
   status-bar inset. A trailing search bubble morphs the capsule into an inline search field; query
   and results stay in the view model. `userTitle = true` enables per-text RTL detection
-  (`isRtlText`) and the Vazirmatn face for Persian titles.
+  (`isRtlText`) and the Estedad face for Persian titles.
 - **ScreenFrame** (`ui/components/ScreenFrame.kt`): composes a screen's header + optional sub-header
   outside the body's `backdropSource(zIndex = 1f)` and reports the combined top inset.
 - **Back bubble policy.** `History` is a top-level peer and shows **no** back bubble. `Settings` is
@@ -481,7 +483,7 @@ to `app/src/main/kotlin/ir/hawraa/quran/`.
   disc with `glassBorder` and an `icon`-coloured glyph. `busy` swaps the glyph for in-place
   `SpinnerRing` and keeps the press. Minimum 44 dp touch.
 - **PrimaryButton** (`ui/components/Buttons.kt`): the one filled pill for a screen's main action,
-  `controls.xl` tall, Vazirmatn label, `onAccent` text; no shadow of its own.
+  `controls.xl` tall, Estedad label, `onAccent` text; no shadow of its own.
 - **GlassChip** (`ui/components/GlassChip.kt`): a **filter/toggle** pill. Selected = `accentSoft`
   fill + `accent` hairline + `accent` label; unselected = `glassFill` + `glassBorder` +
   `textSecondary`. A chip is a filter; a segmented control is a choice.
@@ -528,15 +530,30 @@ geometry cannot disagree.
   the rest are icon-only. It appears when something is selected and disappears when cleared; the
   reader anchors it above the verse, flips it below when there is no room, and keeps it clear of the
   dock. It replaces the old permanent bottom bar.
-- **AyahOrnament** (`ui/quran/AyahOrnament.kt`): the drawn 8-lobe rosette (`res/drawable/ayah_marker.xml`,
-  Delapouite's "Rub el Hizb", CC BY 3.0). Unfilled = `ornamentRing` + `ornamentNumber`; selected =
-  filled `mark`; playing = filled `accent`, with the number knocked out. Persian digits always.
-- **VerseBlock / Pane** (`ui/screens/reader/ReaderScreen.kt`): one verse is a stack of independently
-  selectable panes — the Arabic pane, then one per translation. Each pane owns its selection state
-  and draws its own wash and 3 dp leading-edge bar (start edge, right in RTL). Translations indent
-  past the rosette.
-- **MushafBanner** (`ui/quran/MushafBanner.kt`): the surah plate — `bannerFill`, `bannerEdge`
-  hairline, `bannerText` name, `bannerSubText` juz/number.
+- **AyahOrnament** (`ui/quran/AyahOrnament.kt`): the drawn 8-lobe shamsa (`res/drawable/ayah_marker.xml`,
+  Delapouite's "Rub el Hizb", CC BY 3.0) **with the ayah number inside it**, set in Estedad
+  (round 2 D44). Unfilled = `ornamentRing`; selected = filled `mark`; playing = filled `accent`.
+  The pair sits at the block's **end — physically left — in both locales**.
+- **VerseBlock / Pane** (`ui/screens/reader/ReaderScreen.kt`): one verse is a Row of a content
+  column (start = physically right) and a **left gutter**: the shamsa on top, and beneath it the
+  narrow icon+name strips of the arranged layers (round 2, item 4). Each pane owns its selection
+  state and draws its own wash and 3 dp leading-edge bar. Slim centred **VerseDivider**s separate
+  verse from translation from commentary (D45).
+- **LayerRail** (`ui/quran/LayerRail.kt`): the gutter strip — two **Phosphor duotone** icons at
+  20 dp (kind: translate / book-open-text; medium: speaker-high for audio-backed, text-aa for
+  text-only, D43) with the layer name rotated 90° beneath them (never letter-stacked; Persian
+  needs joining; laid out with `requiredSize` so the narrow slot cannot clip it). The strip shows
+  for the **default** arrangement's translation too, not only under a layout preset (round 3 D46).
+  Quiet `translation` ink, `mark` for the audio flag: a rail labels what is reading, it is not an
+  action.
+- **MushafMarkers** (`ui/quran/MushafMarkers.kt`): the Iranian-Islamic separators, round-3 shape
+  (D47/D48) — `VerseDivider`: **wide**, spanning the block: khatam star at the start, boteh
+  (paisley) at the end, a three-diamond cluster at the centre, one 45 %-alpha `mark` hairline;
+  the motifs are Row members so the RTL mirror moves them with their wings. `BoundarySeparator`:
+  full-width hairline with the **Estedad label centred on it** inside a double rounded rule with
+  a diamond knot at each corner and flanking diamonds; page boundaries carry full detail
+  («صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»), juz/hizb boundaries are one separator reading
+  end ◆ start. Ornament hues only: `hairline`, `mark`, `translation` — never the accent.
 - **QuranText** (`ui/quran/QuranText.kt`): the only entry point for Quran typography, so letters and
   diacritics stay independently colorable. Never draw Quran text with a plain `Text`.
 
@@ -572,37 +589,51 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
 ### 10.1 Reader — the signature screen
 
 ```
-┌─────────────────────────────────────────┐  AmbientCanvas
+┌─────────────────────────────────────────┐  AmbientCanvas (behind the page)
 │  ╭───────────────────────────────────╮  │
-│  │ ←  فاتحه  ◆  صفحهٔ ۱ · جزء ۱  ⚙… │  │  floating frosted capsule
-│  ╰───────────────────────────────────╯  │
 │  ╭───────────────────────────────────╮  │
-│  │  ╭─────────────────────────────╮  │  │  reading pane: GlassSurface(strong, xl)
-│  │  │  سورۀ ۱  فاتحه              │  │  │  with opaque quran.page inside
-│  │  ╰─────────────────────────────╯  │  │
-│  │   ١  بِسْمِ ٱللَّهِ …            │  │  │
-│  │      به نام خدا…                 │  │  │
-│  │   ٢  ٱلْحَمْدُ لِلَّهِ …          │  │  │
-│  │        ⋮  (scrolls)              │  │  │
+│  │ ←   بقره ◆ صفحه ۲·جزء ۱·حزب ۱  ▦ │  │  floating capsule; layout is the only action (D42)
 │  ╰───────────────────────────────────╯  │
+│ ┌───────────────────────────────────────┐│  opaque page, edge-to-edge (D35)
+│ │ ─────── ◆ ⟦ ٢ ⟧ ◆ ──────────────────  ││  │  boundary separator, framed numeral (D45)
+│ │ ╭───────────────────────────────────╮ ││
+│ │ │ سورۀ ۲  بقره         جزء ۱        │ ││  surah plate
+│ │ ╰───────────────────────────────────╯ ││
+│ │   بِسْمِ ٱللَّهِ…            ❉  ▥تر ││  │  text right · shamsa+number LEFT (D44)
+│ │        ───── ◇ ─────                  ││  │  slim centred khatam divider (D45)
+│ │   به نام خدا…              (▥) جیدمان││  │  gutter strip under the number (item 4)
+│ │        ───── ◇ ─────                  ││
+│ │   ٱلْحَمْدُ لِلَّهِ…          ❉      ││
+│ │        ⋮  (scrolls under the header) ││
+│ └───────────────────────────────────────┘│
 │         ╭─────────────────────╮         │
-│         │ ▶  پخش آیه ۳        │         │  ← SelectionActionBox (floating)
+│         │ ▶  پخش با چیدمان     │         │  ← SelectionActionBox (floating)
 │         ╰─────────────────────╯         │
 │  ╭───────────────────────────────────╮  │  ← AppDock
-│  │ ▢ فاتحه · آیۀ ۳        (▶)  (⏭)  │  │
+│  │ ▢ بقره · آیۀ ۳         (▶)  (⏭)  │  │
 │  │   ⌂     ▤      ◷      ⚙          │  │
 │  ╰───────────────────────────────────╯  │
 └─────────────────────────────────────────┘
 ```
 
-- The reading pane is an **opaque `page` field inside a glass rim** (`radius.xl`). The canvas shows
-  through only around the floating pane, so the edge reads as glass while the text sits on the most
-  stable field.
-- No page number, no page furniture — the scroll is continuous. `LazyColumn` with `MushafBanner`,
-  `BasmalaItem`, `VerseItem`; bottom padding is `LocalShellInsets.bottom`.
-- The header carries back (push), a page/juz overline, and trailing download (only when recitation is
-  available), settings and player bubbles.
-- The dock is always present; the action box only while something is selected.
+- The reading surface is the **opaque `page` field, full-bleed** (plan 03 D35): it fills the screen
+  edge-to-edge and the mushaf scrolls **under** the floating frosted header. Scripture still never
+  sits on a translucent surface — the page colour is the most stable field on the screen.
+- The scroll is continuous — no pager, no page-turn chrome — but it **is demarcated** (D39): page
+  rosettes, hizb/rub' bands and juz start/end markers inline, derived from the asset's per-verse
+  columns. `LazyColumn` items: `MarkerItem` / `MushafBanner` / `BasmalaItem` / `VerseItem`; top
+  content padding is the measured header inset, bottom is `LocalShellInsets.bottom`.
+- The header carries back (push), a **dynamic** page · juz · hizb overline from the first visible
+  verse, and **one action: the `layout` bubble** (round 2 D42). Settings live on the dock,
+  downloads on the Downloads screen, and the player opens from the dock row — the mushaf header
+  draws none of them.
+- The verse block is always RTL (D34) whatever the app locale, and its identity lives on the
+  **left** (round 2 D44): the ayah number inside the shamsa at the end edge, the arrangement's
+  icon+name gutter strips beneath it, every Persian pane flowing right-to-left. Chrome — header,
+  dock, action box — follows the locale.
+- The dock is always present; the action box only while something is selected. With a layout preset
+  active the primary action reads **"پخش با چیدمان"** and plays the layout's recipe from the tapped
+  verse (D41).
 
 ### 10.2 Home
 
@@ -645,12 +676,23 @@ thinks in, keep the audio on the device, and manage everything already there.
   batch. Delete is offered per scope and per edition. Retry appears only where something failed. The
   notice is in place, not a snackbar.
 
-### 10.6 Presets
+### 10.6 Presets — the layout editor
 
-Push (back bubble). The recipe is a line with arrows (`آیه ← ترجمه ← تفسیر`); order is the feature.
-Coverage lives here, not in History: percentage, bar, and the runs (at most four, then an ellipsis).
-No coverage is a sentence, not a zero. The editor is a name plus an ordered list of steps with a
-repeat stepper (`− ۲ +`) and a remove action; save is the one accent action.
+Push (back bubble). A preset is a recitation **and** a page layout (plan 03 D36): the reader picks
+the active one from a glass sheet on the header's `layout` bubble, and its ordered steps arrange
+the verse block. The recipe is a line with arrows (`آیه ← ترجمه ← تفسیر`); order is the feature.
+Coverage lives here, not in History: percentage, bar, and the runs (at most four, then an
+ellipsis). No coverage is a sentence, not a zero. The editor is a name plus an ordered list of
+steps; each step row carries its explicit choices (D37):
+
+- **ayah step** — repeat stepper + reciter chips (per-ayah voices only; a juz-only reciter is
+  never offered for a per-verse step, per D22),
+- **translation/tafsir step** — layer chips from the bundled registry + a pinned-audio chip row
+  when the server has verified guya for that text,
+- **silence step** — a duration stepper and the **"مکث به اندازهٔ تلاوت آیه"** chip (pause ≈ the
+  verse's own tartil, measured at play time).
+
+Save is the one accent action.
 
 ### 10.7 Now Playing — the morph
 
@@ -738,9 +780,16 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
 - All layout uses `start`/`end`; `LocalLayoutDirection` decides the leading edge for bars, indents
   and icon mirroring. Directional icons are auto-mirrored.
 - Per-text detection (`isRtlText` in `core/TextFold.kt`) lets a user-supplied title opt into
-  `LayoutDirection.Rtl` and Vazirmatn even inside an otherwise LTR composition.
-- Persian digits via `toPersianDigits()` at display time only.
-- Arabic/Quran text is always RTL regardless of UI locale.
+  `LayoutDirection.Rtl` and Estedad even inside an otherwise LTR composition.
+- Persian digits via `toPersianDigits()` at display time only; page rosettes use
+  `toArabicIndicDigits()` (Uthmani-script numerals, plan 03 D39).
+- **The whole verse block is RTL content, not chrome** (plan 03 D34, amended by D44): Arabic and
+  Persian panes flow under `LayoutDirection.Rtl` even when the app locale is English, and the
+  shamsa-with-number unit plus the icon/name gutter strips live on the **left in both locales**.
+  The surah plate too.
+  Only the header, dock and action box follow the locale.
+- **The layout rail's rotated label** (D40) turns with the block: 90° in RTL, −90° in an LTR
+  context — never letter-stacked, which would break Persian joining.
 - Mixed Persian + Latin strings rely on the platform bidi algorithm; do not hand-insert marks. A
   technical token such as `48 kbps · ayah` is deliberately kept LTR.
 - Every string lives in `values/strings.xml` (fa) and `values-en/strings.xml`. A hardcoded string is a
@@ -755,10 +804,15 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
 - **Quran face:** bundle **Scheherazade New** (SIL OFL) as two layers, `res/font/quran_letters.ttf`
   and `res/font/quran_marks.ttf`, built by `tools/build-quran-fonts.py`. Licence in
   `assets/licenses/ScheherazadeNew-OFL.txt`.
-- **UI face:** bundle **Vazirmatn** (OFL) under `res/font/` (regular/medium/semibold/bold). Licence in
-  `assets/licenses/Vazirmatn-OFL.txt`.
-- **Ayah marker:** `res/drawable/ayah_marker.xml` (Delapouite's "Rub el Hizb", CC BY 3.0). Attribution
-  in `assets/licenses/ayah-marker-game-icons.txt`.
+- **UI face:** bundle **Estedad** (OFL 1.1) under `res/font/` (estedad_regular/medium/semibold/bold.ttf;
+  sources in `tools/fonts/`, licence in `assets/licenses/Estedad-OFL.txt`). It superseded Vazirmatn
+  by the owner's request (plan 03 D33).
+- **Ayah marker / shamsa:** `res/drawable/ayah_marker.xml` (Delapouite's "Rub el Hizb", CC BY 3.0).
+  Attribution in `assets/licenses/ayah-marker-game-icons.txt`.
+- **Rail icons:** Phosphor **duotone** vectors (`res/drawable/ph_*.xml`: translate, book-open-text,
+  speaker-high, text-aa), MIT — `assets/licenses/Phosphor-MIT.txt`, © 2023 Phosphor Icons
+  (github.com/phosphor-icons/core). Chosen round 2 (D43) for their soft two-tone shape; chrome
+  keeps Material Rounded.
 - Canvas blooms and the auth medallion are drawn in code — no image assets.
 - **Sacred text is never fetched at runtime.** It ships with the app and is never modified by code.
 
@@ -818,7 +872,8 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
 - Don't hard-code a colour literal; a raw corner/gap/clearance is a bug to fix.
 - Don't reintroduce a raised centre dock action, per-tab labels, or a full-width bottom bar.
 - Don't use `mark` (gold) as an interactive colour.
-- Don't add a page counter or page-boundary furniture; the reader scrolls continuously.
+- Don't paginate the reader — no pager, no page-turn chrome. Inline page/hizb/juz **demarcation**
+  is required (plan 03 D39); a surah plate at a page break is not (that is pagination in disguise).
 - Don't give `History` a back bubble — it is a top-level peer.
 - Don't teach the backend about pages, or animate Quran text size / reader scroll.
 - Don't copy GPL code from reference projects — patterns and measurements only.

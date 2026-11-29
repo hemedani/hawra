@@ -58,7 +58,18 @@ Non-negotiables it encodes:
   surface (opaque: scripture is read, not decorated). Never paint Quran text on a glass token.
 - **One accent = "this is the current thing"**; gold (`mark`) = "the reader put this here" and is
   never interactive. Don't invent a third emphasis colour.
-- **The mushaf is one continuous scroll.** No pager, no page numbers, no page-turn chrome.
+- **The mushaf is one continuous scroll** — no pager, no page-turn chrome. It **is** demarcated
+  (plan 03 D39, restyled by D45/D47/D48): full-width boundary separators with the **Estedad** label
+  centred ON the line inside a double-rule cartouche with diamond corner knots — pages carry full
+  detail («صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»), juz/hizb boundaries are one separator carrying
+  end ◆ start — and wide verse dividers (khatam at the start, boteh at the end, diamond cluster
+  centre). A dynamic header names the visible page/juz/hizb. A marker is not a page plate; never
+  emit a surah plate at page boundaries.
+- **The reader is full-bleed** (plan 03 D35): the opaque page fills the screen and the mushaf
+  scrolls **under** the floating frosted header; the rimmed floating pane is retired for the reader.
+- **The reader header carries one action: `layout`** (round 2 D42) — no settings, player or
+  download bubbles there. Rail icons are **Phosphor duotone** (MIT, D43); chrome stays Material
+  Rounded.
 - **Selection actions float over the selection** (`SelectionActionBox`), driven by a
   `List<SelectionAction>` — never a permanent bottom bar. Playback + navigation live in the dock.
 - **The dock is one glass panel with two halves** (mini-player + nav), owned by the app shell
@@ -107,7 +118,8 @@ Non-negotiables it encodes:
   belongs to the mushaf text the client ships, so `DownloadsViewModel.resolveScope` converts a page
   range into a verse range. Do not teach the backend about pages.
 - **Session tracking**: pure state machine in `domain/` (no Android imports), driven by real UI/player events — never `Timer`/polling. Checkpoint every 10 s; recover orphaned sessions on launch as `interrupted`. Sessions append-only after finalize. Integer seconds for durations, epoch millis for timestamps.
-- **i18n/RTL**: every user-facing string in `res/values/strings.xml` (fa default) + `res/values-en/`. No hardcoded direction — use `LocalLayoutDirection`/start-end. Quran text itself is always RTL. Per-app locales via `localeConfig` (fa, en).
+- **i18n/RTL**: every user-facing string in `res/values/strings.xml` (fa default) + `res/values-en/`. No hardcoded direction — use `LocalLayoutDirection`/start-end. **The whole verse block is always RTL** (plan 03 D34, amended by D44): Quran text and the Persian translation/commentary panes flow right-to-left even when the app locale is English; the ayah number sits **inside the shamsa**, and the pair lives on the **left in both locales**, with the layers' icon+name strips in the left gutter under it. Only chrome follows the locale. Per-app locales via `localeConfig` (fa, en).
+- **Persian face = Estedad** (plan 03 D33, OFL): chrome, Persian content and the ayah numerals set in `Estedad` (`ui/theme/Fonts.kt`). Scripture never uses it — the mushaf face stays the split Scheherazade layers.
 - **Theming**: no color literals outside `ui/theme/`. Light + dark from day one; theme mode (light/dark/system) is a setting. The full token contract — palette, glass recipe, geometry, typography — is `docs/DESIGN.md`.
 
 ## Quran typography (the hard part — Phase 1/2)
