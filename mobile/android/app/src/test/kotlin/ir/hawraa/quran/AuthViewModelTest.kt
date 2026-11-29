@@ -46,6 +46,7 @@ import org.robolectric.annotation.Config
  * scheduler can advance, so [settle] waits for the form to stop being busy instead of pretending
  * the work is instantaneous.
  */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
 class AuthViewModelTest {
