@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Type scale from Pejvak DESIGN.md §4. Latin UI uses SansSerif; Persian titles opt
- * into the bundled Vazirmatn UI face. The Quran mushaf face lives separately in `QuranFont.kt`.
+ * into the bundled Estedad UI face. The Quran mushaf face lives separately in `QuranFont.kt`.
  */
 val HawraaTypography = Typography(
     displayLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 40.sp),

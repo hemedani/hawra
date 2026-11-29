@@ -18,7 +18,7 @@ import ir.hawraa.quran.domain.paletteIndexFor
 import ir.hawraa.quran.ui.theme.AuroraRamps
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
-import ir.hawraa.quran.ui.theme.Vazirmatn
+import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.heroNumeral
 import ir.hawraa.quran.ui.theme.tileRadius
 
@@ -53,7 +53,7 @@ fun PaletteTile(
         size >= geometry.tiles.numeralHero -> MaterialTheme.typography.heroNumeral
         size >= geometry.tiles.xl -> MaterialTheme.typography.titleLarge
         else -> MaterialTheme.typography.titleMedium
-    }.copy(fontFamily = Vazirmatn)
+    }.copy(fontFamily = Estedad)
 
     Box(
         modifier = modifier.size(size).clip(shape),

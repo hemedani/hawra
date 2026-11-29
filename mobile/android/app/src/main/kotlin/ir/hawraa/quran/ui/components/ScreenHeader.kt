@@ -51,7 +51,7 @@ import ir.hawraa.quran.core.rememberHaptics
 import ir.hawraa.quran.ui.theme.HawraaDuration
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
-import ir.hawraa.quran.ui.theme.Vazirmatn
+import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.useMotionEnabled
 import kotlinx.coroutines.delay
 
@@ -185,7 +185,7 @@ fun GlassHeader(
                                 Text(
                                     text = title,
                                     style = if (rtl) {
-                                        MaterialTheme.typography.titleLarge.copy(fontFamily = Vazirmatn)
+                                        MaterialTheme.typography.titleLarge.copy(fontFamily = Estedad)
                                     } else {
                                         MaterialTheme.typography.titleLarge
                                     },

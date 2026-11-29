@@ -42,7 +42,7 @@ import ir.hawraa.quran.R
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
 import ir.hawraa.quran.ui.theme.OceanSwellEasing
-import ir.hawraa.quran.ui.theme.Vazirmatn
+import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.useMotionEnabled
 import kotlin.math.PI
 import kotlin.math.sin
@@ -210,7 +210,7 @@ private fun SheetHeader(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Vazirmatn),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Estedad),
                     color = tokens.text,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -218,7 +218,7 @@ private fun SheetHeader(
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = Vazirmatn),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = Estedad),
                         color = tokens.textSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,

@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
-import ir.hawraa.quran.ui.theme.Vazirmatn
+import ir.hawraa.quran.ui.theme.Estedad
 
 /**
  * The primary action button: a solid accent pill (the single accent rule — a filled
@@ -54,7 +54,7 @@ fun PrimaryButton(
         } else {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge.copy(fontFamily = Vazirmatn),
+                style = MaterialTheme.typography.labelLarge.copy(fontFamily = Estedad),
             )
         }
     }

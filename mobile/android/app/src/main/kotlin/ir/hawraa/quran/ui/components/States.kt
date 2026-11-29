@@ -21,7 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
-import ir.hawraa.quran.ui.theme.Vazirmatn
+import ir.hawraa.quran.ui.theme.Estedad
 
 /** Empty state — one of four distinct states (DESIGN.md §9.6). Never a blank list. */
 @Composable
@@ -54,14 +54,14 @@ fun EmptyState(
         }
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineMedium.copy(fontFamily = Vazirmatn),
+            style = MaterialTheme.typography.headlineMedium.copy(fontFamily = Estedad),
             color = tokens.text,
             textAlign = TextAlign.Center,
         )
         if (body != null) {
             Text(
                 text = body,
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Vazirmatn),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Estedad),
                 color = tokens.textSecondary,
                 textAlign = TextAlign.Center,
             )
@@ -111,13 +111,13 @@ fun InlineNotice(
                 if (title != null) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = Vazirmatn),
+                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = Estedad),
                         color = tokens.text,
                     )
                 }
                 Text(
                     text = message,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Vazirmatn),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Estedad),
                     color = tokens.text,
                 )
                 if (action != null) {
@@ -129,7 +129,7 @@ fun InlineNotice(
                     Text(
                         text = retryLabel,
                         color = accent,
-                        fontFamily = Vazirmatn,
+                        fontFamily = Estedad,
                     )
                 }
             }

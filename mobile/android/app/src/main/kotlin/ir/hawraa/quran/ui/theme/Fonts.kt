@@ -5,10 +5,16 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import ir.hawraa.quran.R
 
-/** Bundled Persian font for UI chrome & content (DESIGN.md §13). OFL license in assets/licenses. */
-val Vazirmatn = FontFamily(
-    Font(R.font.vazirmatn_regular, FontWeight.Normal),
-    Font(R.font.vazirmatn_medium, FontWeight.Medium),
-    Font(R.font.vazirmatn_semibold, FontWeight.SemiBold),
-    Font(R.font.vazirmatn_bold, FontWeight.Bold),
+/**
+ * The bundled Persian face for UI chrome, reader content (translations/commentaries) and the
+ * ayah numerals (plan 03 D33, DESIGN.md §4.1). **Estedad** (SIL OFL 1.1 — licence in
+ * `assets/licenses/Estedad-OFL.txt`, sources in `tools/fonts/`) supersedes Estedad by the
+ * owner's explicit choice. Scripture never uses it — the mushaf face stays the split
+ * Scheherazade layers (`ui/quran/QuranFont.kt`).
+ */
+val Estedad = FontFamily(
+    Font(R.font.estedad_regular, FontWeight.Normal),
+    Font(R.font.estedad_medium, FontWeight.Medium),
+    Font(R.font.estedad_semibold, FontWeight.SemiBold),
+    Font(R.font.estedad_bold, FontWeight.Bold),
 )

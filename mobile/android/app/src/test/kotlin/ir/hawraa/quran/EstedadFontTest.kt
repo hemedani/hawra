@@ -7,7 +7,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.ResourceFont
 import androidx.core.content.res.ResourcesCompat
 import androidx.test.core.app.ApplicationProvider
-import ir.hawraa.quran.ui.theme.Vazirmatn
+import ir.hawraa.quran.ui.theme.Estedad
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -22,9 +22,9 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
-class VazirmatnFontTest {
+class EstedadFontTest {
 
-    private val family = Vazirmatn as FontListFontFamily
+    private val family = Estedad as FontListFontFamily
 
     @Test
     fun family_declares_four_weights() {
