@@ -41,6 +41,23 @@ export const presetStep_pure = object({
   gapMs: defaulted(number(), 0),
   /** BCP-47 language of the spoken text, so the device can pick a TTS voice. */
   languageCode: optional(string()),
+  /**
+   * Preset v2 (mobile plan 03 D37): which reciter performs an `ayah` step. A reciter `key`;
+   * absent = the preset's pinned voice, else the device's current one. An edition that cannot
+   * recite verse-by-verse is degraded to a per-ayah voice by the client — never substituted
+   * silently into a wrong-sounding queue.
+   */
+  reciterKey: optional(string()),
+  /**
+   * Preset v2: which media edition (`mediaEdition.key`) narrates a `translation`/`tafsir`
+   * step. Absent = the verified edition for `textKey`, else device TTS.
+   */
+  audioEditionKey: optional(string()),
+  /**
+   * Preset v2: a `silence` step whose length is about the *tartil* of the verse itself,
+   * measured by the device from the preceding recitation. `gapMs` is its fallback.
+   */
+  pauseFromVerse: defaulted(boolean(), false),
 });
 
 /**

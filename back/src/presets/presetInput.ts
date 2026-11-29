@@ -22,6 +22,11 @@ export const presetStepFields = {
   speed: optional(number()),
   gapMs: defaulted(number(), 0),
   languageCode: optional(string()),
+  // Preset v2 (mobile plan 03 D37) — voices and verse-sized pauses. Mirrors
+  // `models/preset.ts` field for field; absent = the device's default behaviour.
+  reciterKey: optional(string()),
+  audioEditionKey: optional(string()),
+  pauseFromVerse: defaulted(boolean(), false),
 };
 
 export const presetStepInput = object(presetStepFields);

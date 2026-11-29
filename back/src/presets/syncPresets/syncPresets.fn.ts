@@ -11,6 +11,10 @@ interface SyncStep {
   speed?: number;
   gapMs: number;
   languageCode?: string;
+  // Preset v2 (mobile plan 03 D37): per-step voices and verse-sized pauses.
+  reciterKey?: string;
+  audioEditionKey?: string;
+  pauseFromVerse: boolean;
 }
 
 type SyncRow = {
