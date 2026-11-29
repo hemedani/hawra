@@ -79,6 +79,11 @@ fun PresetEditorScreen(
         onAddStep = viewModel::addStep,
         onRemoveStep = viewModel::removeStep,
         onChangeRepeat = viewModel::changeRepeat,
+        onChangeKey = viewModel::changeStepKey,
+        onChangeReciter = viewModel::changeStepReciter,
+        onChangeAudio = viewModel::changeStepAudio,
+        onTogglePauseFromVerse = viewModel::togglePauseFromVerse,
+        onChangeGap = viewModel::changeGap,
         onSave = viewModel::save,
     )
 }
@@ -93,6 +98,11 @@ internal fun PresetEditorContent(
     onAddStep: (EditorStep) -> Unit = {},
     onRemoveStep: (Int) -> Unit = {},
     onChangeRepeat: (Int, Int) -> Unit = { _, _ -> },
+    onChangeKey: (Int, String) -> Unit = { _, _ -> },
+    onChangeReciter: (Int, String?) -> Unit = { _, _ -> },
+    onChangeAudio: (Int, String?) -> Unit = { _, _ -> },
+    onTogglePauseFromVerse: (Int) -> Unit = {},
+    onChangeGap: (Int, Int) -> Unit = { _, _ -> },
     onSave: () -> Unit = {},
 ) {
     val geometry = LocalHawraaGeometry.current
@@ -159,7 +169,13 @@ internal fun PresetEditorContent(
                         index = index,
                         step = step,
                         persian = persian,
+                        state = state,
                         onChangeRepeat = { delta -> onChangeRepeat(index, delta) },
+                        onChangeKey = { key -> onChangeKey(index, key) },
+                        onChangeReciter = { key -> onChangeReciter(index, key) },
+                        onChangeAudio = { key -> onChangeAudio(index, key) },
+                        onTogglePause = { onTogglePauseFromVerse(index) },
+                        onChangeGap = { delta -> onChangeGap(index, delta) },
                         onRemove = { onRemoveStep(index) },
                     )
                     Spacer(Modifier.height(geometry.spacing.sm))
@@ -177,6 +193,7 @@ internal fun PresetEditorContent(
                             when (option) {
                                 EditorStep.AYAH -> R.string.editor_add_ayah
                                 EditorStep.TRANSLATION -> R.string.editor_add_translation
+                                EditorStep.TAFSIR -> R.string.editor_add_tafsir
                                 EditorStep.SILENCE -> R.string.editor_add_silence
                             },
                         ),
@@ -198,7 +215,13 @@ private fun StepRow(
     index: Int,
     step: PresetStep,
     persian: Boolean,
+    state: PresetEditorUiState,
     onChangeRepeat: (Int) -> Unit,
+    onChangeKey: (String) -> Unit,
+    onChangeReciter: (String?) -> Unit,
+    onChangeAudio: (String?) -> Unit,
+    onTogglePause: () -> Unit,
+    onChangeGap: (Int) -> Unit,
     onRemove: () -> Unit,
 ) {
     val geometry = LocalHawraaGeometry.current
@@ -217,46 +240,151 @@ private fun StepRow(
         shape = RoundedCornerShape(geometry.radius.md),
         rimLight = false,
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = geometry.spacing.lg, vertical = geometry.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
-                text = "${digits(index + 1, persian)}. $label",
-                style = MaterialTheme.typography.bodyLarge,
-                color = glass.text,
-                modifier = Modifier.weight(1f),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "${digits(index + 1, persian)}. $label",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = glass.text,
+                    modifier = Modifier.weight(1f),
+                )
 
-            // Repeat is a stepper, not a slider: the meaningful values are 1…10 and a tap is
-            // more precise than a drag for a number this small.
-            if (step.kind != PresetStepKind.SILENCE) {
-                Stepper(
-                    value = digits(step.repeat, persian),
-                    decrease = { onChangeRepeat(-1) },
-                    increase = { onChangeRepeat(1) },
-                    decreaseEnabled = step.repeat > 1,
-                    increaseEnabled = step.repeat < PresetStep.MAX_REPEAT,
-                    description = stringResource(R.string.editor_step_repeat),
+                // Repeat is a stepper, not a slider: the meaningful values are 1…10 and a tap is
+                // more precise than a drag for a number this small.
+                if (step.kind != PresetStepKind.SILENCE) {
+                    Stepper(
+                        value = digits(step.repeat, persian),
+                        decrease = { onChangeRepeat(-1) },
+                        increase = { onChangeRepeat(1) },
+                        decreaseEnabled = step.repeat > 1,
+                        increaseEnabled = step.repeat < PresetStep.MAX_REPEAT,
+                        description = stringResource(R.string.editor_step_repeat),
+                    )
+                } else {
+                    // A silence is measured in time, not repetitions.
+                    Stepper(
+                        value = gapLabel(step.gapMs, persian),
+                        decrease = { onChangeGap(-1) },
+                        increase = { onChangeGap(1) },
+                        decreaseEnabled = step.gapMs > 0,
+                        increaseEnabled = step.gapMs < 5_000,
+                        description = stringResource(R.string.editor_step_repeat),
+                    )
+                }
+
+                val removeLabel = stringResource(R.string.editor_remove)
+                Text(
+                    text = removeLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = glass.danger,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(geometry.radius.pill))
+                        .clickable(onClick = onRemove)
+                        .padding(horizontal = geometry.spacing.sm, vertical = geometry.spacing.xs)
+                        .semantics { contentDescription = removeLabel },
                 )
             }
 
-            val removeLabel = stringResource(R.string.editor_remove)
-            Text(
-                text = removeLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = glass.danger,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(geometry.radius.pill))
-                    .clickable(onClick = onRemove)
-                    .padding(horizontal = geometry.spacing.sm, vertical = geometry.spacing.xs)
-                    .semantics { contentDescription = removeLabel },
+            // Preset v2 (plan 03 D37): the step's *content* and *voice* are explicit choices.
+            when (step.kind) {
+                PresetStepKind.AYAH -> {
+                    if (state.reciters.isNotEmpty()) {
+                        Spacer(Modifier.height(geometry.spacing.xs))
+                        Text(
+                            text = stringResource(R.string.editor_step_reciter),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = glass.textTertiary,
+                        )
+                        Spacer(Modifier.height(geometry.spacing.xs))
+                        ChoiceChips(
+                            choices = state.reciters,
+                            selected = step.reciterKey ?: "",
+                            onPick = { key -> onChangeReciter(key.ifBlank { null }) },
+                            persian = persian,
+                        )
+                    }
+                }
+
+                PresetStepKind.TRANSLATION, PresetStepKind.TAFSIR -> {
+                    val options = if (step.kind == PresetStepKind.TAFSIR) state.tafsirs else state.translations
+                    if (options.isNotEmpty()) {
+                        Spacer(Modifier.height(geometry.spacing.xs))
+                        ChoiceChips(
+                            choices = options,
+                            selected = step.textKey ?: "",
+                            onPick = onChangeKey,
+                            persian = persian,
+                        )
+                    }
+                    val audio = state.audioByTextureKey[step.textKey].orEmpty()
+                    if (audio.isNotEmpty()) {
+                        Spacer(Modifier.height(geometry.spacing.xs))
+                        Text(
+                            text = stringResource(R.string.editor_step_audio),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = glass.textTertiary,
+                        )
+                        Spacer(Modifier.height(geometry.spacing.xs))
+                        ChoiceChips(
+                            choices = listOf(EditorChoice("", stringResource(R.string.editor_audio_auto))) + audio,
+                            selected = step.audioEditionKey ?: "",
+                            onPick = { key -> onChangeAudio(key.ifBlank { null }) },
+                            persian = persian,
+                        )
+                    }
+                }
+
+                PresetStepKind.SILENCE -> {
+                    Spacer(Modifier.height(geometry.spacing.xs))
+                    GlassChip(
+                        label = stringResource(R.string.editor_pause_from_verse),
+                        selected = step.pauseFromVerse,
+                        onClick = onTogglePause,
+                        modifier = Modifier.testTag("editor_pause_from_verse"),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A horizontal set of one-of-N chips for a step's content/voice choice. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChoiceChips(
+    choices: List<EditorChoice>,
+    selected: String,
+    onPick: (String) -> Unit,
+    persian: Boolean,
+) {
+    val geometry = LocalHawraaGeometry.current
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+    ) {
+        choices.forEach { choice ->
+            GlassChip(
+                label = if (persian) choice.labelFa.ifBlank { choice.labelEn } else choice.labelEn.ifBlank { choice.labelFa },
+                selected = choice.key == selected,
+                onClick = { onPick(choice.key) },
             )
         }
     }
+}
+
+private fun gapLabel(gapMs: Int, persian: Boolean): String {
+    val sec = gapMs / 1000
+    val tenth = (gapMs % 1000) / 100
+    val raw = if (tenth == 0) "$sec" else "$sec.$tenth"
+    return raw.toPersianDigits().let { if (persian) it else raw }
 }
 
 /**

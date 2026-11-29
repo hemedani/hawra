@@ -386,6 +386,22 @@ data class ReaderGeometry(
     val translationIndent: Dp = 34.dp,
     val panePaddingV: Dp = 6.dp,
     val selectionBar: Dp = 3.dp,
+    /** The Rub el Hizb symbol box (physically left, plan 03 D34). */
+    val ornamentSize: Dp = 36.dp,
+    /** The vertical layer-name rail beside each translation/commentary (plan 03 D40/D43). */
+    val railWidth: Dp = 26.dp,
+    val railIcon: Dp = 20.dp,
+    val railGap: Dp = 6.dp,
+    /** The rotated layer-name column under its icon (round 2, item 4). */
+    val railNameHeight: Dp = 88.dp,
+    /** The wide verse divider (plan 03 D45, round 3). */
+    val dividerHeight: Dp = 12.dp,
+    val dividerGap: Dp = 6.dp,
+    /** The full-width boundary separator: band height, frame height/corner, flanking diamonds. */
+    val boundaryHeight: Dp = 40.dp,
+    val boundaryFrameHeight: Dp = 28.dp,
+    val boundaryFrameRadius: Dp = 10.dp,
+    val boundaryDiamond: Dp = 4.dp,
 )
 
 /** Home's hero and ornament scale (DESIGN.md §11.2). */

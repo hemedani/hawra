@@ -4,17 +4,29 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.hawraa.quran.data.media.MediaCatalogueRepository
+import ir.hawraa.quran.data.quran.QuranContentRepository
+import ir.hawraa.quran.data.quran.RecitationRepository
 import ir.hawraa.quran.data.repository.PresetRepository
+import ir.hawraa.quran.domain.media.MediaContentType
 import ir.hawraa.quran.domain.preset.Preset
 import ir.hawraa.quran.domain.preset.PresetStep
 import ir.hawraa.quran.domain.preset.PresetStepKind
-import ir.hawraa.quran.domain.quran.TranslationKeys
+import ir.hawraa.quran.domain.quran.ContentLayer
+import ir.hawraa.quran.domain.quran.LayerKind
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** A selectable choice in the editor: a layer key, a reciter key, an audio edition key. */
+data class EditorChoice(
+    val key: String,
+    val labelFa: String,
+    val labelEn: String = "",
+)
 
 data class PresetEditorUiState(
     val name: String = "",
@@ -23,6 +35,16 @@ data class PresetEditorUiState(
     val loading: Boolean = true,
     val saving: Boolean = false,
     val finished: Boolean = false,
+    /** Translation keys the bundled content carries (plan 03 D38). */
+    val translations: List<EditorChoice> = emptyList(),
+    /** Tafsir keys the bundled content carries; empty until a tafsir is bundled. */
+    val tafsirs: List<EditorChoice> = emptyList(),
+    /** Per-ayah reciters an ayah step can pin (plan 03 D37). */
+    val reciters: List<EditorChoice> = emptyList(),
+    /** Verified guya editions a spoken step can pin, keyed by the text they narrate. */
+    val audioByTextureKey: Map<String, List<EditorChoice>> = emptyMap(),
+    /** Text keys with *any* verified audio — drives the audio/text rail hint. */
+    val audioKeys: Set<String> = emptySet(),
 ) {
     /** A preset with no name or no playable step cannot recite anything, so saving is blocked. */
     val canSave: Boolean
@@ -34,29 +56,31 @@ data class PresetEditorUiState(
 /**
  * The steps the editor can add.
  *
- * `TAFSIR` is absent on purpose: no tafsir text ships in the bundle yet, so a tafsir step added
- * here would be a step that cannot speak. The model and the server still carry it, and a preset
- * that already has one keeps it — the editor just does not invent one.
+ * TAFSIR joined the list with plan 03: the content registry now carries tafsir text, so a tafsir
+ * step is a step that can actually speak. The chips a step shows (which translation, which
+ * reciter, which audio) come from [PresetEditorUiState], never from a hardcoded key.
  */
 enum class EditorStep(val kind: PresetStepKind) {
     AYAH(PresetStepKind.AYAH),
     TRANSLATION(PresetStepKind.TRANSLATION),
+    TAFSIR(PresetStepKind.TAFSIR),
     SILENCE(PresetStepKind.SILENCE),
 }
 
 /**
- * Creates or edits one preset.
+ * Creates or edits one preset — and, since plan 03 D36, one **page layout**: the same ordered
+ * steps arrange the reader's page and drive playback, so the editor is the layout editor.
  *
- * The editor is deliberately *not* a form that can express everything the model can hold:
- * there is no speed override, no per-step language and no pinned reciter. Those exist on the
- * wire because a preset must survive arriving from a server that supports them, but a phone
- * editor that offered every field would make "verse twice, then the translation" — the thing
- * people actually want — look complicated. Editing a preset created elsewhere preserves the
- * fields the editor does not show, because the whole step list is carried through.
+ * Preset v2 made the voice of every step explicit (D37): an ayah step can pin a reciter, a
+ * spoken step can pin a guya edition, and a silence step can size itself to the verse's tartil.
+ * Steps that pin nothing keep the old behaviour — the preset's default voice, auto audio, TTS.
  */
 @HiltViewModel
 class PresetEditorViewModel @Inject constructor(
     private val repository: PresetRepository,
+    contentRepository: QuranContentRepository,
+    recitationRepository: RecitationRepository,
+    mediaCatalogue: MediaCatalogueRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -66,6 +90,30 @@ class PresetEditorViewModel @Inject constructor(
     val state: StateFlow<PresetEditorUiState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            val content = contentRepository.content()
+            val catalog = recitationRepository.catalog()
+            val editions = mediaCatalogue.cached().filter { it.isVerified }
+            val translations = content.layers.filter { it.kind == LayerKind.TRANSLATION }.map(::choice)
+            val tafsirs = content.layers.filter { it.kind == LayerKind.TAFSIR }.map(::choice)
+            _state.update {
+                it.copy(
+                    translations = translations,
+                    tafsirs = tafsirs,
+                    reciters = catalog.reciters
+                        .filter { r -> r.servesPerAyahPlayback }
+                        .map { EditorChoice(key = it.key, labelFa = it.nameFa, labelEn = it.nameEn) },
+                    audioByTextureKey = editions
+                        .filter { it.contentType != MediaContentType.RECITATION }
+                        .groupBy(
+                            { it.textKey ?: "" },
+                            { EditorChoice(key = it.key, labelFa = it.labelFa, labelEn = it.labelEn) },
+                        )
+                        .filterKeys { it.isNotEmpty() },
+                    audioKeys = editions.mapNotNull { it.textKey }.filter { it.isNotBlank() }.toSet(),
+                )
+            }
+        }
         if (clientId == null) {
             _state.update { it.copy(loading = false) }
         } else {
@@ -87,19 +135,26 @@ class PresetEditorViewModel @Inject constructor(
         }
     }
 
+    private fun choice(layer: ContentLayer) =
+        EditorChoice(key = layer.key, labelFa = layer.nameFa, labelEn = layer.nameEn)
+
     fun onName(value: String) = _state.update { it.copy(name = value) }
 
     /**
-     * Appends a step. A translation step is created with the only bundled translation key, so
-     * the new step is playable immediately — a step that needs a key nobody has is a step that
+     * Appends a step. A spoken step is created with the first bundled key for its kind so the
+     * new step is playable immediately — a step that needs a key nobody has is a step that
      * silently does nothing.
      */
     fun addStep(option: EditorStep) {
+        val current = _state.value
         val step = when (option) {
             EditorStep.AYAH -> PresetStep.ayah()
-            EditorStep.TRANSLATION -> PresetStep.translation(TranslationKeys.ANSARIAN)
+            EditorStep.TRANSLATION -> current.translations.firstOrNull()
+                ?.let { PresetStep.translation(it.key) }
+            EditorStep.TAFSIR -> current.tafsirs.firstOrNull()
+                ?.let { PresetStep.tafsir(it.key) }
             EditorStep.SILENCE -> PresetStep.silence(DEFAULT_SILENCE_MS)
-        }
+        } ?: return
         _state.update { it.copy(steps = it.steps + step) }
     }
 
@@ -120,6 +175,33 @@ class PresetEditorViewModel @Inject constructor(
                 },
             )
         }
+    }
+
+    /** Which translation/tafsir this spoken step reads (the step's *content* choice). */
+    fun changeStepKey(index: Int, key: String) = updateStep(index) { it.copy(textKey = key) }
+
+    /** Which reciter performs this ayah step; null restores the run's default voice (D37). */
+    fun changeStepReciter(index: Int, key: String?) =
+        updateStep(index) { it.copy(reciterKey = key) }
+
+    /** Which guya edition narrates this spoken step; null = auto-select, then TTS (D37). */
+    fun changeStepAudio(index: Int, key: String?) =
+        updateStep(index) { it.copy(audioEditionKey = key) }
+
+    /** A silence sized to the verse's own tartil (D37); the declared gap stays the fallback. */
+    fun togglePauseFromVerse(index: Int) =
+        updateStep(index) { it.copy(pauseFromVerse = !it.pauseFromVerse) }
+
+    /** Fixed gap of a silence step, in 250 ms steps, clamped to what the model allows. */
+    fun changeGap(index: Int, delta: Int) = updateStep(index) {
+        it.copy(gapMs = (it.gapMs + delta * 250).coerceIn(0, Preset.MAX_GAP_MS))
+    }
+
+    private fun updateStep(index: Int, edit: (PresetStep) -> PresetStep) = _state.update { current ->
+        if (index !in current.steps.indices) current
+        else current.copy(steps = current.steps.mapIndexed { i, step ->
+            if (i == index) edit(step) else step
+        })
     }
 
     fun save() {

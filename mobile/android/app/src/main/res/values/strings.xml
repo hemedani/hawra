@@ -19,8 +19,6 @@
     <!-- Reader -->
     <string name="reader_loading">در حال آماده‌سازی صفحه…</string>
     <string name="reader_error">متن قرآن بارگذاری نشد.</string>
-    <string name="reader_settings">تنظیمات خواندن</string>
-    <string name="reader_page_juz">صفحه %1$s · جزء %2$s</string>
 
     <!-- Mushaf furniture -->
     <string name="banner_surah">سورۀ %1$s</string>
@@ -250,4 +248,25 @@
     <string name="player_minimize">کوچک کردن پخش‌کننده</string>
     <string name="player_expand">باز کردن پخش‌کننده</string>
     <string name="player_preset_label">الگو</string>
+    <string name="reader_layout_action">چیدمان صفحه</string>
+    <string name="reader_layout_title">چیدمان صفحه</string>
+    <string name="reader_layout_subtitle">یک الگو، هم صفحه را می‌چیند هم پخش را.</string>
+    <string name="reader_layout_default">چیدمان پیش‌فرض</string>
+    <string name="reader_layer_audio">بر پایهٔ صوت</string>
+    <string name="reader_layer_text">فقط متن</string>
+    <string name="selection_play_layout">پخش با چیدمان</string>
+    <string name="editor_add_tafsir">افزودن تفسیر</string>
+    <string name="editor_step_reciter">قاری این گام</string>
+    <string name="editor_step_audio">صوت این متن</string>
+    <string name="editor_audio_auto">خودکار</string>
+    <string name="editor_pause_from_verse">مکث به اندازهٔ تلاوت آیه</string>
+    <string name="reader_page_juz_hizb">صفحه %1$s · جزء %2$s · حزب %3$s</string>
+    <string name="marker_page">صفحۀ %1$s</string>
+    <string name="marker_juz_start">آغاز جزء %1$s</string>
+    <string name="marker_juz_end">پایان جزء %1$s</string>
+    <string name="marker_hizb_end">پایان حزب %1$s</string>
+    <string name="label_hizb">حزب %1$s</string>
+    <string name="marker_hizb_start">آغاز حزب %1$s</string>
+    <string name="marker_rub_start">ربع حزب %1$s</string>
+    <string name="marker_sajdah">آیۀ سجده</string>
 </resources>

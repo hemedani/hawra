@@ -21,14 +21,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ir.hawraa.quran.R
 import ir.hawraa.quran.domain.quran.toPersianDigits
+import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalQuranColors
 
 /** Share of the marker's width taken by the digit's em. */
 private const val NUMBER_EM_RATIO = 0.42f
 
 /**
- * The ayah marker: an eight-pointed Rub el Hizb with the verse number inside, in Persian
- * digits — the mushaf idiom, not a Material badge.
+ * The ayah marker: an eight-pointed Rub el Hizb — the mushaf idiom, not a Material badge.
+ *
+ * In the reader the marker carries **no number** (plan 03 D34): the number sits at the block's
+ * start (physically right, set in [Estedad] via [AyahNumber]) and the symbol stays at the end
+ * (physically left) in both locales. [number] is kept for surfaces that want the classic
+ * number-inside-the-rosette form (the player's featured verse card).
  *
  * The octagram is **not drawn here**. It is Delapouite's "Rub el Hizb" from
  * game-icons.net (CC BY 3.0), shipped as `res/drawable/ayah_marker.xml`; see
@@ -48,15 +53,15 @@ private const val NUMBER_EM_RATIO = 0.42f
  */
 @Composable
 fun AyahOrnament(
-    number: Int,
     modifier: Modifier = Modifier,
     size: Dp = 36.dp,
     highlight: Color? = null,
+    number: Int? = null,
 ) {
     val colors = LocalQuranColors.current
     val painter: Painter = painterResource(R.drawable.ayah_marker)
     val measurer = rememberTextMeasurer()
-    val label = remember(number) { AnnotatedString(number.toPersianDigits()) }
+    val label = remember(number) { AnnotatedString(number?.toPersianDigits() ?: "") }
     val density = LocalDensity.current
 
     val ink = highlight ?: colors.ornamentRing
@@ -65,14 +70,18 @@ fun AyahOrnament(
     val emPx = with(density) { size.toPx() } * NUMBER_EM_RATIO
     val numberStyle = remember(size, numberInk, density) {
         TextStyle(
-            fontFamily = QuranLettersFontFamily,
+            // Round 2 (D44): the numeral inside the shamsa is Estedad — the same face as the
+            // Persian content, legible at rosette scale (summary §10: calligraphic «۱» smudges).
+            fontFamily = Estedad,
             fontSize = with(density) { emPx.toSp() },
             color = numberInk,
             textAlign = TextAlign.Center,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
         )
     }
-    val numberLayout = remember(label, numberStyle) { measurer.measure(label, numberStyle) }
+    val numberLayout = remember(label, numberStyle) {
+        label.text.ifBlank { null }?.let { measurer.measure(it, numberStyle) }
+    }
 
     Canvas(modifier = modifier.size(size)) {
         // `size` is the Dp parameter here, so name the canvas box explicitly.
@@ -80,16 +89,18 @@ fun AyahOrnament(
         with(painter) {
             draw(size = box, colorFilter = ColorFilter.tint(ink))
         }
-        // Centre the digit by its baseline. Persian digits hang from the baseline with a
-        // cap height of roughly half the em, so their visual middle is a quarter em below
-        // it; centring the layout box instead would sit them visibly high.
-        val baseline = numberLayout.getLineBaseline(0)
-        drawText(
-            textLayoutResult = numberLayout,
-            topLeft = Offset(
-                x = (box.width - numberLayout.size.width) / 2f,
-                y = box.height / 2f + emPx * 0.25f - baseline,
-            ),
-        )
+        if (numberLayout != null) {
+            // Centre the digit by its baseline. Persian digits hang from the baseline with a
+            // cap height of roughly half the em, so their visual middle is a quarter em below
+            // it; centring the layout box instead would sit them visibly high.
+            val baseline = numberLayout.getLineBaseline(0)
+            drawText(
+                textLayoutResult = numberLayout,
+                topLeft = Offset(
+                    x = (box.width - numberLayout.size.width) / 2f,
+                    y = box.height / 2f + emPx * 0.25f - baseline,
+                ),
+            )
+        }
     }
 }

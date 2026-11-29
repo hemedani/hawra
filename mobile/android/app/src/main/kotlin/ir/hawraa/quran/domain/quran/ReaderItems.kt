@@ -43,6 +43,27 @@ data class VerseItem(
     override val key: String get() = "verse-${verse.key}"
 }
 
+/**
+ * An inline mushaf demarcation (plan 03 D39): where the printed edition would show a page
+ * rosette or a hizb/juz band. Like every other item it carries its [page], so "which page is
+ * on top of the screen" keeps working through markers.
+ */
+enum class MarkerKind { PAGE, JUZ_START, HIZB_START, RUB_START }
+
+data class MarkerItem(
+    override val page: Int,
+    val kind: MarkerKind,
+    /** The number the marker names: a page, juz or hizb/rub' index. */
+    val value: Int,
+    /**
+     * The division that ends where this one starts (round 2, D45): a juz or hizb boundary is
+     * ONE separator carrying both names, not two stacked bands.
+     */
+    val endValue: Int? = null,
+) : ReaderItem {
+    override val key: String get() = "marker-${kind.name.lowercase()}-$value"
+}
+
 object ReaderItems {
 
     /**
@@ -51,12 +72,35 @@ object ReaderItems {
      * A surah header is emitted when the surah changes, *not* at every page boundary:
      * with continuous scrolling a page break inside al-Baqarah has nothing to announce,
      * and repeating the plate every page would be exactly the pagination we removed.
+     *
+     * Demarcation markers (plan 03 D39) are a different thing from a plate: they name the
+     * boundary the reader crossed — a new page, the end and start of a juz, the start of a
+     * hizb or rub' — and they are emitted **only where the data says the boundary is**,
+     * derived from the per-verse juz/hizb/rub' columns the asset already carries.
      */
     fun build(pages: List<QuranPage>, surahs: Map<Int, SurahInfo>): List<ReaderItem> {
         val items = ArrayList<ReaderItem>(pages.sumOf { it.verses.size } + pages.size)
         var currentSurah = 0
+        var currentPage = 0
+        var previous: QuranVerse? = null
         pages.sortedBy { it.page }.forEach { page ->
             page.verses.forEach { verse ->
+                if (page.page != currentPage) {
+                    // The first page of the bundle gets its rosette too — the printed mushaf
+                    // numbers page 1 as well.
+                    currentPage = page.page
+                    items += MarkerItem(page.page, MarkerKind.PAGE, page.page)
+                }
+                previous?.let { prev ->
+                    if (verse.juz != prev.juz) {
+                        // One separator: "end of juz N ◆ juz N+1 begins" (D45).
+                        items += MarkerItem(page.page, MarkerKind.JUZ_START, verse.juz, prev.juz)
+                    } else if (verse.hizb != prev.hizb) {
+                        items += MarkerItem(page.page, MarkerKind.HIZB_START, verse.hizb, prev.hizb)
+                    } else if (verse.rubElHizb != prev.rubElHizb) {
+                        items += MarkerItem(page.page, MarkerKind.RUB_START, verse.rubElHizb)
+                    }
+                }
                 val surah = surahs[verse.surah]
                 if (verse.surah != currentSurah) {
                     currentSurah = verse.surah
@@ -66,6 +110,7 @@ object ReaderItems {
                     items += BasmalaItem(page.page, verse.surah)
                 }
                 items += VerseItem(page.page, verse)
+                previous = verse
             }
         }
         return items

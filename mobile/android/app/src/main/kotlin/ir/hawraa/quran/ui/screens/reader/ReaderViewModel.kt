@@ -19,18 +19,24 @@ import ir.hawraa.quran.data.repository.PresetProgressRepository
 import ir.hawraa.quran.data.repository.PresetRepository
 import ir.hawraa.quran.data.repository.PresetSittingRepository
 import ir.hawraa.quran.data.repository.ReadingSessionRepository
+import ir.hawraa.quran.data.media.MediaCatalogueRepository
 import ir.hawraa.quran.data.repository.SettingsRepository
 import ir.hawraa.quran.di.ApplicationScope
 import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.domain.download.DownloadScope
 import ir.hawraa.quran.domain.download.LocalAudioSource
+import ir.hawraa.quran.domain.media.MediaContentType
+import ir.hawraa.quran.domain.preset.PageLayer
+import ir.hawraa.quran.domain.preset.PageLayerKind
 import ir.hawraa.quran.domain.preset.Preset
 import ir.hawraa.quran.domain.preset.PresetCue
 import ir.hawraa.quran.domain.preset.PresetEventKind
 import ir.hawraa.quran.domain.preset.PresetSequence
+import ir.hawraa.quran.domain.preset.PageLayout
 import ir.hawraa.quran.domain.preset.PresetSequenceBuilder
 import ir.hawraa.quran.domain.preset.PresetStep
 import ir.hawraa.quran.domain.preset.PresetStepKind
+import ir.hawraa.quran.domain.quran.ContentLayer
 import ir.hawraa.quran.domain.quran.QuranPage
 import ir.hawraa.quran.domain.quran.SelectionPlan
 import ir.hawraa.quran.domain.quran.SurahInfo
@@ -133,6 +139,19 @@ data class ReaderUiState(
     val reciters: List<ReciterChoice> = emptyList(),
     /** The reader's standing reciter key (null = the catalogue default). */
     val selectedReciterKey: String? = null,
+    /**
+     * The arranged page (plan 03 D36): the display projection of the active layout preset.
+     * Empty means the default arrangement — verse + first translation, `showTranslation`-gated.
+     */
+    val layoutLayers: List<PageLayer> = emptyList(),
+    /** The preset arranging the page (null = default). Its id is what play starts from. */
+    val layoutPresetId: String? = null,
+    val layoutPresetName: String? = null,
+    /**
+     * The rail strip for the *default* arrangement (round 3): the first bundled translation, so
+     * even an unarranged page names what its translation is. Null when the registry is empty.
+     */
+    val defaultRail: PageLayer? = null,
 ) {
     fun surahOf(page: QuranPage?): SurahInfo? =
         page?.verses?.firstOrNull()?.let { surahs[it.surah] }
@@ -162,6 +181,7 @@ class ReaderViewModel @Inject constructor(
     private val presetProgress: PresetProgressRepository,
     private val audio: LocalAudioSource,
     private val autoCache: AudioAutoCache,
+    private val mediaCatalogue: MediaCatalogueRepository,
     savedStateHandle: SavedStateHandle,
     @ApplicationContext private val context: Context,
     @ApplicationScope private val appScope: CoroutineScope,
@@ -211,6 +231,12 @@ class ReaderViewModel @Inject constructor(
     /** Page whose audio was last handed to the auto-cache, so a transition caches each page once. */
     private var lastCachedPage: Int? = null
 
+    /** The inputs of the page-layout projection; any change recomputes [refreshLayout]. */
+    private var allPresets: List<Preset> = emptyList()
+    private var layoutPresetIdRaw: String? = null
+    private var contentLayers: List<ContentLayer> = emptyList()
+    private var guyaAudioKeys: Set<String> = emptySet()
+
     /** The preset run currently loaded, if any. Plain recitation when null. */
     private var activePreset: Preset? = null
     private var activeSequence: PresetSequence? = null
@@ -243,6 +269,8 @@ class ReaderViewModel @Inject constructor(
                             .coerceIn(0, (content.pages.size - 1).coerceAtLeast(0)),
                     )
                 }
+                contentLayers = content.layers
+                refreshLayout()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -329,6 +357,8 @@ class ReaderViewModel @Inject constructor(
         // so creating a preset on the presets screen shows up here without reopening the reader.
         viewModelScope.launch {
             presetRepository.observePresets().collect { presets ->
+                allPresets = presets
+                refreshLayout()
                 _state.update {
                     it.copy(
                         recitation = it.recitation.copy(
@@ -348,6 +378,54 @@ class ReaderViewModel @Inject constructor(
         viewModelScope.launch {
             presetPlayer.state.collect(::onPresetPlaybackChanged)
         }
+        // The arranged page persists across sessions: the chosen layout preset id.
+        viewModelScope.launch {
+            settingsRepository.layoutPresetId.collect { id ->
+                layoutPresetIdRaw = id
+                refreshLayout()
+            }
+        }
+        // Which layers have narrated audio (guya): the rail's audio/text icon (plan 03 D40).
+        // A cold-cache miss is simply "text layers" — the server catalogue answers next time.
+        viewModelScope.launch {
+            guyaAudioKeys = mediaCatalogue.cached()
+                .filter { it.isVerified && it.contentType != MediaContentType.RECITATION }
+                .mapNotNull { it.textKey }
+                .toSet()
+            refreshLayout()
+        }
+    }
+
+    /**
+     * Recomputes the arranged page from its inputs. A layout id whose preset no longer exists
+     * (deleted on this device or another) degrades to the default arrangement rather than
+     * keeping a ghost layout — the stored id is left alone so restoring the preset restores
+     * the arrangement.
+     */
+    private fun refreshLayout() {
+        val preset = layoutPresetIdRaw?.let { id -> allPresets.firstOrNull { it.clientId == id } }
+        val firstTranslation = contentLayers.firstOrNull { it.kind == ir.hawraa.quran.domain.quran.LayerKind.TRANSLATION }
+        _state.update {
+            it.copy(
+                layoutPresetId = preset?.clientId,
+                layoutPresetName = preset?.name,
+                layoutLayers = PageLayout.fromPreset(preset, contentLayers, guyaAudioKeys),
+                defaultRail = firstTranslation?.let { layer ->
+                    PageLayer(
+                        kind = PageLayerKind.TRANSLATION,
+                        key = layer.key,
+                        nameFa = layer.nameFa,
+                        nameEn = layer.nameEn,
+                        hasAudio = layer.key in guyaAudioKeys,
+                    )
+                },
+            )
+        }
+    }
+
+    /** Chooses the preset arranging the page (plan 03 D36); null restores the default. */
+    fun setLayoutPreset(clientId: String?) {
+        viewModelScope.launch { settingsRepository.setLayoutPreset(clientId) }
     }
 
     // ---- reading ----------------------------------------------------------------
@@ -445,6 +523,16 @@ class ReaderViewModel @Inject constructor(
             engine.pause()
             return
         }
+        // Play follows the arranged page (plan 03 D41): with a layout preset active, tapping a
+        // verse and pressing play runs *that layout's recipe* from the tapped verse — repeats,
+        // per-step voices and verse-sized pauses included. The plain queue is only the fallback
+        // for a reader who has not arranged anything.
+        _state.value.layoutPresetId?.let { layoutId ->
+            if (focused != null) {
+                onPlayPreset(layoutId, focused)
+                return
+            }
+        }
         // The surah the play belongs to: a focused verse names it; the dock starts from the page
         // on screen. A queue of the same surah is *resumed* rather than rebuilt, so a pause keeps
         // the reader's place to the verse (D31). A paused selection run is resumed as a selection
@@ -526,6 +614,16 @@ class ReaderViewModel @Inject constructor(
     fun seekTo(positionMs: Long) {
         if (activePreset != null) return
         engine.seekToPosition(positionMs)
+    }
+
+    /**
+     * A preset step's pinned reciter (plan 03 D37), resolved against the loaded catalogue.
+     * Only per-ayah voices qualify — a whole-juz file cannot answer a per-verse step, so the
+     * step falls back to the run's default voice rather than sounding the wrong thing (D22).
+     */
+    private suspend fun resolvePinnedVoice(reciterKey: String?): Reciter? {
+        if (reciterKey.isNullOrBlank()) return null
+        return catalog?.reciter(reciterKey)?.takeIf { it.servesPerAyahPlayback }
     }
 
     /** Switches the standing reciter; the settings collector rebuilds the queue on the new voice. */
@@ -630,6 +728,7 @@ class ReaderViewModel @Inject constructor(
                 speed = speed,
                 startIndex = 0,
                 listener = presetListener,
+                voiceResolver = ::resolvePinnedVoice,
             )
             presetPlayer.play()
             markListening()
@@ -751,6 +850,7 @@ class ReaderViewModel @Inject constructor(
                 speed = speed,
                 startIndex = startIndex,
                 listener = presetListener,
+                voiceResolver = ::resolvePinnedVoice,
             )
             presetPlayer.play()
             recordPresetEvent(PresetEventKind.PLAY, sequence.cueAt(startIndex))

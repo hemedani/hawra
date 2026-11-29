@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.automirrored.rounded.ViewQuilt
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -114,6 +115,7 @@ val ICON_GLYPHS: Map<String, ImageVector> = mapOf(
     "sparkle" to Icons.Rounded.AutoAwesome,
     "transcribe" to Icons.Rounded.Subtitles,
     "summarize" to Icons.Rounded.Summarize,
+    "layout" to Icons.AutoMirrored.Rounded.ViewQuilt,
     "audioSummary" to Icons.Rounded.RecordVoiceOver,
     "enhance" to Icons.Rounded.AutoFixHigh,
     "library" to Icons.Rounded.LibraryMusic,

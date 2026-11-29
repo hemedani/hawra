@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -18,11 +19,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import ir.hawraa.quran.R
 import ir.hawraa.quran.domain.quran.toPersianDigits
+import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalQuranColors
 
@@ -52,7 +56,10 @@ fun MushafBanner(
     val surahLabel = stringResource(R.string.banner_surah, surahNumber.toPersianDigits())
     val juzLabel = stringResource(R.string.banner_juz, juz.toPersianDigits())
 
-    Box(
+    // The plate is content, not chrome (plan 03 D34): its Persian/Arabic labels flow RTL even
+    // when the app locale is English — "surah" reads on the right, "juz" on the left, as printed.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Box(
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp)
@@ -98,7 +105,7 @@ fun MushafBanner(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = surahLabel,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.copy(fontFamily = Estedad),
                 color = colors.bannerSubText,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Start,
@@ -110,11 +117,12 @@ fun MushafBanner(
             )
             Text(
                 text = juzLabel,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.copy(fontFamily = Estedad),
                 color = colors.bannerSubText,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.End,
             )
+        }
         }
     }
 }

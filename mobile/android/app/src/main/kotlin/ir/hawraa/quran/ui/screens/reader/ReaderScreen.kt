@@ -66,6 +66,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hawraa.quran.R
 import ir.hawraa.quran.domain.quran.BasmalaItem
 import ir.hawraa.quran.domain.quran.QuranVerse
+import ir.hawraa.quran.domain.quran.MarkerItem
+import ir.hawraa.quran.domain.quran.MarkerKind
 import ir.hawraa.quran.domain.quran.ReaderItem
 import ir.hawraa.quran.domain.quran.ReaderItems
 import ir.hawraa.quran.domain.quran.SelectionPlan
@@ -73,15 +75,16 @@ import ir.hawraa.quran.domain.quran.SurahHeaderItem
 import ir.hawraa.quran.domain.quran.VerseElement
 import ir.hawraa.quran.domain.quran.VerseItem
 import ir.hawraa.quran.domain.quran.VerseLayer
+import ir.hawraa.quran.domain.preset.PageLayer
+import ir.hawraa.quran.domain.preset.PageLayerKind
 import ir.hawraa.quran.domain.quran.VerseSelection
 import ir.hawraa.quran.domain.quran.playbackPlan
 import ir.hawraa.quran.domain.quran.toPersianDigits
 import ir.hawraa.quran.domain.settings.ReadingSettings
 import ir.hawraa.quran.ui.appLocale
 import ir.hawraa.quran.ui.components.BubbleButton
-import ir.hawraa.quran.ui.components.GlassElevation
 import ir.hawraa.quran.ui.components.GlassHeader
-import ir.hawraa.quran.ui.components.GlassSurface
+import ir.hawraa.quran.ui.components.GlassSheet
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.components.LocalShellInsets
 import ir.hawraa.quran.ui.components.ScreenFrame
@@ -90,11 +93,15 @@ import ir.hawraa.quran.ui.components.SelectionActionBox
 import ir.hawraa.quran.ui.components.TransportIcons
 import ir.hawraa.quran.ui.components.playAyahAction
 import ir.hawraa.quran.ui.components.playSelectionAction
+import ir.hawraa.quran.ui.quran.BoundarySeparator
+import ir.hawraa.quran.ui.quran.LayerRail
+import ir.hawraa.quran.ui.quran.VerseDivider
 import ir.hawraa.quran.ui.quran.AyahOrnament
 import ir.hawraa.quran.ui.quran.MushafBanner
 import ir.hawraa.quran.ui.quran.QuranText
 import ir.hawraa.quran.ui.quran.displayName
 import ir.hawraa.quran.ui.quran.quranLineHeight
+import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaDarkTheme
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
@@ -124,7 +131,6 @@ import kotlinx.coroutines.flow.drop
 @Composable
 fun ReaderScreen(
     onBack: () -> Unit,
-    onSettings: () -> Unit,
     viewModel: ReaderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -149,13 +155,12 @@ fun ReaderScreen(
     ReaderContent(
         state = state,
         onBack = onBack,
-        onSettings = onSettings,
         onPageVisible = viewModel::onPageVisible,
         onReadingActivity = viewModel::onReadingActivity,
         onPlayPause = viewModel::onPlayPause,
         onPlaySelection = viewModel::onPlaySelection,
         onDownloadPage = viewModel::downloadCurrentPage,
-        onOpenPlayer = { viewModel.playerStore.openControls() },
+        onSetLayout = viewModel::setLayoutPreset,
     )
 }
 
@@ -166,14 +171,13 @@ fun ReaderScreen(
 @Composable
 internal fun ReaderContent(
     state: ReaderUiState,
-    onSettings: () -> Unit,
     onBack: () -> Unit = {},
     onPageVisible: (Int) -> Unit = {},
     onReadingActivity: (Int) -> Unit = {},
     onPlayPause: (Pair<Int, Int>?, Int) -> Unit = { _, _ -> },
     onPlaySelection: (SelectionPlan) -> Unit = {},
     onDownloadPage: () -> Unit = {},
-    onOpenPlayer: () -> Unit = {},
+    onSetLayout: (String?) -> Unit = {},
 ) {
     val themeQuran = LocalQuranColors.current
     val dark = LocalHawraaDarkTheme.current
@@ -201,6 +205,9 @@ internal fun ReaderContent(
         // nothing is selected or the verse has scrolled out of the viewport.
         var focusBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
 
+    // The layout picker (plan 03 D36): which preset arranges the page (and the play run).
+    var layoutSheetOpen by remember { mutableStateOf(false) }
+
         val visiblePageNumber by remember(items) {
             derivedStateOf {
                 items.getOrNull(listState.firstVisibleItemIndex)?.page ?: 0
@@ -209,6 +216,20 @@ internal fun ReaderContent(
         val visiblePage = state.pages.firstOrNull { it.page == visiblePageNumber }
             ?: state.pages.firstOrNull()
         val currentSurah = state.surahOf(visiblePage)
+        // The header names what the reader is actually looking at (plan 03 D39): the first
+        // visible *verse* carries the juz/hizb the scroll currently sits in.
+        val visibleVerse by remember(items) {
+            derivedStateOf {
+                val info = listState.layoutInfo.visibleItemsInfo
+                val first = info.firstOrNull { it.index in items.indices }?.index
+                    ?: listState.firstVisibleItemIndex
+                (first..items.lastIndex)
+                    .asSequence()
+                    .mapNotNull { items.getOrNull(it) as? VerseItem }
+                    .firstOrNull()
+                    ?.verse
+            }
+        }
 
         // Restore "continue reading" once: scroll to the first item of the stored page.
         var restored by remember(items) { mutableStateOf(false) }
@@ -268,10 +289,15 @@ internal fun ReaderContent(
                     modifier = headerModifier,
                     title = currentSurah?.displayName().orEmpty(),
                     overline = visiblePage?.let { page ->
+                        val digits: (Int) -> String = { n ->
+                            if (persian) n.toPersianDigits() else n.toString()
+                        }
+                        val hizb = visibleVerse?.hizb ?: 1
                         stringResource(
-                            R.string.reader_page_juz,
-                            if (persian) page.page.toPersianDigits() else page.page.toString(),
-                            if (persian) page.juz.toPersianDigits() else page.juz.toString(),
+                            R.string.reader_page_juz_hizb,
+                            digits(page.page),
+                            digits(visibleVerse?.juz ?: page.juz),
+                            digits(hizb),
                         )
                     },
                     userTitle = true,
@@ -283,23 +309,14 @@ internal fun ReaderContent(
                             size = geometry.controls.md,
                         )
                     },
+                    // Round 2 (item 1, D42): the layout bubble is the header's only action.
+                    // Settings live on the dock, downloads on the Downloads screen, and the
+                    // player opens from the dock row — none of them belong on the mushaf header.
                     actions = {
-                        if (state.recitation.available) {
-                            BubbleButton(
-                                icon = ICON_GLYPHS.getValue("download"),
-                                contentDescription = stringResource(R.string.player_download_page),
-                                onClick = onDownloadPage,
-                            )
-                        }
                         BubbleButton(
-                            icon = ICON_GLYPHS.getValue("settings"),
-                            contentDescription = stringResource(R.string.reader_settings),
-                            onClick = onSettings,
-                        )
-                        BubbleButton(
-                            icon = ICON_GLYPHS.getValue("equalizer"),
-                            contentDescription = stringResource(R.string.player_expand),
-                            onClick = onOpenPlayer,
+                            icon = ICON_GLYPHS.getValue("layout"),
+                            contentDescription = stringResource(R.string.reader_layout_action),
+                            onClick = { layoutSheetOpen = true },
                         )
                     },
                 )
@@ -311,84 +328,111 @@ internal fun ReaderContent(
                 val dockInsetPx = with(density) { shellInsets.bottom.toPx() }
                 val topSafePx = with(density) { topInset.toPx() }
 
-                // The reading pane floats: it keeps a margin from the screen edge so the ambient
-                // canvas is visible around it, and the glass rim reads as chrome. Inside that rim
-                // the pane is the opaque page colour — scripture is read on a stable field, never
-                // on a translucent surface. Its top starts below the floating header.
+                // The mushaf is **full-bleed** (plan 03 D35): the opaque page fills the screen
+                // edge-to-edge and the scroll runs under the floating frosted header, whose inset
+                // is the list's top padding. Scripture still sits on the most stable field in the
+                // app — the reading surface is `quran.page`, never a translucent pane.
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(
-                            start = geometry.spacing.md,
-                            end = geometry.spacing.md,
-                            top = topInset,
-                        ),
+                        .background(quran.page),
                 ) {
-                    GlassSurface(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(geometry.radius.xl),
-                        strong = true,
-                        elevation = GlassElevation.Panel,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(quran.page),
+                    when {
+                        state.isLoading -> ReaderMessage(stringResource(R.string.reader_loading))
+                        state.failed || items.isEmpty() ->
+                            ReaderMessage(stringResource(R.string.reader_error))
+
+                        else -> LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize().testTag("mushaf-scroll"),
+                            contentPadding = PaddingValues(
+                                start = reader.pageGutter,
+                                end = reader.pageGutter,
+                                // Under the header: the first item starts below it, but scrolling
+                                // carries verses behind the frosted capsule (ScreenFrame keeps the
+                                // header outside this backdrop source, so the blur stays live).
+                                top = topInset + geometry.spacing.sm,
+                                // Room for the dock at its tallest, so the last verse is
+                                // never hidden behind it.
+                                bottom = shellInsets.bottom,
+                            ),
                         ) {
-                            when {
-                                state.isLoading -> ReaderMessage(stringResource(R.string.reader_loading))
-                                state.failed || items.isEmpty() ->
-                                    ReaderMessage(stringResource(R.string.reader_error))
+                            items(items = items, key = { it.key }) { item ->
+                                when (item) {
+                                    is SurahHeaderItem -> MushafBanner(
+                                        surahNumber = item.surah.number,
+                                        surahName = item.surah.displayName(),
+                                        juz = item.juz,
+                                        modifier = Modifier.padding(top = reader.bannerGap),
+                                    )
 
-                                else -> LazyColumn(
-                                    state = listState,
-                                    modifier = Modifier.fillMaxSize().testTag("mushaf-scroll"),
-                                    contentPadding = PaddingValues(
-                                        start = reader.pageGutter,
-                                        end = reader.pageGutter,
-                                        top = geometry.spacing.sm,
-                                        // Room for the dock at its tallest, so the last verse is
-                                        // never hidden behind it.
-                                        bottom = shellInsets.bottom,
-                                    ),
-                                ) {
-                                    items(items = items, key = { it.key }) { item ->
-                                        when (item) {
-                                            is SurahHeaderItem -> MushafBanner(
-                                                surahNumber = item.surah.number,
-                                                surahName = item.surah.displayName(),
-                                                juz = item.juz,
-                                                modifier = Modifier.padding(top = reader.bannerGap),
-                                            )
+                                    is BasmalaItem -> QuranText(
+                                        text = state.basmalaUthmani,
+                                        letterColor = quran.letter,
+                                        diacriticColor = quran.diacritic,
+                                        fontSize = state.settings.fontSizeSp.sp,
+                                        lineHeight = quranLineHeight(state.settings.fontSizeSp),
+                                        modifier = Modifier.padding(
+                                            top = reader.basmalaTop,
+                                            bottom = reader.basmalaBottom,
+                                        ),
+                                    )
 
-                                            is BasmalaItem -> QuranText(
-                                                text = state.basmalaUthmani,
-                                                letterColor = quran.letter,
-                                                diacriticColor = quran.diacritic,
-                                                fontSize = state.settings.fontSizeSp.sp,
-                                                lineHeight = quranLineHeight(state.settings.fontSizeSp),
-                                                modifier = Modifier.padding(
-                                                    top = reader.basmalaTop,
-                                                    bottom = reader.basmalaBottom,
-                                                ),
-                                            )
+                                    is MarkerItem -> BoundarySeparator(
+                                        label = boundaryLabel(item, state, persian),
+                                    )
 
-                                            is VerseItem -> VerseBlock(
-                                                verse = item.verse,
-                                                settings = state.settings,
-                                                selection = selection,
-                                                playing = state.recitation.playingVerse ==
-                                                    (item.verse.surah to item.verse.ayah),
-                                                onToggle = { element ->
-                                                    selection = selection.toggle(element)
-                                                },
-                                                onFocusBounds = { rect -> focusBounds = rect },
-                                            )
-                                        }
-                                    }
-                                    item(key = "end") { Spacer(Modifier.height(reader.afterBanner)) }
+                                    is VerseItem -> VerseBlock(
+                                        verse = item.verse,
+                                        settings = state.settings,
+                                        selection = selection,
+                                        playing = state.recitation.playingVerse ==
+                                            (item.verse.surah to item.verse.ayah),
+                                        layoutLayers = state.layoutLayers,
+                                        defaultRail = state.defaultRail,
+                                        persian = persian,
+                                        onToggle = { element ->
+                                            selection = selection.toggle(element)
+                                        },
+                                        onFocusBounds = { rect -> focusBounds = rect },
+                                    )
                                 }
                             }
+                            item(key = "end") { Spacer(Modifier.height(reader.afterBanner)) }
+                        }
+                    }
+                }
+
+                // ---- the layout picker ----
+                if (layoutSheetOpen) {
+                    GlassSheet(
+                        onDismiss = { layoutSheetOpen = false },
+                        title = stringResource(R.string.reader_layout_title),
+                        subtitle = stringResource(R.string.reader_layout_subtitle),
+                        icon = "layout",
+                    ) {
+                        LayoutRow(
+                            label = stringResource(R.string.reader_layout_default),
+                            selected = state.layoutPresetId == null,
+                            onClick = {
+                                onSetLayout(null)
+                                layoutSheetOpen = false
+                            },
+                        )
+                        state.recitation.presets.forEach { preset ->
+                            LayoutRow(
+                                label = preset.nameFa.ifBlank { preset.clientId },
+                                caption = if (preset.stepCount > 0) {
+                                    preset.stepCount.toString().toPersianDigits()
+                                } else {
+                                    ""
+                                },
+                                selected = state.layoutPresetId == preset.clientId,
+                                onClick = {
+                                    onSetLayout(preset.clientId)
+                                    layoutSheetOpen = false
+                                },
+                            )
                         }
                     }
                 }
@@ -441,6 +485,23 @@ internal fun ReaderContent(
                             if (state.recitation.available) {
                                 if (plan != null && plan.isSelectionRun) {
                                     add(playSelectionAction { onPlaySelection(plan) })
+                                } else if (state.layoutPresetId != null) {
+                                    // With a layout active, play runs the layout's recipe from the
+                                    // tapped verse (plan 03 D41) — the label says so.
+                                    add(
+                                        SelectionAction(
+                                            key = "play",
+                                            label = stringResource(R.string.selection_play_layout),
+                                            icon = TransportIcons.Play,
+                                            primary = true,
+                                            onClick = {
+                                                onPlayPause(
+                                                    active.surah to active.ayah,
+                                                    visiblePage?.page ?: visiblePageNumber,
+                                                )
+                                            },
+                                        ),
+                                    )
                                 } else {
                                     add(
                                         playAyahAction(active.ayah) {
@@ -483,12 +544,17 @@ private fun visibleRange(state: androidx.compose.foundation.lazy.LazyListState):
 }
 
 /**
- * One verse: the Arabic pane and one pane per translation, each with its **own** tap state.
+ * One verse: the Arabic pane and one pane per arranged layer, each with its **own** tap state.
  *
  * Tapping the Arabic highlights only the Arabic; tapping a translation highlights only that
- * translation. That is the whole point of the split: the block is a stack of independent panes,
- * not one unit with one colour, so a future layout can show three translations and a commentary
- * side by side and let the reader point at any one of them.
+ * translation. The block is a stack of independent panes, so a layout can show three
+ * translations and a commentary and let the reader point at any one of them.
+ *
+ * **The block is always RTL, and its left gutter carries the identity** (plan 03 round 2, D44):
+ * the ayah number sits **inside the shamsa**, and the pair is on the **left in both locales** —
+ * content column at the start (right), then the number, then the narrow icon+name strips of the
+ * layers beneath it (item 4). Slim centred [VerseDivider]s separate verse from translation from
+ * commentary (D45). Only chrome follows the locale.
  */
 @Composable
 private fun VerseBlock(
@@ -496,6 +562,9 @@ private fun VerseBlock(
     settings: ReadingSettings,
     selection: VerseSelection,
     playing: Boolean,
+    layoutLayers: List<PageLayer>,
+    defaultRail: PageLayer?,
+    persian: Boolean,
     onToggle: (VerseElement) -> Unit,
     onFocusBounds: (androidx.compose.ui.geometry.Rect?) -> Unit,
 ) {
@@ -508,81 +577,143 @@ private fun VerseBlock(
     // lookup, not a mode change: nothing is selected and the setting is untouched.
     val showTranslations = settings.showTranslation || focused
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = geometry.spacing.xs)
-            // Only the focused verse reports its bounds, so there is one callback per selection
-            // rather than one per pane.
-            .then(
-                if (focused) {
-                    Modifier.onGloballyPositioned { onFocusBounds(it.boundsInRoot()) }
-                } else {
-                    Modifier
-                },
-            ),
-    ) {
-        Pane(
-            selected = verseSelected,
-            playing = playing,
-            tag = "verse-${verse.key}",
-            onClick = { onToggle(VerseElement.verse(verse.surah, verse.ayah)) },
-        ) {
-            AyahOrnament(
-                number = verse.ayah,
-                highlight = when {
-                    verseSelected -> quran.mark
-                    playing -> quran.accent
-                    else -> null
-                },
-            )
-            Spacer(Modifier.width(reader.ornamentGap))
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                QuranText(
-                    text = verse.textUthmani,
-                    letterColor = quran.letter,
-                    diacriticColor = quran.diacritic,
-                    fontSize = settings.fontSizeSp.sp,
-                    lineHeight = quranLineHeight(settings.fontSizeSp),
-                )
-            }
-        }
+    // The arranged layers that actually have text in the bundle: a layer the content lacks gets
+    // neither a pane nor a rail — the run reports the miss, the page never shows an empty pane.
+    val arranged = layoutLayers
+        .filter { it.kind != PageLayerKind.VERSE }
+        .mapNotNull { layer -> verse.layerText(layer.key)?.let { layer to it } }
+    val defaultTranslation = if (arranged.isEmpty() && showTranslations) {
+        verse.translations.firstOrNull()
+    } else {
+        null
+    }
 
-        if (showTranslations) {
-            verse.translations.forEach { translation ->
-                Pane(
-                    selected = selection.isSelected(
-                        verse.surah,
-                        verse.ayah,
-                        VerseLayer.TRANSLATION,
-                        translation.key,
-                    ),
-                    playing = false,
-                    tag = "translation-${verse.key}-${translation.key}",
-                    // Indented past the rosette: the translation belongs to the verse, not to the
-                    // ornament beside it.
-                    modifier = Modifier.padding(
-                        start = reader.translationIndent,
-                        end = geometry.spacing.xs,
-                        top = geometry.spacing.xxs,
-                    ),
-                    onClick = {
-                        onToggle(
-                            VerseElement.translation(verse.surah, verse.ayah, translation.key),
-                        )
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = geometry.spacing.xs)
+                // Only the focused verse reports its bounds, so there is one callback per selection
+                // rather than one per pane.
+                .then(
+                    if (focused) {
+                        Modifier.onGloballyPositioned { onFocusBounds(it.boundsInRoot()) }
+                    } else {
+                        Modifier
                     },
+                ),
+            verticalAlignment = Alignment.Top,
+        ) {
+            // Content column — physically right in the always-RTL block.
+            Column(modifier = Modifier.weight(1f)) {
+                Pane(
+                    selected = verseSelected,
+                    playing = playing,
+                    tag = "verse-${verse.key}",
+                    onClick = { onToggle(VerseElement.verse(verse.surah, verse.ayah)) },
                 ) {
-                    Text(
-                        text = translation.text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = quran.translation,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 22.sp,
-                        modifier = Modifier.weight(1f).padding(horizontal = geometry.spacing.xxs),
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        QuranText(
+                            text = verse.textUthmani,
+                            letterColor = quran.letter,
+                            diacriticColor = quran.diacritic,
+                            fontSize = settings.fontSizeSp.sp,
+                            lineHeight = quranLineHeight(settings.fontSizeSp),
+                        )
+                    }
+                }
+
+                arranged.forEach { (layer, text) ->
+                    VerseDivider()
+                    val layerKind = if (layer.kind == PageLayerKind.TAFSIR) {
+                        VerseLayer.COMMENTARY
+                    } else {
+                        VerseLayer.TRANSLATION
+                    }
+                    Pane(
+                        selected = selection.isSelected(verse.surah, verse.ayah, layerKind, layer.key),
+                        playing = false,
+                        tag = "layer-${layer.key}",
+                        modifier = Modifier.padding(
+                            start = reader.translationIndent,
+                            end = geometry.spacing.xs,
+                        ),
+                        onClick = {
+                            onToggle(VerseElement(verse.surah, verse.ayah, layerKind, layer.key))
+                        },
+                    ) {
+                        Text(
+                            text = text,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Estedad),
+                            color = quran.translation,
+                            textAlign = TextAlign.Start,
+                            lineHeight = 22.sp,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+
+                defaultTranslation?.let { translation ->
+                    VerseDivider()
+                    Pane(
+                        selected = selection.isSelected(
+                            verse.surah,
+                            verse.ayah,
+                            VerseLayer.TRANSLATION,
+                            translation.key,
+                        ),
+                        playing = false,
+                        tag = "translation-${verse.key}-${translation.key}",
+                        modifier = Modifier.padding(
+                            start = reader.translationIndent,
+                            end = geometry.spacing.xs,
+                        ),
+                        onClick = {
+                            onToggle(
+                                VerseElement.translation(verse.surah, verse.ayah, translation.key),
+                            )
+                        },
+                    ) {
+                        Text(
+                            text = translation.text,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Estedad),
+                            color = quran.translation,
+                            textAlign = TextAlign.Start,
+                            lineHeight = 22.sp,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.width(reader.railGap))
+
+            // The left gutter (round 2, item 4): the shamsa with the number inside, and the
+            // narrow icon+name strips of the arranged layers stacked beneath it. With no layout
+            // active the shown translation still gets its strip (round 3): the rail is how the
+            // reader knows *which* translation they are looking at.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                AyahOrnament(
+                    number = verse.ayah,
+                    size = reader.ornamentSize,
+                    highlight = when {
+                        verseSelected -> quran.mark
+                        playing -> quran.accent
+                        else -> null
+                    },
+                )
+                val rails = if (arranged.isNotEmpty()) {
+                    arranged.map { it.first }
+                } else {
+                    val shown = defaultTranslation?.key
+                    listOfNotNull(defaultRail?.takeIf { it.key == shown })
+                }
+                rails.forEach { layer ->
+                    Spacer(Modifier.height(reader.railGap))
+                    LayerRail(layer = layer, persian = persian)
                 }
             }
         }
@@ -636,6 +767,80 @@ private fun Pane(
         verticalAlignment = Alignment.Top,
         content = content,
     )
+}
+
+/**
+ * The full text a boundary separator carries (round 3): a page names the transition and its
+ * context («صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»), a juz or hizb boundary names the end and the
+ * start, a rub' names the quarter. Composed here, where the bundled page data lives; the
+ * separator itself is dumb furniture.
+ */
+@Composable
+private fun boundaryLabel(item: MarkerItem, state: ReaderUiState, persian: Boolean): String {
+    val digits: (Int) -> String = { if (persian) it.toPersianDigits() else it.toString() }
+    return when (item.kind) {
+        MarkerKind.PAGE -> {
+            val page = state.pages.firstOrNull { it.page == item.value }
+            val juz = page?.juz ?: 1
+            val hizb = page?.verses?.firstOrNull()?.hizb ?: 1
+            val head = if (item.value > 1) {
+                stringResource(R.string.marker_page, digits(item.value - 1)) + " ‖ "
+            } else {
+                ""
+            }
+            head + stringResource(R.string.marker_page, digits(item.value)) +
+                " · " + stringResource(R.string.banner_juz, digits(juz)) +
+                " · " + stringResource(R.string.label_hizb, digits(hizb))
+        }
+        MarkerKind.JUZ_START -> {
+            val start = stringResource(R.string.marker_juz_start, digits(item.value))
+            item.endValue?.let { end ->
+                stringResource(R.string.marker_juz_end, digits(end)) + " ◆ " + start
+            } ?: start
+        }
+        MarkerKind.HIZB_START -> {
+            val start = stringResource(R.string.marker_hizb_start, digits(item.value))
+            item.endValue?.let { end ->
+                stringResource(R.string.marker_hizb_end, digits(end)) + " ◆ " + start
+            } ?: start
+        }
+        MarkerKind.RUB_START -> stringResource(R.string.marker_rub_start, digits(item.value))
+    }
+}
+
+/** One row of the layout picker: a preset name, or the default. */
+@Composable
+private fun LayoutRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    caption: String = "",
+) {
+    val geometry = LocalHawraaGeometry.current
+    val glass = LocalGlassColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(geometry.radius.md))
+            .background(if (selected) glass.accentSoft else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = geometry.spacing.lg, vertical = geometry.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = Estedad),
+            color = if (selected) glass.accent else glass.text,
+            modifier = Modifier.weight(1f),
+        )
+        if (caption.isNotEmpty()) {
+            Text(
+                text = caption,
+                style = MaterialTheme.typography.labelSmall,
+                color = glass.textTertiary,
+            )
+        }
+    }
 }
 
 @Composable

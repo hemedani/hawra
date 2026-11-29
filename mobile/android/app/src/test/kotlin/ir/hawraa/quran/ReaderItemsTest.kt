@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import ir.hawraa.quran.data.quran.QuranContentRepository
 import ir.hawraa.quran.domain.quran.BasmalaItem
+import ir.hawraa.quran.domain.quran.MarkerItem
+import ir.hawraa.quran.domain.quran.MarkerKind
 import ir.hawraa.quran.domain.quran.ReaderItem
 import ir.hawraa.quran.domain.quran.ReaderItems
 import ir.hawraa.quran.domain.quran.SurahHeaderItem
@@ -62,16 +64,38 @@ class ReaderItemsTest {
     }
 
     @Test
-    fun no_page_boundary_furniture() {
-        // The whole point: nothing in the scroll announces a page number. A plate per page
-        // would be pagination in disguise, so al-Baqarah — which runs across pages 2–5 —
-        // must carry exactly one plate, sitting on the page where the surah actually starts.
+    fun page_boundaries_carry_markers_not_plates() {
+        // Plan 03 D39 amended the old rule: the scroll is demarcated (page rosettes, hizb/juz
+        // bands) but never *paginated*. A surah plate still belongs where the surah starts —
+        // al-Baqarah, running across pages 2–5, must carry exactly one plate.
         val baqarahPlates = items.filterIsInstance<SurahHeaderItem>().filter { it.surah.number == 2 }
         assertEquals(1, baqarahPlates.size)
         assertEquals(2, baqarahPlates.single().page)
 
-        // Page 3 starts inside al-Baqarah, so its first item must be a plain verse.
-        assertTrue(items.first { it.page == 3 } is VerseItem)
+        // Page boundaries carry a PAGE marker, and the marker is followed by the page's verses
+        // — a marker is furniture, not a plate, and it never duplicates a surah opening.
+        val pageMarkers = items.filterIsInstance<MarkerItem>().filter { it.kind == MarkerKind.PAGE }
+        assertEquals(listOf(1, 2, 3, 4, 5), pageMarkers.map { it.value })
+        val third = items.first { it is MarkerItem && it.kind == MarkerKind.PAGE && it.value == 3 }
+        val next = items[items.indexOf(third) + 1]
+        assertTrue("page 3 must open its verses right after its rosette", next is VerseItem)
+        assertEquals(2, (next as VerseItem).verse.surah)
+    }
+
+    @Test
+    fun hizb_and_rub_boundaries_come_from_the_asset() {
+        // The bundled pages sit inside juz 1 / hizb 1; the Tanzil rub' column moves at 2:26,
+        // so exactly one RUB marker exists and it precedes that verse.
+        val markers = items.filterIsInstance<MarkerItem>()
+        assertTrue(
+            "pages 1–5 sit inside juz 1 / hizb 1, so no juz/hizb boundary markers may appear",
+            markers.none {
+                it.kind == MarkerKind.JUZ_START || it.kind == MarkerKind.HIZB_START
+            },
+        )
+        val rub = markers.single { it.kind == MarkerKind.RUB_START }
+        val after = items[items.indexOf(rub) + 1]
+        assertTrue(after is VerseItem && after.verse.ayah == 26 && after.verse.surah == 2)
     }
 
     @Test
@@ -109,10 +133,13 @@ class ReaderItemsTest {
 
     @Test
     fun lookups_used_by_resume_and_follow_along() {
+        // Page 1 opens with its rosette (D39), then the plate and the seven ayahs.
         assertEquals(0, ReaderItems.indexOfPage(items, 1))
-        // al-Fatiha is plate + its 7 ayahs = 8 items, so page 2 opens at index 8.
-        assertEquals(8, ReaderItems.indexOfPage(items, 2))
-        assertTrue(items[8] is SurahHeaderItem)
+        assertTrue(items[0] is MarkerItem)
+        // al-Fatiha is rosette + plate + its 7 ayahs = 9 items, so page 2 opens at index 9.
+        assertEquals(9, ReaderItems.indexOfPage(items, 2))
+        assertTrue("page 2 opens with its rosette, before the al-Baqarah plate", items[9] is MarkerItem)
+        assertTrue(items[10] is SurahHeaderItem)
         assertEquals(-1, ReaderItems.indexOfPage(items, 99))
 
         val first = ReaderItems.indexOfVerse(items, 2, 1)

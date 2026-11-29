@@ -16,8 +16,6 @@
 
     <string name="reader_loading">Preparing the page…</string>
     <string name="reader_error">The Quran text could not be loaded.</string>
-    <string name="reader_settings">Reading settings</string>
-    <string name="reader_page_juz">Page %1$s · Juz %2$s</string>
 
     <string name="banner_surah">Surah %1$s</string>
     <string name="banner_juz">Juz %1$s</string>
@@ -244,4 +242,25 @@
     <string name="player_minimize">Minimize player</string>
     <string name="player_expand">Open player</string>
     <string name="player_preset_label">Preset</string>
+    <string name="reader_layout_action">Page layout</string>
+    <string name="reader_layout_title">Page layout</string>
+    <string name="reader_layout_subtitle">One preset arranges both the page and playback.</string>
+    <string name="reader_layout_default">Default layout</string>
+    <string name="reader_layer_audio">Audio-based</string>
+    <string name="reader_layer_text">Text only</string>
+    <string name="selection_play_layout">Play with layout</string>
+    <string name="editor_add_tafsir">Add tafsir</string>
+    <string name="editor_step_reciter">Reciter for this step</string>
+    <string name="editor_step_audio">Audio for this text</string>
+    <string name="editor_audio_auto">Automatic</string>
+    <string name="editor_pause_from_verse">Pause ≈ the verse recitation</string>
+    <string name="reader_page_juz_hizb">Page %1$s · Juz %2$s · Hizb %3$s</string>
+    <string name="marker_page">Page %1$s</string>
+    <string name="marker_juz_start">Juz %1$s begins</string>
+    <string name="marker_juz_end">End of juz %1$s</string>
+    <string name="marker_hizb_end">End of hizb %1$s</string>
+    <string name="label_hizb">Hizb %1$s</string>
+    <string name="marker_hizb_start">Hizb %1$s begins</string>
+    <string name="marker_rub_start">Rub\' %1$s of the hizb</string>
+    <string name="marker_sajdah">Verse of sajdah</string>
 </resources>

@@ -81,7 +81,6 @@ class PersianLaunchTest {
                     basmalaUthmani = content.basmalaUthmani,
                     settings = ReadingSettings(),
                 ),
-                onSettings = {},
             )
         }
         val tree = composeRule.onRoot().printToString()

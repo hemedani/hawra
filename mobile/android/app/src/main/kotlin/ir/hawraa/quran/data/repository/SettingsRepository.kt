@@ -42,6 +42,7 @@ class SettingsRepository @Inject constructor(
     private val repeatAyahKey = booleanPreferencesKey("repeat_ayah")
     private val motionKey = stringPreferencesKey("motion_preference")
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
+    private val layoutPresetKey = stringPreferencesKey("reader_layout_preset")
 
     val themeMode: Flow<ThemeMode> = dataStore.data.map { prefs ->
         ThemeMode.fromKey(prefs[themeKey])
@@ -127,5 +128,21 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setRepeatAyah(repeat: Boolean) {
         dataStore.edit { prefs -> prefs[repeatAyahKey] = repeat }
+    }
+
+    /**
+     * The preset currently arranging the reader's page (plan 03 D36). `null` = the default
+     * arrangement (verse + first translation). The id refers to a local preset row; a preset
+     * deleted under an active layout degrades to the default at read time, never to a crash.
+     */
+    val layoutPresetId: Flow<String?> = dataStore.data.map { prefs ->
+        prefs[layoutPresetKey]?.ifBlank { null }
+    }
+
+    suspend fun setLayoutPreset(clientId: String?) {
+        dataStore.edit { prefs ->
+            if (clientId.isNullOrBlank()) prefs.remove(layoutPresetKey)
+            else prefs[layoutPresetKey] = clientId
+        }
     }
 }

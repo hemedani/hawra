@@ -3,9 +3,15 @@ package ir.hawraa.quran
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -23,6 +29,8 @@ import ir.hawraa.quran.ui.LocalizedApp
 import ir.hawraa.quran.ui.components.NowPlayingUi
 import ir.hawraa.quran.ui.screens.reader.RecitationUiState
 import ir.hawraa.quran.ui.screens.reader.ReaderContent
+import ir.hawraa.quran.ui.quran.BoundarySeparator
+import ir.hawraa.quran.ui.quran.VerseDivider
 import ir.hawraa.quran.ui.screens.reader.ReaderUiState
 import ir.hawraa.quran.ui.theme.HawraaTheme
 import java.io.File
@@ -71,6 +79,18 @@ class ReaderScreenshotTest {
         surahs = content.surahs,
         basmalaUthmani = content.basmalaUthmani,
         settings = settings,
+        // Mirror the ViewModel: even the default arrangement names its translation (round 3).
+        defaultRail = content.layers
+            .firstOrNull { it.kind == ir.hawraa.quran.domain.quran.LayerKind.TRANSLATION }
+            ?.let {
+                ir.hawraa.quran.domain.preset.PageLayer(
+                    kind = ir.hawraa.quran.domain.preset.PageLayerKind.TRANSLATION,
+                    key = it.key,
+                    nameFa = it.nameFa,
+                    nameEn = it.nameEn,
+                    hasAudio = false,
+                )
+            },
         recitation = RecitationUiState(
             available = true,
             reciterNameFa = "شهریار پرهیزگار",
@@ -115,19 +135,127 @@ class ReaderScreenshotTest {
         }
     }
 
+    /**
+     * The furniture on its own stage (round 3): the wide khatam↔boteh divider and a boundary
+     * separator with its framed label — the pieces the owner reviews closest, captured isolated
+     * so a motif regression cannot hide behind verse text.
+     */
+    @Test
+    fun reader_furniture_dividers() {
+        stage(theme = ThemeMode.LIGHT) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxSize().background(state(ReadingSettings()).let {
+                    ir.hawraa.quran.ui.theme.LocalQuranColors.current.page
+                }),
+            ) {
+                androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
+                    VerseDivider()
+                    BoundarySeparator(label = "صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱")
+                    VerseDivider()
+                    BoundarySeparator(label = "پایان حزب ۱ ◆ آغاز حزب ۲")
+                }
+            }
+        }
+        capture("reader-furniture.png")
+    }
+
+    @Test
+    fun reader_furniture_dividers_dark() {
+        stage(theme = ThemeMode.DARK) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxSize().background(ir.hawraa.quran.ui.theme.LocalQuranColors.current.page),
+            ) {
+                androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
+                    VerseDivider()
+                    BoundarySeparator(label = "صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱")
+                    VerseDivider()
+                }
+            }
+        }
+        capture("reader-furniture-dark.png")
+    }
+
     @Test
     fun reader_shell_with_dock_and_selection() {
         stage(theme = ThemeMode.LIGHT, nowPlaying = nowPlaying()) {
-            ReaderContent(state = state(ReadingSettings()), onSettings = {})
+            ReaderContent(state = state(ReadingSettings()))
         }
         composeRule.onNodeWithTag("verse-1:3").performClick()
         capture("reader-shell.png")
     }
 
+    /**
+     * Plan 03 D34, captured: with the app in **English**, the mushaf block keeps its RTL
+     * anatomy — ayah number at the right, Rub el Hizb symbol at the left, Persian translation
+     * flowing right-to-left — while the chrome (back bubble, header, dock, action box) follows
+     * the English locale. This is the visual proof the owner asked for.
+     */
+    @Test
+    fun reader_en_locale_keeps_the_reading_surface_rtl() {
+        stage(language = AppLanguage.ENGLISH, theme = ThemeMode.LIGHT) {
+            ReaderContent(state = state(ReadingSettings()))
+        }
+        capture("reader-en-rtl-content.png")
+    }
+
+    /**
+     * Plan 03 D36/D40: a page arranged by a layout preset — verse, Ansarian, Al-Mizan-style
+     * tafsir, Khorramshahi — each spoken layer carrying its vertical name rail with the
+     * kind and audio/text icons.
+     */
+    @Test
+    fun reader_layout_preset_with_vertical_rails() {
+        val preset = ir.hawraa.quran.domain.preset.Preset(
+            clientId = "layout",
+            name = "چیدمان نمونه",
+            steps = listOf(
+                ir.hawraa.quran.domain.preset.PresetStep.ayah(),
+                ir.hawraa.quran.domain.preset.PresetStep.translation("fa.ansarian"),
+                ir.hawraa.quran.domain.preset.PresetStep.tafsir("ar.muyassar"),
+                ir.hawraa.quran.domain.preset.PresetStep.translation("fa.khorramshahi"),
+            ),
+        )
+        val layers = ir.hawraa.quran.domain.preset.PageLayout.fromPreset(preset, content.layers)
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(
+                state = state(ReadingSettings()).copy(
+                    layoutLayers = layers,
+                    layoutPresetId = preset.clientId,
+                    layoutPresetName = preset.name,
+                ),
+            )
+        }
+        capture("reader-layout-rails.png")
+    }
+
+    @Test
+    fun reader_layout_preset_with_vertical_rails_dark() {
+        val preset = ir.hawraa.quran.domain.preset.Preset(
+            clientId = "layout",
+            name = "چیدمان نمونه",
+            steps = listOf(
+                ir.hawraa.quran.domain.preset.PresetStep.ayah(),
+                ir.hawraa.quran.domain.preset.PresetStep.translation("fa.ansarian"),
+                ir.hawraa.quran.domain.preset.PresetStep.tafsir("ar.muyassar"),
+            ),
+        )
+        val layers = ir.hawraa.quran.domain.preset.PageLayout.fromPreset(preset, content.layers)
+        stage(theme = ThemeMode.DARK) {
+            ReaderContent(
+                state = state(ReadingSettings()).copy(
+                    layoutLayers = layers,
+                    layoutPresetId = preset.clientId,
+                    layoutPresetName = preset.name,
+                ),
+            )
+        }
+        capture("reader-layout-rails-dark.png")
+    }
+
     @Test
     fun reader_shell_with_dock_and_selection_en() {
         stage(language = AppLanguage.ENGLISH, theme = ThemeMode.LIGHT, nowPlaying = nowPlaying()) {
-            ReaderContent(state = state(ReadingSettings()), onSettings = {})
+            ReaderContent(state = state(ReadingSettings()))
         }
         composeRule.onNodeWithTag("verse-1:3").performClick()
         capture("reader-shell-en.png")
@@ -141,7 +269,7 @@ class ReaderScreenshotTest {
     @Test
     fun reader_shell_dock_idle() {
         stage(theme = ThemeMode.LIGHT) {
-            ReaderContent(state = state(ReadingSettings()), onSettings = {})
+            ReaderContent(state = state(ReadingSettings()))
         }
         capture("reader-shell-idle.png")
     }
@@ -149,7 +277,7 @@ class ReaderScreenshotTest {
     @Test
     fun reader_shell_dock_idle_en() {
         stage(language = AppLanguage.ENGLISH, theme = ThemeMode.LIGHT) {
-            ReaderContent(state = state(ReadingSettings()), onSettings = {})
+            ReaderContent(state = state(ReadingSettings()))
         }
         capture("reader-shell-idle-en.png")
     }
@@ -158,7 +286,7 @@ class ReaderScreenshotTest {
     @Test
     fun reader_shell_dark() {
         stage(theme = ThemeMode.DARK, nowPlaying = nowPlaying()) {
-            ReaderContent(state = state(ReadingSettings()), onSettings = {})
+            ReaderContent(state = state(ReadingSettings()))
         }
         capture("reader-shell-dark.png")
     }
@@ -166,7 +294,7 @@ class ReaderScreenshotTest {
     @Test
     fun reader_shell_dark_en() {
         stage(language = AppLanguage.ENGLISH, theme = ThemeMode.DARK, nowPlaying = nowPlaying()) {
-            ReaderContent(state = state(ReadingSettings()), onSettings = {})
+            ReaderContent(state = state(ReadingSettings()))
         }
         capture("reader-shell-dark-en.png")
     }
@@ -174,7 +302,7 @@ class ReaderScreenshotTest {
     @Test
     fun reader_light_default_ink() {
         stage(theme = ThemeMode.LIGHT) {
-            ReaderContent(state = state(ReadingSettings()), onSettings = {})
+            ReaderContent(state = state(ReadingSettings()))
         }
         capture("reader-light.png")
     }
@@ -182,7 +310,7 @@ class ReaderScreenshotTest {
     @Test
     fun reader_light_default_ink_en() {
         stage(language = AppLanguage.ENGLISH, theme = ThemeMode.LIGHT) {
-            ReaderContent(state = state(ReadingSettings()), onSettings = {})
+            ReaderContent(state = state(ReadingSettings()))
         }
         capture("reader-light-en.png")
     }
@@ -190,7 +318,7 @@ class ReaderScreenshotTest {
     @Test
     fun reader_dark_gold_marks() {
         stage(theme = ThemeMode.DARK) {
-            ReaderContent(state = state(ReadingSettings()), onSettings = {})
+            ReaderContent(state = state(ReadingSettings()))
         }
         capture("reader-dark.png")
     }
@@ -198,7 +326,7 @@ class ReaderScreenshotTest {
     @Test
     fun reader_dark_gold_marks_en() {
         stage(language = AppLanguage.ENGLISH, theme = ThemeMode.DARK) {
-            ReaderContent(state = state(ReadingSettings()), onSettings = {})
+            ReaderContent(state = state(ReadingSettings()))
         }
         capture("reader-dark-en.png")
     }
@@ -214,7 +342,6 @@ class ReaderScreenshotTest {
                         diacriticInk = DiacriticInk.BURGUNDY,
                     ),
                 ),
-                onSettings = {},
             )
         }
         capture("reader-ink-variant.png")
@@ -229,7 +356,7 @@ class ReaderScreenshotTest {
     fun reader_light_page_two_with_basmala() {
         val pageTwo = state(ReadingSettings()).copy(pages = content.pages.drop(1))
         stage(theme = ThemeMode.LIGHT) {
-            ReaderContent(state = pageTwo, onSettings = {})
+            ReaderContent(state = pageTwo)
         }
         capture("reader-page-two.png")
     }
@@ -244,7 +371,6 @@ class ReaderScreenshotTest {
         stage(theme = ThemeMode.LIGHT) {
             ReaderContent(
                 state = state(ReadingSettings(showTranslation = false)),
-                onSettings = {},
             )
         }
         composeRule.onNodeWithTag("verse-1:3").performClick()
@@ -262,10 +388,9 @@ class ReaderScreenshotTest {
         stage(theme = ThemeMode.LIGHT) {
             ReaderContent(
                 state = state(ReadingSettings(showTranslation = true)),
-                onSettings = {},
             )
         }
-        composeRule.onNodeWithTag("translation-1:3-ansarian").performClick()
+        composeRule.onNodeWithTag("translation-1:3-fa.ansarian").performClick()
         capture("reader-selected-translation.png")
     }
 
@@ -277,7 +402,7 @@ class ReaderScreenshotTest {
     @Test
     fun reader_continuous_across_a_page_boundary() {
         stage(theme = ThemeMode.LIGHT) {
-            ReaderContent(state = state(ReadingSettings()), onSettings = {})
+            ReaderContent(state = state(ReadingSettings()))
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("mushaf-scroll").performScrollToIndex(6)
@@ -305,7 +430,6 @@ class ReaderScreenshotTest {
                         hasQueue = true,
                     ),
                 ),
-                onSettings = {},
             )
         }
         capture("reader-recitation.png")
@@ -326,7 +450,6 @@ class ReaderScreenshotTest {
                         hasQueue = true,
                     ),
                 ),
-                onSettings = {},
             )
         }
         capture("reader-recitation-dark.png")
