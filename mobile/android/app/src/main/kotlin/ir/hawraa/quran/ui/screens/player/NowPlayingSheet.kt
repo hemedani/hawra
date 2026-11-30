@@ -62,6 +62,7 @@ import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.tileRadius
 import ir.hawraa.quran.ui.theme.useMotionEnabled
+import ir.hawraa.quran.ui.recitation.labelRes
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
@@ -578,13 +579,15 @@ private fun NowPlaying.toMiniUi(): NowPlayingUi {
             waiting = busy,
         )
     }
+    val base = stringResource(
+        R.string.dock_now_playing,
+        if (persian) ayah.toPersianDigits() else ayah.toString(),
+        reciter,
+    )
     return NowPlayingUi(
         title = if (persian) surahNameFa else surahNameEn,
-        subtitle = stringResource(
-            R.string.dock_now_playing,
-            if (persian) ayah.toPersianDigits() else ayah.toString(),
-            reciter,
-        ),
+        subtitle = origin?.takeIf { it.isFallback }
+            ?.let { stringResource(it.labelRes(), base) } ?: base,
         number = if (persian) surahNumber.toPersianDigits() else surahNumber.toString(),
         isPlaying = isPlaying,
         waiting = busy,

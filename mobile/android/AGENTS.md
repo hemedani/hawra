@@ -110,6 +110,29 @@ Non-negotiables it encodes:
   publishes `playingJuz` instead of `playingVerse`, draws no verse highlight, writes **no**
   `sessions.progress`, and the dock row says `جزء N` (tile included). Adding a `SURAH` edition means
   a third branch here, not a fudge.
+- **Our backend is the audio origin, and it is not the only one** (plan 04 AD1/AD5, revised by plan 06).
+  Every bundled recitation template and the media catalogue's `mirrorTemplate` are server-relative
+  (`/uploads/recitation/<editionKey>/ayah/{surah3}/{ayah3}.mp3`), resolved against `BuildConfig.SERVER_URL`.
+  Each voice also carries an ordered **fallback chain** — its own archive, then cross-archive partners —
+  so a verse the server cannot serve falls over per verse in `Media3RecitationEngine` instead of failing.
+  Rules: only `ERROR_CODE_IO*` falls over; a fallback restarts the verse at zero; the winning URL is
+  remembered until the *queue* changes (never across a voice switch, because `RecitationTrack.key` is
+  only `surah:ayah`); and the dock names the archive **only** when `AudioOrigin.isFallback`.
+- **Downloads may be planned offline, and only as a fallback.** `LocalManifestFactory` runs when
+  `getDownloadManifest` fails. It duplicates the backend's `buildManifest.ts`, which the old "the app
+  never builds a URL" rule forbade; that rule is now scoped, and the duplication is held together by
+  `app/src/test/resources/manifest-vectors.json`, generated with `cd back && deno task manifest-vectors`.
+  **If you change the file layout on either side, regenerate the vectors** — otherwise the Room key
+  `(editionKey, fileKey)` forks and the app appears to forget a reader's downloaded library. Templates are filled by `domain/recitation/AyahUrl.kt`, the single home of the placeholder set
+  (`{ayah}` global, `{surah3}`/`{ayah3}` padded pair, `{surah}`/`{juz}`/`{juz2}`) which must stay aligned
+  with the backend's `buildManifest.ts`.
+- **The bundled voice list is generated from the backend's default edition per reciter** (plan 05,
+  AD8), not hand-written — 31 voices and 49 editions drift the moment either is typed. New recitation
+  styles cost a backend enum entry and a seed row; `Reciter.style` is a compared string on the client.
+- **The bundled voice list has one entry per reciter, not per rendition.** `AudioAutoCache.editionFor(reciterKey, style)`
+  resolves a voice against the server's `reciterKey` + `style`; a second asset entry for the same person is
+  an unresolvable key and silently loses auto-cache. Extra renditions belong to the server catalogue and the
+  downloads screen.
 - **Audio downloads are a side effect of playing** (`AudioAutoCache.ensure`), and they never throw:
   they return `Queued | NothingToDo | NoEdition | Failed`, dedupe on `editionKey|scopeKey` per
   process, and drop the token on failure so a retry is possible. Playback streams whether or not the

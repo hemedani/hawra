@@ -5,6 +5,7 @@ import ir.hawraa.quran.data.local.DownloadDao
 import ir.hawraa.quran.data.local.DownloadEntity
 import ir.hawraa.quran.data.local.DownloadState
 import ir.hawraa.quran.di.AudioRoot
+import ir.hawraa.quran.di.ServerUrl
 import ir.hawraa.quran.domain.Clock
 import ir.hawraa.quran.domain.download.DownloadManifest
 import ir.hawraa.quran.domain.download.DownloadScope
@@ -14,6 +15,8 @@ import ir.hawraa.quran.domain.download.LocalAudioEntry
 import ir.hawraa.quran.domain.download.LocalAudioIndex
 import ir.hawraa.quran.domain.download.LocalAudioSource
 import ir.hawraa.quran.domain.download.LocalJuzFile
+import ir.hawraa.quran.domain.recitation.AyahNumbering
+import ir.hawraa.quran.domain.recitation.AyahUrl
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
@@ -70,6 +73,7 @@ class DownloadManager @Inject constructor(
     private val catalogue: RecitationCatalogueRepository,
     private val fetcher: FileFetcher,
     @AudioRoot private val audioRoot: File,
+    @ServerUrl private val serverUrl: String,
     private val clock: Clock,
     private val scheduler: DownloadScheduler,
 ) : LocalAudioSource {
@@ -98,9 +102,15 @@ class DownloadManager @Inject constructor(
         if (!edition.isDownloadable) {
             return Result.failure(IllegalStateException("edition ${edition.key} is not verified"))
         }
+        // The server's manifest wins whenever it answers: it is the only source of the measured
+        // `bytes`, and it is what the (editionKey, fileKey) primary key was designed around.
+        // LocalManifestFactory runs **only** when that call fails — a dead backend, a dropped
+        // connection, a timeout — which is the case where the app would otherwise refuse to queue
+        // audio the reader explicitly asked to keep. See plan 06 and the header of that file for why
+        // duplicating the layout is acceptable, and what this loses by doing it.
         val manifest = catalogueClient
             .manifest(edition.key, edition.reciterKey, scope)
-            .getOrElse { return Result.failure(it) }
+            .getOrElse { LocalManifestFactory.build(edition, scope, serverUrl) ?: return Result.failure(it) }
         if (manifest.isEmpty) {
             return Result.failure(IllegalStateException("manifest for ${scope.scopeKey} is empty"))
         }
@@ -208,7 +218,7 @@ class DownloadManager @Inject constructor(
         dao.setState(row.editionKey, row.fileKey, DownloadState.DOWNLOADING.key, null, now)
         return try {
             val target = File(audioRoot, row.relativePath)
-            val bytes = fetcher.fetch(row.url, target)
+            val bytes = fetchFromAnywhere(row, target)
 
             // The server measured this file, so "it arrived" is not the same as "it is
             // complete". A chunked response declares no length, which makes a connection
@@ -239,6 +249,57 @@ class DownloadManager @Inject constructor(
             )
             false
         }
+    }
+
+    /**
+     * Fetches one file, trying every origin the edition is known from before giving up.
+     *
+     * The row stores the URL the manifest chose, which is normally this project's own mirror. When that
+     * mirror is unreachable — server down, not yet bootstrapped, or simply missing this one ayah because
+     * the source lists a few files as pending publication — the verse is still available from the
+     * archive the recording came from, and from its cross-archive partner. Falling through is what makes
+     * an unbootstrapped server an inconvenience rather than a wall.
+     *
+     * The last error is the one reported, so a row that fails everywhere says why the **final** origin
+     * failed rather than the first: after a fallback chain, that is the only one the reader could still
+     * act on.
+     */
+    private suspend fun fetchFromAnywhere(row: DownloadEntity, target: File): Long {
+        val candidates = originChain(row)
+        var last: Throwable? = null
+        for (url in candidates) {
+            try {
+                return fetcher.fetch(url, target)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                // A half-written file would resume from the wrong offset on the *next* origin, whose
+                // bytes are a different file. Each candidate starts from scratch.
+                target.delete()
+                if (target.exists()) target.delete()
+                last = error
+            }
+        }
+        throw last ?: IOException("no origin available for ${row.fileKey}")
+    }
+
+    /**
+     * The URLs worth trying for one row: what the manifest said, then the upstream archives.
+     *
+     * Built from the cached catalogue rather than stored on the row, which is why `downloads` needed no
+     * new column: the templates belong to the edition, and the edition is already resolvable from
+     * [DownloadEntity.editionKey]. An edition the cache has never seen yields a one-URL chain, which is
+     * exactly the pre-plan-06 behaviour — no invented fallback, no silent failure.
+     */
+    private suspend fun originChain(row: DownloadEntity): List<String> {
+        val primary = row.url
+        val surah = row.surah
+        val ayah = row.ayah
+        if (surah == null || ayah == null) return listOf(primary)
+        val global = AyahNumbering.globalAyah(surah, ayah) ?: return listOf(primary)
+        val edition = catalogue.edition(row.editionKey) ?: return listOf(primary)
+        val upstream = AyahUrl.fillAll(edition.originTemplates(), surah, ayah, global)
+        return (listOf(primary) + upstream).filter { it.isNotBlank() }.distinct()
     }
 
     /**

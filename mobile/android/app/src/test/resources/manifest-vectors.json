@@ -1,0 +1,666 @@
+{
+  "generatedBy": "back/tools/manifestVectors.ts",
+  "vectors": [
+    {
+      "editionKey": "parhizgar-murattal-ayah-48",
+      "granularity": "ayah",
+      "urlTemplate": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/{ayah}.mp3",
+      "fallbackTemplates": [
+        "https://asset.nasimrezvan.com/data/Parhizgar/{surah3}{ayah3}.mp3",
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0030/{surah3}{ayah3}.mp3"
+      ],
+      "scope": {
+        "scope": "ayah",
+        "surah": 1,
+        "ayah": 1
+      },
+      "ayahCount": 1,
+      "files": [
+        {
+          "key": "ayah:1:1",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 1,
+          "juz": null,
+          "globalAyah": 1,
+          "url": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/1.mp3",
+          "relativePath": "parhizgar-murattal-ayah-48/ayah/001/001.mp3"
+        }
+      ]
+    },
+    {
+      "editionKey": "parhizgar-murattal-ayah-48",
+      "granularity": "ayah",
+      "urlTemplate": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/{ayah}.mp3",
+      "fallbackTemplates": [
+        "https://asset.nasimrezvan.com/data/Parhizgar/{surah3}{ayah3}.mp3",
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0030/{surah3}{ayah3}.mp3"
+      ],
+      "scope": {
+        "scope": "surah",
+        "surah": 1
+      },
+      "ayahCount": 7,
+      "files": [
+        {
+          "key": "ayah:1:1",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 1,
+          "juz": null,
+          "globalAyah": 1,
+          "url": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/1.mp3",
+          "relativePath": "parhizgar-murattal-ayah-48/ayah/001/001.mp3"
+        },
+        {
+          "key": "ayah:1:2",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 2,
+          "juz": null,
+          "globalAyah": 2,
+          "url": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/2.mp3",
+          "relativePath": "parhizgar-murattal-ayah-48/ayah/001/002.mp3"
+        },
+        {
+          "key": "ayah:1:3",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 3,
+          "juz": null,
+          "globalAyah": 3,
+          "url": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/3.mp3",
+          "relativePath": "parhizgar-murattal-ayah-48/ayah/001/003.mp3"
+        },
+        {
+          "key": "ayah:1:4",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 4,
+          "juz": null,
+          "globalAyah": 4,
+          "url": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/4.mp3",
+          "relativePath": "parhizgar-murattal-ayah-48/ayah/001/004.mp3"
+        },
+        {
+          "key": "ayah:1:5",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 5,
+          "juz": null,
+          "globalAyah": 5,
+          "url": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/5.mp3",
+          "relativePath": "parhizgar-murattal-ayah-48/ayah/001/005.mp3"
+        },
+        {
+          "key": "ayah:1:6",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 6,
+          "juz": null,
+          "globalAyah": 6,
+          "url": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/6.mp3",
+          "relativePath": "parhizgar-murattal-ayah-48/ayah/001/006.mp3"
+        },
+        {
+          "key": "ayah:1:7",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 7,
+          "juz": null,
+          "globalAyah": 7,
+          "url": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/7.mp3",
+          "relativePath": "parhizgar-murattal-ayah-48/ayah/001/007.mp3"
+        }
+      ]
+    },
+    {
+      "editionKey": "parhizgar-murattal-ayah-48",
+      "granularity": "ayah",
+      "urlTemplate": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/{ayah}.mp3",
+      "fallbackTemplates": [
+        "https://asset.nasimrezvan.com/data/Parhizgar/{surah3}{ayah3}.mp3",
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0030/{surah3}{ayah3}.mp3"
+      ],
+      "scope": {
+        "scope": "range",
+        "fromSurah": 1,
+        "fromAyah": 6,
+        "toSurah": 2,
+        "toAyah": 2
+      },
+      "ayahCount": 4,
+      "files": [
+        {
+          "key": "ayah:1:6",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 6,
+          "juz": null,
+          "globalAyah": 6,
+          "url": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/6.mp3",
+          "relativePath": "parhizgar-murattal-ayah-48/ayah/001/006.mp3"
+        },
+        {
+          "key": "ayah:1:7",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 7,
+          "juz": null,
+          "globalAyah": 7,
+          "url": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/7.mp3",
+          "relativePath": "parhizgar-murattal-ayah-48/ayah/001/007.mp3"
+        },
+        {
+          "key": "ayah:2:1",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 1,
+          "juz": null,
+          "globalAyah": 8,
+          "url": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/8.mp3",
+          "relativePath": "parhizgar-murattal-ayah-48/ayah/002/001.mp3"
+        },
+        {
+          "key": "ayah:2:2",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 2,
+          "juz": null,
+          "globalAyah": 9,
+          "url": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/9.mp3",
+          "relativePath": "parhizgar-murattal-ayah-48/ayah/002/002.mp3"
+        }
+      ]
+    },
+    {
+      "editionKey": "shakernejad-murattal-ayah-1014",
+      "granularity": "ayah",
+      "urlTemplate": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/{surah3}{ayah3}.mp3",
+      "fallbackTemplates": [],
+      "scope": {
+        "scope": "range",
+        "fromSurah": 1,
+        "fromAyah": 1,
+        "toSurah": 2,
+        "toAyah": 29
+      },
+      "ayahCount": 36,
+      "files": [
+        {
+          "key": "ayah:1:1",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 1,
+          "juz": null,
+          "globalAyah": 1,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/001001.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/001/001.mp3"
+        },
+        {
+          "key": "ayah:1:2",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 2,
+          "juz": null,
+          "globalAyah": 2,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/001002.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/001/002.mp3"
+        },
+        {
+          "key": "ayah:1:3",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 3,
+          "juz": null,
+          "globalAyah": 3,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/001003.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/001/003.mp3"
+        },
+        {
+          "key": "ayah:1:4",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 4,
+          "juz": null,
+          "globalAyah": 4,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/001004.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/001/004.mp3"
+        },
+        {
+          "key": "ayah:1:5",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 5,
+          "juz": null,
+          "globalAyah": 5,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/001005.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/001/005.mp3"
+        },
+        {
+          "key": "ayah:1:6",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 6,
+          "juz": null,
+          "globalAyah": 6,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/001006.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/001/006.mp3"
+        },
+        {
+          "key": "ayah:1:7",
+          "kind": "ayah",
+          "surah": 1,
+          "ayah": 7,
+          "juz": null,
+          "globalAyah": 7,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/001007.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/001/007.mp3"
+        },
+        {
+          "key": "ayah:2:1",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 1,
+          "juz": null,
+          "globalAyah": 8,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002001.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/001.mp3"
+        },
+        {
+          "key": "ayah:2:2",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 2,
+          "juz": null,
+          "globalAyah": 9,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002002.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/002.mp3"
+        },
+        {
+          "key": "ayah:2:3",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 3,
+          "juz": null,
+          "globalAyah": 10,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002003.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/003.mp3"
+        },
+        {
+          "key": "ayah:2:4",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 4,
+          "juz": null,
+          "globalAyah": 11,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002004.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/004.mp3"
+        },
+        {
+          "key": "ayah:2:5",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 5,
+          "juz": null,
+          "globalAyah": 12,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002005.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/005.mp3"
+        },
+        {
+          "key": "ayah:2:6",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 6,
+          "juz": null,
+          "globalAyah": 13,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002006.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/006.mp3"
+        },
+        {
+          "key": "ayah:2:7",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 7,
+          "juz": null,
+          "globalAyah": 14,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002007.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/007.mp3"
+        },
+        {
+          "key": "ayah:2:8",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 8,
+          "juz": null,
+          "globalAyah": 15,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002008.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/008.mp3"
+        },
+        {
+          "key": "ayah:2:9",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 9,
+          "juz": null,
+          "globalAyah": 16,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002009.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/009.mp3"
+        },
+        {
+          "key": "ayah:2:10",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 10,
+          "juz": null,
+          "globalAyah": 17,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002010.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/010.mp3"
+        },
+        {
+          "key": "ayah:2:11",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 11,
+          "juz": null,
+          "globalAyah": 18,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002011.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/011.mp3"
+        },
+        {
+          "key": "ayah:2:12",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 12,
+          "juz": null,
+          "globalAyah": 19,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002012.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/012.mp3"
+        },
+        {
+          "key": "ayah:2:13",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 13,
+          "juz": null,
+          "globalAyah": 20,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002013.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/013.mp3"
+        },
+        {
+          "key": "ayah:2:14",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 14,
+          "juz": null,
+          "globalAyah": 21,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002014.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/014.mp3"
+        },
+        {
+          "key": "ayah:2:15",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 15,
+          "juz": null,
+          "globalAyah": 22,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002015.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/015.mp3"
+        },
+        {
+          "key": "ayah:2:16",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 16,
+          "juz": null,
+          "globalAyah": 23,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002016.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/016.mp3"
+        },
+        {
+          "key": "ayah:2:17",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 17,
+          "juz": null,
+          "globalAyah": 24,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002017.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/017.mp3"
+        },
+        {
+          "key": "ayah:2:18",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 18,
+          "juz": null,
+          "globalAyah": 25,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002018.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/018.mp3"
+        },
+        {
+          "key": "ayah:2:19",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 19,
+          "juz": null,
+          "globalAyah": 26,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002019.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/019.mp3"
+        },
+        {
+          "key": "ayah:2:20",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 20,
+          "juz": null,
+          "globalAyah": 27,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002020.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/020.mp3"
+        },
+        {
+          "key": "ayah:2:21",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 21,
+          "juz": null,
+          "globalAyah": 28,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002021.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/021.mp3"
+        },
+        {
+          "key": "ayah:2:22",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 22,
+          "juz": null,
+          "globalAyah": 29,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002022.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/022.mp3"
+        },
+        {
+          "key": "ayah:2:23",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 23,
+          "juz": null,
+          "globalAyah": 30,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002023.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/023.mp3"
+        },
+        {
+          "key": "ayah:2:24",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 24,
+          "juz": null,
+          "globalAyah": 31,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002024.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/024.mp3"
+        },
+        {
+          "key": "ayah:2:25",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 25,
+          "juz": null,
+          "globalAyah": 32,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002025.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/025.mp3"
+        },
+        {
+          "key": "ayah:2:26",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 26,
+          "juz": null,
+          "globalAyah": 33,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002026.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/026.mp3"
+        },
+        {
+          "key": "ayah:2:27",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 27,
+          "juz": null,
+          "globalAyah": 34,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002027.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/027.mp3"
+        },
+        {
+          "key": "ayah:2:28",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 28,
+          "juz": null,
+          "globalAyah": 35,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002028.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/028.mp3"
+        },
+        {
+          "key": "ayah:2:29",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 29,
+          "juz": null,
+          "globalAyah": 36,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/002029.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/002/029.mp3"
+        }
+      ]
+    },
+    {
+      "editionKey": "shakernejad-murattal-ayah-1014",
+      "granularity": "ayah",
+      "urlTemplate": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/{surah3}{ayah3}.mp3",
+      "fallbackTemplates": [],
+      "scope": {
+        "scope": "ayah",
+        "surah": 114,
+        "ayah": 6
+      },
+      "ayahCount": 1,
+      "files": [
+        {
+          "key": "ayah:114:6",
+          "kind": "ayah",
+          "surah": 114,
+          "ayah": 6,
+          "juz": null,
+          "globalAyah": 6236,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/114006.mp3",
+          "relativePath": "shakernejad-murattal-ayah-1014/ayah/114/006.mp3"
+        }
+      ]
+    },
+    {
+      "editionKey": "sudais-tartil-ayah-inoor",
+      "granularity": "ayah",
+      "urlTemplate": "https://apiquran.inoor.ir/File/Sound/Recitation/0001/{surah3}{ayah3}.mp3",
+      "fallbackTemplates": [],
+      "scope": {
+        "scope": "surah",
+        "surah": 112
+      },
+      "ayahCount": 4,
+      "files": [
+        {
+          "key": "ayah:112:1",
+          "kind": "ayah",
+          "surah": 112,
+          "ayah": 1,
+          "juz": null,
+          "globalAyah": 6222,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/0001/112001.mp3",
+          "relativePath": "sudais-tartil-ayah-inoor/ayah/112/001.mp3"
+        },
+        {
+          "key": "ayah:112:2",
+          "kind": "ayah",
+          "surah": 112,
+          "ayah": 2,
+          "juz": null,
+          "globalAyah": 6223,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/0001/112002.mp3",
+          "relativePath": "sudais-tartil-ayah-inoor/ayah/112/002.mp3"
+        },
+        {
+          "key": "ayah:112:3",
+          "kind": "ayah",
+          "surah": 112,
+          "ayah": 3,
+          "juz": null,
+          "globalAyah": 6224,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/0001/112003.mp3",
+          "relativePath": "sudais-tartil-ayah-inoor/ayah/112/003.mp3"
+        },
+        {
+          "key": "ayah:112:4",
+          "kind": "ayah",
+          "surah": 112,
+          "ayah": 4,
+          "juz": null,
+          "globalAyah": 6225,
+          "url": "https://apiquran.inoor.ir/File/Sound/Recitation/0001/112004.mp3",
+          "relativePath": "sudais-tartil-ayah-inoor/ayah/112/004.mp3"
+        }
+      ]
+    },
+    {
+      "editionKey": "ansarian-guya-ayah-mobin",
+      "granularity": "ayah",
+      "urlTemplate": "https://asset.nasimrezvan.com/data/ansarian/{surah3}{ayah3}.mp3",
+      "fallbackTemplates": [],
+      "scope": {
+        "scope": "range",
+        "fromSurah": 2,
+        "fromAyah": 28,
+        "toSurah": 2,
+        "toAyah": 29
+      },
+      "ayahCount": 2,
+      "files": [
+        {
+          "key": "ayah:2:28",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 28,
+          "juz": null,
+          "globalAyah": 35,
+          "url": "https://asset.nasimrezvan.com/data/ansarian/002028.mp3",
+          "relativePath": "ansarian-guya-ayah-mobin/ayah/002/028.mp3"
+        },
+        {
+          "key": "ayah:2:29",
+          "kind": "ayah",
+          "surah": 2,
+          "ayah": 29,
+          "juz": null,
+          "globalAyah": 36,
+          "url": "https://asset.nasimrezvan.com/data/ansarian/002029.mp3",
+          "relativePath": "ansarian-guya-ayah-mobin/ayah/002/029.mp3"
+        }
+      ]
+    }
+  ]
+}

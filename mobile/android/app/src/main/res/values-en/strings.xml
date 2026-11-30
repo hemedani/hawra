@@ -25,6 +25,10 @@
     <string name="selection_play_selection">Play selection</string>
 
     <!-- Dock -->
+    <!-- Plan 06: the audio came from a backup archive rather than this project's own server. -->
+    <string name="dock_origin_backup_noor">%1$s · Quran-e Noor</string>
+    <string name="dock_origin_backup_mobin">%1$s · Ketab Mobin</string>
+    <string name="dock_origin_backup_other">%1$s · backup source</string>
     <string name="dock_now_playing">Ayah %1$s · %2$s</string>
     <string name="dock_juz_title">Juz %1$s</string>
     <string name="dock_juz_subtitle">Juz by juz · %1$s</string>

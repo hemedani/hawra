@@ -17,6 +17,7 @@ import ir.hawraa.quran.data.quran.QuranContentRepository
 import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.domain.preset.PresetStepKind
+import ir.hawraa.quran.domain.recitation.AudioOrigin
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import ir.hawraa.quran.ui.LocalizedApp
 import ir.hawraa.quran.ui.components.AmbientCanvas
@@ -76,6 +77,7 @@ class NowPlayingScreenshotTest {
         isPlaying: Boolean,
         juz: Int? = null,
         activePreset: Boolean = false,
+        origin: AudioOrigin? = null,
     ): PlayerUi {
         val v = verse.second
         val presetName = if (persian) "آیه، ترجمه، آیه" else "Verse, translation, verse"
@@ -122,6 +124,7 @@ class NowPlayingScreenshotTest {
             },
             downloadablePage = verse.first,
             fontSizeSp = 30,
+            origin = origin,
         )
     }
 
@@ -131,6 +134,7 @@ class NowPlayingScreenshotTest {
         isPlaying: Boolean,
         juz: Int? = null,
         activePreset: Boolean = false,
+        origin: AudioOrigin? = null,
     ) {
         composeRule.setContent {
             HawraaTheme(themeMode = mode) {
@@ -140,7 +144,7 @@ class NowPlayingScreenshotTest {
                         LocalMotionPreference provides MotionPreference.Reduced,
                     ) {
                         PlayerContent(
-                            ui = player(persian, isPlaying, juz, activePreset),
+                            ui = player(persian, isPlaying, juz, activePreset, origin),
                             store = store,
                             onClose = {},
                         )
@@ -148,6 +152,33 @@ class NowPlayingScreenshotTest {
                 }
             }
         }
+    }
+
+    /**
+     * Plan 06: audio served by a backup archive is named in the dock line, and only then.
+     *
+     * The claim being proved is small but user-visible — the reader is told where the audio came from
+     * when it did not come from their own server, and is *not* told when it did. A wrong origin would
+     * credit the wrong party for recitation, so the label has to be legible in both scripts.
+     */
+    @Test
+    fun player_fallback_origin_fa() {
+        render(ThemeMode.DARK, persian = true, isPlaying = true, origin = AudioOrigin.NOOR)
+        capture("player-origin-fallback-fa.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun player_fallback_origin_en() {
+        render(ThemeMode.DARK, persian = false, isPlaying = true, origin = AudioOrigin.MOBIN)
+        capture("player-origin-fallback-en.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun player_normal_origin_has_no_label() {
+        render(ThemeMode.DARK, persian = false, isPlaying = true, origin = AudioOrigin.SELF)
+        capture("player-origin-self-en.png")
     }
 
     private fun capture(name: String) {

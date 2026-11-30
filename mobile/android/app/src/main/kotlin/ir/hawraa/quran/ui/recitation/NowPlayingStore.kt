@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Rect
 import ir.hawraa.quran.domain.preset.PresetStepKind
+import ir.hawraa.quran.domain.recitation.AudioOrigin
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -47,6 +48,15 @@ data class NowPlaying(
      * juz's first ayah — a number the reader is not hearing the start of.
      */
     val juzNumber: Int? = null,
+    /**
+     * Where the sounding audio is actually being fetched from, or `null` when nothing is playing.
+     *
+     * Only a fallback origin is ever surfaced: our own server and a file already on the device are what
+     * the reader expects and need no comment. When the bytes came from another archive the dock names it
+     * in the subtitle, so the recitation keeps playing *and* the listener is not told a lie about where
+     * it is coming from (plan 06).
+     */
+    val origin: AudioOrigin? = null,
 )
 
 /** A reciter the full-screen player can switch to: identity plus both scripts. */
@@ -121,6 +131,8 @@ data class PlayerUi(
     val downloadablePage: Int? = null,
     /** Size of the featured verse, so the player renders at the reader's chosen scale. */
     val fontSizeSp: Int = 0,
+    /** See [NowPlaying.origin] — the store's copy of the same fact. */
+    val origin: AudioOrigin? = null,
 ) {
     /** The numeral on the identity tile: the juz's for a juz file, else the surah's. */
     val identityNumber: Int get() = juzNumber ?: surahNumber
@@ -149,6 +161,7 @@ data class PlayerUi(
         presetNameFa = presetNameFa,
         stepKind = stepKind?.wire,
         juzNumber = juzNumber,
+        origin = origin,
     )
 }
 

@@ -29,6 +29,11 @@
     <string name="selection_play_selection">پخش انتخاب‌شده‌ها</string>
 
     <!-- Dock -->
+    <!-- Plan 06: the audio came from a backup archive rather than this project's own server.
+         Only a fallback origin is named; the normal case leaves the dock line untouched. -->
+    <string name="dock_origin_backup_noor">%1$s · قرآن نور</string>
+    <string name="dock_origin_backup_mobin">%1$s · کتاب مبین</string>
+    <string name="dock_origin_backup_other">%1$s · منبع پشتیبان</string>
     <string name="dock_now_playing">آیۀ %1$s · %2$s</string>
     <string name="dock_juz_title">جزء %1$s</string>
     <string name="dock_juz_subtitle">جزء‌به‌جزء · %1$s</string>

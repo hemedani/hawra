@@ -53,6 +53,18 @@ data class EditionInfo(
     val licenseNote: String? = null,
     val verifiedAt: String? = null,
     val isDefault: Boolean = false,
+    /**
+     * Upstream templates for this edition: its own archive first, then cross-archive partners.
+     *
+     * The header of this file says these types carry identity and shape, **never a template** — and for
+     * playback that is still true. Downloads are the exception plan 04 forced: the app must be able to
+     * queue a page while its server is unreachable, and a cached catalogue that cannot say where the
+     * bytes live could not do that. The only consumer is
+     * [ir.hawraa.quran.data.download.LocalManifestFactory], and it runs solely when the server did not
+     * answer, so the server's manifest remains the authority whenever it can be fetched.
+     */
+    val urlTemplate: String = "",
+    val fallbackTemplates: List<String> = emptyList(),
 ) {
     /** The server refuses to build a manifest for anything else, so the UI must not offer it. */
     val isDownloadable: Boolean get() = availability == VERIFIED

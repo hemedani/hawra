@@ -43,6 +43,7 @@ import ir.hawraa.quran.domain.quran.SurahInfo
 import ir.hawraa.quran.domain.quran.VerseItem
 import ir.hawraa.quran.domain.quran.toRef
 import ir.hawraa.quran.domain.recitation.AyahNumbering
+import ir.hawraa.quran.domain.recitation.AudioOrigin
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import ir.hawraa.quran.domain.recitation.RecitationQueue
 import ir.hawraa.quran.domain.recitation.RecitationTrack
@@ -100,6 +101,14 @@ data class RecitationUiState(
      * than swallowed: a preset that sounds shorter than it was built to must say why.
      */
     val missingTextKeys: Set<String> = emptySet(),
+    /**
+     * Where the sounding audio is being fetched from, or `null` when nothing is playing.
+     *
+     * Carried through to the dock, which names the archive only when [AudioOrigin.isFallback] is true.
+     * Plan 06: a verse served from a backup source must stay audible *and* be honestly labelled — the
+     * alternative is a reader who believes their own server delivered audio it never saw.
+     */
+    val origin: AudioOrigin? = null,
 ) {
     fun reciterName(persian: Boolean): String =
         if (persian) reciterNameFa.ifBlank { reciterNameEn } else reciterNameEn.ifBlank { reciterNameFa }
@@ -1011,6 +1020,7 @@ class ReaderViewModel @Inject constructor(
                     playingVerse = verse?.takeIf { track -> track.servesOneVerse }
                         ?.let { track -> track.surah to track.ayah },
                     playingJuz = verse?.juz,
+                    origin = playback.origin,
                 ),
             )
         }
@@ -1124,6 +1134,7 @@ class ReaderViewModel @Inject constructor(
                 },
                 downloadablePage = lastVisiblePage.takeIf { it > 0 } ?: featured?.page,
                 fontSizeSp = state.settings.fontSizeSp,
+                origin = recitation.origin,
             ),
         )
     }

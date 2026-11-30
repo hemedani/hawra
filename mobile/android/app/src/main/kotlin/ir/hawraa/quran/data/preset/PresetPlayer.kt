@@ -317,14 +317,16 @@ class PresetPlayer @Inject constructor(
      */
     private suspend fun awaitAudio(cue: PresetCue.Recite, index: Int): Boolean {
         val voice = cue.reciterKey?.let { voiceResolver(it) } ?: reciter ?: return false
+        val url = resolveReciteUrl(voice, cue)
         return playUrl(
-            url = resolveReciteUrl(voice, cue),
+            url = url,
             surah = cue.surah,
             ayah = cue.ayah,
             globalAyah = cue.globalAyah,
             page = cue.page,
             speed = cue.speed,
             index = index,
+            alternates = reciteAlternates(voice, cue, url),
         )
     }
 
@@ -337,7 +339,10 @@ class PresetPlayer @Inject constructor(
      */
     private suspend fun playSpeak(cue: PresetCue.Speak, index: Int): Boolean {
         val contentType = if (cue.tafsir) MediaContentType.TAFSIR else MediaContentType.TRANSLATION
-        val url = guya.resolveUrl(contentType, cue.textKey, cue.surah, cue.ayah, cue.audioEditionKey)
+        val origins = guya.resolveOrigins(
+            contentType, cue.textKey, cue.surah, cue.ayah, cue.audioEditionKey,
+        )
+        val url = origins.firstOrNull()
         if (url == null) {
             speech.speak(cue.text, cue.languageCode, cue.speed)
             return true
@@ -351,6 +356,7 @@ class PresetPlayer @Inject constructor(
             page = cue.page,
             speed = cue.speed,
             index = index,
+            alternates = origins.drop(1),
         )
     }
 
@@ -370,6 +376,7 @@ class PresetPlayer @Inject constructor(
         page: Int,
         speed: Float,
         index: Int,
+        alternates: List<String> = emptyList(),
     ): Boolean {
         val track = RecitationTrack(
             surah = surah,
@@ -377,6 +384,7 @@ class PresetPlayer @Inject constructor(
             globalAyah = globalAyah,
             page = page,
             url = url,
+            alternates = alternates,
         )
         audioStartedFor = index
         withContext(main) {
@@ -419,6 +427,18 @@ class PresetPlayer @Inject constructor(
         audio.current().find(voice.key, voice.style, cue.surah, cue.ayah)?.let { return FILE_SCHEME + it }
         val provisioned = provisioner.provision(voice.key, voice.style, cue.surah, cue.ayah)
         return provisioned?.let { FILE_SCHEME + it } ?: remote
+    }
+
+    /**
+     * The origins after the one [resolveReciteUrl] chose, so a streamed ayah can fall through too.
+     *
+     * A disk hit or a freshly provisioned file returns nothing: that verse is already on the device and
+     * has no business reaching a network. Only a streamed URL gets a chain, and the chosen one is
+     * filtered out so the engine never retries the identical request.
+     */
+    private fun reciteAlternates(voice: Reciter, cue: PresetCue.Recite, chosen: String): List<String> {
+        if (chosen.startsWith(FILE_SCHEME)) return emptyList()
+        return voice.urlCandidates(cue.surah, cue.ayah, cue.globalAyah).filterNot { it == chosen }
     }
 
     private companion object {

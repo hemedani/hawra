@@ -51,6 +51,7 @@ import ir.hawraa.quran.ui.navigation.navWaveKind
 import ir.hawraa.quran.ui.screens.auth.AuthScreen
 import ir.hawraa.quran.ui.screens.player.NowPlayingSheet
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
+import ir.hawraa.quran.ui.recitation.labelRes
 
 /**
  * The app shell: an ambient canvas, the navigation graph, and the dock floating over both
@@ -267,13 +268,18 @@ private fun ir.hawraa.quran.ui.recitation.NowPlaying.toUi(): NowPlayingUi {
             waiting = busy,
         )
     }
+    val base = stringResource(
+        R.string.dock_now_playing,
+        if (persian) ayah.toPersianDigits() else ayah.toString(),
+        reciter,
+    )
     return NowPlayingUi(
         title = surahName,
-        subtitle = stringResource(
-            R.string.dock_now_playing,
-            if (persian) ayah.toPersianDigits() else ayah.toString(),
-            reciter,
-        ),
+        // Plan 06: only a fallback origin changes this line. Our own server and a kept file are what
+        // the reader expects, so naming them would be noise; naming the archive that actually delivered
+        // the audio is the one honest thing to add, and it costs a few characters, not a layout.
+        subtitle = origin?.takeIf { it.isFallback }
+            ?.let { stringResource(it.labelRes(), base) } ?: base,
         number = if (persian) surahNumber.toPersianDigits() else surahNumber.toString(),
         isPlaying = isPlaying,
         waiting = busy,

@@ -63,6 +63,11 @@ class DownloadCatalogueClient @Inject constructor(
                 put("licenseNote", 1)
                 put("verifiedAt", 1)
                 put("isDefault", 1)
+                // Plan 06: the templates ride along so a download can be planned while the backend is
+                // unreachable. Asking for a field the server does not declare fails the entire Lesan
+                // call, so `urlTemplate`/`fallbackTemplates` must exist on the model for this to work.
+                put("urlTemplate", 1)
+                put("fallbackTemplates", 1)
             }
         }
         val response = client.callAct(

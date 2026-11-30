@@ -13,6 +13,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
+import ir.hawraa.quran.domain.recitation.AudioOrigin
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import ir.hawraa.quran.domain.recitation.RecitationTrack
 import javax.inject.Inject
@@ -66,6 +67,25 @@ class Media3RecitationEngine @Inject constructor(
     private var armedIndex: Int = 0
     private var armedPositionMs: Long = 0L
 
+    /**
+     * The URL each track is *currently* being played from, keyed by [RecitationTrack.key].
+     *
+     * Plan 06's fail-over rewrites a queue entry's URI in place when a load fails, and that decision
+     * has to survive everything the engine does afterwards: a screen rotation re-arms from
+     * [armedTracks], a Bluetooth drop re-arms from [arm], a `release()` keeps the queue precisely so
+     * the next play continues. If the re-arm rebuilt the item from the original `track.url`, the app
+     * would retry the dead origin forever and never settle on the archive that works.
+     *
+     * Cleared with the queue, never per verse: a verse that succeeded from a fallback stays on it.
+     */
+    private val servedUrls = mutableMapOf<String, String>()
+
+    /** How many alternates each track has already burned through, so a chain terminates. */
+    private val fallbackCursors = mutableMapOf<String, Int>()
+
+    /** Resolves the URI to hand the player: the URL that worked, else the track's own. */
+    private fun urlFor(track: RecitationTrack): String = servedUrls[track.key] ?: track.url
+
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _state.update { it.copy(isPlaying = isPlaying) }
@@ -90,8 +110,13 @@ class Media3RecitationEngine @Inject constructor(
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            // Surfaced as state, not thrown: a dropped connection must not crash the
-            // reader, and the reader can simply press play again.
+            // Plan 06: a load failure is not the end of the verse, it is the end of *this origin* for
+            // this verse. Trying the archive that still has it is what keeps the reader listening when
+            // the backend is down, and it costs nothing when the backend is fine — the first URL
+            // succeeds and no alternate is ever touched.
+            if (failOverCurrentItem(error)) return
+            // Exhausted (or never had a chain): surfaced as state, not thrown. A dropped connection
+            // must not crash the reader, and pressing play again is a legitimate retry.
             _state.update { it.copy(failed = true, buffering = false, isPlaying = false) }
         }
     }
@@ -148,11 +173,23 @@ class Media3RecitationEngine @Inject constructor(
             created.setPlaybackSpeed(_state.value.speed.value)
         }
 
+    /** Drops every fail-over decision: a new queue is a new set of chances. */
+    private fun resetFallbacks() {
+        servedUrls.clear()
+        fallbackCursors.clear()
+    }
+
     override fun setQueue(tracks: List<RecitationTrack>, startIndex: Int, playWhenReady: Boolean) {
         if (tracks.isEmpty()) {
             clear()
             return
         }
+        // A new queue is a new voice, and [RecitationTrack.key] is only `surah:ayah` — so without this
+        // a fallback discovered while listening to Husary would be replayed as the primary URL for the
+        // same verse under Minshawi. [arm] must NOT clear it: that is also the self-heal path after a
+        // Bluetooth drop, and forgetting a working archive there would send playback back to the one
+        // that just failed.
+        resetFallbacks()
         arm(tracks, startIndex, 0L, playWhenReady)
     }
 
@@ -174,7 +211,7 @@ class Media3RecitationEngine @Inject constructor(
         exo.setMediaItems(
             tracks.map { track ->
                 MediaItem.Builder()
-                    .setUri(track.url)
+                    .setUri(urlFor(track))
                     .setMediaId(track.key)
                     .build()
             },
@@ -198,6 +235,7 @@ class Media3RecitationEngine @Inject constructor(
                 ended = false,
                 failed = false,
                 isPlaying = playWhenReady,
+                origin = AudioOrigin.of(urlFor(tracks[target])),
             )
         }
     }
@@ -272,6 +310,7 @@ class Media3RecitationEngine @Inject constructor(
         armedTracks = emptyList()
         armedIndex = 0
         armedPositionMs = 0L
+        resetFallbacks()
         _state.update {
             PlaybackState(speed = it.speed, repeatAyah = it.repeatAyah)
         }
@@ -288,6 +327,49 @@ class Media3RecitationEngine @Inject constructor(
         // the recitation. Speed and repeat survive for the same reason: a re-arm must not silently
         // drop a listener back to 1×.
         _state.update { PlaybackState(speed = it.speed, repeatAyah = it.repeatAyah) }
+    }
+
+    /**
+     * Swaps the failing item onto the next origin in its chain and resumes.
+     *
+     * Returns `true` when something was tried, so the caller leaves the failure unpublished.
+     *
+     * Deliberately narrow:
+     * - **Only IO errors fall over.** A `ERROR_CODE_BEHIND_LIVE_WINDOW` or a decoder fault is not a
+     *   missing file, and re-fetching the same bytes from another host would fail identically while
+     *   burning the queue's one chance.
+     * - **Restarts the verse at zero.** A fallback file is a different recording with a different
+     *   length; seeking into it by the old offset would start mid-word or past the end.
+     * - **Remembers the winner.** [servedUrls] is what a later re-arm reads, so the queue settles on
+     *   the archive that worked instead of discovering it again on every page turn.
+     */
+    private fun failOverCurrentItem(error: PlaybackException): Boolean {
+        val exo = player ?: return false
+        if (!error.errorCodeName.startsWith("ERROR_CODE_IO")) return false
+        val index = exo.currentMediaItemIndex
+        val track = armedTracks.getOrNull(index) ?: return false
+        val tried = fallbackCursors[track.key] ?: 0
+        val next = track.alternates.getOrNull(tried) ?: return false
+
+        fallbackCursors[track.key] = tried + 1
+        servedUrls[track.key] = next
+        exo.replaceMediaItem(
+            index,
+            MediaItem.Builder().setUri(next).setMediaId(track.key).build(),
+        )
+        // A fresh source has its own timeline; the old position belongs to a file that never loaded.
+        exo.seekTo(index, 0L)
+        armedPositionMs = 0L
+        exo.prepare()
+        _state.update {
+            it.copy(
+                origin = AudioOrigin.of(next),
+                failed = false,
+                buffering = true,
+                isPlaying = exo.playWhenReady,
+            )
+        }
+        return true
     }
 
     /** Keeps the current item position for a later [arm], which is what a resume restores from. */

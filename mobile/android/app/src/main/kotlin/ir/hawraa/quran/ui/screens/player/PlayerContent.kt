@@ -82,6 +82,7 @@ import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalQuranColors
 import ir.hawraa.quran.ui.theme.useMotionEnabled
+import ir.hawraa.quran.ui.recitation.labelRes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 
@@ -129,11 +130,16 @@ fun PlayerContent(
     } else {
         if (persian) ui.titleFa else ui.titleEn
     }
-    val subtitle = if (ui.juzNumber != null) {
+    val baseSubtitle = if (ui.juzNumber != null) {
         stringResource(R.string.dock_juz_subtitle, reciter)
     } else {
         reciter
     }
+    // Plan 06: name the archive only when the audio is NOT coming from this project's own server or the
+    // device. A fallback is worth saying out loud — it credits a third party for what the reader hears —
+    // and naming the normal origin would put a permanent suffix on every verse for no information.
+    val subtitle = ui.origin?.takeIf { it.isFallback }
+        ?.let { stringResource(it.labelRes(), baseSubtitle) } ?: baseSubtitle
     val stepLabel = ui.stepKind?.let { stringResource(it.labelRes()) }
     val activity = listOfNotNull(ui.presetNameFa, stepLabel).joinToString(" · ")
 

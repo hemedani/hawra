@@ -1,5 +1,6 @@
 package ir.hawraa.quran.data.recitation
 
+import ir.hawraa.quran.domain.recitation.AudioOrigin
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import ir.hawraa.quran.domain.recitation.RecitationTrack
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,15 @@ data class PlaybackState(
     val ended: Boolean = false,
     /** The last track failed to load. Recoverable by pressing play again. */
     val failed: Boolean = false,
+    /**
+     * Where the current track's bytes are coming from, or `null` when nothing is armed.
+     *
+     * Plan 06: the app prefers its own backend and falls through to the upstream archives when a verse
+     * cannot be served. That must stay *visible but quiet* — the reader keeps listening, and the dock
+     * says "backup source" only when [AudioOrigin.isFallback] is true. Derived from the URL actually
+     * handed to the player, so it reports what was fetched rather than what was intended.
+     */
+    val origin: AudioOrigin? = null,
 ) {
     val hasQueue: Boolean get() = queueSize > 0
 

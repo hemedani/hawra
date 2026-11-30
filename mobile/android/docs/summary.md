@@ -65,10 +65,36 @@ Settings, Downloads (incl. a juz-only edition), Presets, the auth gate in both t
 locales, and the dock for a juz track (`app/build/screenshots/`).
 
 Not yet: multi-translation/commentary layout (needs more content, and a tafsir bundle — the editor
-therefore does not offer tafsir steps), server-side history restore (needs a backend read act), and
-background playback (needs a foreground service). **Shakernejad remains juz-granular** — there is no
-public per-ayah source for him, so his edition plays and downloads as whole juz files (D13), and the
-mirror currently holds juz 1 (the first five mushaf pages, 36 ayahs).
+therefore does not offer tafsir steps), server-side history restore (needs a backend read act),
+background playback (needs a foreground service), and **download-then-play for spoken translation**
+(still D27c — guya streams from the mirror, it is not cached to `filesDir`).
+
+**Plan 04 (2026-11-30) moved all audio behind our own origin.** Ten verse-by-verse voices in the
+bundled catalogue (Shakernejad default, Parhizgar, Jafarpour, Motaz, Minshawi, Husary, Abdulbasit,
+AlMuiqly, Al-Ghamidi, Al-Afasy), four spoken translations (Ansarian, Fooladvand, Maleki, Makarem)
+resolved from `mediaEdition.mirrorTemplate`, and one placeholder-free `AyahUrl` filling the URL
+templates on both paths. Shakernejad is **per-ayah** — the old juz-only caveat is gone, and the
+`shakernejad-juz` entry was deleted with its retired edition. `ReciterGranularity.JUZ` and
+`RecitationQueue.buildJuz` remain: they are the honest branch for any future whole-juz source.
+
+**Plan 05 (same day) grew the voice list to 31** from the Inoor / CRCIS archive: Sudais, Shuraym,
+Al-Hudhayfi, Al-Misbahi, Al-Ossi, Faqih Al-Yemeni, Dabbagh, Shatiri, Shahhat, Ayyoub, Matroud, Jibreel,
+Emam Jomeh, Saeidian, Dosari, Al-Banna, Raziei, Mustafa Ismail, Mansouri, Sweid, Foroughi — on top of
+plan 04's ten. The asset is **generated from the backend's default edition per reciter** rather than
+typed, and two new recitation styles (`tahqig`, `tahdir`) flow through with **no Kotlin change**:
+`Reciter.style` is a string the client only compares. Five more spoken translations (Haddad Adel,
+Riaei/Razavi, Pickthall EN, Turkish Chilik, and Qaderpanah's Makarem) arrive through
+`mediaEdition.mirrorTemplate`, also with no client change.
+
+**Plan 06 (same day) made the backend optional rather than mandatory.** Every voice now carries an
+ordered origin chain — our mirror, then its own archive (Inoor or KetabMobin), then its cross-archive
+partner — and `Media3RecitationEngine` falls through it per verse when a load fails (`ERROR_CODE_IO*`
+only, restarting the verse at zero, remembering the winner until the queue or the voice changes).
+Downloads plan themselves offline through `LocalManifestFactory` when the server's manifest call fails,
+pinned to the backend by a generated vector fixture. The dock and player name the backup archive in the
+subtitle **only** when a fallback actually served audio — verified by a 41-row pixel diff, not by eye.
+Still not covered: a cold start with no server has no *media* catalogue at all (in-memory only), so a
+translation step falls back to TTS.
 
 **Phase 9 round 3 (owner review)** made the rails visible everywhere: the shown translation gets
 its Phosphor strip in the **default** arrangement too (`defaultRail`), icons grew to 20 dp, and
@@ -590,16 +616,25 @@ shadda of the `uni0647.fina.allah` ligature).
   Attribution is shown in Settings (CC BY requires it) and recorded in
   `assets/licenses/ayah-marker-game-icons.txt`.
 - **Recitation is per ayah, streamed, and disk-cached.** `assets/quran/recitations-v1.json` is the
-  catalogue; each reciter carries a URL template with a `{ayah}` placeholder addressed by the
-  **global** ayah number (1…6236, Hafs order) from `domain/recitation/AyahNumbering.kt`. One mushaf
+  catalogue; each reciter carries a URL template filled by `domain/recitation/AyahUrl.kt` —
+  `{ayah}` for the **global** ayah number (1…6236, Hafs order) and `{surah3}{ayah3}` for the padded
+  in-surah pair that Inoor and the KetabMobin archive name their files by. One mushaf
   page is one queue of single-item media sources, so "which ayah is playing" *is* the media item
   index: the follow-along highlight moves on `onMediaItemTransition`, never on a position poll. Every
-  template is verified by `tools/verify-recitation-audio.py` (ranged GET + mp3 frame check) before it
-  ships, because a dead URL is invisible until someone presses play.
-- **Shakernejad has no public per-ayah source** (probed 2026-11-15: islamic.network, verses.quran.com,
-  everyayah, Quran.com v4, mp3quran v3, quranicaudio — none carry it). The catalogue ships
-  **Parhizgar** (default, Persian murattal), al-Afasy, al-Husary and al-Minshawi, and records
-  Shakernejad under `"unavailable"` with the probe results. Adding it later is one catalogue entry.
+  template is verified by `tools/verify-recitation-audio.py` (ranged GET + audio-container check)
+  before it ships, because a dead URL is invisible until someone presses play.
+- **Since plan 04 the app streams from this project's own backend.** Every bundled template is
+  server-relative (`/uploads/recitation/<editionKey>/ayah/{surah3}/{ayah3}.mp3`) and resolves against
+  `BuildConfig.SERVER_URL`; the spoken-translation editions do the same through
+  `mediaEdition.mirrorTemplate`. The trade is explicit: a verse the server has not mirrored will not
+  stream, and `deno task bootstrap` (backend) is what puts the files there. Locally the `dev` profile
+  covers the shipped content scope (mushaf pages 1–5 = 1:1–2:29).
+- ~~Shakernejad has no public per-ayah source~~ — **corrected twice.** The 2026-11-15 negative probe
+  (islamic.network, verses.quran.com, everyayah, Quran.com v4, mp3quran, quranicaudio) was right about
+  those hosts and wrong as a conclusion: **Inoor** (`apiquran.inoor.ir`, recitor 1014) publishes him
+  verse by verse, which is `shakernejad-murattal-ayah-1014` and the app's default voice. The
+  juz-by-juz edition that stood in for him until then was **retired** by plan 02, and its asset entry
+  (`shakernejad-juz`) was deleted with it.
 - Signature layout: verse + multiple translations + commentaries visible together, each independently
   scrollable, regardless of total scroll length. *(Not built yet — today the reader shows one
   translation under each verse.)*
@@ -743,6 +778,26 @@ shadda of the `uni0647.fina.allah` ligature).
   "the play/pause button is dead, I have to kill the app". Keep the facts needed to **rebuild** the
   player from the state (here: the armed queue, index and position), and derive "is it sounding" from
   the player — never from the request. Buffering counts as sounding; a cached `Boolean` does not.
+- **A gate that rejects shipped code is worse than no gate.** `tools/verify-recitation-audio.py`
+  required a literal `{ayah}` in every template, so it had been failing the Inoor Shakernejad entry
+  (`{surah3}{ayah3}`) since 2026-11-16 and nobody ran it. It now fills the whole `AyahUrl` set. If a
+  check's first output is "the thing it guards looks wrong", fix the check before you fix the data —
+  and run the gate in the same session you change what it reads.
+- **The mirror's audio check must not hunt for a frame sync across the whole header.** Scanning 4 KB
+  for `0xFF` + three set bits accepts raw PCM by chance (about every 30 bytes), so "is this audio?"
+  answered yes to almost anything — including a WAV that the archive mislabels `audio/mpeg`. The
+  window is 16 bytes and the container is *named* (`mp3|wav|ogg|flac`), and the mobile gate accepts
+  the same set. Two components disagreeing about what counts as audio means one is producing a false
+  alarm, and false alarms get a gate ignored.
+- **Two URL paths, only one of them consulted the mirror.** Recitation streamed from the bundled
+  asset while guya streamed from `mediaEdition.urlTemplate` — and that field had to stay the upstream
+  URL because it is what the backend *fetches from*. So pointing the media template at the mirror
+  would have broken the mirror. `mirrorTemplate` exists because one field cannot answer "where do I
+  get this?" and "where do I serve this from?" at once.
+- **One asset entry per reciter, not per rendition.** `AudioAutoCache.editionFor(reciterKey, style)`
+  resolves against the server's `reciterKey`, so an asset entry keyed `minshawi-mujawwad` matches no
+  reciter and silently loses auto-cache. Minshawi's mujawwad is therefore catalogue-only — reachable
+  from the downloads screen, not from the reader's voice chips.
 
 ## 11. Conventions (condensed — full rules in `../AGENTS.md`)
 
@@ -758,7 +813,7 @@ repositories/services (screens never touch DB/network directly).
 | `../AGENTS.md` | sector rules / conventions |
 | `docs/summary.md` | this file — orientation & ground truth |
 | **`docs/DESIGN.md`** | **the UI/UX contract — read before any UI work** (colour, type, geometry, glass recipe, motion, every component, Do/Don't, enforcement) |
-| `docs/plans/01-*.md` | roadmap **and** progress record — update after every small task |
+| `docs/plans/NN-*.md` | roadmap **and** progress record — update after every small task (04 = audio from our backend, 05 = Inoor voices, 06 = origin fallback) |
 | `docs/prompts/01-*.md` | the original user brief(s) — the "why" |
 | `../../AGENTS.md` | root product invariants |
 | `../../docs/ROADMAP.md` | cross-sector phased plan |

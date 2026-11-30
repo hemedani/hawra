@@ -33,6 +33,15 @@ data class EditionDto(
     val licenseNote: String? = null,
     val verifiedAt: String? = null,
     val isDefault: Boolean = false,
+    /**
+     * The edition's upstream template, and its cross-archive partners (plan 06).
+     *
+     * Carried on the cached catalogue so a download can be **planned and executed while this project's
+     * server is unreachable**. Without them the app would know an edition exists but not where its
+     * bytes live, which makes the offline fallback impossible by construction.
+     */
+    val urlTemplate: String = "",
+    val fallbackTemplates: List<String> = emptyList(),
 )
 
 @Serializable
@@ -109,6 +118,8 @@ object DownloadCodec {
         licenseNote = dto.licenseNote,
         verifiedAt = dto.verifiedAt,
         isDefault = dto.isDefault,
+        urlTemplate = dto.urlTemplate,
+        fallbackTemplates = dto.fallbackTemplates.filter { it.isNotBlank() },
     )
 
     fun fileOf(dto: ManifestFileDto, serverUrl: String): ManifestFile = ManifestFile(
