@@ -98,7 +98,10 @@ Deno.test("a template without its granularity placeholder is a catalogue bug, no
         ayahsOfSurah(1),
       ),
     Error,
-    "no {ayah} placeholder",
+    // The message names **both** accepted placeholders. An ayah edition may be addressed by the
+    // global number (`{ayah}`, AlQuran Cloud) or the padded in-surah pair (`{ayah3}`, Inoor and the
+    // KetabMobin archive), so refusing is about the pair, not about `{ayah}` alone.
+    "no {ayah} or {ayah3} placeholder",
   );
 });
 

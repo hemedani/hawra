@@ -1,5 +1,13 @@
 import { coreApp } from "../mod.ts";
-import { boolean, defaulted, enums, number, optional, string } from "lesan";
+import {
+  array,
+  boolean,
+  defaulted,
+  enums,
+  number,
+  optional,
+  string,
+} from "lesan";
 import { createUpdateAt } from "../utils/createUpdateAt.ts";
 
 /**
@@ -46,6 +54,27 @@ export const mediaEdition_pure = {
    * and resolves against the app's base URL — which is how a pre-placed mirror is served.
    */
   urlTemplate: string(),
+  /**
+   * The **server-relative** template the app streams from once `deno task bootstrap` has fetched this
+   * edition: `/uploads/recitation/<key>/ayah/{surah3}/{ayah3}.mp3`.
+   *
+   * Why a second template instead of just pointing `urlTemplate` at the mirror: `urlTemplate` is what
+   * the mirror *fetches*, and a client whose server has not run the bootstrap yet still needs a
+   * working upstream origin to fall back to. One field cannot be both — the first would 404, the
+   * second would never be fetched. Keeping them separate also means "we serve it ourselves" is a
+   * deliberate, reviewable row rather than an inference from a path shape.
+   *
+   * Absent means "no mirror copy; stream `urlTemplate`". The placeholder vocabulary is the same
+   * (`{ayah}` global, `{surah3}`/`{ayah3}` padded) — see `AyahUrl.kt` on the client.
+   */
+  mirrorTemplate: optional(string()),
+  /**
+   * Ordered **upstream** templates to try when this server cannot serve the file — plan 04. The
+   * client's chain is `mirrorTemplate` → `urlTemplate` → these. Never a `/uploads/` path (a fallback
+   * to the origin that just failed is not a fallback), and only archives that really publish this
+   * narration verse by verse. Same placeholder vocabulary as `urlTemplate`.
+   */
+  fallbackTemplates: defaulted(array(string()), []),
   /** mp3 for guya audio; mp4/webm for video; jpg/png for images. */
   fileExtension: defaulted(string(), "mp3"),
   /** BCP-47 of the *spoken/shown* content, e.g. "fa". Quran recitation is "ar". */

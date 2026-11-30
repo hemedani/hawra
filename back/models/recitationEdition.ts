@@ -1,5 +1,6 @@
 import { coreApp } from "../mod.ts";
 import {
+  array,
   boolean,
   defaulted,
   enums,
@@ -33,15 +34,39 @@ export const recitationEdition_pure = {
   key: string(),
   labelFa: string(),
   labelEn: string(),
-  /** How the reciter performs on this edition. */
+  /**
+   * How the reciter performs on this edition.
+   *
+   * `tahqig` and `tahdir` are added by plan 03 because the Inoor archive publishes them as first-class
+   * styles of their own, not as spellings of the existing four: **تحقیق** is a slow, measured didactic
+   * recitation (Minshawi's tahqig runs ~60 h for the mushaf against ~35 h of his tartil), and
+   * **تحذیر** is the warning/solemn cadence. Folding either into `murattal` would put two audibly
+   * different recordings under one label and make `AudioAutoCache`'s style match pick the wrong file.
+   * `muallim` carries Inoor's آموزشی ("Educational") recitations.
+   */
   style: defaulted(
-    enums(["murattal", "mujawwad", "tartil", "muallim"]),
+    enums(["murattal", "mujawwad", "tartil", "muallim", "tahqig", "tahdir"]),
     "murattal",
   ),
   /** One file per ayah, per surah, or per juz. Decides which placeholder is legal. */
   granularity: enums(["ayah", "surah", "juz"]),
   /** e.g. `https://cdn.islamic.network/quran/audio/48/ar.parhizgar/{ayah}.mp3`. */
   urlTemplate: string(),
+  /**
+   * Ordered **upstream** templates to try when this server cannot serve the file — plan 04.
+   *
+   * The client's full chain is `mirrorTemplate` (or the mirrored path it derives) → `urlTemplate` →
+   * these. Two rules, both enforced by `src/catalogue/sources_test.ts`:
+   *
+   * - **Never a `/uploads/` path.** A fallback that points back at this server fails exactly as fast
+   *   as the origin it is supposed to replace, so the list would be decoration.
+   * - **Only archives that really publish this reciter verse by verse.** Sudais is not on the
+   *   KetabMobin archive and Jafarpour is not on Inoor; a chain built on a guess produces a 404
+   *   ladder and makes the working source look broken.
+   *
+   * Same placeholder vocabulary as `urlTemplate` (`buildManifest.ts` fills all of them).
+   */
+  fallbackTemplates: defaulted(array(string()), []),
   bitrateKbps: defaulted(number(), 128),
   fileExtension: defaulted(string(), "mp3"),
   /** 6236 for ayah editions, 114 for surah, 30 for juz. Cross-checked at boot. */
