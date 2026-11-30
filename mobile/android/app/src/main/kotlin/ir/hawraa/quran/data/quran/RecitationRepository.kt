@@ -65,6 +65,11 @@ class RecitationRepository @Inject constructor(
                     bitrate = r.bitrate,
                     urlTemplate = absolute(r.urlTemplate),
                     granularity = ReciterGranularity.fromWire(r.granularity),
+                    editionKey = r.editionKey,
+                    // Resolved here rather than at play time so every origin in the chain is absolute
+                    // before it reaches the player. An upstream template is already absolute; a
+                    // relative one left alone would fail deep inside Media3 as an unexplained IO error.
+                    fallbackTemplates = r.fallbackTemplates.map { absolute(it) },
                 )
             },
             defaultReciterKey = dto.defaultReciter,

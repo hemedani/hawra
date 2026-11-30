@@ -19,6 +19,14 @@ data class MediaEditionDto(
     val labelEn: String = "",
     val granularity: String = "ayah",
     val urlTemplate: String = "",
+    /**
+     * Where this server serves the file itself, once `deno task bootstrap` has fetched it. Absent on
+     * an older backend and on editions the mirror does not hold — the client then streams
+     * [urlTemplate], exactly as before.
+     */
+    val mirrorTemplate: String? = null,
+    /** Ordered upstream archives beyond `urlTemplate`; empty on an older backend. */
+    val fallbackTemplates: List<String> = emptyList(),
     val fileExtension: String = "mp3",
     val language: String? = null,
     val textKey: String? = null,
@@ -45,6 +53,8 @@ object MediaCodec {
             labelEn = dto.labelEn,
             granularity = EditionGranularity.fromWire(dto.granularity),
             urlTemplate = dto.urlTemplate,
+            mirrorTemplate = dto.mirrorTemplate?.ifBlank { null },
+            fallbackTemplates = dto.fallbackTemplates.filter { it.isNotBlank() },
             fileExtension = dto.fileExtension,
             language = dto.language,
             textKey = dto.textKey,

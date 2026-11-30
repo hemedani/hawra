@@ -28,6 +28,15 @@ internal data class ReciterDto(
      * juz-granularity support — an older asset must keep loading unchanged.
      */
     val granularity: String = "ayah",
+    /** The backend edition this voice maps to; also the download row's key (plan 06). */
+    val editionKey: String = "",
+    /**
+     * Upstream templates to try, in order, when this project's server cannot serve a verse.
+     *
+     * Defaults to empty rather than failing: an older asset shipped without the field must still load,
+     * and a voice with no chain degrades to "mirror only", which is exactly the pre-plan-06 behaviour.
+     */
+    val fallbackTemplates: List<String> = emptyList(),
     /**
      * Absolute (`https://…`), or server-relative (`/uploads/…`). The relative form is how a
      * reciter whose only source is *this* server is described, so the asset does not have to

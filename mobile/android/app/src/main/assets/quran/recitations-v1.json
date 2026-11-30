@@ -1,31 +1,38 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 5,
   "defaultReciter": "shakernejad",
   "ayahNumbering": "global-hafs",
   "sources": {
-    "audio": {
+    "mirror": {
+      "name": "This project's own audio mirror",
+      "url": "/uploads/recitation/{editionKey}/ayah/{surah3}/{ayah3}.mp3",
+      "license": "Files fetched onto the backend by `deno task bootstrap` (or `deno task audio-mirror` for one scope). A template beginning with `/` is server-relative and is resolved against the app's configured base URL when the catalogue loads, so the same asset is correct from a phone on the LAN or an emulator on loopback.",
+      "verifiedAt": "2026-11-30"
+    },
+    "archive": {
+      "name": "KetabMobin / Nasim Rezvan verse-by-verse archive",
+      "url": "https://asset.nasimrezvan.com/data/{directory}/{surah3}{ayah3}.mp3",
+      "license": "The upstream origin the mirror fetches from. Kept here as provenance; the app does not stream from it — see the backend catalogue's `urlTemplate`.",
+      "verifiedAt": "2026-11-30"
+    },
+    "cdn": {
       "name": "AlQuran Cloud verse-by-verse audio CDN",
       "url": "https://cdn.islamic.network/quran/audio/{bitrate}/{edition}/{ayah}.mp3",
       "license": "Audio served by the AlQuran Cloud CDN (islamic.network). Recitations are streamed for listening and study; attribution is shown in Settings.",
       "verifiedAt": "2026-11-15"
     },
-    "mirror": {
-      "name": "This project's own audio mirror",
-      "url": "/uploads/recitation/{editionKey}/{kind}/{file}.mp3",
-      "license": "Files mirrored from the upstream source by `deno task audio-mirror`. Only editions the server actually holds are served here. A template beginning with `/` is server-relative and is resolved against the app's configured base URL when the catalogue loads.",
-      "verifiedAt": "2026-11-15"
+    "inoor": {
+      "name": "Inoor Quran / CRCIS (قرآن نور)",
+      "url": "https://apiquran.inoor.ir/File/Sound/Recitation/{reciterId}/{surah3}{ayah3}.mp3",
+      "license": "Verse-by-verse recitation and spoken-translation narration published by the Computerized Research Centre for Islamic Sciences (Noor). Mirrored by the backend; the app never reaches this host directly.",
+      "verifiedAt": "2026-11-30"
+    },
+    "fallback": {
+      "rule": "Order the app tries for one verse: (1) the mirror path in urlTemplate, (2) this reciter's own archive, (3) each entry of fallbackTemplates in order. A step is skipped when it errors or is unreachable; the dock says so when a fallback actually served the audio.",
+      "note": "fallbackTemplates never contains a /uploads/ path — falling back to the origin that just failed is not a fallback. They also never cross a recitation style: mujawwad, tahqig, tahdir and muallim are different performances and are never substituted for one another."
     }
   },
   "reciters": [
-    {
-      "key": "parhizgar",
-      "nameFa": "شهریار پرهیزگار",
-      "nameEn": "Shahriar Parhizgar",
-      "style": "murattal",
-      "bitrate": 48,
-      "granularity": "ayah",
-      "urlTemplate": "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/{ayah}.mp3"
-    },
     {
       "key": "shakernejad",
       "nameFa": "حامد شاکرنژاد",
@@ -33,32 +40,26 @@
       "style": "murattal",
       "bitrate": 64,
       "granularity": "ayah",
-      "urlTemplate": "https://apiquran.inoor.ir/File/Sound/Recitation/1014/{surah3}{ayah3}.mp3"
+      "editionKey": "shakernejad-murattal-ayah-1014",
+      "urlTemplate": "/uploads/recitation/shakernejad-murattal-ayah-1014/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/1014/{surah3}{ayah3}.mp3"
+      ]
     },
     {
-      "key": "shakernejad-juz",
-      "nameFa": "حامد شاکرنژاد (جزء‌به‌جزء)",
-      "nameEn": "Hamed Shakernejad (juz)",
-      "style": "tartil",
-      "bitrate": 24,
-      "granularity": "juz",
-      "urlTemplate": "/uploads/recitation/shakernejad-tartil-juz-24/juz/{juz2}.mp3"
-    },
-    {
-      "key": "alafasy",
-      "nameFa": "مشاری راشد العفاسی",
-      "nameEn": "Mishary Rashid al-Afasy",
+      "key": "parhizgar",
+      "nameFa": "شهریار پرهیزگار",
+      "nameEn": "Shahriar Parhizgar",
       "style": "murattal",
-      "bitrate": 128,
-      "urlTemplate": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/{ayah}.mp3"
-    },
-    {
-      "key": "husary",
-      "nameFa": "محمود خلیل الحصری",
-      "nameEn": "Mahmoud Khalil al-Husary",
-      "style": "murattal",
-      "bitrate": 128,
-      "urlTemplate": "https://cdn.islamic.network/quran/audio/128/ar.husary/{ayah}.mp3"
+      "bitrate": 48,
+      "granularity": "ayah",
+      "editionKey": "parhizgar-murattal-ayah-48",
+      "urlTemplate": "/uploads/recitation/parhizgar-murattal-ayah-48/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://cdn.islamic.network/quran/audio/48/ar.parhizgar/{ayah}.mp3",
+        "https://asset.nasimrezvan.com/data/Parhizgar/{surah3}{ayah3}.mp3",
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0030/{surah3}{ayah3}.mp3"
+      ]
     },
     {
       "key": "minshawi",
@@ -66,7 +67,383 @@
       "nameEn": "Mohamed Siddiq al-Minshawi",
       "style": "murattal",
       "bitrate": 128,
-      "urlTemplate": "https://cdn.islamic.network/quran/audio/128/ar.minshawi/{ayah}.mp3"
+      "granularity": "ayah",
+      "editionKey": "minshawi-murattal-ayah-128",
+      "urlTemplate": "/uploads/recitation/minshawi-murattal-ayah-128/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://cdn.islamic.network/quran/audio/128/ar.minshawi/{ayah}.mp3",
+        "https://asset.nasimrezvan.com/data/Minshawy_Murattal/{surah3}{ayah3}.mp3",
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0026/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "alafasy",
+      "nameFa": "مشاری راشد العفاسی",
+      "nameEn": "Mishary Rashid al-Afasy",
+      "style": "murattal",
+      "bitrate": 128,
+      "granularity": "ayah",
+      "editionKey": "alafasy-murattal-ayah-128",
+      "urlTemplate": "/uploads/recitation/alafasy-murattal-ayah-128/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://cdn.islamic.network/quran/audio/128/ar.alafasy/{ayah}.mp3"
+      ]
+    },
+    {
+      "key": "husary",
+      "nameFa": "محمود خلیل الحصری",
+      "nameEn": "Mahmoud Khalil al-Husary",
+      "style": "murattal",
+      "bitrate": 128,
+      "granularity": "ayah",
+      "editionKey": "husary-murattal-ayah-128",
+      "urlTemplate": "/uploads/recitation/husary-murattal-ayah-128/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://cdn.islamic.network/quran/audio/128/ar.husary/{ayah}.mp3",
+        "https://asset.nasimrezvan.com/data/Husary/{surah3}{ayah3}.mp3",
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0022/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "jafarpour",
+      "nameFa": "محمدجواد جعفرپور",
+      "nameEn": "Mohammad Javad Jafarpour",
+      "style": "murattal",
+      "bitrate": 128,
+      "granularity": "ayah",
+      "editionKey": "jafarpour-murattal-ayah-mobin",
+      "urlTemplate": "/uploads/recitation/jafarpour-murattal-ayah-mobin/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://asset.nasimrezvan.com/data/JafarPour/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "motaz",
+      "nameFa": "معتز آقایی",
+      "nameEn": "Mu'taz Aghaei",
+      "style": "murattal",
+      "bitrate": 24,
+      "granularity": "ayah",
+      "editionKey": "motaz-murattal-ayah-mobin",
+      "urlTemplate": "/uploads/recitation/motaz-murattal-ayah-mobin/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://asset.nasimrezvan.com/data/Motaz/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "alghamadi",
+      "nameFa": "غامدی",
+      "nameEn": "Al-Ghamidi",
+      "style": "murattal",
+      "bitrate": 40,
+      "granularity": "ayah",
+      "editionKey": "alghamadi-murattal-ayah-mobin",
+      "urlTemplate": "/uploads/recitation/alghamadi-murattal-ayah-mobin/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://asset.nasimrezvan.com/data/Ghamadi/{surah3}{ayah3}.mp3",
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0007/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "abdulbasit",
+      "nameFa": "عبدالباسط عبدالصمد",
+      "nameEn": "Abdul Basit Abdulsamad",
+      "style": "murattal",
+      "bitrate": 128,
+      "granularity": "ayah",
+      "editionKey": "abdulbasit-murattal-ayah-mobin",
+      "urlTemplate": "/uploads/recitation/abdulbasit-murattal-ayah-mobin/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://asset.nasimrezvan.com/data/Abdulbasit/{surah3}{ayah3}.mp3",
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0020/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "almuiqly",
+      "nameFa": "ماهر المعیقلی",
+      "nameEn": "Maher al-Muaiqly",
+      "style": "murattal",
+      "bitrate": 128,
+      "granularity": "ayah",
+      "editionKey": "almuiqly-murattal-ayah-mobin",
+      "urlTemplate": "/uploads/recitation/almuiqly-murattal-ayah-mobin/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://asset.nasimrezvan.com/data/AlMuiqly/{surah3}{ayah3}.mp3",
+        "https://apiquran.inoor.ir/File/Sound/Recitation/1006/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "sudais",
+      "nameFa": "عبدالرحمن سديس",
+      "nameEn": "Abdul Rahman Sudais",
+      "style": "tartil",
+      "bitrate": 40,
+      "granularity": "ayah",
+      "editionKey": "sudais-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/sudais-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0001/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "mansouri",
+      "nameFa": "کریم منصوری",
+      "nameEn": "Karim Mansouri",
+      "style": "tahqig",
+      "bitrate": 126,
+      "granularity": "ayah",
+      "editionKey": "mansouri-tahqig-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/mansouri-tahqig-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0004/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "hudhayfi",
+      "nameFa": "علی عبدالرحمن حذیفی",
+      "nameEn": "Ali Abdulrahman Al-Hudhayfi",
+      "style": "tartil",
+      "bitrate": 116,
+      "granularity": "ayah",
+      "editionKey": "hudhayfi-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/hudhayfi-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0008/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "dabbagh",
+      "nameFa": "احمد دباغ",
+      "nameEn": "Ahmad Dabbagh",
+      "style": "tartil",
+      "bitrate": 38,
+      "granularity": "ayah",
+      "editionKey": "dabbagh-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/dabbagh-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0009/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "shatiri",
+      "nameFa": "ابوبکر شاطری",
+      "nameEn": "Abu Bakr Al-Shatiri",
+      "style": "tahdir",
+      "bitrate": 75,
+      "granularity": "ayah",
+      "editionKey": "shatiri-tahdir-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/shatiri-tahdir-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0011/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "shahhat",
+      "nameFa": "محمد انور شحات",
+      "nameEn": "Muhammad Anwar Shahhat",
+      "style": "tartil",
+      "bitrate": 100,
+      "granularity": "ayah",
+      "editionKey": "shahhat-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/shahhat-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0014/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "ayyoub",
+      "nameFa": "محمد ایوب",
+      "nameEn": "Muhammad Ayyoub",
+      "style": "tartil",
+      "bitrate": 94,
+      "granularity": "ayah",
+      "editionKey": "ayyoub-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/ayyoub-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0015/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "matroud",
+      "nameFa": "عبدالله مطرود",
+      "nameEn": "Abdullah Matroud",
+      "style": "tartil",
+      "bitrate": 39,
+      "granularity": "ayah",
+      "editionKey": "matroud-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/matroud-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0017/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "shuraym",
+      "nameFa": "سعود شریم",
+      "nameEn": "Saoud Shuraym",
+      "style": "tartil",
+      "bitrate": 133,
+      "granularity": "ayah",
+      "editionKey": "shuraym-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/shuraym-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0018/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "jibreel",
+      "nameFa": "محمد جبریل",
+      "nameEn": "Muhammad Jibreel",
+      "style": "tartil",
+      "bitrate": 44,
+      "granularity": "ayah",
+      "editionKey": "jibreel-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/jibreel-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0024/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "emamjomeh",
+      "nameFa": "عباس امام جمعه",
+      "nameEn": "Abbas Emam Jomeh",
+      "style": "tartil",
+      "bitrate": 48,
+      "granularity": "ayah",
+      "editionKey": "emamjomeh-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/emamjomeh-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0025/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "saeidian",
+      "nameFa": "محمدحسین سعیدیان",
+      "nameEn": "Muhammad Husayn Saeidian",
+      "style": "tartil",
+      "bitrate": 86,
+      "granularity": "ayah",
+      "editionKey": "saeidian-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/saeidian-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0031/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "dosari",
+      "nameFa": "یاسر الدوسری",
+      "nameEn": "Yasser Al-Dosari",
+      "style": "tartil",
+      "bitrate": 79,
+      "granularity": "ayah",
+      "editionKey": "dosari-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/dosari-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/1011/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "albanna",
+      "nameFa": "محمود علی البنا",
+      "nameEn": "Mahmoud Ali Al-Banna",
+      "style": "tartil",
+      "bitrate": 73,
+      "granularity": "ayah",
+      "editionKey": "albanna-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/albanna-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/1012/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "raziei",
+      "nameFa": "قاسم رضیعی",
+      "nameEn": "Qasim Raziei",
+      "style": "tartil",
+      "bitrate": 61,
+      "granularity": "ayah",
+      "editionKey": "raziei-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/raziei-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/1017/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "mustafaismail",
+      "nameFa": "مصطفی اسماعیل",
+      "nameEn": "Mustafa Ismail",
+      "style": "tartil",
+      "bitrate": 90,
+      "granularity": "ayah",
+      "editionKey": "mustafaismail-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/mustafaismail-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/0028/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "swaid",
+      "nameFa": "ایمن سوید",
+      "nameEn": "Ayman Sweid",
+      "style": "muallim",
+      "bitrate": 37,
+      "granularity": "ayah",
+      "editionKey": "swaid-muallim-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/swaid-muallim-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/1023/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "foroughi",
+      "nameFa": "مهدی فروغی",
+      "nameEn": "Mahdi Foroughi",
+      "style": "tartil",
+      "bitrate": 62,
+      "granularity": "ayah",
+      "editionKey": "foroughi-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/foroughi-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/1053/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "misbahi",
+      "nameFa": "احمد المصباحی",
+      "nameEn": "Ahmad Al-Misbahi",
+      "style": "tartil",
+      "bitrate": 57,
+      "granularity": "ayah",
+      "editionKey": "misbahi-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/misbahi-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/1054/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "faqih",
+      "nameFa": "محمد فقیه یمانی",
+      "nameEn": "Mohammed Faqih Al-Yemeni",
+      "style": "tartil",
+      "bitrate": 52,
+      "granularity": "ayah",
+      "editionKey": "faqih-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/faqih-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/1055/{surah3}{ayah3}.mp3"
+      ]
+    },
+    {
+      "key": "ossi",
+      "nameFa": "عبدالرحمن العوسی",
+      "nameEn": "Abdulrahman Al-Ossi",
+      "style": "tartil",
+      "bitrate": 64,
+      "granularity": "ayah",
+      "editionKey": "ossi-tartil-ayah-inoor",
+      "urlTemplate": "/uploads/recitation/ossi-tartil-ayah-inoor/ayah/{surah3}/{ayah3}.mp3",
+      "fallbackTemplates": [
+        "https://apiquran.inoor.ir/File/Sound/Recitation/1057/{surah3}{ayah3}.mp3"
+      ]
     }
   ],
   "unavailable": []

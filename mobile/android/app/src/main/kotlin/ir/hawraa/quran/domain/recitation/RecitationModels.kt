@@ -24,14 +24,15 @@ enum class ReciterGranularity(val wire: String) {
 /**
  * A reciter from the bundled catalogue (`assets/quran/recitations-v1.json`).
  *
- * [urlTemplate] carries the **global** ayah number as `{ayah}` for a per-ayah reciter, or the juz
- * number as `{juz}`/`{juz2}` for a per-juz one — [granularity] says which. It is a template, not a
- * resolved URL, because the catalogue must stay valid for all 6236 ayahs without shipping 6236
- * strings — and because the host may change bitrate or edition without touching code.
+ * [urlTemplate] is filled by [AyahUrl]: `{ayah}` for a source addressed by the global verse number,
+ * `{surah3}{ayah3}` for one that names files `002005.mp3`, `{juz}`/`{juz2}` for a whole-juz source —
+ * [granularity] says which shape to expect. It is a template, not a resolved URL, because the
+ * catalogue must stay valid for all 6236 ayahs without shipping 6236 strings, and because the host
+ * may change bitrate or edition without touching code.
  *
  * A template that begins with `/` is server-relative and is resolved against the app's base URL by
- * the repository that loads this file: the server's own mirror is an origin like any other, and it
- * is the only origin that has Shakernejad.
+ * the repository that loads this file. Since plan 02 every shipped voice uses that form: the
+ * backend's own mirror is the origin, and `deno task bootstrap` is what puts the files behind it.
  */
 data class Reciter(
     val key: String,
@@ -41,28 +42,37 @@ data class Reciter(
     val bitrate: Int,
     val urlTemplate: String,
     val granularity: ReciterGranularity = ReciterGranularity.AYAH,
+    /**
+     * The backend edition this voice streams from (e.g. `parhizgar-murattal-ayah-48`).
+     *
+     * Carried explicitly rather than parsed out of [urlTemplate] because it is also part of the primary
+     * key of a download row: an offline manifest built by `LocalManifestFactory` must produce the same
+     * `editionKey` the server would have, or the Room key `(editionKey, fileKey)` forks and every kept
+     * verse looks undownloaded.
+     */
+    val editionKey: String = "",
+    /** Upstream templates to try, in order, when our own server cannot serve the verse (plan 06). */
+    val fallbackTemplates: List<String> = emptyList(),
 ) {
     /** Per-ayah audio URL for [globalAyah] (1…6236) — fills only `{ayah}`. */
-    fun urlFor(globalAyah: Int): String = urlTemplate.replace(AYAH_PLACEHOLDER, globalAyah.toString())
+    fun urlFor(globalAyah: Int): String = urlTemplate.replace(AyahUrl.AYAH_PLACEHOLDER, globalAyah.toString())
+
+    /** Per-ayah audio URL for one verse, filling every verse placeholder the template asks for. */
+    fun urlFor(surah: Int, ayah: Int, globalAyah: Int): String =
+        AyahUrl.fillForVerse(urlTemplate, surah, ayah, globalAyah)
 
     /**
-     * Per-ayah audio URL that also fills the in-surah placeholders some archives use.
+     * The ordered origins for one verse: our own server first, then each upstream archive.
      *
-     * `{ayah}` is the global number (1…6236, the AlQuran Cloud CDN scheme); `{surah3}{ayah3}` are
-     * the zero-padded surah and in-surah ayah (Inoor names a file `002005` for Baqarah verse 5).
-     * A template only substitutes the placeholders it contains, so both schemes coexist on one
-     * field. Callers that have the verse (the reader queue, the preset player) use this overload.
+     * [urlTemplate] is normally server-relative (plans 04/05), so index 0 is the mirror and the rest is
+     * the voice's own archive plus its cross-archive partners. A template that resolves to nothing is
+     * dropped, so a short chain is honestly short rather than padded with URLs that cannot work.
      */
-    fun urlFor(surah: Int, ayah: Int, globalAyah: Int): String = urlTemplate
-        .replace(AYAH_PLACEHOLDER, globalAyah.toString())
-        .replace(AYAH3_PLACEHOLDER, ayah.toString().padStart(3, '0'))
-        .replace(SURAH3_PLACEHOLDER, surah.toString().padStart(3, '0'))
-        .replace(SURAH_PLACEHOLDER, surah.toString())
+    fun urlCandidates(surah: Int, ayah: Int, globalAyah: Int): List<String> =
+        AyahUrl.fillAll(listOf(urlTemplate) + fallbackTemplates, surah, ayah, globalAyah)
 
     /** Whole-juz audio URL for [juz] (1…30). Only meaningful for a [ReciterGranularity.JUZ] source. */
-    fun juzUrl(juz: Int): String = urlTemplate
-        .replace(JUZ2_PLACEHOLDER, juz.toString().padStart(2, '0'))
-        .replace(JUZ_PLACEHOLDER, juz.toString())
+    fun juzUrl(juz: Int): String = AyahUrl.fillForJuz(urlTemplate, juz)
 
     /** Name for the UI locale; falls back to the other script rather than to a key. */
     fun displayName(persian: Boolean): String =
@@ -77,16 +87,6 @@ data class Reciter(
      * the code and not only in a commit message.
      */
     val servesPerAyahPlayback: Boolean get() = granularity == ReciterGranularity.AYAH
-
-    companion object {
-        const val AYAH_PLACEHOLDER = "{ayah}"
-        const val AYAH3_PLACEHOLDER = "{ayah3}"
-        const val SURAH_PLACEHOLDER = "{surah}"
-        const val SURAH3_PLACEHOLDER = "{surah3}"
-        const val JUZ_PLACEHOLDER = "{juz}"
-        /** Zero-padded form, because the upstream archives name files `Juz-01.mp3`. */
-        const val JUZ2_PLACEHOLDER = "{juz2}"
-    }
 }
 
 /** One playable track: what to fetch, and which verse it belongs to. */
@@ -102,7 +102,18 @@ data class RecitationTrack(
      * the UI reads this field to know that there is no verse to highlight.
      */
     val juz: Int? = null,
+    /**
+     * Where else this verse can be heard, in the order to try them (plan 06).
+     *
+     * Empty is the normal state for a downloaded verse: there is nowhere else it needs to go. The
+     * engine consumes these one at a time when a load fails, which is what keeps the reader playing
+     * when the backend is unreachable or has simply not mirrored this ayah yet.
+     */
+    val alternates: List<String> = emptyList(),
 ) {
+
+    /** Where [url] came from. Derived from the URL itself, so it cannot disagree with what was fetched. */
+    val origin: AudioOrigin get() = AudioOrigin.of(url)
     /** Same key the reader uses for its test tags and translation lookup. */
     val key: String get() = "$surah:$ayah"
 
@@ -183,13 +194,20 @@ object RecitationQueue {
         items.mapNotNull { item ->
             val verse = item.verse
             val global = AyahNumbering.globalAyah(verse.surah, verse.ayah) ?: return@mapNotNull null
-            val remote = reciter.urlFor(verse.surah, verse.ayah, global)
+            val candidates = reciter.urlCandidates(verse.surah, verse.ayah, global)
+            val remote = candidates.firstOrNull()
+                ?: reciter.urlFor(verse.surah, verse.ayah, global)
+            val chosen = resolveUrl(verse.surah, verse.ayah, remote)
             RecitationTrack(
                 surah = verse.surah,
                 ayah = verse.ayah,
                 globalAyah = global,
                 page = item.page,
-                url = resolveUrl(verse.surah, verse.ayah, remote),
+                url = chosen,
+                // A disk hit leaves the chain empty on purpose: a verse already kept has no business
+                // reaching a network. Otherwise everything the primary was not is still fair game.
+                alternates = if (chosen == remote) candidates.drop(1)
+                else candidates.filterNot { it == chosen },
             )
         }
 

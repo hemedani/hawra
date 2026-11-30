@@ -101,4 +101,45 @@ class MediaCatalogueTest {
         assertEquals("tafsir-guya", e?.textKey)
         assertEquals(true, e?.isVerified)
     }
+
+    @Test
+    fun a_mirror_template_survives_decoding() {
+        // Plan 02: the backend now declares where *it* serves a guya file, separate from the upstream
+        // origin it mirrors from. If this field were dropped on the wire the player would silently go
+        // back to streaming from the third-party archive, which is the thing the bootstrap exists to
+        // avoid — so the round trip is worth pinning.
+        val dto = MediaEditionDto(
+            key = "ansarian-guya-ayah-mobin",
+            contentType = "translation",
+            urlTemplate = "https://asset.nasimrezvan.com/data/ansarian/{surah3}{ayah3}.mp3",
+            mirrorTemplate = "/uploads/recitation/ansarian-guya-ayah-mobin/ayah/{surah3}/{ayah3}.mp3",
+            textKey = "fa.ansarian",
+            availability = "verified",
+        )
+        val e = MediaCodec.editionOf(dto)
+        assertEquals(
+            "/uploads/recitation/ansarian-guya-ayah-mobin/ayah/{surah3}/{ayah3}.mp3",
+            e?.mirrorTemplate,
+        )
+    }
+
+    @Test
+    fun an_absent_or_blank_mirror_template_is_null() {
+        // An older backend sends no field; a blank one must not become a `/uploads/recitation//ayah/…`
+        // path. Both decode to null, so the resolver falls back to `urlTemplate`.
+        val absent = MediaCodec.editionOf(
+            MediaEditionDto(key = "x", contentType = "translation", urlTemplate = "https://y/{ayah}.mp3"),
+        )
+        assertNull(absent?.mirrorTemplate)
+
+        val blank = MediaCodec.editionOf(
+            MediaEditionDto(
+                key = "x",
+                contentType = "translation",
+                urlTemplate = "https://y/{ayah}.mp3",
+                mirrorTemplate = "   ",
+            ),
+        )
+        assertNull(blank?.mirrorTemplate)
+    }
 }
