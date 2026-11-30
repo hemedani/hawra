@@ -55,7 +55,9 @@ export const resolveEditionDescriptor = async (
   }
 
   const media = await mediaEdition.findOne({
-    filters: { key },
+    filters: {
+      key,
+    },
     projection: {
       key: 1,
       granularity: 1,
@@ -71,8 +73,60 @@ export const resolveEditionDescriptor = async (
     granularity: media.granularity as EditionDescriptor["granularity"],
     urlTemplate: media.urlTemplate as string,
     fileExtension: media.fileExtension as string,
-    availability: media.availability as EditionDescriptor["availability"],
+    availability: media
+      .availability as EditionDescriptor["availability"],
     source: "media",
     bitrateKbps: media.bitrateKbps as number | undefined,
   };
+};
+
+const LIST_FIELDS = {
+  key: 1,
+  granularity: 1,
+  urlTemplate: 1,
+  fileExtension: 1,
+  availability: 1,
+  bitrateKbps: 1,
+} as const;
+
+const toDescriptor = (
+  row: Record<string, unknown>,
+  source: EditionDescriptor["source"],
+): EditionDescriptor => ({
+  key: row.key as string,
+  granularity: row.granularity as EditionDescriptor["granularity"],
+  urlTemplate: row.urlTemplate as string,
+  fileExtension: row.fileExtension as string,
+  availability: row.availability as EditionDescriptor["availability"],
+  source,
+  bitrateKbps: row.bitrateKbps as number | undefined,
+});
+
+/**
+ * Every edition in **both** catalogues, in a stable order.
+ *
+ * Listed rather than filtered at the query on purpose: the bootstrap's report is more useful when it
+ * can say *why* an edition was not fetched ("`shakernejad-tartil-juz-24` — juz granularity, out of
+ * scope") than when it silently omits it. Callers apply [isBootstrappable] to decide.
+ *
+ * Recitation rows come first, then media, each sorted by key so a run's output is diffable between
+ * invocations.
+ */
+export const listEditionDescriptors = async (): Promise<
+  EditionDescriptor[]
+> => {
+  const recitation = await recitationEdition
+    .find({ filters: {}, projection: { ...LIST_FIELDS } })
+    .toArray();
+  const media = await mediaEdition
+    .find({ filters: {}, projection: { ...LIST_FIELDS } })
+    .toArray();
+
+  return [
+    ...recitation.map((row) => toDescriptor(row, "recitation")),
+    ...media.map((row) => toDescriptor(row, "media")),
+  ].sort((a, b) => {
+    if (a.source !== b.source) return a.source === "recitation" ? -1 : 1;
+    return a.key.localeCompare(b.key);
+  });
 };

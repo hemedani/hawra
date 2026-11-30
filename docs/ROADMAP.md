@@ -28,5 +28,10 @@ Incremental phases. Each phase ends with a device-testable build. Do not start a
 
 ## Open decisions (ask the owner when the phase starts)
 - Exact Uthman Taha font file + license (KFGQPC fonts are free for Quran apps; verify).
-- Audio hosting: stream from an existing per-ayah CDN vs. download-for-offline per page.
+- ~~Audio hosting: stream from an existing per-ayah CDN vs. download-for-offline per page.~~
+  **Resolved 2026-11-30:** neither, as posed. The backend mirrors the verse-by-verse archive onto its
+  own `uploads/recitation/` tree (`deno task bootstrap`) and *is* the origin the app streams from; the
+  device additionally downloads from the manifest the same server builds. Juz/surah organisation is out
+  of scope by owner decision. See `back/docs/plans/02-audio-bootstrap.md` and
+  `mobile/android/docs/plans/04-audio-from-our-backend.md`.
 - Account model: anonymous device identity first, optional login later?

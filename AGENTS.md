@@ -29,7 +29,7 @@ Hawraa/
 | Mobile | **Kotlin + Jetpack Compose** (native Android, no Flutter/RN/WebView UI) | AGP 9.x built-in Kotlin, Material 3, minSdk 29 |
 | Local store | Room (SQLite) | offline-first source of truth |
 | Sync | WorkManager + Ktor client | batched, idempotent, never blocks UI |
-| Audio | Media3 / ExoPlayer | recitation: Hamed Shakernejad (حامد شاکرنژاد) |
+| Audio | Media3 / ExoPlayer | recitation: Hamed Shakernejad (حامد شاکرنژاد); spoken translation (guya) audio for Ansarian, Fooladvand, Maleki and Makarem. **All audio is served by our own backend**: `deno task bootstrap` in `back/` mirrors it verse-by-verse from the KetabMobin archive (asset.nasimrezvan.com). Verse-by-verse only — juz/surah organisation is out of scope by owner decision (2026-11-30); see `back/docs/plans/02-audio-bootstrap.md`. |
 | DI | Hilt (KSP) | |
 | Backend | **Lesan** (`jsr:@hemedani/lesan`) on Deno 2 + MongoDB | the owner's own framework; conventions copied from his Pejvak/lesanSatek projects |
 | i18n | Android string resources + per-app locales | fa (default, RTL) and en (LTR) from day one; every new language must cost ~zero code changes |

@@ -23,7 +23,7 @@ existing Lesan projects (Pejvak, lesanSatek, ziwound, nejayat) — **match those
 new patterns.** Pejvak is the closest reference because it solves the same problem (offline-first
 client + append-heavy session ingest + idempotent batched sync).
 
-## 2. Current status (Phase 1 — recitation domain)
+## 2. Current status (Phase 1 — recitation domain, + plans 02/03 audio bootstrap)
 
 **Phase 0 and Phase 1 both complete and verified live.** `deno check mod.ts`, `deno lint`,
 `deno fmt --check` all pass; `deno test --allow-all content/ src/` → **37 passed, 0 failed**.
@@ -45,6 +45,9 @@ end-to-end over HTTP.
 | Acts: progress (syncProgress/getPresetParts) | ✅ done, smoke-tested |
 | Acts: reciters + editions + download manifest | ✅ done, smoke-tested |
 | Audio mirror (`audioFile`, engine, `audio-mirror`, 2 acts) | ✅ done, 23 tests, **37 files mirrored live** |
+| Verse-by-verse catalogue (plan 02: 10 reciters, 14 editions, 5 media) | ✅ done, seeded, **648 files mirrored live across 18 editions** |
+| Audio bootstrap (`deno task bootstrap`, dev + full profiles) | ✅ done, resumable, verified by re-run (648 skips / 0 stored) |
+| Inoor / CRCIS sources (plan 03: 31 reciters, 49 editions, 10 media) | ✅ done, seeded, **2088 files mirrored live, 0 failed** |
 | HTTP/e2e test suite (committed, not ad-hoc) | ⬜ pending |
 | Settings LWW sync, aggregate stats | ⬜ later phases |
 
@@ -78,7 +81,10 @@ back/
 ├── Dockerfile                    # denoland/deno:2.1.4, dev + production stages, EXPOSE 1407
 ├── .env.example                  # MONGO_URI, DB_NAME, APP_PORT, ENV, TOKEN_KEY
 ├── docs/                         # this summary + plans/ + prompts/
-├── seed.ts                       # idempotent catalogue seed (reciters + editions) — `deno task seed`
+├── seed.ts                       # RUNNER for the catalogue seed — `deno task seed`
+├── tools/
+│   ├── mirrorAudio.ts            # `deno task audio-mirror` — one edition, one scope
+│   └── bootstrap.ts              # `deno task bootstrap` — seed + mirror everything (`--profile=dev|full`)
 ├── content/                      # STATIC reference data (never fetched at runtime)
 │   ├── quranIndex.ts             # 114 surahs, 30 juz, 6236 ayahs; globalAyahOf/ayahAt/juzOf/…
 │   └── quranIndex_test.ts        # load-time + unit assertions
@@ -89,11 +95,17 @@ back/
 │   ├── readingSession.ts         # readingSession_pure + readingSetting_pure + relations + factory
 │   ├── reciter.ts                # reciter_pure (unique `key`) + relations
 │   ├── recitationEdition.ts      # recitationEdition_pure (unique `key`, urlTemplate) + reciter relation
+│   ├── mediaEdition.ts           # verse-tied non-tilāwa media (guya); `mirrorTemplate` = our own origin
+│   ├── audioFile.ts              # one mirrored file: (editionKey, fileKey) unique, bytes, sha256, status
 │   ├── preset.ts                 # presetStep_pure + preset_pure (unique sparse clientId) + user relation
 │   ├── presetAyahProgress.ts     # coverage ledger row per (preset, ayah) — both relations `relatedRelations: {}`
 │   └── presetSession.ts          # presetEvent_pure + presetSession_pure (counters + capped events[])
 ├── src/
-│   ├── mod.ts                    # functionsSetup() → users, sessions, reciters, recitationEditions, presets, presetSessions, presetProgress
+│   ├── mod.ts                    # functionsSetup() → users, sessions, reciters, recitationEditions,
+│   │                             # mediaEditions, recitationAudio, presets, presetSessions, presetProgress
+│   ├── catalogue/                # sources.ts (the table) · seed.ts (seedCatalogue) · sources_test.ts
+│   ├── recitationAudio/          # mirror.ts (engine) · bootstrap.ts · profiles.ts · store.ts · paths.ts
+│   │                             # · mp3.ts (container check) · scope.ts · 2 acts (+ _test.ts ×3)
 │   ├── users/                    # register, login, me, registerDevice (legacy) + shared.ts (sessionResponse)
 │   ├── sessions/                 # syncReadingSessions, getMyReadingHistory
 │   ├── reciters/                 # gets, get
@@ -180,7 +192,7 @@ and expands the scope to a flat file list. The client never needs to know the pr
 | Field | Type | Notes |
 |---|---|---|
 | `key` | string | **unique** (e.g. `parhizgar-murattal-ayah-48`) |
-| `style` | string | `murattal` / `tartil` / `mujawwad` |
+| `style` | string | `murattal` / `tartil` / `mujawwad` / `muallim` / `tahqig` / `tahdir` — the last two are Inoor's تحقیق and تحدیر (plan 03 BD9) |
 | `granularity` | enum | `ayah` \| `surah` \| `juz` — decides which placeholder the template must contain |
 | `urlTemplate` | string | absolute or relative; must include the granularity placeholder |
 | `bitrateKbps` | number? | informational |
@@ -313,13 +325,22 @@ silently — noted in `AGENTS.md` §4.9 and §5.5.
 
 ### Catalogue
 
+**Every catalogue read needs a token.** This row used to say `none` for all of them; it was wrong, and
+the code is authoritative: each act's `preAct` is `[setTokens, setUser]`. That is not a privacy
+decision — the audio catalogue is public information — it is simply what the acts declare, and the
+app is gated on an account before any of them are called anyway (`AuthRepository.token()`). The one
+genuinely public read is `audioFile/getAudioMirrorStatus`, which is a question about the server.
+
 | model / act | Auth | Purpose | Returns |
 |---|---|---|---|
-| `reciter/gets` | none | All active reciters with `editions[]` embedded, sorted by `sortOrder` | array |
-| `reciter/get` | none | One reciter by `_id` or `key` | reciter + editions |
-| `recitationEdition/gets` | none | Editions, filterable by `reciterKey` / `granularity` / `availability` | array |
-| `recitationEdition/get` | none | One edition by `_id` or `key` | edition |
-| `recitationEdition/getDownloadManifest` | none | Expand an edition over a scope into a flat file list | `{ edition, scope, ayahCount, fileCount, from, to, files[] }` |
+| `reciter/gets` | token | All active reciters with `editions[]` embedded, sorted by `sortOrder` | array |
+| `reciter/get` | token | One reciter by `_id` or `key` | reciter + editions |
+| `recitationEdition/gets` | token | Editions, filterable by `reciterKey` / `granularity` / `availability` | array |
+| `recitationEdition/get` | token | One edition by `_id` or `key` | edition |
+| `recitationEdition/getDownloadManifest` | token | Expand an edition over a scope into a flat file list | `{ edition, scope, ayahCount, fileCount, from, to, files[] }` |
+| `mediaEdition/gets` | token | Verse-tied non-tilāwa media (guya), filterable by `contentType` / `granularity` / `availability` / `textKey` | array |
+| `mediaEdition/get` | token | One media edition by `_id` or `key` | edition |
+| `mediaEdition/getDownloadManifest` | token | Same expansion as recitation, through the same `buildManifest` + mirror | `{ edition, scope, ayahCount, fileCount, files[] }` |
 
 `getDownloadManifest` scope: `{ scope: "ayah", surah, ayah }` (one file), `{ scope: "surah", surah }`,
 `{ scope: "juz", juz }`, `{ scope: "range", fromSurah, fromAyah, toSurah, toAyah }`.
@@ -335,11 +356,13 @@ of the files came from the mirror.
 
 | model / act | Auth | Purpose | Returns |
 |---|---|---|---|
-| `audioFile/getAudioMirrorStatus` | none | Per-edition mirror state: stored/failed counts, bytes, completion % | array |
+| `audioFile/getAudioMirrorStatus` | none | Per-edition mirror state across **both** catalogues (`editionSource` says which): stored/failed counts, bytes, completion % | array |
 | `audioFile/prepareAudio` | `x-admin-token` | Mirror one scope now (≤ 60 files); disabled unless `ADMIN_TOKEN` is set | `{ total, stored, skipped, failed, bytes, failures[] }` |
 
-Bulk mirroring is a command, not an endpoint: `deno task audio-mirror --edition=<key> --scope=surah:1`.
-Design, invariants and the two upstream caveats are in `../AGENTS.md` §5.4.
+Bulk mirroring is a command, not an endpoint: `deno task audio-mirror --edition=<key> --scope=surah:1`
+for one edition and scope, or `deno task bootstrap` for **every** verified ayah edition at once
+(`--profile=dev` = mushaf pages 1–5, `--profile=full` = all 6236 ayahs). Design, invariants and the
+upstream caveats are in `../AGENTS.md` §5.4.
 
 ### Presets
 
@@ -387,7 +410,9 @@ row. Verified both directions in the smoke test.
 cd back
 # MongoDB must be running locally (or set MONGO_URI). Then:
 deno task dev          # watch mode; playground at http://localhost:1407/playground
-deno task seed         # idempotent: reciters + recitation editions into the catalogue
+deno task seed         # idempotent: reciters + recitation + media editions into the catalogue
+deno task bootstrap    # seed, then mirror the verse-by-verse audio (dev profile: pages 1-5)
+deno task bootstrap --profile=full --dry-run   # what a production pull costs, before doing it
 deno task test         # deno test --allow-all content/ src/
 deno check mod.ts      # type check  (MUST pass)
 deno lint              # MUST pass
@@ -428,12 +453,14 @@ See the plan for the ordered, checkable list. Headlines:
 
 1. Turn the ad-hoc smoke script into a committed HTTP/e2e suite (`tests/`), so the contracts in §6 are
    regression-tested rather than manually re-proven.
-2. **Shakernejad has no public per-ayah source.** Verified negative against cdn.islamic.network
-   (403 on every slug spelling), Quran.com v4 (12 reciters, not him), mp3quran (244, not him),
-   everyayah (177 dirs, not him; `ShakerNejad_128kbps` is 404). His edition is therefore modelled as
-   **juz-granularity tartil** from `dl.meshkatsound.com` (206 audio/mpeg, verified). If a per-ayah
-   source appears later, add a *new* edition — do not mutate the existing one, or clients that already
-   downloaded juz files lose their manifest.
+2. ~~Shakernejad has no public per-ayah source~~ — **corrected 2026-11-30.** That claim was stale in
+   this file: Inoor (`apiquran.inoor.ir`, recitor 1014) publishes him verse by verse and
+   `shakernejad-murattal-ayah-1014` has been the seeded default since 2026-11-16. The juz edition
+   (`shakernejad-tartil-juz-24`, meshkatsound) was **retired by plan 02**, along with the surah
+   edition `minshawi-murattal-surah-128` — the owner's scope is the verse-by-verse section only.
+   The meshkatsound host's expired TLS certificate is therefore no longer this project's problem.
+   The original negative search (cdn.islamic.network 403 on every slug, Quran.com v4's 12 reciters,
+   mp3quran's 244, everyayah's 177 dirs) remains true and is why Inoor matters.
 3. Settings LWW sync, aggregate stats, and a content-version manifest act (references only, never the
    sacred text).
 4. ~~Server-side audio proxying/caching~~ — **done 2026-11-15**, as an *optional mirror* rather than a
@@ -442,22 +469,26 @@ See the plan for the ordered, checkable list. Headlines:
    intended production shape; the mirror exists so a LAN test does not depend on the CDN, and so a
    file's exact size is known before the device downloads it.
 
-   **What is mirrored now** — the first five mushaf pages, for both Persian reciters:
+   **What is mirrored now** (2026-11-30) — the first five mushaf pages, for **all 18 eligible
+   editions** (14 recitation + 4 spoken translation):
 
-   | Edition | Scope | Files | Bytes |
-   |---|---|---|---|
-   | `parhizgar-murattal-ayah-48` | `range:1:1-2:29` | 36 | 4,474,501 |
-   | `shakernejad-tartil-juz-24` | `juz:1` | 1 | 12,651,123 |
+   ```
+   deno task bootstrap --profile=dev
+   plan 02 → 18 editions ·  648 files · 576 stored (138.6 MB) ·  72 already present · 0 failed
+   plan 03 → 58 editions · 2088 files · 1440 stored (203.4 MB) · 648 already present · 0 failed
+   re-run  → all already present, 0 stored          (resumability, measured not asserted)
+   ```
 
-   Those 36 ayahs (1:1–1:7, 2:1–2:5, 2:6–2:16, 2:17–2:24, 2:25–2:29) all sit inside juz 1, so for a
-   juz edition the first five pages *are* juz 1. Verified live: `range 1:1-2:29` →
-   `ayahCount 36, fileCount 36, mirroredFileCount 36`; `juz 1` → `ayahCount 148, fileCount 1`; both
-   served `200` at the byte counts above.
+   `getDownloadManifest` for `range 1:1-2:29` answers `ayahCount 36, fileCount 36,
+   mirroredFileCount 36` with `bytes` + `mirrorPath` on every file, and the files serve `200
+   audio/mpeg` at exactly the byte counts the manifest promised. A production pull is
+   `deno task bootstrap --profile=full` after plan 03: 58 × 6236 = **361,688 files, ≈ 58 GB
+   estimated / ~62–66 GB real**. Provision disk, inodes and egress for that.
 
-   **Caveat for the next mirror run:** `dl.meshkatsound.com`'s certificate is expired (`notAfter`
-   2026-11-13). The payload is genuine `audio/mpeg`, so the run used
-   `--unsafely-ignore-certificate-errors=dl.meshkatsound.com` — **that host only**. Verify the bytes
-   before blaming the mirror, and never widen the bypass.
+   **One file is not what it claims to be.** `almuiqly-murattal-ayah-mobin` verse 2:1 is served by the
+   archive with `content-type: audio/mpeg` while its bytes are `RIFF….WAVE`. It is kept (the device
+   plays it) and recorded as `contentType: "audio/wave"` — see `../AGENTS.md` §5.4 on why the
+   container is named rather than assumed.
 
 ## 11. Doc map & precedence
 

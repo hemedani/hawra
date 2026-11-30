@@ -1,4 +1,8 @@
-import { looksLikeMp3 } from "./mp3.ts";
+import {
+  type AudioContainer,
+  audioMimeType,
+  detectAudioContainer,
+} from "./mp3.ts";
 import { dirname, resolveUnderRoot } from "./paths.ts";
 
 /**
@@ -15,8 +19,10 @@ import { dirname, resolveUnderRoot } from "./paths.ts";
  * 1. **It is complete.** Written to `name.mp3.part`, renamed to `name.mp3` only after the
  *    whole body has landed. A file that exists is a file that finished; an interrupted run
  *    leaves a `.part` behind and nothing else.
- * 2. **It is audio.** The first bytes are checked for an ID3 tag or an MPEG frame sync. A CDN
- *    error page returns `200`, so status alone proves nothing.
+ * 2. **It is audio.** The first bytes are named by `detectAudioContainer` — MP3, WAV, Ogg or FLAC.
+ *    A CDN error page returns `200`, so status alone proves nothing, and the container is recorded on
+ *    the row rather than assumed to be `audio/mpeg` (one KetabMobin file is a WAV wearing an MP3
+ *    extension, and pretending otherwise made the manifest lie about it).
  * 3. **It resumes.** A `.part` from an earlier run is continued with a `Range` request. A
  *    server that answers `200` to a ranged request (ignoring the range) truncates and starts
  *    over instead of appending — appending a whole file onto half a file produces a file that
@@ -121,14 +127,14 @@ const sha256Of = async (path: string): Promise<string> =>
 /**
  * Downloads [url] to [target], resuming from `target.part` when it exists.
  *
- * Returns the measured size. Throws on any condition that would leave a bad file behind —
- * the caller deletes the `.part` and records the failure.
+ * Returns the measured size and the container the bytes turned out to be. Throws on any condition
+ * that would leave a bad file behind — the caller deletes the `.part` and records the failure.
  */
 const fetchToFile = async (
   url: string,
   target: string,
   timeoutMs: number,
-): Promise<number> => {
+): Promise<{ bytes: number; container: AudioContainer }> => {
   const part = `${target}.part`;
   const already = (await statSize(part)) ?? 0;
 
@@ -192,15 +198,18 @@ const fetchToFile = async (
   } finally {
     handle.close();
   }
-  if (!looksLikeMp3(head.subarray(0, headLength))) {
+  const container = detectAudioContainer(head.subarray(0, headLength));
+  if (container === "unknown") {
     throw new Error(
-      `not audio: ${url} answered with ${size} bytes that are not MP3`,
+      `not audio: ${url} answered with ${size} bytes beginning ${
+        JSON.stringify(head.subarray(0, Math.min(headLength, 8)))
+      }`,
     );
   }
 
   // Rename only now. `Deno.rename` replaces an existing target atomically on POSIX.
   await Deno.rename(part, target);
-  return size;
+  return { bytes: size, container };
 };
 
 /**
@@ -250,12 +259,18 @@ export const mirrorFiles = async (
 
     try {
       await Deno.mkdir(dirname(target), { recursive: true });
-      const bytes = await fetchToFile(file.url, target, timeoutMs);
+      const { bytes, container } = await fetchToFile(
+        file.url,
+        target,
+        timeoutMs,
+      );
       const sha256 = await sha256Of(target);
       await store.recordStored(options.editionKey, file, {
         bytes,
         sha256,
-        contentType: "audio/mpeg",
+        // The measured container, not a hardcoded "audio/mpeg": `audioFile.contentType` is the only
+        // place a mislabelled upstream file leaves a trace.
+        contentType: audioMimeType(container),
       });
       summary.stored += 1;
       summary.bytes += bytes;

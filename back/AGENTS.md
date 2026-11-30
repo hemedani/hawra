@@ -346,7 +346,7 @@ is one more reason messages are for developers rather than for display.
 | `readingSession` | one reading/listening session, append-only after finalize | `clientId` (unique sparse), `startedAt/endedAt`, `surah/fromAyah/toAyah`, `fromPage/toPage`, `durationReadSec`, `mode`, `setting` | `user` |
 | `reciter` | a person who recites | `key` (unique), `nameFa/nameEn/nameAr`, `sortOrder`, `isActive` | — (editions hang off the edition) |
 | `recitationEdition` | one *audio edition* of a reciter | `key` (unique), `style`, `granularity` (`ayah\|surah\|juz`), `urlTemplate`, `bitrateKbps`, `totalFiles`, `availability`, `sourceName`, `verifiedAt` | `reciter` |
-| `mediaEdition` | one *verse-tied media edition* that is not a reciter's tilāwa — guya audio now, video/images later (D27) | `key` (unique), `contentType` (`recitation\|translation\|tafsir\|video\|image`), `granularity`, `urlTemplate`, `language`, `textKey` (the text it narrates — a key, never content), `narrator`, `availability` (default `unverified`), `isDefault` | — (keyed by edition key; reuses the `audioFile` mirror + `buildManifest` via `resolveEditionDescriptor`) |
+| `mediaEdition` | one *verse-tied media edition* that is not a reciter's tilāwa — guya audio now, video/images later (D27) | `key` (unique), `contentType` (`recitation\|translation\|tafsir\|video\|image`), `granularity`, `urlTemplate`, `language`, `textKey` (the text it narrates — a key, never content), `narrator`, `mirrorTemplate` (where *this* server serves it once bootstrapped; absent = stream `urlTemplate`), `availability` (default `unverified`), `isDefault` | — (keyed by edition key; reuses the `audioFile` mirror + `buildManifest` via `resolveEditionDescriptor`) |
 | `audioFile` | one **mirrored** audio file (the server's own copy) | (`editionKey`,`fileKey`) unique, `kind`, `surah/ayah/juz/globalAyah`, `relativePath`, `sourceUrl`, `bytes` (measured), `sha256`, `status` (`stored\|failed`), `attempts`, `fetchedAt` | — (keyed by edition key, not a relation) |
 | `preset` | a user's recitation **pattern** (the "how I want to listen" recipe) | `clientId` (unique sparse), `name`, `steps[]`, `reciterKey`, `autoAdvance`, `isDefault`, `isArchived`, `revision`, `updatedAtMs` | `user` |
 | `presetAyahProgress` | coverage ledger: one row per (user, preset, ayah) | `surah/ayah/globalAyah/page`, `plays`, `listenedSec`, `firstAt/lastAt`, `lastKind` | `user`, `preset` (both **without** reverse arrays) |
@@ -452,6 +452,53 @@ resume offset and cannot see the length. That is precisely why `bytes` is in the
 device checks the finished file against it. If the dependency is ever forked, the fix is one line:
 `new Headers(fileResponse.headers)`.
 
+**The bootstrap — `deno task bootstrap` (plan 02, 2026-11-30).** One command that seeds the
+catalogue and then fetches **every verified, ayah-granularity edition from both catalogues** into
+this tree, so the deploy step is "run it once" rather than remembering an order:
+
+```sh
+deno task bootstrap                    # dev: mushaf pages 1-5 (1:1-2:29), every source
+deno task bootstrap --profile=full     # production VPS: all 6236 ayahs
+deno task bootstrap --profile=full --dry-run   # file count + expected GB, nothing written
+```
+
+- **It is a command, never a boot hook.** A ~28 GB pull must not start because a container restarted.
+- **Resumable by construction** — nothing tracks progress of its own. `mirrorFiles` skips a file whose
+  row is `stored` with matching bytes and resumes a `.part` with a `Range`, so re-running the same
+  command after a dropped connection continues, and re-running it after completion is all skips.
+  Measured: the dev run stored 576 files / 138.6 MB; the immediate re-run stored 0 and skipped 648.
+- **Failures are counted, not thrown.** The source itself declares a few files pending publication
+  (Parhizgar 1, Ghamadi 5, Abdulbasit 1, maleki 4), so an edition with a handful of misses is the
+  source's own gap; the command exits non-zero only when an edition fetches **nothing at all**, which
+  is what a dead origin actually looks like.
+- **`--profile=dev` is a verse range, not a page query.** `content/quranIndex.ts` carries surah and juz
+  structure but no page index, so "pages 1–5" is written as `1:1–2:29` — the scope root `AGENTS.md`
+  invariant 8 already pins. If a page index ever lands, that constant is the thing to replace.
+- The pure half (`src/recitationAudio/profiles.ts`) is where the two dangerous decisions live — how
+  wide the scope is, and which editions may be fetched — so they are testable without Mongo or a
+  network. An unknown `--profile=` throws rather than defaulting to everything.
+
+**Two upstream hosts, two temperaments** (plan 03, 2026-11-30). The catalogue now mirrors from
+`asset.nasimrezvan.com` (plan 02) and `apiquran.inoor.ir` (plan 03), and they do not behave alike:
+
+| host | behaviour | how to run it |
+|---|---|---|
+| `asset.nasimrezvan.com` | static nginx, `accept-ranges: bytes`, tolerant. One file is a WAV mislabelled `audio/mpeg` | default concurrency is fine |
+| `apiquran.inoor.ir` | **throttles.** A 24-request burst returned 4 files and 20 error pages; some error pages are `200` with a 1245-byte `<!DOCTYPE html>` body | keep `--concurrency` at 2–3 and expect to re-run |
+
+The container check below is what makes the Inoor case survivable: an HTML-200 becomes a recorded
+`failed` row rather than a corrupt file on disk, and the next run retries only what is missing. The
+first real Inoor run at `--concurrency=3` came back with 0 failures, so the limit is about bursts, not
+patience.
+
+**Inoor's canonical path is not the one its own catalogue advertises.** The app ships `UrlPrefix`
+values in two shapes — a directory (`/File/Sound/Recitation/1014/`) and a legacy stem
+(`/File/Sound/Recitation/1-AbdeAlrahmaanSudis/sudis`) — and the stem **302-redirects** to
+`/File/Sound/Recitation/<reciterId:4>/<surah3><ayah3>.mp3`. Everything seeded uses the canonical form;
+appending `/` to a stem gives a 404. The full registry (74 reciters, `IsComplete`, per-surah
+`TotalSize`/`TotalDuration`) lives inside the APK's `assets/db/*.db`, not on the website — see
+[`docs/plans/03-audio-from-inoor.md`](docs/plans/03-audio-from-inoor.md) §2.
+
 **What is mirrored today** (2026-11-15, verified against a live probe on a spare port):
 
 | Edition | Scope | Files | Bytes |
@@ -476,7 +523,27 @@ host.
 the server, and it is the one call worth being able to `curl` while a phone misbehaves.
 `prepareAudio` writes to disk on request, so it is **disabled unless `ADMIN_TOKEN` is set**, requires
 that token in `x-admin-token`, and refuses scopes above 60 files — the bulk path is the command, not
-the endpoint.
+the endpoint. As of plan 02 the status act reports **both catalogues** (`editionSource` says which):
+the bootstrap mirrors verse-tied media through the same engine, so an answer that walked only
+`recitationEdition` would leave four of the eighteen sources invisible.
+
+**The "is this audio?" check names the container; it does not guess it** (`src/recitationAudio/mp3.ts`).
+It used to scan **4096 bytes** for `0xFF` followed by three set bits. Raw PCM — a WAV's body — contains
+that pattern by chance roughly every 30 bytes, so the scan accepted almost any binary blob, including
+the exact "200 OK with garbage" case it exists to refuse. It was caught because the mobile asset gate
+(`tools/verify-recitation-audio.py`) disagreed with it: the KetabMobin archive serves AlMuiqly 2:1
+with `content-type: audio/mpeg` and `RIFF….WAVE` bytes. Now:
+
+- the frame-sync window is **16 bytes** — a real MP3 opens with `ID3` or with its first frame at
+  offset 0, so nothing legitimate needs a wider hunt;
+- the container is **named** (`mp3 | wav | ogg | flac | unknown`) and stored in
+  `audioFile.contentType`, so a mislabelled upstream file leaves a record instead of a lie;
+- a WAV is **accepted** (the device plays it) and recorded as `audio/wave`; a RIFF that is not `WAVE`
+  (WebP) is refused.
+
+Do not widen the window again, and do not hardcode `audio/mpeg` on the row. If a future source serves
+something the check refuses, add the container — the answer is a longer list of real formats, not a
+looser scan.
 
 ### 5.5 Accounts (`src/users/`, `utils/password.ts`)
 

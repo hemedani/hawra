@@ -10,6 +10,8 @@
     "fmt": "deno fmt",
     "seed": "deno run --allow-all seed.ts",
     "audio-mirror": "deno run --allow-all tools/mirrorAudio.ts",
+    "bootstrap": "deno run --allow-all tools/bootstrap.ts",
+    "manifest-vectors": "deno run --allow-all tools/manifestVectors.ts",
     "test": "deno test --allow-all content/ src/ utils/"
   },
   "fmt": {

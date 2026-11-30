@@ -3,7 +3,7 @@ import {
   assertStringIncludes,
   assertThrows,
 } from "jsr:@std/assert@^1";
-import { looksLikeMp3 } from "./mp3.ts";
+import { audioMimeType, detectAudioContainer } from "./mp3.ts";
 import { resolveUnderRoot } from "./paths.ts";
 import {
   type MirrorFileInput,
@@ -129,33 +129,79 @@ const withTempRoot = async (
   }
 };
 
-// ---- the frame check ---------------------------------------------------------------
+// ---- the container check -----------------------------------------------------------
 
-Deno.test("mp3: an ID3 tag counts as audio", () => {
+Deno.test("audio: an ID3 tag is mp3", () => {
   assertEquals(
-    looksLikeMp3(new Uint8Array([0x49, 0x44, 0x33, 0x04, 0x00])),
-    true,
+    detectAudioContainer(new Uint8Array([0x49, 0x44, 0x33, 0x04, 0x00])),
+    "mp3",
   );
 });
 
-Deno.test("mp3: a bare MPEG frame sync counts as audio", () => {
-  assertEquals(looksLikeMp3(fakeAudio(64)), true);
+Deno.test("audio: a bare MPEG frame sync is mp3", () => {
+  assertEquals(detectAudioContainer(fakeAudio(64)), "mp3");
 });
 
-Deno.test("mp3: an HTML error page does not", () => {
+Deno.test("audio: an HTML error page is not audio", () => {
   const html = new TextEncoder().encode(
     "<html><body>403 Forbidden</body></html>",
   );
-  assertEquals(looksLikeMp3(html), false);
+  assertEquals(detectAudioContainer(html), "unknown");
 });
 
-Deno.test("mp3: reserved version/layer bits are not a frame", () => {
+Deno.test("audio: reserved version/layer bits are not a frame", () => {
   // 0xFF 0xF9 → version bits 0b11 (MPEG1), layer bits 0b00 (reserved).
-  assertEquals(looksLikeMp3(new Uint8Array([0xff, 0xf9, 0x00, 0x00])), false);
+  assertEquals(
+    detectAudioContainer(new Uint8Array([0xff, 0xf9, 0x00, 0x00])),
+    "unknown",
+  );
 });
 
-Deno.test("mp3: an empty buffer is not audio", () => {
-  assertEquals(looksLikeMp3(new Uint8Array()), false);
+Deno.test("audio: an empty buffer is not audio", () => {
+  assertEquals(detectAudioContainer(new Uint8Array()), "unknown");
+});
+
+Deno.test("audio: PCM bytes that merely contain 0xFF are not an mp3 frame", () => {
+  // The regression this pins. The old check scanned 4096 bytes for any `0xFF` followed by three set
+  // bits, and raw PCM hits that pattern by chance roughly every 30 bytes — so the scan accepted
+  // almost any binary blob, which is exactly what the check exists to refuse.
+  const pcm = new Uint8Array(4096);
+  for (let i = 0; i < pcm.length; i++) pcm[i] = (i * 137) % 256;
+  assertEquals(detectAudioContainer(pcm), "unknown");
+});
+
+Deno.test("audio: a WAV served as audio/mpeg is still named for what it is", () => {
+  // Real data from the KetabMobin archive: `AlMuiqly/002001.mp3` answers `content-type: audio/mpeg`
+  // and its bytes are `RIFF….WAVE`. The mirror accepts it (the device can play it) and records
+  // `audio/wave`, so the mismatch is a fact on the row rather than a silent lie.
+  // Built as bytes, not via TextEncoder: the size field contains 0x96, which UTF-8 would expand to
+  // two bytes and shift `WAVE` out of offset 8.
+  const wav = Uint8Array.from([
+    0x52,
+    0x49,
+    0x46,
+    0x46,
+    0x18,
+    0x96,
+    0x15,
+    0x00,
+    0x57,
+    0x41,
+    0x56,
+    0x45,
+    0x66,
+    0x6d,
+    0x74,
+    0x20,
+  ]);
+  assertEquals(detectAudioContainer(wav), "wav");
+  assertEquals(audioMimeType("wav"), "audio/wave");
+});
+
+Deno.test("audio: a RIFF file that is not WAVE is not audio", () => {
+  // WEBP is also a RIFF container. Naming the flavour, not the wrapper, keeps an image out.
+  const webp = new TextEncoder().encode("RIFFxxxxWEBPVP8 ");
+  assertEquals(detectAudioContainer(webp), "unknown");
 });
 
 // ---- path containment --------------------------------------------------------------
