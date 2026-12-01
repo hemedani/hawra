@@ -23,6 +23,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +36,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -89,6 +93,13 @@ fun GlassSheet(
     val presence = LocalSheetPresence.current
     val motion = useMotionEnabled()
     val scope = rememberCoroutineScope()
+    // `ModalBottomSheet` opens a separate dialog window, so the content inside it does **not**
+    // inherit `LocalizedApp`'s `LocalContext`/`LocalConfiguration`/`LocalLayoutDirection`. Without
+    // re-providing them the sheet fell back to the device locale (English text under a Persian UI)
+    // and LTR layout. Capture the caller's values and hand them to the sheet's own composition.
+    val sheetContext = LocalContext.current
+    val sheetConfiguration = LocalConfiguration.current
+    val sheetDirection = LocalLayoutDirection.current
     DisposableEffect(presence) {
         presence?.let { it.count++ }
         onDispose { presence?.let { it.count-- } }
@@ -135,44 +146,50 @@ fun GlassSheet(
         shape = shape,
         dragHandle = null,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .border(BorderStroke(geo.glass.borderWidth, tokens.glassBorder), shape)
-                .graphicsLayer {
-                    // Fish glide: the content rises out of the water with a slow
-                    // lateral weave; on exit it reverses back under the surface.
-                    val p = swell.value
-                    val rest = 1f - p
-                    translationY = geo.sheet.enterRise.toPx() * rest
-                    translationX = geo.sheet.enterSway.toPx() * sin(p * PI.toFloat() * 1.55f) * rest
-                    val s = 1f - geo.sheet.enterScale * rest
-                    scaleX = s
-                    scaleY = s
-                    alpha = 0.42f + 0.58f * p
-                }
-                .padding(top = geo.spacing.md, bottom = geo.spacing.lg)
-                .padding(horizontal = geo.spacing.xxl),
+        CompositionLocalProvider(
+            LocalContext provides sheetContext,
+            LocalConfiguration provides sheetConfiguration,
+            LocalLayoutDirection provides sheetDirection,
         ) {
-            Box(Modifier.fillMaxWidth().padding(bottom = geo.spacing.md), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .size(width = geo.sheet.handleWidth, height = geo.sheet.handleHeight)
-                        .clip(RoundedCornerShape(geo.radius.pill))
-                        .background(tokens.glassBorder),
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .border(BorderStroke(geo.glass.borderWidth, tokens.glassBorder), shape)
+                    .graphicsLayer {
+                        // Fish glide: the content rises out of the water with a slow
+                        // lateral weave; on exit it reverses back under the surface.
+                        val p = swell.value
+                        val rest = 1f - p
+                        translationY = geo.sheet.enterRise.toPx() * rest
+                        translationX = geo.sheet.enterSway.toPx() * sin(p * PI.toFloat() * 1.55f) * rest
+                        val s = 1f - geo.sheet.enterScale * rest
+                        scaleX = s
+                        scaleY = s
+                        alpha = 0.42f + 0.58f * p
+                    }
+                    .padding(top = geo.spacing.md, bottom = geo.spacing.lg)
+                    .padding(horizontal = geo.spacing.xxl),
+            ) {
+                Box(Modifier.fillMaxWidth().padding(bottom = geo.spacing.md), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .size(width = geo.sheet.handleWidth, height = geo.sheet.handleHeight)
+                            .clip(RoundedCornerShape(geo.radius.pill))
+                            .background(tokens.glassBorder),
+                    )
+                }
+                if (title != null) {
+                    SheetHeader(
+                        title = title,
+                        subtitle = subtitle,
+                        icon = icon ?: "info",
+                        progress = swell.value,
+                        onClose = { requestDismiss() },
+                    )
+                }
+                content()
             }
-            if (title != null) {
-                SheetHeader(
-                    title = title,
-                    subtitle = subtitle,
-                    icon = icon ?: "info",
-                    progress = swell.value,
-                    onClose = { requestDismiss() },
-                )
-            }
-            content()
         }
     }
 }
