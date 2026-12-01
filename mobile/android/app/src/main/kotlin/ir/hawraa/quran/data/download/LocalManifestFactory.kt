@@ -6,6 +6,7 @@ import ir.hawraa.quran.domain.download.DownloadScope
 import ir.hawraa.quran.domain.download.EditionGranularity
 import ir.hawraa.quran.domain.download.EditionInfo
 import ir.hawraa.quran.domain.download.ManifestFile
+import ir.hawraa.quran.domain.media.MediaEdition
 import ir.hawraa.quran.domain.recitation.AyahNumbering
 
 /**
@@ -48,14 +49,39 @@ object LocalManifestFactory {
      */
     fun build(edition: EditionInfo, scope: DownloadScope, serverUrl: String): DownloadManifest? {
         if (edition.granularity != EditionGranularity.AYAH) return null
-        val templates = edition.originTemplates().ifEmpty { return null }
+        if (edition.originTemplates().isEmpty()) return null
+        if (edition.key.isBlank()) return null
+        return buildFor(edition.key, edition.reciterKey, "mp3", scope, serverUrl)
+    }
+
+    /**
+     * The same plan for a spoken translation/tafsir edition (plan 08 AD32).
+     *
+     * The file shape is identical — verse-addressed, mirrored under the edition's key — so this
+     * reuses [buildFor] rather than duplicating the layout. The media edition is its own "reciter"
+     * in the download table, which is why `reciterKey == media.key`. A non-ayah granularity or a
+     * blank key/template yields `null` rather than a queue of doomed rows.
+     */
+    fun buildForMedia(media: MediaEdition, scope: DownloadScope, serverUrl: String): DownloadManifest? {
+        if (media.granularity != EditionGranularity.AYAH) return null
+        if (media.key.isBlank() || media.urlTemplate.isBlank()) return null
+        return buildFor(media.key, media.key, media.fileExtension.ifBlank { "mp3" }, scope, serverUrl)
+    }
+
+    /** The shared core: a key, a "reciter" key, an extension, and a scope → the file list. */
+    private fun buildFor(
+        key: String,
+        reciterKey: String,
+        fileExtension: String,
+        scope: DownloadScope,
+        serverUrl: String,
+    ): DownloadManifest? {
         val verses = versesOf(scope) ?: return null
         if (verses.isEmpty()) return null
 
-        val key = edition.key.ifBlank { return null }
         val files = verses.map { (surah, ayah) ->
             val global = AyahNumbering.globalAyah(surah, ayah) ?: return null
-            val relativePath = AyahOrigin.relativePath(key, surah, ayah)
+            val relativePath = AyahOrigin.relativePath(key, surah, ayah, fileExtension)
             ManifestFile(
                 key = "ayah:$surah:$ayah",
                 kind = EditionGranularity.AYAH,
@@ -72,7 +98,7 @@ object LocalManifestFactory {
 
         return DownloadManifest(
             editionKey = key,
-            reciterKey = edition.reciterKey,
+            reciterKey = reciterKey,
             scope = scope,
             ayahCount = verses.size,
             fileCount = files.size,

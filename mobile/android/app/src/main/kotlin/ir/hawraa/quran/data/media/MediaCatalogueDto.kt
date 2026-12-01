@@ -33,6 +33,7 @@ data class MediaEditionDto(
     val narrator: String? = null,
     val availability: String = "unverified",
     val isDefault: Boolean = false,
+    val bitrateKbps: Int = 64,
 )
 
 object MediaCodec {
@@ -61,6 +62,26 @@ object MediaCodec {
             narrator = dto.narrator,
             availability = dto.availability,
             isDefault = dto.isDefault,
+            bitrateKbps = dto.bitrateKbps,
         )
     }
+
+    /** The inverse of [editionOf], for the persisted offline copy (plan 08 AD33). */
+    fun dtoOf(media: MediaEdition): MediaEditionDto = MediaEditionDto(
+        key = media.key,
+        contentType = media.contentType.wire,
+        labelFa = media.labelFa,
+        labelEn = media.labelEn,
+        granularity = media.granularity.wire,
+        urlTemplate = media.urlTemplate,
+        mirrorTemplate = media.mirrorTemplate,
+        fallbackTemplates = media.fallbackTemplates,
+        fileExtension = media.fileExtension,
+        language = media.language,
+        textKey = media.textKey,
+        narrator = media.narrator,
+        availability = media.availability,
+        isDefault = media.isDefault,
+        bitrateKbps = media.bitrateKbps,
+    )
 }

@@ -1,38 +1,63 @@
 package ir.hawraa.quran.data.media
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import ir.hawraa.quran.domain.media.MediaContentType
 import ir.hawraa.quran.domain.media.MediaEdition
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.builtins.ListSerializer
 
 /**
- * The media catalogue with an in-process cache.
+ * The media catalogue with an in-process cache **and** a persisted offline copy.
  *
- * One fetch per process is enough to answer every guya lookup in a preset run, and a failure to
- * reach the server is simply "no guya yet" — the preset player then speaks the text aloud (TTS),
- * which is the honest degraded behaviour, not an error. (A persisted offline copy, like the
- * recitation catalogue keeps, is a follow-up; the audio itself needs the network or dropped files
- * regardless, so caching only the reference list adds little on the first pass.)
+ * One fetch per process answers every guya lookup in a preset run, and the persisted copy answers
+ * the downloads screen in airplane mode — which is exactly when a reader looks at what they hold.
+ * This mirrors [ir.hawraa.quran.data.download.RecitationCatalogueRepository]; the two catalogues
+ * are reference data fetched for the same reason and remembered for the same reason.
+ *
+ * A failure to reach the server is simply "no guya yet" — the preset player then speaks the text
+ * aloud (TTS), which is the honest degraded behaviour, not an error.
  */
 @Singleton
 class MediaCatalogueRepository @Inject constructor(
     private val client: MediaCatalogueClient,
+    private val dataStore: DataStore<Preferences>,
 ) {
+    private val cacheKey = stringPreferencesKey("media_catalogue_v1")
     private val mutex = Mutex()
 
     @Volatile
-    private var cache: List<MediaEdition>? = null
+    private var memory: List<MediaEdition>? = null
 
+    /** Cached catalogue, or an empty list when the app has never been online. */
     suspend fun cached(): List<MediaEdition> =
-        cache ?: mutex.withLock { cache ?: refresh().getOrNull().orEmpty().also { cache = it } }
+        memory ?: mutex.withLock { memory ?: read().also { memory = it } }
 
+    /** Fetches the catalogue and replaces the cache. Falls back to the cache on failure. */
     suspend fun refresh(): Result<List<MediaEdition>> {
-        val result = client.editions()
-        result.getOrNull()?.let { cache = it }
-        return result
+        val fetched = client.editions()
+        val list = fetched.getOrNull()
+        if (list != null && list.isNotEmpty()) {
+            memory = list
+            write(list)
+            return fetched
+        }
+        val fallback = cached()
+        return if (fallback.isNotEmpty()) {
+            Result.success(fallback)
+        } else {
+            Result.failure(fetched.exceptionOrNull() ?: IllegalStateException("empty catalogue"))
+        }
     }
+
+    /** Verified spoken translations and tafsirs — the download picker's only offering (AD17/AD37). */
+    suspend fun verifiedMedia(): List<MediaEdition> = mediaForDownload(cached())
 
     /**
      * The verified media edition to use for a step asking for [contentType] + [textKey].
@@ -54,7 +79,36 @@ class MediaCatalogueRepository @Inject constructor(
      */
     suspend fun editionByKey(key: String): MediaEdition? =
         cached().firstOrNull { it.key == key && it.isVerified }
+
+    private suspend fun read(): List<MediaEdition> {
+        val raw = dataStore.data.first()[cacheKey] ?: return emptyList()
+        return runCatching {
+            MediaCodec.json
+                .decodeFromString(ListSerializer(MediaEditionDto.serializer()), raw)
+                .mapNotNull(MediaCodec::editionOf)
+        }.getOrDefault(emptyList())
+    }
+
+    private suspend fun write(list: List<MediaEdition>) {
+        val encoded = MediaCodec.json.encodeToString(
+            ListSerializer(MediaEditionDto.serializer()),
+            list.map(MediaCodec::dtoOf),
+        )
+        dataStore.edit { prefs -> prefs[cacheKey] = encoded }
+    }
 }
+
+/**
+ * The download picker's list: verified spoken translations and tafsirs, nothing else (AD17/AD37).
+ *
+ * Pure so the filter is testable without a client or a DataStore. Recitation is excluded because
+ * tilāwa has its own tab and its own catalogue; unverified rows because a half-populated source
+ * must never be offered as a download.
+ */
+internal fun mediaForDownload(editions: List<MediaEdition>): List<MediaEdition> =
+    editions.filter {
+        it.isVerified && (it.contentType == MediaContentType.TRANSLATION || it.contentType == MediaContentType.TAFSIR)
+    }
 
 /**
  * The selection policy, extracted pure so it is testable without a client or a coroutine.

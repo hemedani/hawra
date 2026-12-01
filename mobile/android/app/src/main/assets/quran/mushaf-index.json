@@ -1,0 +1,5328 @@
+{
+ "schemaVersion": 1,
+ "mushaf": "madani-604",
+ "source": {
+  "name": "Tanzil Quran metadata (quran-data.xml)",
+  "url": "https://tanzil.net/res/text/metadata/quran-data.xml",
+  "license": "CC BY — Copyright (C) 2008-2009 Tanzil.info",
+  "sha256": "8867c1d88191472adec9db694b3cd9f135b1a2ef580574d32cf888dcb22c5c7a"
+ },
+ "pageCount": 604,
+ "hizbCount": 60,
+ "pages": [
+  {
+   "index": 1,
+   "fromSurah": 1,
+   "fromAyah": 1,
+   "toSurah": 1,
+   "toAyah": 7,
+   "ayahCount": 7
+  },
+  {
+   "index": 2,
+   "fromSurah": 2,
+   "fromAyah": 1,
+   "toSurah": 2,
+   "toAyah": 5,
+   "ayahCount": 5
+  },
+  {
+   "index": 3,
+   "fromSurah": 2,
+   "fromAyah": 6,
+   "toSurah": 2,
+   "toAyah": 16,
+   "ayahCount": 11
+  },
+  {
+   "index": 4,
+   "fromSurah": 2,
+   "fromAyah": 17,
+   "toSurah": 2,
+   "toAyah": 24,
+   "ayahCount": 8
+  },
+  {
+   "index": 5,
+   "fromSurah": 2,
+   "fromAyah": 25,
+   "toSurah": 2,
+   "toAyah": 29,
+   "ayahCount": 5
+  },
+  {
+   "index": 6,
+   "fromSurah": 2,
+   "fromAyah": 30,
+   "toSurah": 2,
+   "toAyah": 37,
+   "ayahCount": 8
+  },
+  {
+   "index": 7,
+   "fromSurah": 2,
+   "fromAyah": 38,
+   "toSurah": 2,
+   "toAyah": 48,
+   "ayahCount": 11
+  },
+  {
+   "index": 8,
+   "fromSurah": 2,
+   "fromAyah": 49,
+   "toSurah": 2,
+   "toAyah": 57,
+   "ayahCount": 9
+  },
+  {
+   "index": 9,
+   "fromSurah": 2,
+   "fromAyah": 58,
+   "toSurah": 2,
+   "toAyah": 61,
+   "ayahCount": 4
+  },
+  {
+   "index": 10,
+   "fromSurah": 2,
+   "fromAyah": 62,
+   "toSurah": 2,
+   "toAyah": 69,
+   "ayahCount": 8
+  },
+  {
+   "index": 11,
+   "fromSurah": 2,
+   "fromAyah": 70,
+   "toSurah": 2,
+   "toAyah": 76,
+   "ayahCount": 7
+  },
+  {
+   "index": 12,
+   "fromSurah": 2,
+   "fromAyah": 77,
+   "toSurah": 2,
+   "toAyah": 83,
+   "ayahCount": 7
+  },
+  {
+   "index": 13,
+   "fromSurah": 2,
+   "fromAyah": 84,
+   "toSurah": 2,
+   "toAyah": 88,
+   "ayahCount": 5
+  },
+  {
+   "index": 14,
+   "fromSurah": 2,
+   "fromAyah": 89,
+   "toSurah": 2,
+   "toAyah": 93,
+   "ayahCount": 5
+  },
+  {
+   "index": 15,
+   "fromSurah": 2,
+   "fromAyah": 94,
+   "toSurah": 2,
+   "toAyah": 101,
+   "ayahCount": 8
+  },
+  {
+   "index": 16,
+   "fromSurah": 2,
+   "fromAyah": 102,
+   "toSurah": 2,
+   "toAyah": 105,
+   "ayahCount": 4
+  },
+  {
+   "index": 17,
+   "fromSurah": 2,
+   "fromAyah": 106,
+   "toSurah": 2,
+   "toAyah": 112,
+   "ayahCount": 7
+  },
+  {
+   "index": 18,
+   "fromSurah": 2,
+   "fromAyah": 113,
+   "toSurah": 2,
+   "toAyah": 119,
+   "ayahCount": 7
+  },
+  {
+   "index": 19,
+   "fromSurah": 2,
+   "fromAyah": 120,
+   "toSurah": 2,
+   "toAyah": 126,
+   "ayahCount": 7
+  },
+  {
+   "index": 20,
+   "fromSurah": 2,
+   "fromAyah": 127,
+   "toSurah": 2,
+   "toAyah": 134,
+   "ayahCount": 8
+  },
+  {
+   "index": 21,
+   "fromSurah": 2,
+   "fromAyah": 135,
+   "toSurah": 2,
+   "toAyah": 141,
+   "ayahCount": 7
+  },
+  {
+   "index": 22,
+   "fromSurah": 2,
+   "fromAyah": 142,
+   "toSurah": 2,
+   "toAyah": 145,
+   "ayahCount": 4
+  },
+  {
+   "index": 23,
+   "fromSurah": 2,
+   "fromAyah": 146,
+   "toSurah": 2,
+   "toAyah": 153,
+   "ayahCount": 8
+  },
+  {
+   "index": 24,
+   "fromSurah": 2,
+   "fromAyah": 154,
+   "toSurah": 2,
+   "toAyah": 163,
+   "ayahCount": 10
+  },
+  {
+   "index": 25,
+   "fromSurah": 2,
+   "fromAyah": 164,
+   "toSurah": 2,
+   "toAyah": 169,
+   "ayahCount": 6
+  },
+  {
+   "index": 26,
+   "fromSurah": 2,
+   "fromAyah": 170,
+   "toSurah": 2,
+   "toAyah": 176,
+   "ayahCount": 7
+  },
+  {
+   "index": 27,
+   "fromSurah": 2,
+   "fromAyah": 177,
+   "toSurah": 2,
+   "toAyah": 181,
+   "ayahCount": 5
+  },
+  {
+   "index": 28,
+   "fromSurah": 2,
+   "fromAyah": 182,
+   "toSurah": 2,
+   "toAyah": 186,
+   "ayahCount": 5
+  },
+  {
+   "index": 29,
+   "fromSurah": 2,
+   "fromAyah": 187,
+   "toSurah": 2,
+   "toAyah": 190,
+   "ayahCount": 4
+  },
+  {
+   "index": 30,
+   "fromSurah": 2,
+   "fromAyah": 191,
+   "toSurah": 2,
+   "toAyah": 196,
+   "ayahCount": 6
+  },
+  {
+   "index": 31,
+   "fromSurah": 2,
+   "fromAyah": 197,
+   "toSurah": 2,
+   "toAyah": 202,
+   "ayahCount": 6
+  },
+  {
+   "index": 32,
+   "fromSurah": 2,
+   "fromAyah": 203,
+   "toSurah": 2,
+   "toAyah": 210,
+   "ayahCount": 8
+  },
+  {
+   "index": 33,
+   "fromSurah": 2,
+   "fromAyah": 211,
+   "toSurah": 2,
+   "toAyah": 215,
+   "ayahCount": 5
+  },
+  {
+   "index": 34,
+   "fromSurah": 2,
+   "fromAyah": 216,
+   "toSurah": 2,
+   "toAyah": 219,
+   "ayahCount": 4
+  },
+  {
+   "index": 35,
+   "fromSurah": 2,
+   "fromAyah": 220,
+   "toSurah": 2,
+   "toAyah": 224,
+   "ayahCount": 5
+  },
+  {
+   "index": 36,
+   "fromSurah": 2,
+   "fromAyah": 225,
+   "toSurah": 2,
+   "toAyah": 230,
+   "ayahCount": 6
+  },
+  {
+   "index": 37,
+   "fromSurah": 2,
+   "fromAyah": 231,
+   "toSurah": 2,
+   "toAyah": 233,
+   "ayahCount": 3
+  },
+  {
+   "index": 38,
+   "fromSurah": 2,
+   "fromAyah": 234,
+   "toSurah": 2,
+   "toAyah": 237,
+   "ayahCount": 4
+  },
+  {
+   "index": 39,
+   "fromSurah": 2,
+   "fromAyah": 238,
+   "toSurah": 2,
+   "toAyah": 245,
+   "ayahCount": 8
+  },
+  {
+   "index": 40,
+   "fromSurah": 2,
+   "fromAyah": 246,
+   "toSurah": 2,
+   "toAyah": 248,
+   "ayahCount": 3
+  },
+  {
+   "index": 41,
+   "fromSurah": 2,
+   "fromAyah": 249,
+   "toSurah": 2,
+   "toAyah": 252,
+   "ayahCount": 4
+  },
+  {
+   "index": 42,
+   "fromSurah": 2,
+   "fromAyah": 253,
+   "toSurah": 2,
+   "toAyah": 256,
+   "ayahCount": 4
+  },
+  {
+   "index": 43,
+   "fromSurah": 2,
+   "fromAyah": 257,
+   "toSurah": 2,
+   "toAyah": 259,
+   "ayahCount": 3
+  },
+  {
+   "index": 44,
+   "fromSurah": 2,
+   "fromAyah": 260,
+   "toSurah": 2,
+   "toAyah": 264,
+   "ayahCount": 5
+  },
+  {
+   "index": 45,
+   "fromSurah": 2,
+   "fromAyah": 265,
+   "toSurah": 2,
+   "toAyah": 269,
+   "ayahCount": 5
+  },
+  {
+   "index": 46,
+   "fromSurah": 2,
+   "fromAyah": 270,
+   "toSurah": 2,
+   "toAyah": 274,
+   "ayahCount": 5
+  },
+  {
+   "index": 47,
+   "fromSurah": 2,
+   "fromAyah": 275,
+   "toSurah": 2,
+   "toAyah": 281,
+   "ayahCount": 7
+  },
+  {
+   "index": 48,
+   "fromSurah": 2,
+   "fromAyah": 282,
+   "toSurah": 2,
+   "toAyah": 282,
+   "ayahCount": 1
+  },
+  {
+   "index": 49,
+   "fromSurah": 2,
+   "fromAyah": 283,
+   "toSurah": 2,
+   "toAyah": 286,
+   "ayahCount": 4
+  },
+  {
+   "index": 50,
+   "fromSurah": 3,
+   "fromAyah": 1,
+   "toSurah": 3,
+   "toAyah": 9,
+   "ayahCount": 9
+  },
+  {
+   "index": 51,
+   "fromSurah": 3,
+   "fromAyah": 10,
+   "toSurah": 3,
+   "toAyah": 15,
+   "ayahCount": 6
+  },
+  {
+   "index": 52,
+   "fromSurah": 3,
+   "fromAyah": 16,
+   "toSurah": 3,
+   "toAyah": 22,
+   "ayahCount": 7
+  },
+  {
+   "index": 53,
+   "fromSurah": 3,
+   "fromAyah": 23,
+   "toSurah": 3,
+   "toAyah": 29,
+   "ayahCount": 7
+  },
+  {
+   "index": 54,
+   "fromSurah": 3,
+   "fromAyah": 30,
+   "toSurah": 3,
+   "toAyah": 37,
+   "ayahCount": 8
+  },
+  {
+   "index": 55,
+   "fromSurah": 3,
+   "fromAyah": 38,
+   "toSurah": 3,
+   "toAyah": 45,
+   "ayahCount": 8
+  },
+  {
+   "index": 56,
+   "fromSurah": 3,
+   "fromAyah": 46,
+   "toSurah": 3,
+   "toAyah": 52,
+   "ayahCount": 7
+  },
+  {
+   "index": 57,
+   "fromSurah": 3,
+   "fromAyah": 53,
+   "toSurah": 3,
+   "toAyah": 61,
+   "ayahCount": 9
+  },
+  {
+   "index": 58,
+   "fromSurah": 3,
+   "fromAyah": 62,
+   "toSurah": 3,
+   "toAyah": 70,
+   "ayahCount": 9
+  },
+  {
+   "index": 59,
+   "fromSurah": 3,
+   "fromAyah": 71,
+   "toSurah": 3,
+   "toAyah": 77,
+   "ayahCount": 7
+  },
+  {
+   "index": 60,
+   "fromSurah": 3,
+   "fromAyah": 78,
+   "toSurah": 3,
+   "toAyah": 83,
+   "ayahCount": 6
+  },
+  {
+   "index": 61,
+   "fromSurah": 3,
+   "fromAyah": 84,
+   "toSurah": 3,
+   "toAyah": 91,
+   "ayahCount": 8
+  },
+  {
+   "index": 62,
+   "fromSurah": 3,
+   "fromAyah": 92,
+   "toSurah": 3,
+   "toAyah": 100,
+   "ayahCount": 9
+  },
+  {
+   "index": 63,
+   "fromSurah": 3,
+   "fromAyah": 101,
+   "toSurah": 3,
+   "toAyah": 108,
+   "ayahCount": 8
+  },
+  {
+   "index": 64,
+   "fromSurah": 3,
+   "fromAyah": 109,
+   "toSurah": 3,
+   "toAyah": 115,
+   "ayahCount": 7
+  },
+  {
+   "index": 65,
+   "fromSurah": 3,
+   "fromAyah": 116,
+   "toSurah": 3,
+   "toAyah": 121,
+   "ayahCount": 6
+  },
+  {
+   "index": 66,
+   "fromSurah": 3,
+   "fromAyah": 122,
+   "toSurah": 3,
+   "toAyah": 132,
+   "ayahCount": 11
+  },
+  {
+   "index": 67,
+   "fromSurah": 3,
+   "fromAyah": 133,
+   "toSurah": 3,
+   "toAyah": 140,
+   "ayahCount": 8
+  },
+  {
+   "index": 68,
+   "fromSurah": 3,
+   "fromAyah": 141,
+   "toSurah": 3,
+   "toAyah": 148,
+   "ayahCount": 8
+  },
+  {
+   "index": 69,
+   "fromSurah": 3,
+   "fromAyah": 149,
+   "toSurah": 3,
+   "toAyah": 153,
+   "ayahCount": 5
+  },
+  {
+   "index": 70,
+   "fromSurah": 3,
+   "fromAyah": 154,
+   "toSurah": 3,
+   "toAyah": 157,
+   "ayahCount": 4
+  },
+  {
+   "index": 71,
+   "fromSurah": 3,
+   "fromAyah": 158,
+   "toSurah": 3,
+   "toAyah": 165,
+   "ayahCount": 8
+  },
+  {
+   "index": 72,
+   "fromSurah": 3,
+   "fromAyah": 166,
+   "toSurah": 3,
+   "toAyah": 173,
+   "ayahCount": 8
+  },
+  {
+   "index": 73,
+   "fromSurah": 3,
+   "fromAyah": 174,
+   "toSurah": 3,
+   "toAyah": 180,
+   "ayahCount": 7
+  },
+  {
+   "index": 74,
+   "fromSurah": 3,
+   "fromAyah": 181,
+   "toSurah": 3,
+   "toAyah": 186,
+   "ayahCount": 6
+  },
+  {
+   "index": 75,
+   "fromSurah": 3,
+   "fromAyah": 187,
+   "toSurah": 3,
+   "toAyah": 194,
+   "ayahCount": 8
+  },
+  {
+   "index": 76,
+   "fromSurah": 3,
+   "fromAyah": 195,
+   "toSurah": 3,
+   "toAyah": 200,
+   "ayahCount": 6
+  },
+  {
+   "index": 77,
+   "fromSurah": 4,
+   "fromAyah": 1,
+   "toSurah": 4,
+   "toAyah": 6,
+   "ayahCount": 6
+  },
+  {
+   "index": 78,
+   "fromSurah": 4,
+   "fromAyah": 7,
+   "toSurah": 4,
+   "toAyah": 11,
+   "ayahCount": 5
+  },
+  {
+   "index": 79,
+   "fromSurah": 4,
+   "fromAyah": 12,
+   "toSurah": 4,
+   "toAyah": 14,
+   "ayahCount": 3
+  },
+  {
+   "index": 80,
+   "fromSurah": 4,
+   "fromAyah": 15,
+   "toSurah": 4,
+   "toAyah": 19,
+   "ayahCount": 5
+  },
+  {
+   "index": 81,
+   "fromSurah": 4,
+   "fromAyah": 20,
+   "toSurah": 4,
+   "toAyah": 23,
+   "ayahCount": 4
+  },
+  {
+   "index": 82,
+   "fromSurah": 4,
+   "fromAyah": 24,
+   "toSurah": 4,
+   "toAyah": 26,
+   "ayahCount": 3
+  },
+  {
+   "index": 83,
+   "fromSurah": 4,
+   "fromAyah": 27,
+   "toSurah": 4,
+   "toAyah": 33,
+   "ayahCount": 7
+  },
+  {
+   "index": 84,
+   "fromSurah": 4,
+   "fromAyah": 34,
+   "toSurah": 4,
+   "toAyah": 37,
+   "ayahCount": 4
+  },
+  {
+   "index": 85,
+   "fromSurah": 4,
+   "fromAyah": 38,
+   "toSurah": 4,
+   "toAyah": 44,
+   "ayahCount": 7
+  },
+  {
+   "index": 86,
+   "fromSurah": 4,
+   "fromAyah": 45,
+   "toSurah": 4,
+   "toAyah": 51,
+   "ayahCount": 7
+  },
+  {
+   "index": 87,
+   "fromSurah": 4,
+   "fromAyah": 52,
+   "toSurah": 4,
+   "toAyah": 59,
+   "ayahCount": 8
+  },
+  {
+   "index": 88,
+   "fromSurah": 4,
+   "fromAyah": 60,
+   "toSurah": 4,
+   "toAyah": 65,
+   "ayahCount": 6
+  },
+  {
+   "index": 89,
+   "fromSurah": 4,
+   "fromAyah": 66,
+   "toSurah": 4,
+   "toAyah": 74,
+   "ayahCount": 9
+  },
+  {
+   "index": 90,
+   "fromSurah": 4,
+   "fromAyah": 75,
+   "toSurah": 4,
+   "toAyah": 79,
+   "ayahCount": 5
+  },
+  {
+   "index": 91,
+   "fromSurah": 4,
+   "fromAyah": 80,
+   "toSurah": 4,
+   "toAyah": 86,
+   "ayahCount": 7
+  },
+  {
+   "index": 92,
+   "fromSurah": 4,
+   "fromAyah": 87,
+   "toSurah": 4,
+   "toAyah": 91,
+   "ayahCount": 5
+  },
+  {
+   "index": 93,
+   "fromSurah": 4,
+   "fromAyah": 92,
+   "toSurah": 4,
+   "toAyah": 94,
+   "ayahCount": 3
+  },
+  {
+   "index": 94,
+   "fromSurah": 4,
+   "fromAyah": 95,
+   "toSurah": 4,
+   "toAyah": 101,
+   "ayahCount": 7
+  },
+  {
+   "index": 95,
+   "fromSurah": 4,
+   "fromAyah": 102,
+   "toSurah": 4,
+   "toAyah": 105,
+   "ayahCount": 4
+  },
+  {
+   "index": 96,
+   "fromSurah": 4,
+   "fromAyah": 106,
+   "toSurah": 4,
+   "toAyah": 113,
+   "ayahCount": 8
+  },
+  {
+   "index": 97,
+   "fromSurah": 4,
+   "fromAyah": 114,
+   "toSurah": 4,
+   "toAyah": 121,
+   "ayahCount": 8
+  },
+  {
+   "index": 98,
+   "fromSurah": 4,
+   "fromAyah": 122,
+   "toSurah": 4,
+   "toAyah": 127,
+   "ayahCount": 6
+  },
+  {
+   "index": 99,
+   "fromSurah": 4,
+   "fromAyah": 128,
+   "toSurah": 4,
+   "toAyah": 134,
+   "ayahCount": 7
+  },
+  {
+   "index": 100,
+   "fromSurah": 4,
+   "fromAyah": 135,
+   "toSurah": 4,
+   "toAyah": 140,
+   "ayahCount": 6
+  },
+  {
+   "index": 101,
+   "fromSurah": 4,
+   "fromAyah": 141,
+   "toSurah": 4,
+   "toAyah": 147,
+   "ayahCount": 7
+  },
+  {
+   "index": 102,
+   "fromSurah": 4,
+   "fromAyah": 148,
+   "toSurah": 4,
+   "toAyah": 154,
+   "ayahCount": 7
+  },
+  {
+   "index": 103,
+   "fromSurah": 4,
+   "fromAyah": 155,
+   "toSurah": 4,
+   "toAyah": 162,
+   "ayahCount": 8
+  },
+  {
+   "index": 104,
+   "fromSurah": 4,
+   "fromAyah": 163,
+   "toSurah": 4,
+   "toAyah": 170,
+   "ayahCount": 8
+  },
+  {
+   "index": 105,
+   "fromSurah": 4,
+   "fromAyah": 171,
+   "toSurah": 4,
+   "toAyah": 175,
+   "ayahCount": 5
+  },
+  {
+   "index": 106,
+   "fromSurah": 4,
+   "fromAyah": 176,
+   "toSurah": 5,
+   "toAyah": 2,
+   "ayahCount": 3
+  },
+  {
+   "index": 107,
+   "fromSurah": 5,
+   "fromAyah": 3,
+   "toSurah": 5,
+   "toAyah": 5,
+   "ayahCount": 3
+  },
+  {
+   "index": 108,
+   "fromSurah": 5,
+   "fromAyah": 6,
+   "toSurah": 5,
+   "toAyah": 9,
+   "ayahCount": 4
+  },
+  {
+   "index": 109,
+   "fromSurah": 5,
+   "fromAyah": 10,
+   "toSurah": 5,
+   "toAyah": 13,
+   "ayahCount": 4
+  },
+  {
+   "index": 110,
+   "fromSurah": 5,
+   "fromAyah": 14,
+   "toSurah": 5,
+   "toAyah": 17,
+   "ayahCount": 4
+  },
+  {
+   "index": 111,
+   "fromSurah": 5,
+   "fromAyah": 18,
+   "toSurah": 5,
+   "toAyah": 23,
+   "ayahCount": 6
+  },
+  {
+   "index": 112,
+   "fromSurah": 5,
+   "fromAyah": 24,
+   "toSurah": 5,
+   "toAyah": 31,
+   "ayahCount": 8
+  },
+  {
+   "index": 113,
+   "fromSurah": 5,
+   "fromAyah": 32,
+   "toSurah": 5,
+   "toAyah": 36,
+   "ayahCount": 5
+  },
+  {
+   "index": 114,
+   "fromSurah": 5,
+   "fromAyah": 37,
+   "toSurah": 5,
+   "toAyah": 41,
+   "ayahCount": 5
+  },
+  {
+   "index": 115,
+   "fromSurah": 5,
+   "fromAyah": 42,
+   "toSurah": 5,
+   "toAyah": 45,
+   "ayahCount": 4
+  },
+  {
+   "index": 116,
+   "fromSurah": 5,
+   "fromAyah": 46,
+   "toSurah": 5,
+   "toAyah": 50,
+   "ayahCount": 5
+  },
+  {
+   "index": 117,
+   "fromSurah": 5,
+   "fromAyah": 51,
+   "toSurah": 5,
+   "toAyah": 57,
+   "ayahCount": 7
+  },
+  {
+   "index": 118,
+   "fromSurah": 5,
+   "fromAyah": 58,
+   "toSurah": 5,
+   "toAyah": 64,
+   "ayahCount": 7
+  },
+  {
+   "index": 119,
+   "fromSurah": 5,
+   "fromAyah": 65,
+   "toSurah": 5,
+   "toAyah": 70,
+   "ayahCount": 6
+  },
+  {
+   "index": 120,
+   "fromSurah": 5,
+   "fromAyah": 71,
+   "toSurah": 5,
+   "toAyah": 76,
+   "ayahCount": 6
+  },
+  {
+   "index": 121,
+   "fromSurah": 5,
+   "fromAyah": 77,
+   "toSurah": 5,
+   "toAyah": 82,
+   "ayahCount": 6
+  },
+  {
+   "index": 122,
+   "fromSurah": 5,
+   "fromAyah": 83,
+   "toSurah": 5,
+   "toAyah": 89,
+   "ayahCount": 7
+  },
+  {
+   "index": 123,
+   "fromSurah": 5,
+   "fromAyah": 90,
+   "toSurah": 5,
+   "toAyah": 95,
+   "ayahCount": 6
+  },
+  {
+   "index": 124,
+   "fromSurah": 5,
+   "fromAyah": 96,
+   "toSurah": 5,
+   "toAyah": 103,
+   "ayahCount": 8
+  },
+  {
+   "index": 125,
+   "fromSurah": 5,
+   "fromAyah": 104,
+   "toSurah": 5,
+   "toAyah": 108,
+   "ayahCount": 5
+  },
+  {
+   "index": 126,
+   "fromSurah": 5,
+   "fromAyah": 109,
+   "toSurah": 5,
+   "toAyah": 113,
+   "ayahCount": 5
+  },
+  {
+   "index": 127,
+   "fromSurah": 5,
+   "fromAyah": 114,
+   "toSurah": 5,
+   "toAyah": 120,
+   "ayahCount": 7
+  },
+  {
+   "index": 128,
+   "fromSurah": 6,
+   "fromAyah": 1,
+   "toSurah": 6,
+   "toAyah": 8,
+   "ayahCount": 8
+  },
+  {
+   "index": 129,
+   "fromSurah": 6,
+   "fromAyah": 9,
+   "toSurah": 6,
+   "toAyah": 18,
+   "ayahCount": 10
+  },
+  {
+   "index": 130,
+   "fromSurah": 6,
+   "fromAyah": 19,
+   "toSurah": 6,
+   "toAyah": 27,
+   "ayahCount": 9
+  },
+  {
+   "index": 131,
+   "fromSurah": 6,
+   "fromAyah": 28,
+   "toSurah": 6,
+   "toAyah": 35,
+   "ayahCount": 8
+  },
+  {
+   "index": 132,
+   "fromSurah": 6,
+   "fromAyah": 36,
+   "toSurah": 6,
+   "toAyah": 44,
+   "ayahCount": 9
+  },
+  {
+   "index": 133,
+   "fromSurah": 6,
+   "fromAyah": 45,
+   "toSurah": 6,
+   "toAyah": 52,
+   "ayahCount": 8
+  },
+  {
+   "index": 134,
+   "fromSurah": 6,
+   "fromAyah": 53,
+   "toSurah": 6,
+   "toAyah": 59,
+   "ayahCount": 7
+  },
+  {
+   "index": 135,
+   "fromSurah": 6,
+   "fromAyah": 60,
+   "toSurah": 6,
+   "toAyah": 68,
+   "ayahCount": 9
+  },
+  {
+   "index": 136,
+   "fromSurah": 6,
+   "fromAyah": 69,
+   "toSurah": 6,
+   "toAyah": 73,
+   "ayahCount": 5
+  },
+  {
+   "index": 137,
+   "fromSurah": 6,
+   "fromAyah": 74,
+   "toSurah": 6,
+   "toAyah": 81,
+   "ayahCount": 8
+  },
+  {
+   "index": 138,
+   "fromSurah": 6,
+   "fromAyah": 82,
+   "toSurah": 6,
+   "toAyah": 90,
+   "ayahCount": 9
+  },
+  {
+   "index": 139,
+   "fromSurah": 6,
+   "fromAyah": 91,
+   "toSurah": 6,
+   "toAyah": 94,
+   "ayahCount": 4
+  },
+  {
+   "index": 140,
+   "fromSurah": 6,
+   "fromAyah": 95,
+   "toSurah": 6,
+   "toAyah": 101,
+   "ayahCount": 7
+  },
+  {
+   "index": 141,
+   "fromSurah": 6,
+   "fromAyah": 102,
+   "toSurah": 6,
+   "toAyah": 110,
+   "ayahCount": 9
+  },
+  {
+   "index": 142,
+   "fromSurah": 6,
+   "fromAyah": 111,
+   "toSurah": 6,
+   "toAyah": 118,
+   "ayahCount": 8
+  },
+  {
+   "index": 143,
+   "fromSurah": 6,
+   "fromAyah": 119,
+   "toSurah": 6,
+   "toAyah": 124,
+   "ayahCount": 6
+  },
+  {
+   "index": 144,
+   "fromSurah": 6,
+   "fromAyah": 125,
+   "toSurah": 6,
+   "toAyah": 131,
+   "ayahCount": 7
+  },
+  {
+   "index": 145,
+   "fromSurah": 6,
+   "fromAyah": 132,
+   "toSurah": 6,
+   "toAyah": 137,
+   "ayahCount": 6
+  },
+  {
+   "index": 146,
+   "fromSurah": 6,
+   "fromAyah": 138,
+   "toSurah": 6,
+   "toAyah": 142,
+   "ayahCount": 5
+  },
+  {
+   "index": 147,
+   "fromSurah": 6,
+   "fromAyah": 143,
+   "toSurah": 6,
+   "toAyah": 146,
+   "ayahCount": 4
+  },
+  {
+   "index": 148,
+   "fromSurah": 6,
+   "fromAyah": 147,
+   "toSurah": 6,
+   "toAyah": 151,
+   "ayahCount": 5
+  },
+  {
+   "index": 149,
+   "fromSurah": 6,
+   "fromAyah": 152,
+   "toSurah": 6,
+   "toAyah": 157,
+   "ayahCount": 6
+  },
+  {
+   "index": 150,
+   "fromSurah": 6,
+   "fromAyah": 158,
+   "toSurah": 6,
+   "toAyah": 165,
+   "ayahCount": 8
+  },
+  {
+   "index": 151,
+   "fromSurah": 7,
+   "fromAyah": 1,
+   "toSurah": 7,
+   "toAyah": 11,
+   "ayahCount": 11
+  },
+  {
+   "index": 152,
+   "fromSurah": 7,
+   "fromAyah": 12,
+   "toSurah": 7,
+   "toAyah": 22,
+   "ayahCount": 11
+  },
+  {
+   "index": 153,
+   "fromSurah": 7,
+   "fromAyah": 23,
+   "toSurah": 7,
+   "toAyah": 30,
+   "ayahCount": 8
+  },
+  {
+   "index": 154,
+   "fromSurah": 7,
+   "fromAyah": 31,
+   "toSurah": 7,
+   "toAyah": 37,
+   "ayahCount": 7
+  },
+  {
+   "index": 155,
+   "fromSurah": 7,
+   "fromAyah": 38,
+   "toSurah": 7,
+   "toAyah": 43,
+   "ayahCount": 6
+  },
+  {
+   "index": 156,
+   "fromSurah": 7,
+   "fromAyah": 44,
+   "toSurah": 7,
+   "toAyah": 51,
+   "ayahCount": 8
+  },
+  {
+   "index": 157,
+   "fromSurah": 7,
+   "fromAyah": 52,
+   "toSurah": 7,
+   "toAyah": 57,
+   "ayahCount": 6
+  },
+  {
+   "index": 158,
+   "fromSurah": 7,
+   "fromAyah": 58,
+   "toSurah": 7,
+   "toAyah": 67,
+   "ayahCount": 10
+  },
+  {
+   "index": 159,
+   "fromSurah": 7,
+   "fromAyah": 68,
+   "toSurah": 7,
+   "toAyah": 73,
+   "ayahCount": 6
+  },
+  {
+   "index": 160,
+   "fromSurah": 7,
+   "fromAyah": 74,
+   "toSurah": 7,
+   "toAyah": 81,
+   "ayahCount": 8
+  },
+  {
+   "index": 161,
+   "fromSurah": 7,
+   "fromAyah": 82,
+   "toSurah": 7,
+   "toAyah": 87,
+   "ayahCount": 6
+  },
+  {
+   "index": 162,
+   "fromSurah": 7,
+   "fromAyah": 88,
+   "toSurah": 7,
+   "toAyah": 95,
+   "ayahCount": 8
+  },
+  {
+   "index": 163,
+   "fromSurah": 7,
+   "fromAyah": 96,
+   "toSurah": 7,
+   "toAyah": 104,
+   "ayahCount": 9
+  },
+  {
+   "index": 164,
+   "fromSurah": 7,
+   "fromAyah": 105,
+   "toSurah": 7,
+   "toAyah": 120,
+   "ayahCount": 16
+  },
+  {
+   "index": 165,
+   "fromSurah": 7,
+   "fromAyah": 121,
+   "toSurah": 7,
+   "toAyah": 130,
+   "ayahCount": 10
+  },
+  {
+   "index": 166,
+   "fromSurah": 7,
+   "fromAyah": 131,
+   "toSurah": 7,
+   "toAyah": 137,
+   "ayahCount": 7
+  },
+  {
+   "index": 167,
+   "fromSurah": 7,
+   "fromAyah": 138,
+   "toSurah": 7,
+   "toAyah": 143,
+   "ayahCount": 6
+  },
+  {
+   "index": 168,
+   "fromSurah": 7,
+   "fromAyah": 144,
+   "toSurah": 7,
+   "toAyah": 149,
+   "ayahCount": 6
+  },
+  {
+   "index": 169,
+   "fromSurah": 7,
+   "fromAyah": 150,
+   "toSurah": 7,
+   "toAyah": 155,
+   "ayahCount": 6
+  },
+  {
+   "index": 170,
+   "fromSurah": 7,
+   "fromAyah": 156,
+   "toSurah": 7,
+   "toAyah": 159,
+   "ayahCount": 4
+  },
+  {
+   "index": 171,
+   "fromSurah": 7,
+   "fromAyah": 160,
+   "toSurah": 7,
+   "toAyah": 163,
+   "ayahCount": 4
+  },
+  {
+   "index": 172,
+   "fromSurah": 7,
+   "fromAyah": 164,
+   "toSurah": 7,
+   "toAyah": 170,
+   "ayahCount": 7
+  },
+  {
+   "index": 173,
+   "fromSurah": 7,
+   "fromAyah": 171,
+   "toSurah": 7,
+   "toAyah": 178,
+   "ayahCount": 8
+  },
+  {
+   "index": 174,
+   "fromSurah": 7,
+   "fromAyah": 179,
+   "toSurah": 7,
+   "toAyah": 187,
+   "ayahCount": 9
+  },
+  {
+   "index": 175,
+   "fromSurah": 7,
+   "fromAyah": 188,
+   "toSurah": 7,
+   "toAyah": 195,
+   "ayahCount": 8
+  },
+  {
+   "index": 176,
+   "fromSurah": 7,
+   "fromAyah": 196,
+   "toSurah": 7,
+   "toAyah": 206,
+   "ayahCount": 11
+  },
+  {
+   "index": 177,
+   "fromSurah": 8,
+   "fromAyah": 1,
+   "toSurah": 8,
+   "toAyah": 8,
+   "ayahCount": 8
+  },
+  {
+   "index": 178,
+   "fromSurah": 8,
+   "fromAyah": 9,
+   "toSurah": 8,
+   "toAyah": 16,
+   "ayahCount": 8
+  },
+  {
+   "index": 179,
+   "fromSurah": 8,
+   "fromAyah": 17,
+   "toSurah": 8,
+   "toAyah": 25,
+   "ayahCount": 9
+  },
+  {
+   "index": 180,
+   "fromSurah": 8,
+   "fromAyah": 26,
+   "toSurah": 8,
+   "toAyah": 33,
+   "ayahCount": 8
+  },
+  {
+   "index": 181,
+   "fromSurah": 8,
+   "fromAyah": 34,
+   "toSurah": 8,
+   "toAyah": 40,
+   "ayahCount": 7
+  },
+  {
+   "index": 182,
+   "fromSurah": 8,
+   "fromAyah": 41,
+   "toSurah": 8,
+   "toAyah": 45,
+   "ayahCount": 5
+  },
+  {
+   "index": 183,
+   "fromSurah": 8,
+   "fromAyah": 46,
+   "toSurah": 8,
+   "toAyah": 52,
+   "ayahCount": 7
+  },
+  {
+   "index": 184,
+   "fromSurah": 8,
+   "fromAyah": 53,
+   "toSurah": 8,
+   "toAyah": 61,
+   "ayahCount": 9
+  },
+  {
+   "index": 185,
+   "fromSurah": 8,
+   "fromAyah": 62,
+   "toSurah": 8,
+   "toAyah": 69,
+   "ayahCount": 8
+  },
+  {
+   "index": 186,
+   "fromSurah": 8,
+   "fromAyah": 70,
+   "toSurah": 8,
+   "toAyah": 75,
+   "ayahCount": 6
+  },
+  {
+   "index": 187,
+   "fromSurah": 9,
+   "fromAyah": 1,
+   "toSurah": 9,
+   "toAyah": 6,
+   "ayahCount": 6
+  },
+  {
+   "index": 188,
+   "fromSurah": 9,
+   "fromAyah": 7,
+   "toSurah": 9,
+   "toAyah": 13,
+   "ayahCount": 7
+  },
+  {
+   "index": 189,
+   "fromSurah": 9,
+   "fromAyah": 14,
+   "toSurah": 9,
+   "toAyah": 20,
+   "ayahCount": 7
+  },
+  {
+   "index": 190,
+   "fromSurah": 9,
+   "fromAyah": 21,
+   "toSurah": 9,
+   "toAyah": 26,
+   "ayahCount": 6
+  },
+  {
+   "index": 191,
+   "fromSurah": 9,
+   "fromAyah": 27,
+   "toSurah": 9,
+   "toAyah": 31,
+   "ayahCount": 5
+  },
+  {
+   "index": 192,
+   "fromSurah": 9,
+   "fromAyah": 32,
+   "toSurah": 9,
+   "toAyah": 36,
+   "ayahCount": 5
+  },
+  {
+   "index": 193,
+   "fromSurah": 9,
+   "fromAyah": 37,
+   "toSurah": 9,
+   "toAyah": 40,
+   "ayahCount": 4
+  },
+  {
+   "index": 194,
+   "fromSurah": 9,
+   "fromAyah": 41,
+   "toSurah": 9,
+   "toAyah": 47,
+   "ayahCount": 7
+  },
+  {
+   "index": 195,
+   "fromSurah": 9,
+   "fromAyah": 48,
+   "toSurah": 9,
+   "toAyah": 54,
+   "ayahCount": 7
+  },
+  {
+   "index": 196,
+   "fromSurah": 9,
+   "fromAyah": 55,
+   "toSurah": 9,
+   "toAyah": 61,
+   "ayahCount": 7
+  },
+  {
+   "index": 197,
+   "fromSurah": 9,
+   "fromAyah": 62,
+   "toSurah": 9,
+   "toAyah": 68,
+   "ayahCount": 7
+  },
+  {
+   "index": 198,
+   "fromSurah": 9,
+   "fromAyah": 69,
+   "toSurah": 9,
+   "toAyah": 72,
+   "ayahCount": 4
+  },
+  {
+   "index": 199,
+   "fromSurah": 9,
+   "fromAyah": 73,
+   "toSurah": 9,
+   "toAyah": 79,
+   "ayahCount": 7
+  },
+  {
+   "index": 200,
+   "fromSurah": 9,
+   "fromAyah": 80,
+   "toSurah": 9,
+   "toAyah": 86,
+   "ayahCount": 7
+  },
+  {
+   "index": 201,
+   "fromSurah": 9,
+   "fromAyah": 87,
+   "toSurah": 9,
+   "toAyah": 93,
+   "ayahCount": 7
+  },
+  {
+   "index": 202,
+   "fromSurah": 9,
+   "fromAyah": 94,
+   "toSurah": 9,
+   "toAyah": 99,
+   "ayahCount": 6
+  },
+  {
+   "index": 203,
+   "fromSurah": 9,
+   "fromAyah": 100,
+   "toSurah": 9,
+   "toAyah": 106,
+   "ayahCount": 7
+  },
+  {
+   "index": 204,
+   "fromSurah": 9,
+   "fromAyah": 107,
+   "toSurah": 9,
+   "toAyah": 111,
+   "ayahCount": 5
+  },
+  {
+   "index": 205,
+   "fromSurah": 9,
+   "fromAyah": 112,
+   "toSurah": 9,
+   "toAyah": 117,
+   "ayahCount": 6
+  },
+  {
+   "index": 206,
+   "fromSurah": 9,
+   "fromAyah": 118,
+   "toSurah": 9,
+   "toAyah": 122,
+   "ayahCount": 5
+  },
+  {
+   "index": 207,
+   "fromSurah": 9,
+   "fromAyah": 123,
+   "toSurah": 9,
+   "toAyah": 129,
+   "ayahCount": 7
+  },
+  {
+   "index": 208,
+   "fromSurah": 10,
+   "fromAyah": 1,
+   "toSurah": 10,
+   "toAyah": 6,
+   "ayahCount": 6
+  },
+  {
+   "index": 209,
+   "fromSurah": 10,
+   "fromAyah": 7,
+   "toSurah": 10,
+   "toAyah": 14,
+   "ayahCount": 8
+  },
+  {
+   "index": 210,
+   "fromSurah": 10,
+   "fromAyah": 15,
+   "toSurah": 10,
+   "toAyah": 20,
+   "ayahCount": 6
+  },
+  {
+   "index": 211,
+   "fromSurah": 10,
+   "fromAyah": 21,
+   "toSurah": 10,
+   "toAyah": 25,
+   "ayahCount": 5
+  },
+  {
+   "index": 212,
+   "fromSurah": 10,
+   "fromAyah": 26,
+   "toSurah": 10,
+   "toAyah": 33,
+   "ayahCount": 8
+  },
+  {
+   "index": 213,
+   "fromSurah": 10,
+   "fromAyah": 34,
+   "toSurah": 10,
+   "toAyah": 42,
+   "ayahCount": 9
+  },
+  {
+   "index": 214,
+   "fromSurah": 10,
+   "fromAyah": 43,
+   "toSurah": 10,
+   "toAyah": 53,
+   "ayahCount": 11
+  },
+  {
+   "index": 215,
+   "fromSurah": 10,
+   "fromAyah": 54,
+   "toSurah": 10,
+   "toAyah": 61,
+   "ayahCount": 8
+  },
+  {
+   "index": 216,
+   "fromSurah": 10,
+   "fromAyah": 62,
+   "toSurah": 10,
+   "toAyah": 70,
+   "ayahCount": 9
+  },
+  {
+   "index": 217,
+   "fromSurah": 10,
+   "fromAyah": 71,
+   "toSurah": 10,
+   "toAyah": 78,
+   "ayahCount": 8
+  },
+  {
+   "index": 218,
+   "fromSurah": 10,
+   "fromAyah": 79,
+   "toSurah": 10,
+   "toAyah": 88,
+   "ayahCount": 10
+  },
+  {
+   "index": 219,
+   "fromSurah": 10,
+   "fromAyah": 89,
+   "toSurah": 10,
+   "toAyah": 97,
+   "ayahCount": 9
+  },
+  {
+   "index": 220,
+   "fromSurah": 10,
+   "fromAyah": 98,
+   "toSurah": 10,
+   "toAyah": 106,
+   "ayahCount": 9
+  },
+  {
+   "index": 221,
+   "fromSurah": 10,
+   "fromAyah": 107,
+   "toSurah": 11,
+   "toAyah": 5,
+   "ayahCount": 8
+  },
+  {
+   "index": 222,
+   "fromSurah": 11,
+   "fromAyah": 6,
+   "toSurah": 11,
+   "toAyah": 12,
+   "ayahCount": 7
+  },
+  {
+   "index": 223,
+   "fromSurah": 11,
+   "fromAyah": 13,
+   "toSurah": 11,
+   "toAyah": 19,
+   "ayahCount": 7
+  },
+  {
+   "index": 224,
+   "fromSurah": 11,
+   "fromAyah": 20,
+   "toSurah": 11,
+   "toAyah": 28,
+   "ayahCount": 9
+  },
+  {
+   "index": 225,
+   "fromSurah": 11,
+   "fromAyah": 29,
+   "toSurah": 11,
+   "toAyah": 37,
+   "ayahCount": 9
+  },
+  {
+   "index": 226,
+   "fromSurah": 11,
+   "fromAyah": 38,
+   "toSurah": 11,
+   "toAyah": 45,
+   "ayahCount": 8
+  },
+  {
+   "index": 227,
+   "fromSurah": 11,
+   "fromAyah": 46,
+   "toSurah": 11,
+   "toAyah": 53,
+   "ayahCount": 8
+  },
+  {
+   "index": 228,
+   "fromSurah": 11,
+   "fromAyah": 54,
+   "toSurah": 11,
+   "toAyah": 62,
+   "ayahCount": 9
+  },
+  {
+   "index": 229,
+   "fromSurah": 11,
+   "fromAyah": 63,
+   "toSurah": 11,
+   "toAyah": 71,
+   "ayahCount": 9
+  },
+  {
+   "index": 230,
+   "fromSurah": 11,
+   "fromAyah": 72,
+   "toSurah": 11,
+   "toAyah": 81,
+   "ayahCount": 10
+  },
+  {
+   "index": 231,
+   "fromSurah": 11,
+   "fromAyah": 82,
+   "toSurah": 11,
+   "toAyah": 88,
+   "ayahCount": 7
+  },
+  {
+   "index": 232,
+   "fromSurah": 11,
+   "fromAyah": 89,
+   "toSurah": 11,
+   "toAyah": 97,
+   "ayahCount": 9
+  },
+  {
+   "index": 233,
+   "fromSurah": 11,
+   "fromAyah": 98,
+   "toSurah": 11,
+   "toAyah": 108,
+   "ayahCount": 11
+  },
+  {
+   "index": 234,
+   "fromSurah": 11,
+   "fromAyah": 109,
+   "toSurah": 11,
+   "toAyah": 117,
+   "ayahCount": 9
+  },
+  {
+   "index": 235,
+   "fromSurah": 11,
+   "fromAyah": 118,
+   "toSurah": 12,
+   "toAyah": 4,
+   "ayahCount": 10
+  },
+  {
+   "index": 236,
+   "fromSurah": 12,
+   "fromAyah": 5,
+   "toSurah": 12,
+   "toAyah": 14,
+   "ayahCount": 10
+  },
+  {
+   "index": 237,
+   "fromSurah": 12,
+   "fromAyah": 15,
+   "toSurah": 12,
+   "toAyah": 22,
+   "ayahCount": 8
+  },
+  {
+   "index": 238,
+   "fromSurah": 12,
+   "fromAyah": 23,
+   "toSurah": 12,
+   "toAyah": 30,
+   "ayahCount": 8
+  },
+  {
+   "index": 239,
+   "fromSurah": 12,
+   "fromAyah": 31,
+   "toSurah": 12,
+   "toAyah": 37,
+   "ayahCount": 7
+  },
+  {
+   "index": 240,
+   "fromSurah": 12,
+   "fromAyah": 38,
+   "toSurah": 12,
+   "toAyah": 43,
+   "ayahCount": 6
+  },
+  {
+   "index": 241,
+   "fromSurah": 12,
+   "fromAyah": 44,
+   "toSurah": 12,
+   "toAyah": 52,
+   "ayahCount": 9
+  },
+  {
+   "index": 242,
+   "fromSurah": 12,
+   "fromAyah": 53,
+   "toSurah": 12,
+   "toAyah": 63,
+   "ayahCount": 11
+  },
+  {
+   "index": 243,
+   "fromSurah": 12,
+   "fromAyah": 64,
+   "toSurah": 12,
+   "toAyah": 69,
+   "ayahCount": 6
+  },
+  {
+   "index": 244,
+   "fromSurah": 12,
+   "fromAyah": 70,
+   "toSurah": 12,
+   "toAyah": 78,
+   "ayahCount": 9
+  },
+  {
+   "index": 245,
+   "fromSurah": 12,
+   "fromAyah": 79,
+   "toSurah": 12,
+   "toAyah": 86,
+   "ayahCount": 8
+  },
+  {
+   "index": 246,
+   "fromSurah": 12,
+   "fromAyah": 87,
+   "toSurah": 12,
+   "toAyah": 95,
+   "ayahCount": 9
+  },
+  {
+   "index": 247,
+   "fromSurah": 12,
+   "fromAyah": 96,
+   "toSurah": 12,
+   "toAyah": 103,
+   "ayahCount": 8
+  },
+  {
+   "index": 248,
+   "fromSurah": 12,
+   "fromAyah": 104,
+   "toSurah": 12,
+   "toAyah": 111,
+   "ayahCount": 8
+  },
+  {
+   "index": 249,
+   "fromSurah": 13,
+   "fromAyah": 1,
+   "toSurah": 13,
+   "toAyah": 5,
+   "ayahCount": 5
+  },
+  {
+   "index": 250,
+   "fromSurah": 13,
+   "fromAyah": 6,
+   "toSurah": 13,
+   "toAyah": 13,
+   "ayahCount": 8
+  },
+  {
+   "index": 251,
+   "fromSurah": 13,
+   "fromAyah": 14,
+   "toSurah": 13,
+   "toAyah": 18,
+   "ayahCount": 5
+  },
+  {
+   "index": 252,
+   "fromSurah": 13,
+   "fromAyah": 19,
+   "toSurah": 13,
+   "toAyah": 28,
+   "ayahCount": 10
+  },
+  {
+   "index": 253,
+   "fromSurah": 13,
+   "fromAyah": 29,
+   "toSurah": 13,
+   "toAyah": 34,
+   "ayahCount": 6
+  },
+  {
+   "index": 254,
+   "fromSurah": 13,
+   "fromAyah": 35,
+   "toSurah": 13,
+   "toAyah": 42,
+   "ayahCount": 8
+  },
+  {
+   "index": 255,
+   "fromSurah": 13,
+   "fromAyah": 43,
+   "toSurah": 14,
+   "toAyah": 5,
+   "ayahCount": 6
+  },
+  {
+   "index": 256,
+   "fromSurah": 14,
+   "fromAyah": 6,
+   "toSurah": 14,
+   "toAyah": 10,
+   "ayahCount": 5
+  },
+  {
+   "index": 257,
+   "fromSurah": 14,
+   "fromAyah": 11,
+   "toSurah": 14,
+   "toAyah": 18,
+   "ayahCount": 8
+  },
+  {
+   "index": 258,
+   "fromSurah": 14,
+   "fromAyah": 19,
+   "toSurah": 14,
+   "toAyah": 24,
+   "ayahCount": 6
+  },
+  {
+   "index": 259,
+   "fromSurah": 14,
+   "fromAyah": 25,
+   "toSurah": 14,
+   "toAyah": 33,
+   "ayahCount": 9
+  },
+  {
+   "index": 260,
+   "fromSurah": 14,
+   "fromAyah": 34,
+   "toSurah": 14,
+   "toAyah": 42,
+   "ayahCount": 9
+  },
+  {
+   "index": 261,
+   "fromSurah": 14,
+   "fromAyah": 43,
+   "toSurah": 14,
+   "toAyah": 52,
+   "ayahCount": 10
+  },
+  {
+   "index": 262,
+   "fromSurah": 15,
+   "fromAyah": 1,
+   "toSurah": 15,
+   "toAyah": 15,
+   "ayahCount": 15
+  },
+  {
+   "index": 263,
+   "fromSurah": 15,
+   "fromAyah": 16,
+   "toSurah": 15,
+   "toAyah": 31,
+   "ayahCount": 16
+  },
+  {
+   "index": 264,
+   "fromSurah": 15,
+   "fromAyah": 32,
+   "toSurah": 15,
+   "toAyah": 51,
+   "ayahCount": 20
+  },
+  {
+   "index": 265,
+   "fromSurah": 15,
+   "fromAyah": 52,
+   "toSurah": 15,
+   "toAyah": 70,
+   "ayahCount": 19
+  },
+  {
+   "index": 266,
+   "fromSurah": 15,
+   "fromAyah": 71,
+   "toSurah": 15,
+   "toAyah": 90,
+   "ayahCount": 20
+  },
+  {
+   "index": 267,
+   "fromSurah": 15,
+   "fromAyah": 91,
+   "toSurah": 16,
+   "toAyah": 6,
+   "ayahCount": 15
+  },
+  {
+   "index": 268,
+   "fromSurah": 16,
+   "fromAyah": 7,
+   "toSurah": 16,
+   "toAyah": 14,
+   "ayahCount": 8
+  },
+  {
+   "index": 269,
+   "fromSurah": 16,
+   "fromAyah": 15,
+   "toSurah": 16,
+   "toAyah": 26,
+   "ayahCount": 12
+  },
+  {
+   "index": 270,
+   "fromSurah": 16,
+   "fromAyah": 27,
+   "toSurah": 16,
+   "toAyah": 34,
+   "ayahCount": 8
+  },
+  {
+   "index": 271,
+   "fromSurah": 16,
+   "fromAyah": 35,
+   "toSurah": 16,
+   "toAyah": 42,
+   "ayahCount": 8
+  },
+  {
+   "index": 272,
+   "fromSurah": 16,
+   "fromAyah": 43,
+   "toSurah": 16,
+   "toAyah": 54,
+   "ayahCount": 12
+  },
+  {
+   "index": 273,
+   "fromSurah": 16,
+   "fromAyah": 55,
+   "toSurah": 16,
+   "toAyah": 64,
+   "ayahCount": 10
+  },
+  {
+   "index": 274,
+   "fromSurah": 16,
+   "fromAyah": 65,
+   "toSurah": 16,
+   "toAyah": 72,
+   "ayahCount": 8
+  },
+  {
+   "index": 275,
+   "fromSurah": 16,
+   "fromAyah": 73,
+   "toSurah": 16,
+   "toAyah": 79,
+   "ayahCount": 7
+  },
+  {
+   "index": 276,
+   "fromSurah": 16,
+   "fromAyah": 80,
+   "toSurah": 16,
+   "toAyah": 87,
+   "ayahCount": 8
+  },
+  {
+   "index": 277,
+   "fromSurah": 16,
+   "fromAyah": 88,
+   "toSurah": 16,
+   "toAyah": 93,
+   "ayahCount": 6
+  },
+  {
+   "index": 278,
+   "fromSurah": 16,
+   "fromAyah": 94,
+   "toSurah": 16,
+   "toAyah": 102,
+   "ayahCount": 9
+  },
+  {
+   "index": 279,
+   "fromSurah": 16,
+   "fromAyah": 103,
+   "toSurah": 16,
+   "toAyah": 110,
+   "ayahCount": 8
+  },
+  {
+   "index": 280,
+   "fromSurah": 16,
+   "fromAyah": 111,
+   "toSurah": 16,
+   "toAyah": 118,
+   "ayahCount": 8
+  },
+  {
+   "index": 281,
+   "fromSurah": 16,
+   "fromAyah": 119,
+   "toSurah": 16,
+   "toAyah": 128,
+   "ayahCount": 10
+  },
+  {
+   "index": 282,
+   "fromSurah": 17,
+   "fromAyah": 1,
+   "toSurah": 17,
+   "toAyah": 7,
+   "ayahCount": 7
+  },
+  {
+   "index": 283,
+   "fromSurah": 17,
+   "fromAyah": 8,
+   "toSurah": 17,
+   "toAyah": 17,
+   "ayahCount": 10
+  },
+  {
+   "index": 284,
+   "fromSurah": 17,
+   "fromAyah": 18,
+   "toSurah": 17,
+   "toAyah": 27,
+   "ayahCount": 10
+  },
+  {
+   "index": 285,
+   "fromSurah": 17,
+   "fromAyah": 28,
+   "toSurah": 17,
+   "toAyah": 38,
+   "ayahCount": 11
+  },
+  {
+   "index": 286,
+   "fromSurah": 17,
+   "fromAyah": 39,
+   "toSurah": 17,
+   "toAyah": 49,
+   "ayahCount": 11
+  },
+  {
+   "index": 287,
+   "fromSurah": 17,
+   "fromAyah": 50,
+   "toSurah": 17,
+   "toAyah": 58,
+   "ayahCount": 9
+  },
+  {
+   "index": 288,
+   "fromSurah": 17,
+   "fromAyah": 59,
+   "toSurah": 17,
+   "toAyah": 66,
+   "ayahCount": 8
+  },
+  {
+   "index": 289,
+   "fromSurah": 17,
+   "fromAyah": 67,
+   "toSurah": 17,
+   "toAyah": 75,
+   "ayahCount": 9
+  },
+  {
+   "index": 290,
+   "fromSurah": 17,
+   "fromAyah": 76,
+   "toSurah": 17,
+   "toAyah": 86,
+   "ayahCount": 11
+  },
+  {
+   "index": 291,
+   "fromSurah": 17,
+   "fromAyah": 87,
+   "toSurah": 17,
+   "toAyah": 96,
+   "ayahCount": 10
+  },
+  {
+   "index": 292,
+   "fromSurah": 17,
+   "fromAyah": 97,
+   "toSurah": 17,
+   "toAyah": 104,
+   "ayahCount": 8
+  },
+  {
+   "index": 293,
+   "fromSurah": 17,
+   "fromAyah": 105,
+   "toSurah": 18,
+   "toAyah": 4,
+   "ayahCount": 11
+  },
+  {
+   "index": 294,
+   "fromSurah": 18,
+   "fromAyah": 5,
+   "toSurah": 18,
+   "toAyah": 15,
+   "ayahCount": 11
+  },
+  {
+   "index": 295,
+   "fromSurah": 18,
+   "fromAyah": 16,
+   "toSurah": 18,
+   "toAyah": 20,
+   "ayahCount": 5
+  },
+  {
+   "index": 296,
+   "fromSurah": 18,
+   "fromAyah": 21,
+   "toSurah": 18,
+   "toAyah": 27,
+   "ayahCount": 7
+  },
+  {
+   "index": 297,
+   "fromSurah": 18,
+   "fromAyah": 28,
+   "toSurah": 18,
+   "toAyah": 34,
+   "ayahCount": 7
+  },
+  {
+   "index": 298,
+   "fromSurah": 18,
+   "fromAyah": 35,
+   "toSurah": 18,
+   "toAyah": 45,
+   "ayahCount": 11
+  },
+  {
+   "index": 299,
+   "fromSurah": 18,
+   "fromAyah": 46,
+   "toSurah": 18,
+   "toAyah": 53,
+   "ayahCount": 8
+  },
+  {
+   "index": 300,
+   "fromSurah": 18,
+   "fromAyah": 54,
+   "toSurah": 18,
+   "toAyah": 61,
+   "ayahCount": 8
+  },
+  {
+   "index": 301,
+   "fromSurah": 18,
+   "fromAyah": 62,
+   "toSurah": 18,
+   "toAyah": 74,
+   "ayahCount": 13
+  },
+  {
+   "index": 302,
+   "fromSurah": 18,
+   "fromAyah": 75,
+   "toSurah": 18,
+   "toAyah": 83,
+   "ayahCount": 9
+  },
+  {
+   "index": 303,
+   "fromSurah": 18,
+   "fromAyah": 84,
+   "toSurah": 18,
+   "toAyah": 97,
+   "ayahCount": 14
+  },
+  {
+   "index": 304,
+   "fromSurah": 18,
+   "fromAyah": 98,
+   "toSurah": 18,
+   "toAyah": 110,
+   "ayahCount": 13
+  },
+  {
+   "index": 305,
+   "fromSurah": 19,
+   "fromAyah": 1,
+   "toSurah": 19,
+   "toAyah": 11,
+   "ayahCount": 11
+  },
+  {
+   "index": 306,
+   "fromSurah": 19,
+   "fromAyah": 12,
+   "toSurah": 19,
+   "toAyah": 25,
+   "ayahCount": 14
+  },
+  {
+   "index": 307,
+   "fromSurah": 19,
+   "fromAyah": 26,
+   "toSurah": 19,
+   "toAyah": 38,
+   "ayahCount": 13
+  },
+  {
+   "index": 308,
+   "fromSurah": 19,
+   "fromAyah": 39,
+   "toSurah": 19,
+   "toAyah": 51,
+   "ayahCount": 13
+  },
+  {
+   "index": 309,
+   "fromSurah": 19,
+   "fromAyah": 52,
+   "toSurah": 19,
+   "toAyah": 64,
+   "ayahCount": 13
+  },
+  {
+   "index": 310,
+   "fromSurah": 19,
+   "fromAyah": 65,
+   "toSurah": 19,
+   "toAyah": 76,
+   "ayahCount": 12
+  },
+  {
+   "index": 311,
+   "fromSurah": 19,
+   "fromAyah": 77,
+   "toSurah": 19,
+   "toAyah": 95,
+   "ayahCount": 19
+  },
+  {
+   "index": 312,
+   "fromSurah": 19,
+   "fromAyah": 96,
+   "toSurah": 20,
+   "toAyah": 12,
+   "ayahCount": 15
+  },
+  {
+   "index": 313,
+   "fromSurah": 20,
+   "fromAyah": 13,
+   "toSurah": 20,
+   "toAyah": 37,
+   "ayahCount": 25
+  },
+  {
+   "index": 314,
+   "fromSurah": 20,
+   "fromAyah": 38,
+   "toSurah": 20,
+   "toAyah": 51,
+   "ayahCount": 14
+  },
+  {
+   "index": 315,
+   "fromSurah": 20,
+   "fromAyah": 52,
+   "toSurah": 20,
+   "toAyah": 64,
+   "ayahCount": 13
+  },
+  {
+   "index": 316,
+   "fromSurah": 20,
+   "fromAyah": 65,
+   "toSurah": 20,
+   "toAyah": 76,
+   "ayahCount": 12
+  },
+  {
+   "index": 317,
+   "fromSurah": 20,
+   "fromAyah": 77,
+   "toSurah": 20,
+   "toAyah": 87,
+   "ayahCount": 11
+  },
+  {
+   "index": 318,
+   "fromSurah": 20,
+   "fromAyah": 88,
+   "toSurah": 20,
+   "toAyah": 98,
+   "ayahCount": 11
+  },
+  {
+   "index": 319,
+   "fromSurah": 20,
+   "fromAyah": 99,
+   "toSurah": 20,
+   "toAyah": 113,
+   "ayahCount": 15
+  },
+  {
+   "index": 320,
+   "fromSurah": 20,
+   "fromAyah": 114,
+   "toSurah": 20,
+   "toAyah": 125,
+   "ayahCount": 12
+  },
+  {
+   "index": 321,
+   "fromSurah": 20,
+   "fromAyah": 126,
+   "toSurah": 20,
+   "toAyah": 135,
+   "ayahCount": 10
+  },
+  {
+   "index": 322,
+   "fromSurah": 21,
+   "fromAyah": 1,
+   "toSurah": 21,
+   "toAyah": 10,
+   "ayahCount": 10
+  },
+  {
+   "index": 323,
+   "fromSurah": 21,
+   "fromAyah": 11,
+   "toSurah": 21,
+   "toAyah": 24,
+   "ayahCount": 14
+  },
+  {
+   "index": 324,
+   "fromSurah": 21,
+   "fromAyah": 25,
+   "toSurah": 21,
+   "toAyah": 35,
+   "ayahCount": 11
+  },
+  {
+   "index": 325,
+   "fromSurah": 21,
+   "fromAyah": 36,
+   "toSurah": 21,
+   "toAyah": 44,
+   "ayahCount": 9
+  },
+  {
+   "index": 326,
+   "fromSurah": 21,
+   "fromAyah": 45,
+   "toSurah": 21,
+   "toAyah": 57,
+   "ayahCount": 13
+  },
+  {
+   "index": 327,
+   "fromSurah": 21,
+   "fromAyah": 58,
+   "toSurah": 21,
+   "toAyah": 72,
+   "ayahCount": 15
+  },
+  {
+   "index": 328,
+   "fromSurah": 21,
+   "fromAyah": 73,
+   "toSurah": 21,
+   "toAyah": 81,
+   "ayahCount": 9
+  },
+  {
+   "index": 329,
+   "fromSurah": 21,
+   "fromAyah": 82,
+   "toSurah": 21,
+   "toAyah": 90,
+   "ayahCount": 9
+  },
+  {
+   "index": 330,
+   "fromSurah": 21,
+   "fromAyah": 91,
+   "toSurah": 21,
+   "toAyah": 101,
+   "ayahCount": 11
+  },
+  {
+   "index": 331,
+   "fromSurah": 21,
+   "fromAyah": 102,
+   "toSurah": 21,
+   "toAyah": 112,
+   "ayahCount": 11
+  },
+  {
+   "index": 332,
+   "fromSurah": 22,
+   "fromAyah": 1,
+   "toSurah": 22,
+   "toAyah": 5,
+   "ayahCount": 5
+  },
+  {
+   "index": 333,
+   "fromSurah": 22,
+   "fromAyah": 6,
+   "toSurah": 22,
+   "toAyah": 15,
+   "ayahCount": 10
+  },
+  {
+   "index": 334,
+   "fromSurah": 22,
+   "fromAyah": 16,
+   "toSurah": 22,
+   "toAyah": 23,
+   "ayahCount": 8
+  },
+  {
+   "index": 335,
+   "fromSurah": 22,
+   "fromAyah": 24,
+   "toSurah": 22,
+   "toAyah": 30,
+   "ayahCount": 7
+  },
+  {
+   "index": 336,
+   "fromSurah": 22,
+   "fromAyah": 31,
+   "toSurah": 22,
+   "toAyah": 38,
+   "ayahCount": 8
+  },
+  {
+   "index": 337,
+   "fromSurah": 22,
+   "fromAyah": 39,
+   "toSurah": 22,
+   "toAyah": 46,
+   "ayahCount": 8
+  },
+  {
+   "index": 338,
+   "fromSurah": 22,
+   "fromAyah": 47,
+   "toSurah": 22,
+   "toAyah": 55,
+   "ayahCount": 9
+  },
+  {
+   "index": 339,
+   "fromSurah": 22,
+   "fromAyah": 56,
+   "toSurah": 22,
+   "toAyah": 64,
+   "ayahCount": 9
+  },
+  {
+   "index": 340,
+   "fromSurah": 22,
+   "fromAyah": 65,
+   "toSurah": 22,
+   "toAyah": 72,
+   "ayahCount": 8
+  },
+  {
+   "index": 341,
+   "fromSurah": 22,
+   "fromAyah": 73,
+   "toSurah": 22,
+   "toAyah": 78,
+   "ayahCount": 6
+  },
+  {
+   "index": 342,
+   "fromSurah": 23,
+   "fromAyah": 1,
+   "toSurah": 23,
+   "toAyah": 17,
+   "ayahCount": 17
+  },
+  {
+   "index": 343,
+   "fromSurah": 23,
+   "fromAyah": 18,
+   "toSurah": 23,
+   "toAyah": 27,
+   "ayahCount": 10
+  },
+  {
+   "index": 344,
+   "fromSurah": 23,
+   "fromAyah": 28,
+   "toSurah": 23,
+   "toAyah": 42,
+   "ayahCount": 15
+  },
+  {
+   "index": 345,
+   "fromSurah": 23,
+   "fromAyah": 43,
+   "toSurah": 23,
+   "toAyah": 59,
+   "ayahCount": 17
+  },
+  {
+   "index": 346,
+   "fromSurah": 23,
+   "fromAyah": 60,
+   "toSurah": 23,
+   "toAyah": 74,
+   "ayahCount": 15
+  },
+  {
+   "index": 347,
+   "fromSurah": 23,
+   "fromAyah": 75,
+   "toSurah": 23,
+   "toAyah": 89,
+   "ayahCount": 15
+  },
+  {
+   "index": 348,
+   "fromSurah": 23,
+   "fromAyah": 90,
+   "toSurah": 23,
+   "toAyah": 104,
+   "ayahCount": 15
+  },
+  {
+   "index": 349,
+   "fromSurah": 23,
+   "fromAyah": 105,
+   "toSurah": 23,
+   "toAyah": 118,
+   "ayahCount": 14
+  },
+  {
+   "index": 350,
+   "fromSurah": 24,
+   "fromAyah": 1,
+   "toSurah": 24,
+   "toAyah": 10,
+   "ayahCount": 10
+  },
+  {
+   "index": 351,
+   "fromSurah": 24,
+   "fromAyah": 11,
+   "toSurah": 24,
+   "toAyah": 20,
+   "ayahCount": 10
+  },
+  {
+   "index": 352,
+   "fromSurah": 24,
+   "fromAyah": 21,
+   "toSurah": 24,
+   "toAyah": 27,
+   "ayahCount": 7
+  },
+  {
+   "index": 353,
+   "fromSurah": 24,
+   "fromAyah": 28,
+   "toSurah": 24,
+   "toAyah": 31,
+   "ayahCount": 4
+  },
+  {
+   "index": 354,
+   "fromSurah": 24,
+   "fromAyah": 32,
+   "toSurah": 24,
+   "toAyah": 36,
+   "ayahCount": 5
+  },
+  {
+   "index": 355,
+   "fromSurah": 24,
+   "fromAyah": 37,
+   "toSurah": 24,
+   "toAyah": 43,
+   "ayahCount": 7
+  },
+  {
+   "index": 356,
+   "fromSurah": 24,
+   "fromAyah": 44,
+   "toSurah": 24,
+   "toAyah": 53,
+   "ayahCount": 10
+  },
+  {
+   "index": 357,
+   "fromSurah": 24,
+   "fromAyah": 54,
+   "toSurah": 24,
+   "toAyah": 58,
+   "ayahCount": 5
+  },
+  {
+   "index": 358,
+   "fromSurah": 24,
+   "fromAyah": 59,
+   "toSurah": 24,
+   "toAyah": 61,
+   "ayahCount": 3
+  },
+  {
+   "index": 359,
+   "fromSurah": 24,
+   "fromAyah": 62,
+   "toSurah": 25,
+   "toAyah": 2,
+   "ayahCount": 5
+  },
+  {
+   "index": 360,
+   "fromSurah": 25,
+   "fromAyah": 3,
+   "toSurah": 25,
+   "toAyah": 11,
+   "ayahCount": 9
+  },
+  {
+   "index": 361,
+   "fromSurah": 25,
+   "fromAyah": 12,
+   "toSurah": 25,
+   "toAyah": 20,
+   "ayahCount": 9
+  },
+  {
+   "index": 362,
+   "fromSurah": 25,
+   "fromAyah": 21,
+   "toSurah": 25,
+   "toAyah": 32,
+   "ayahCount": 12
+  },
+  {
+   "index": 363,
+   "fromSurah": 25,
+   "fromAyah": 33,
+   "toSurah": 25,
+   "toAyah": 43,
+   "ayahCount": 11
+  },
+  {
+   "index": 364,
+   "fromSurah": 25,
+   "fromAyah": 44,
+   "toSurah": 25,
+   "toAyah": 55,
+   "ayahCount": 12
+  },
+  {
+   "index": 365,
+   "fromSurah": 25,
+   "fromAyah": 56,
+   "toSurah": 25,
+   "toAyah": 67,
+   "ayahCount": 12
+  },
+  {
+   "index": 366,
+   "fromSurah": 25,
+   "fromAyah": 68,
+   "toSurah": 25,
+   "toAyah": 77,
+   "ayahCount": 10
+  },
+  {
+   "index": 367,
+   "fromSurah": 26,
+   "fromAyah": 1,
+   "toSurah": 26,
+   "toAyah": 19,
+   "ayahCount": 19
+  },
+  {
+   "index": 368,
+   "fromSurah": 26,
+   "fromAyah": 20,
+   "toSurah": 26,
+   "toAyah": 39,
+   "ayahCount": 20
+  },
+  {
+   "index": 369,
+   "fromSurah": 26,
+   "fromAyah": 40,
+   "toSurah": 26,
+   "toAyah": 60,
+   "ayahCount": 21
+  },
+  {
+   "index": 370,
+   "fromSurah": 26,
+   "fromAyah": 61,
+   "toSurah": 26,
+   "toAyah": 83,
+   "ayahCount": 23
+  },
+  {
+   "index": 371,
+   "fromSurah": 26,
+   "fromAyah": 84,
+   "toSurah": 26,
+   "toAyah": 111,
+   "ayahCount": 28
+  },
+  {
+   "index": 372,
+   "fromSurah": 26,
+   "fromAyah": 112,
+   "toSurah": 26,
+   "toAyah": 136,
+   "ayahCount": 25
+  },
+  {
+   "index": 373,
+   "fromSurah": 26,
+   "fromAyah": 137,
+   "toSurah": 26,
+   "toAyah": 159,
+   "ayahCount": 23
+  },
+  {
+   "index": 374,
+   "fromSurah": 26,
+   "fromAyah": 160,
+   "toSurah": 26,
+   "toAyah": 183,
+   "ayahCount": 24
+  },
+  {
+   "index": 375,
+   "fromSurah": 26,
+   "fromAyah": 184,
+   "toSurah": 26,
+   "toAyah": 206,
+   "ayahCount": 23
+  },
+  {
+   "index": 376,
+   "fromSurah": 26,
+   "fromAyah": 207,
+   "toSurah": 26,
+   "toAyah": 227,
+   "ayahCount": 21
+  },
+  {
+   "index": 377,
+   "fromSurah": 27,
+   "fromAyah": 1,
+   "toSurah": 27,
+   "toAyah": 13,
+   "ayahCount": 13
+  },
+  {
+   "index": 378,
+   "fromSurah": 27,
+   "fromAyah": 14,
+   "toSurah": 27,
+   "toAyah": 22,
+   "ayahCount": 9
+  },
+  {
+   "index": 379,
+   "fromSurah": 27,
+   "fromAyah": 23,
+   "toSurah": 27,
+   "toAyah": 35,
+   "ayahCount": 13
+  },
+  {
+   "index": 380,
+   "fromSurah": 27,
+   "fromAyah": 36,
+   "toSurah": 27,
+   "toAyah": 44,
+   "ayahCount": 9
+  },
+  {
+   "index": 381,
+   "fromSurah": 27,
+   "fromAyah": 45,
+   "toSurah": 27,
+   "toAyah": 55,
+   "ayahCount": 11
+  },
+  {
+   "index": 382,
+   "fromSurah": 27,
+   "fromAyah": 56,
+   "toSurah": 27,
+   "toAyah": 63,
+   "ayahCount": 8
+  },
+  {
+   "index": 383,
+   "fromSurah": 27,
+   "fromAyah": 64,
+   "toSurah": 27,
+   "toAyah": 76,
+   "ayahCount": 13
+  },
+  {
+   "index": 384,
+   "fromSurah": 27,
+   "fromAyah": 77,
+   "toSurah": 27,
+   "toAyah": 88,
+   "ayahCount": 12
+  },
+  {
+   "index": 385,
+   "fromSurah": 27,
+   "fromAyah": 89,
+   "toSurah": 28,
+   "toAyah": 5,
+   "ayahCount": 10
+  },
+  {
+   "index": 386,
+   "fromSurah": 28,
+   "fromAyah": 6,
+   "toSurah": 28,
+   "toAyah": 13,
+   "ayahCount": 8
+  },
+  {
+   "index": 387,
+   "fromSurah": 28,
+   "fromAyah": 14,
+   "toSurah": 28,
+   "toAyah": 21,
+   "ayahCount": 8
+  },
+  {
+   "index": 388,
+   "fromSurah": 28,
+   "fromAyah": 22,
+   "toSurah": 28,
+   "toAyah": 28,
+   "ayahCount": 7
+  },
+  {
+   "index": 389,
+   "fromSurah": 28,
+   "fromAyah": 29,
+   "toSurah": 28,
+   "toAyah": 35,
+   "ayahCount": 7
+  },
+  {
+   "index": 390,
+   "fromSurah": 28,
+   "fromAyah": 36,
+   "toSurah": 28,
+   "toAyah": 43,
+   "ayahCount": 8
+  },
+  {
+   "index": 391,
+   "fromSurah": 28,
+   "fromAyah": 44,
+   "toSurah": 28,
+   "toAyah": 50,
+   "ayahCount": 7
+  },
+  {
+   "index": 392,
+   "fromSurah": 28,
+   "fromAyah": 51,
+   "toSurah": 28,
+   "toAyah": 59,
+   "ayahCount": 9
+  },
+  {
+   "index": 393,
+   "fromSurah": 28,
+   "fromAyah": 60,
+   "toSurah": 28,
+   "toAyah": 70,
+   "ayahCount": 11
+  },
+  {
+   "index": 394,
+   "fromSurah": 28,
+   "fromAyah": 71,
+   "toSurah": 28,
+   "toAyah": 77,
+   "ayahCount": 7
+  },
+  {
+   "index": 395,
+   "fromSurah": 28,
+   "fromAyah": 78,
+   "toSurah": 28,
+   "toAyah": 84,
+   "ayahCount": 7
+  },
+  {
+   "index": 396,
+   "fromSurah": 28,
+   "fromAyah": 85,
+   "toSurah": 29,
+   "toAyah": 6,
+   "ayahCount": 10
+  },
+  {
+   "index": 397,
+   "fromSurah": 29,
+   "fromAyah": 7,
+   "toSurah": 29,
+   "toAyah": 14,
+   "ayahCount": 8
+  },
+  {
+   "index": 398,
+   "fromSurah": 29,
+   "fromAyah": 15,
+   "toSurah": 29,
+   "toAyah": 23,
+   "ayahCount": 9
+  },
+  {
+   "index": 399,
+   "fromSurah": 29,
+   "fromAyah": 24,
+   "toSurah": 29,
+   "toAyah": 30,
+   "ayahCount": 7
+  },
+  {
+   "index": 400,
+   "fromSurah": 29,
+   "fromAyah": 31,
+   "toSurah": 29,
+   "toAyah": 38,
+   "ayahCount": 8
+  },
+  {
+   "index": 401,
+   "fromSurah": 29,
+   "fromAyah": 39,
+   "toSurah": 29,
+   "toAyah": 45,
+   "ayahCount": 7
+  },
+  {
+   "index": 402,
+   "fromSurah": 29,
+   "fromAyah": 46,
+   "toSurah": 29,
+   "toAyah": 52,
+   "ayahCount": 7
+  },
+  {
+   "index": 403,
+   "fromSurah": 29,
+   "fromAyah": 53,
+   "toSurah": 29,
+   "toAyah": 63,
+   "ayahCount": 11
+  },
+  {
+   "index": 404,
+   "fromSurah": 29,
+   "fromAyah": 64,
+   "toSurah": 30,
+   "toAyah": 5,
+   "ayahCount": 11
+  },
+  {
+   "index": 405,
+   "fromSurah": 30,
+   "fromAyah": 6,
+   "toSurah": 30,
+   "toAyah": 15,
+   "ayahCount": 10
+  },
+  {
+   "index": 406,
+   "fromSurah": 30,
+   "fromAyah": 16,
+   "toSurah": 30,
+   "toAyah": 24,
+   "ayahCount": 9
+  },
+  {
+   "index": 407,
+   "fromSurah": 30,
+   "fromAyah": 25,
+   "toSurah": 30,
+   "toAyah": 32,
+   "ayahCount": 8
+  },
+  {
+   "index": 408,
+   "fromSurah": 30,
+   "fromAyah": 33,
+   "toSurah": 30,
+   "toAyah": 41,
+   "ayahCount": 9
+  },
+  {
+   "index": 409,
+   "fromSurah": 30,
+   "fromAyah": 42,
+   "toSurah": 30,
+   "toAyah": 50,
+   "ayahCount": 9
+  },
+  {
+   "index": 410,
+   "fromSurah": 30,
+   "fromAyah": 51,
+   "toSurah": 30,
+   "toAyah": 60,
+   "ayahCount": 10
+  },
+  {
+   "index": 411,
+   "fromSurah": 31,
+   "fromAyah": 1,
+   "toSurah": 31,
+   "toAyah": 11,
+   "ayahCount": 11
+  },
+  {
+   "index": 412,
+   "fromSurah": 31,
+   "fromAyah": 12,
+   "toSurah": 31,
+   "toAyah": 19,
+   "ayahCount": 8
+  },
+  {
+   "index": 413,
+   "fromSurah": 31,
+   "fromAyah": 20,
+   "toSurah": 31,
+   "toAyah": 28,
+   "ayahCount": 9
+  },
+  {
+   "index": 414,
+   "fromSurah": 31,
+   "fromAyah": 29,
+   "toSurah": 31,
+   "toAyah": 34,
+   "ayahCount": 6
+  },
+  {
+   "index": 415,
+   "fromSurah": 32,
+   "fromAyah": 1,
+   "toSurah": 32,
+   "toAyah": 11,
+   "ayahCount": 11
+  },
+  {
+   "index": 416,
+   "fromSurah": 32,
+   "fromAyah": 12,
+   "toSurah": 32,
+   "toAyah": 20,
+   "ayahCount": 9
+  },
+  {
+   "index": 417,
+   "fromSurah": 32,
+   "fromAyah": 21,
+   "toSurah": 32,
+   "toAyah": 30,
+   "ayahCount": 10
+  },
+  {
+   "index": 418,
+   "fromSurah": 33,
+   "fromAyah": 1,
+   "toSurah": 33,
+   "toAyah": 6,
+   "ayahCount": 6
+  },
+  {
+   "index": 419,
+   "fromSurah": 33,
+   "fromAyah": 7,
+   "toSurah": 33,
+   "toAyah": 15,
+   "ayahCount": 9
+  },
+  {
+   "index": 420,
+   "fromSurah": 33,
+   "fromAyah": 16,
+   "toSurah": 33,
+   "toAyah": 22,
+   "ayahCount": 7
+  },
+  {
+   "index": 421,
+   "fromSurah": 33,
+   "fromAyah": 23,
+   "toSurah": 33,
+   "toAyah": 30,
+   "ayahCount": 8
+  },
+  {
+   "index": 422,
+   "fromSurah": 33,
+   "fromAyah": 31,
+   "toSurah": 33,
+   "toAyah": 35,
+   "ayahCount": 5
+  },
+  {
+   "index": 423,
+   "fromSurah": 33,
+   "fromAyah": 36,
+   "toSurah": 33,
+   "toAyah": 43,
+   "ayahCount": 8
+  },
+  {
+   "index": 424,
+   "fromSurah": 33,
+   "fromAyah": 44,
+   "toSurah": 33,
+   "toAyah": 50,
+   "ayahCount": 7
+  },
+  {
+   "index": 425,
+   "fromSurah": 33,
+   "fromAyah": 51,
+   "toSurah": 33,
+   "toAyah": 54,
+   "ayahCount": 4
+  },
+  {
+   "index": 426,
+   "fromSurah": 33,
+   "fromAyah": 55,
+   "toSurah": 33,
+   "toAyah": 62,
+   "ayahCount": 8
+  },
+  {
+   "index": 427,
+   "fromSurah": 33,
+   "fromAyah": 63,
+   "toSurah": 33,
+   "toAyah": 73,
+   "ayahCount": 11
+  },
+  {
+   "index": 428,
+   "fromSurah": 34,
+   "fromAyah": 1,
+   "toSurah": 34,
+   "toAyah": 7,
+   "ayahCount": 7
+  },
+  {
+   "index": 429,
+   "fromSurah": 34,
+   "fromAyah": 8,
+   "toSurah": 34,
+   "toAyah": 14,
+   "ayahCount": 7
+  },
+  {
+   "index": 430,
+   "fromSurah": 34,
+   "fromAyah": 15,
+   "toSurah": 34,
+   "toAyah": 22,
+   "ayahCount": 8
+  },
+  {
+   "index": 431,
+   "fromSurah": 34,
+   "fromAyah": 23,
+   "toSurah": 34,
+   "toAyah": 31,
+   "ayahCount": 9
+  },
+  {
+   "index": 432,
+   "fromSurah": 34,
+   "fromAyah": 32,
+   "toSurah": 34,
+   "toAyah": 39,
+   "ayahCount": 8
+  },
+  {
+   "index": 433,
+   "fromSurah": 34,
+   "fromAyah": 40,
+   "toSurah": 34,
+   "toAyah": 48,
+   "ayahCount": 9
+  },
+  {
+   "index": 434,
+   "fromSurah": 34,
+   "fromAyah": 49,
+   "toSurah": 35,
+   "toAyah": 3,
+   "ayahCount": 9
+  },
+  {
+   "index": 435,
+   "fromSurah": 35,
+   "fromAyah": 4,
+   "toSurah": 35,
+   "toAyah": 11,
+   "ayahCount": 8
+  },
+  {
+   "index": 436,
+   "fromSurah": 35,
+   "fromAyah": 12,
+   "toSurah": 35,
+   "toAyah": 18,
+   "ayahCount": 7
+  },
+  {
+   "index": 437,
+   "fromSurah": 35,
+   "fromAyah": 19,
+   "toSurah": 35,
+   "toAyah": 30,
+   "ayahCount": 12
+  },
+  {
+   "index": 438,
+   "fromSurah": 35,
+   "fromAyah": 31,
+   "toSurah": 35,
+   "toAyah": 38,
+   "ayahCount": 8
+  },
+  {
+   "index": 439,
+   "fromSurah": 35,
+   "fromAyah": 39,
+   "toSurah": 35,
+   "toAyah": 44,
+   "ayahCount": 6
+  },
+  {
+   "index": 440,
+   "fromSurah": 35,
+   "fromAyah": 45,
+   "toSurah": 36,
+   "toAyah": 12,
+   "ayahCount": 13
+  },
+  {
+   "index": 441,
+   "fromSurah": 36,
+   "fromAyah": 13,
+   "toSurah": 36,
+   "toAyah": 27,
+   "ayahCount": 15
+  },
+  {
+   "index": 442,
+   "fromSurah": 36,
+   "fromAyah": 28,
+   "toSurah": 36,
+   "toAyah": 40,
+   "ayahCount": 13
+  },
+  {
+   "index": 443,
+   "fromSurah": 36,
+   "fromAyah": 41,
+   "toSurah": 36,
+   "toAyah": 54,
+   "ayahCount": 14
+  },
+  {
+   "index": 444,
+   "fromSurah": 36,
+   "fromAyah": 55,
+   "toSurah": 36,
+   "toAyah": 70,
+   "ayahCount": 16
+  },
+  {
+   "index": 445,
+   "fromSurah": 36,
+   "fromAyah": 71,
+   "toSurah": 36,
+   "toAyah": 83,
+   "ayahCount": 13
+  },
+  {
+   "index": 446,
+   "fromSurah": 37,
+   "fromAyah": 1,
+   "toSurah": 37,
+   "toAyah": 24,
+   "ayahCount": 24
+  },
+  {
+   "index": 447,
+   "fromSurah": 37,
+   "fromAyah": 25,
+   "toSurah": 37,
+   "toAyah": 51,
+   "ayahCount": 27
+  },
+  {
+   "index": 448,
+   "fromSurah": 37,
+   "fromAyah": 52,
+   "toSurah": 37,
+   "toAyah": 76,
+   "ayahCount": 25
+  },
+  {
+   "index": 449,
+   "fromSurah": 37,
+   "fromAyah": 77,
+   "toSurah": 37,
+   "toAyah": 102,
+   "ayahCount": 26
+  },
+  {
+   "index": 450,
+   "fromSurah": 37,
+   "fromAyah": 103,
+   "toSurah": 37,
+   "toAyah": 126,
+   "ayahCount": 24
+  },
+  {
+   "index": 451,
+   "fromSurah": 37,
+   "fromAyah": 127,
+   "toSurah": 37,
+   "toAyah": 153,
+   "ayahCount": 27
+  },
+  {
+   "index": 452,
+   "fromSurah": 37,
+   "fromAyah": 154,
+   "toSurah": 37,
+   "toAyah": 182,
+   "ayahCount": 29
+  },
+  {
+   "index": 453,
+   "fromSurah": 38,
+   "fromAyah": 1,
+   "toSurah": 38,
+   "toAyah": 16,
+   "ayahCount": 16
+  },
+  {
+   "index": 454,
+   "fromSurah": 38,
+   "fromAyah": 17,
+   "toSurah": 38,
+   "toAyah": 26,
+   "ayahCount": 10
+  },
+  {
+   "index": 455,
+   "fromSurah": 38,
+   "fromAyah": 27,
+   "toSurah": 38,
+   "toAyah": 42,
+   "ayahCount": 16
+  },
+  {
+   "index": 456,
+   "fromSurah": 38,
+   "fromAyah": 43,
+   "toSurah": 38,
+   "toAyah": 61,
+   "ayahCount": 19
+  },
+  {
+   "index": 457,
+   "fromSurah": 38,
+   "fromAyah": 62,
+   "toSurah": 38,
+   "toAyah": 83,
+   "ayahCount": 22
+  },
+  {
+   "index": 458,
+   "fromSurah": 38,
+   "fromAyah": 84,
+   "toSurah": 39,
+   "toAyah": 5,
+   "ayahCount": 10
+  },
+  {
+   "index": 459,
+   "fromSurah": 39,
+   "fromAyah": 6,
+   "toSurah": 39,
+   "toAyah": 10,
+   "ayahCount": 5
+  },
+  {
+   "index": 460,
+   "fromSurah": 39,
+   "fromAyah": 11,
+   "toSurah": 39,
+   "toAyah": 21,
+   "ayahCount": 11
+  },
+  {
+   "index": 461,
+   "fromSurah": 39,
+   "fromAyah": 22,
+   "toSurah": 39,
+   "toAyah": 31,
+   "ayahCount": 10
+  },
+  {
+   "index": 462,
+   "fromSurah": 39,
+   "fromAyah": 32,
+   "toSurah": 39,
+   "toAyah": 40,
+   "ayahCount": 9
+  },
+  {
+   "index": 463,
+   "fromSurah": 39,
+   "fromAyah": 41,
+   "toSurah": 39,
+   "toAyah": 47,
+   "ayahCount": 7
+  },
+  {
+   "index": 464,
+   "fromSurah": 39,
+   "fromAyah": 48,
+   "toSurah": 39,
+   "toAyah": 56,
+   "ayahCount": 9
+  },
+  {
+   "index": 465,
+   "fromSurah": 39,
+   "fromAyah": 57,
+   "toSurah": 39,
+   "toAyah": 67,
+   "ayahCount": 11
+  },
+  {
+   "index": 466,
+   "fromSurah": 39,
+   "fromAyah": 68,
+   "toSurah": 39,
+   "toAyah": 74,
+   "ayahCount": 7
+  },
+  {
+   "index": 467,
+   "fromSurah": 39,
+   "fromAyah": 75,
+   "toSurah": 40,
+   "toAyah": 7,
+   "ayahCount": 8
+  },
+  {
+   "index": 468,
+   "fromSurah": 40,
+   "fromAyah": 8,
+   "toSurah": 40,
+   "toAyah": 16,
+   "ayahCount": 9
+  },
+  {
+   "index": 469,
+   "fromSurah": 40,
+   "fromAyah": 17,
+   "toSurah": 40,
+   "toAyah": 25,
+   "ayahCount": 9
+  },
+  {
+   "index": 470,
+   "fromSurah": 40,
+   "fromAyah": 26,
+   "toSurah": 40,
+   "toAyah": 33,
+   "ayahCount": 8
+  },
+  {
+   "index": 471,
+   "fromSurah": 40,
+   "fromAyah": 34,
+   "toSurah": 40,
+   "toAyah": 40,
+   "ayahCount": 7
+  },
+  {
+   "index": 472,
+   "fromSurah": 40,
+   "fromAyah": 41,
+   "toSurah": 40,
+   "toAyah": 49,
+   "ayahCount": 9
+  },
+  {
+   "index": 473,
+   "fromSurah": 40,
+   "fromAyah": 50,
+   "toSurah": 40,
+   "toAyah": 58,
+   "ayahCount": 9
+  },
+  {
+   "index": 474,
+   "fromSurah": 40,
+   "fromAyah": 59,
+   "toSurah": 40,
+   "toAyah": 66,
+   "ayahCount": 8
+  },
+  {
+   "index": 475,
+   "fromSurah": 40,
+   "fromAyah": 67,
+   "toSurah": 40,
+   "toAyah": 77,
+   "ayahCount": 11
+  },
+  {
+   "index": 476,
+   "fromSurah": 40,
+   "fromAyah": 78,
+   "toSurah": 40,
+   "toAyah": 85,
+   "ayahCount": 8
+  },
+  {
+   "index": 477,
+   "fromSurah": 41,
+   "fromAyah": 1,
+   "toSurah": 41,
+   "toAyah": 11,
+   "ayahCount": 11
+  },
+  {
+   "index": 478,
+   "fromSurah": 41,
+   "fromAyah": 12,
+   "toSurah": 41,
+   "toAyah": 20,
+   "ayahCount": 9
+  },
+  {
+   "index": 479,
+   "fromSurah": 41,
+   "fromAyah": 21,
+   "toSurah": 41,
+   "toAyah": 29,
+   "ayahCount": 9
+  },
+  {
+   "index": 480,
+   "fromSurah": 41,
+   "fromAyah": 30,
+   "toSurah": 41,
+   "toAyah": 38,
+   "ayahCount": 9
+  },
+  {
+   "index": 481,
+   "fromSurah": 41,
+   "fromAyah": 39,
+   "toSurah": 41,
+   "toAyah": 46,
+   "ayahCount": 8
+  },
+  {
+   "index": 482,
+   "fromSurah": 41,
+   "fromAyah": 47,
+   "toSurah": 41,
+   "toAyah": 54,
+   "ayahCount": 8
+  },
+  {
+   "index": 483,
+   "fromSurah": 42,
+   "fromAyah": 1,
+   "toSurah": 42,
+   "toAyah": 10,
+   "ayahCount": 10
+  },
+  {
+   "index": 484,
+   "fromSurah": 42,
+   "fromAyah": 11,
+   "toSurah": 42,
+   "toAyah": 15,
+   "ayahCount": 5
+  },
+  {
+   "index": 485,
+   "fromSurah": 42,
+   "fromAyah": 16,
+   "toSurah": 42,
+   "toAyah": 22,
+   "ayahCount": 7
+  },
+  {
+   "index": 486,
+   "fromSurah": 42,
+   "fromAyah": 23,
+   "toSurah": 42,
+   "toAyah": 31,
+   "ayahCount": 9
+  },
+  {
+   "index": 487,
+   "fromSurah": 42,
+   "fromAyah": 32,
+   "toSurah": 42,
+   "toAyah": 44,
+   "ayahCount": 13
+  },
+  {
+   "index": 488,
+   "fromSurah": 42,
+   "fromAyah": 45,
+   "toSurah": 42,
+   "toAyah": 51,
+   "ayahCount": 7
+  },
+  {
+   "index": 489,
+   "fromSurah": 42,
+   "fromAyah": 52,
+   "toSurah": 43,
+   "toAyah": 10,
+   "ayahCount": 12
+  },
+  {
+   "index": 490,
+   "fromSurah": 43,
+   "fromAyah": 11,
+   "toSurah": 43,
+   "toAyah": 22,
+   "ayahCount": 12
+  },
+  {
+   "index": 491,
+   "fromSurah": 43,
+   "fromAyah": 23,
+   "toSurah": 43,
+   "toAyah": 33,
+   "ayahCount": 11
+  },
+  {
+   "index": 492,
+   "fromSurah": 43,
+   "fromAyah": 34,
+   "toSurah": 43,
+   "toAyah": 47,
+   "ayahCount": 14
+  },
+  {
+   "index": 493,
+   "fromSurah": 43,
+   "fromAyah": 48,
+   "toSurah": 43,
+   "toAyah": 60,
+   "ayahCount": 13
+  },
+  {
+   "index": 494,
+   "fromSurah": 43,
+   "fromAyah": 61,
+   "toSurah": 43,
+   "toAyah": 73,
+   "ayahCount": 13
+  },
+  {
+   "index": 495,
+   "fromSurah": 43,
+   "fromAyah": 74,
+   "toSurah": 43,
+   "toAyah": 89,
+   "ayahCount": 16
+  },
+  {
+   "index": 496,
+   "fromSurah": 44,
+   "fromAyah": 1,
+   "toSurah": 44,
+   "toAyah": 18,
+   "ayahCount": 18
+  },
+  {
+   "index": 497,
+   "fromSurah": 44,
+   "fromAyah": 19,
+   "toSurah": 44,
+   "toAyah": 39,
+   "ayahCount": 21
+  },
+  {
+   "index": 498,
+   "fromSurah": 44,
+   "fromAyah": 40,
+   "toSurah": 44,
+   "toAyah": 59,
+   "ayahCount": 20
+  },
+  {
+   "index": 499,
+   "fromSurah": 45,
+   "fromAyah": 1,
+   "toSurah": 45,
+   "toAyah": 13,
+   "ayahCount": 13
+  },
+  {
+   "index": 500,
+   "fromSurah": 45,
+   "fromAyah": 14,
+   "toSurah": 45,
+   "toAyah": 22,
+   "ayahCount": 9
+  },
+  {
+   "index": 501,
+   "fromSurah": 45,
+   "fromAyah": 23,
+   "toSurah": 45,
+   "toAyah": 32,
+   "ayahCount": 10
+  },
+  {
+   "index": 502,
+   "fromSurah": 45,
+   "fromAyah": 33,
+   "toSurah": 46,
+   "toAyah": 5,
+   "ayahCount": 10
+  },
+  {
+   "index": 503,
+   "fromSurah": 46,
+   "fromAyah": 6,
+   "toSurah": 46,
+   "toAyah": 14,
+   "ayahCount": 9
+  },
+  {
+   "index": 504,
+   "fromSurah": 46,
+   "fromAyah": 15,
+   "toSurah": 46,
+   "toAyah": 20,
+   "ayahCount": 6
+  },
+  {
+   "index": 505,
+   "fromSurah": 46,
+   "fromAyah": 21,
+   "toSurah": 46,
+   "toAyah": 28,
+   "ayahCount": 8
+  },
+  {
+   "index": 506,
+   "fromSurah": 46,
+   "fromAyah": 29,
+   "toSurah": 46,
+   "toAyah": 35,
+   "ayahCount": 7
+  },
+  {
+   "index": 507,
+   "fromSurah": 47,
+   "fromAyah": 1,
+   "toSurah": 47,
+   "toAyah": 11,
+   "ayahCount": 11
+  },
+  {
+   "index": 508,
+   "fromSurah": 47,
+   "fromAyah": 12,
+   "toSurah": 47,
+   "toAyah": 19,
+   "ayahCount": 8
+  },
+  {
+   "index": 509,
+   "fromSurah": 47,
+   "fromAyah": 20,
+   "toSurah": 47,
+   "toAyah": 29,
+   "ayahCount": 10
+  },
+  {
+   "index": 510,
+   "fromSurah": 47,
+   "fromAyah": 30,
+   "toSurah": 47,
+   "toAyah": 38,
+   "ayahCount": 9
+  },
+  {
+   "index": 511,
+   "fromSurah": 48,
+   "fromAyah": 1,
+   "toSurah": 48,
+   "toAyah": 9,
+   "ayahCount": 9
+  },
+  {
+   "index": 512,
+   "fromSurah": 48,
+   "fromAyah": 10,
+   "toSurah": 48,
+   "toAyah": 15,
+   "ayahCount": 6
+  },
+  {
+   "index": 513,
+   "fromSurah": 48,
+   "fromAyah": 16,
+   "toSurah": 48,
+   "toAyah": 23,
+   "ayahCount": 8
+  },
+  {
+   "index": 514,
+   "fromSurah": 48,
+   "fromAyah": 24,
+   "toSurah": 48,
+   "toAyah": 28,
+   "ayahCount": 5
+  },
+  {
+   "index": 515,
+   "fromSurah": 48,
+   "fromAyah": 29,
+   "toSurah": 49,
+   "toAyah": 4,
+   "ayahCount": 5
+  },
+  {
+   "index": 516,
+   "fromSurah": 49,
+   "fromAyah": 5,
+   "toSurah": 49,
+   "toAyah": 11,
+   "ayahCount": 7
+  },
+  {
+   "index": 517,
+   "fromSurah": 49,
+   "fromAyah": 12,
+   "toSurah": 49,
+   "toAyah": 18,
+   "ayahCount": 7
+  },
+  {
+   "index": 518,
+   "fromSurah": 50,
+   "fromAyah": 1,
+   "toSurah": 50,
+   "toAyah": 15,
+   "ayahCount": 15
+  },
+  {
+   "index": 519,
+   "fromSurah": 50,
+   "fromAyah": 16,
+   "toSurah": 50,
+   "toAyah": 35,
+   "ayahCount": 20
+  },
+  {
+   "index": 520,
+   "fromSurah": 50,
+   "fromAyah": 36,
+   "toSurah": 51,
+   "toAyah": 6,
+   "ayahCount": 16
+  },
+  {
+   "index": 521,
+   "fromSurah": 51,
+   "fromAyah": 7,
+   "toSurah": 51,
+   "toAyah": 30,
+   "ayahCount": 24
+  },
+  {
+   "index": 522,
+   "fromSurah": 51,
+   "fromAyah": 31,
+   "toSurah": 51,
+   "toAyah": 51,
+   "ayahCount": 21
+  },
+  {
+   "index": 523,
+   "fromSurah": 51,
+   "fromAyah": 52,
+   "toSurah": 52,
+   "toAyah": 14,
+   "ayahCount": 23
+  },
+  {
+   "index": 524,
+   "fromSurah": 52,
+   "fromAyah": 15,
+   "toSurah": 52,
+   "toAyah": 31,
+   "ayahCount": 17
+  },
+  {
+   "index": 525,
+   "fromSurah": 52,
+   "fromAyah": 32,
+   "toSurah": 52,
+   "toAyah": 49,
+   "ayahCount": 18
+  },
+  {
+   "index": 526,
+   "fromSurah": 53,
+   "fromAyah": 1,
+   "toSurah": 53,
+   "toAyah": 26,
+   "ayahCount": 26
+  },
+  {
+   "index": 527,
+   "fromSurah": 53,
+   "fromAyah": 27,
+   "toSurah": 53,
+   "toAyah": 44,
+   "ayahCount": 18
+  },
+  {
+   "index": 528,
+   "fromSurah": 53,
+   "fromAyah": 45,
+   "toSurah": 54,
+   "toAyah": 6,
+   "ayahCount": 24
+  },
+  {
+   "index": 529,
+   "fromSurah": 54,
+   "fromAyah": 7,
+   "toSurah": 54,
+   "toAyah": 27,
+   "ayahCount": 21
+  },
+  {
+   "index": 530,
+   "fromSurah": 54,
+   "fromAyah": 28,
+   "toSurah": 54,
+   "toAyah": 49,
+   "ayahCount": 22
+  },
+  {
+   "index": 531,
+   "fromSurah": 54,
+   "fromAyah": 50,
+   "toSurah": 55,
+   "toAyah": 16,
+   "ayahCount": 22
+  },
+  {
+   "index": 532,
+   "fromSurah": 55,
+   "fromAyah": 17,
+   "toSurah": 55,
+   "toAyah": 40,
+   "ayahCount": 24
+  },
+  {
+   "index": 533,
+   "fromSurah": 55,
+   "fromAyah": 41,
+   "toSurah": 55,
+   "toAyah": 67,
+   "ayahCount": 27
+  },
+  {
+   "index": 534,
+   "fromSurah": 55,
+   "fromAyah": 68,
+   "toSurah": 56,
+   "toAyah": 16,
+   "ayahCount": 27
+  },
+  {
+   "index": 535,
+   "fromSurah": 56,
+   "fromAyah": 17,
+   "toSurah": 56,
+   "toAyah": 50,
+   "ayahCount": 34
+  },
+  {
+   "index": 536,
+   "fromSurah": 56,
+   "fromAyah": 51,
+   "toSurah": 56,
+   "toAyah": 76,
+   "ayahCount": 26
+  },
+  {
+   "index": 537,
+   "fromSurah": 56,
+   "fromAyah": 77,
+   "toSurah": 57,
+   "toAyah": 3,
+   "ayahCount": 23
+  },
+  {
+   "index": 538,
+   "fromSurah": 57,
+   "fromAyah": 4,
+   "toSurah": 57,
+   "toAyah": 11,
+   "ayahCount": 8
+  },
+  {
+   "index": 539,
+   "fromSurah": 57,
+   "fromAyah": 12,
+   "toSurah": 57,
+   "toAyah": 18,
+   "ayahCount": 7
+  },
+  {
+   "index": 540,
+   "fromSurah": 57,
+   "fromAyah": 19,
+   "toSurah": 57,
+   "toAyah": 24,
+   "ayahCount": 6
+  },
+  {
+   "index": 541,
+   "fromSurah": 57,
+   "fromAyah": 25,
+   "toSurah": 57,
+   "toAyah": 29,
+   "ayahCount": 5
+  },
+  {
+   "index": 542,
+   "fromSurah": 58,
+   "fromAyah": 1,
+   "toSurah": 58,
+   "toAyah": 6,
+   "ayahCount": 6
+  },
+  {
+   "index": 543,
+   "fromSurah": 58,
+   "fromAyah": 7,
+   "toSurah": 58,
+   "toAyah": 11,
+   "ayahCount": 5
+  },
+  {
+   "index": 544,
+   "fromSurah": 58,
+   "fromAyah": 12,
+   "toSurah": 58,
+   "toAyah": 21,
+   "ayahCount": 10
+  },
+  {
+   "index": 545,
+   "fromSurah": 58,
+   "fromAyah": 22,
+   "toSurah": 59,
+   "toAyah": 3,
+   "ayahCount": 4
+  },
+  {
+   "index": 546,
+   "fromSurah": 59,
+   "fromAyah": 4,
+   "toSurah": 59,
+   "toAyah": 9,
+   "ayahCount": 6
+  },
+  {
+   "index": 547,
+   "fromSurah": 59,
+   "fromAyah": 10,
+   "toSurah": 59,
+   "toAyah": 16,
+   "ayahCount": 7
+  },
+  {
+   "index": 548,
+   "fromSurah": 59,
+   "fromAyah": 17,
+   "toSurah": 59,
+   "toAyah": 24,
+   "ayahCount": 8
+  },
+  {
+   "index": 549,
+   "fromSurah": 60,
+   "fromAyah": 1,
+   "toSurah": 60,
+   "toAyah": 5,
+   "ayahCount": 5
+  },
+  {
+   "index": 550,
+   "fromSurah": 60,
+   "fromAyah": 6,
+   "toSurah": 60,
+   "toAyah": 11,
+   "ayahCount": 6
+  },
+  {
+   "index": 551,
+   "fromSurah": 60,
+   "fromAyah": 12,
+   "toSurah": 61,
+   "toAyah": 5,
+   "ayahCount": 7
+  },
+  {
+   "index": 552,
+   "fromSurah": 61,
+   "fromAyah": 6,
+   "toSurah": 61,
+   "toAyah": 14,
+   "ayahCount": 9
+  },
+  {
+   "index": 553,
+   "fromSurah": 62,
+   "fromAyah": 1,
+   "toSurah": 62,
+   "toAyah": 8,
+   "ayahCount": 8
+  },
+  {
+   "index": 554,
+   "fromSurah": 62,
+   "fromAyah": 9,
+   "toSurah": 63,
+   "toAyah": 4,
+   "ayahCount": 7
+  },
+  {
+   "index": 555,
+   "fromSurah": 63,
+   "fromAyah": 5,
+   "toSurah": 63,
+   "toAyah": 11,
+   "ayahCount": 7
+  },
+  {
+   "index": 556,
+   "fromSurah": 64,
+   "fromAyah": 1,
+   "toSurah": 64,
+   "toAyah": 9,
+   "ayahCount": 9
+  },
+  {
+   "index": 557,
+   "fromSurah": 64,
+   "fromAyah": 10,
+   "toSurah": 64,
+   "toAyah": 18,
+   "ayahCount": 9
+  },
+  {
+   "index": 558,
+   "fromSurah": 65,
+   "fromAyah": 1,
+   "toSurah": 65,
+   "toAyah": 5,
+   "ayahCount": 5
+  },
+  {
+   "index": 559,
+   "fromSurah": 65,
+   "fromAyah": 6,
+   "toSurah": 65,
+   "toAyah": 12,
+   "ayahCount": 7
+  },
+  {
+   "index": 560,
+   "fromSurah": 66,
+   "fromAyah": 1,
+   "toSurah": 66,
+   "toAyah": 7,
+   "ayahCount": 7
+  },
+  {
+   "index": 561,
+   "fromSurah": 66,
+   "fromAyah": 8,
+   "toSurah": 66,
+   "toAyah": 12,
+   "ayahCount": 5
+  },
+  {
+   "index": 562,
+   "fromSurah": 67,
+   "fromAyah": 1,
+   "toSurah": 67,
+   "toAyah": 12,
+   "ayahCount": 12
+  },
+  {
+   "index": 563,
+   "fromSurah": 67,
+   "fromAyah": 13,
+   "toSurah": 67,
+   "toAyah": 26,
+   "ayahCount": 14
+  },
+  {
+   "index": 564,
+   "fromSurah": 67,
+   "fromAyah": 27,
+   "toSurah": 68,
+   "toAyah": 15,
+   "ayahCount": 19
+  },
+  {
+   "index": 565,
+   "fromSurah": 68,
+   "fromAyah": 16,
+   "toSurah": 68,
+   "toAyah": 42,
+   "ayahCount": 27
+  },
+  {
+   "index": 566,
+   "fromSurah": 68,
+   "fromAyah": 43,
+   "toSurah": 69,
+   "toAyah": 8,
+   "ayahCount": 18
+  },
+  {
+   "index": 567,
+   "fromSurah": 69,
+   "fromAyah": 9,
+   "toSurah": 69,
+   "toAyah": 34,
+   "ayahCount": 26
+  },
+  {
+   "index": 568,
+   "fromSurah": 69,
+   "fromAyah": 35,
+   "toSurah": 70,
+   "toAyah": 10,
+   "ayahCount": 28
+  },
+  {
+   "index": 569,
+   "fromSurah": 70,
+   "fromAyah": 11,
+   "toSurah": 70,
+   "toAyah": 39,
+   "ayahCount": 29
+  },
+  {
+   "index": 570,
+   "fromSurah": 70,
+   "fromAyah": 40,
+   "toSurah": 71,
+   "toAyah": 10,
+   "ayahCount": 15
+  },
+  {
+   "index": 571,
+   "fromSurah": 71,
+   "fromAyah": 11,
+   "toSurah": 71,
+   "toAyah": 28,
+   "ayahCount": 18
+  },
+  {
+   "index": 572,
+   "fromSurah": 72,
+   "fromAyah": 1,
+   "toSurah": 72,
+   "toAyah": 13,
+   "ayahCount": 13
+  },
+  {
+   "index": 573,
+   "fromSurah": 72,
+   "fromAyah": 14,
+   "toSurah": 72,
+   "toAyah": 28,
+   "ayahCount": 15
+  },
+  {
+   "index": 574,
+   "fromSurah": 73,
+   "fromAyah": 1,
+   "toSurah": 73,
+   "toAyah": 19,
+   "ayahCount": 19
+  },
+  {
+   "index": 575,
+   "fromSurah": 73,
+   "fromAyah": 20,
+   "toSurah": 74,
+   "toAyah": 17,
+   "ayahCount": 18
+  },
+  {
+   "index": 576,
+   "fromSurah": 74,
+   "fromAyah": 18,
+   "toSurah": 74,
+   "toAyah": 47,
+   "ayahCount": 30
+  },
+  {
+   "index": 577,
+   "fromSurah": 74,
+   "fromAyah": 48,
+   "toSurah": 75,
+   "toAyah": 19,
+   "ayahCount": 28
+  },
+  {
+   "index": 578,
+   "fromSurah": 75,
+   "fromAyah": 20,
+   "toSurah": 76,
+   "toAyah": 5,
+   "ayahCount": 26
+  },
+  {
+   "index": 579,
+   "fromSurah": 76,
+   "fromAyah": 6,
+   "toSurah": 76,
+   "toAyah": 25,
+   "ayahCount": 20
+  },
+  {
+   "index": 580,
+   "fromSurah": 76,
+   "fromAyah": 26,
+   "toSurah": 77,
+   "toAyah": 19,
+   "ayahCount": 25
+  },
+  {
+   "index": 581,
+   "fromSurah": 77,
+   "fromAyah": 20,
+   "toSurah": 77,
+   "toAyah": 50,
+   "ayahCount": 31
+  },
+  {
+   "index": 582,
+   "fromSurah": 78,
+   "fromAyah": 1,
+   "toSurah": 78,
+   "toAyah": 30,
+   "ayahCount": 30
+  },
+  {
+   "index": 583,
+   "fromSurah": 78,
+   "fromAyah": 31,
+   "toSurah": 79,
+   "toAyah": 15,
+   "ayahCount": 25
+  },
+  {
+   "index": 584,
+   "fromSurah": 79,
+   "fromAyah": 16,
+   "toSurah": 79,
+   "toAyah": 46,
+   "ayahCount": 31
+  },
+  {
+   "index": 585,
+   "fromSurah": 80,
+   "fromAyah": 1,
+   "toSurah": 80,
+   "toAyah": 42,
+   "ayahCount": 42
+  },
+  {
+   "index": 586,
+   "fromSurah": 81,
+   "fromAyah": 1,
+   "toSurah": 81,
+   "toAyah": 29,
+   "ayahCount": 29
+  },
+  {
+   "index": 587,
+   "fromSurah": 82,
+   "fromAyah": 1,
+   "toSurah": 83,
+   "toAyah": 6,
+   "ayahCount": 25
+  },
+  {
+   "index": 588,
+   "fromSurah": 83,
+   "fromAyah": 7,
+   "toSurah": 83,
+   "toAyah": 34,
+   "ayahCount": 28
+  },
+  {
+   "index": 589,
+   "fromSurah": 83,
+   "fromAyah": 35,
+   "toSurah": 84,
+   "toAyah": 25,
+   "ayahCount": 27
+  },
+  {
+   "index": 590,
+   "fromSurah": 85,
+   "fromAyah": 1,
+   "toSurah": 85,
+   "toAyah": 22,
+   "ayahCount": 22
+  },
+  {
+   "index": 591,
+   "fromSurah": 86,
+   "fromAyah": 1,
+   "toSurah": 87,
+   "toAyah": 15,
+   "ayahCount": 32
+  },
+  {
+   "index": 592,
+   "fromSurah": 87,
+   "fromAyah": 16,
+   "toSurah": 88,
+   "toAyah": 26,
+   "ayahCount": 30
+  },
+  {
+   "index": 593,
+   "fromSurah": 89,
+   "fromAyah": 1,
+   "toSurah": 89,
+   "toAyah": 23,
+   "ayahCount": 23
+  },
+  {
+   "index": 594,
+   "fromSurah": 89,
+   "fromAyah": 24,
+   "toSurah": 90,
+   "toAyah": 20,
+   "ayahCount": 27
+  },
+  {
+   "index": 595,
+   "fromSurah": 91,
+   "fromAyah": 1,
+   "toSurah": 92,
+   "toAyah": 14,
+   "ayahCount": 29
+  },
+  {
+   "index": 596,
+   "fromSurah": 92,
+   "fromAyah": 15,
+   "toSurah": 94,
+   "toAyah": 8,
+   "ayahCount": 26
+  },
+  {
+   "index": 597,
+   "fromSurah": 95,
+   "fromAyah": 1,
+   "toSurah": 96,
+   "toAyah": 19,
+   "ayahCount": 27
+  },
+  {
+   "index": 598,
+   "fromSurah": 97,
+   "fromAyah": 1,
+   "toSurah": 98,
+   "toAyah": 7,
+   "ayahCount": 12
+  },
+  {
+   "index": 599,
+   "fromSurah": 98,
+   "fromAyah": 8,
+   "toSurah": 100,
+   "toAyah": 9,
+   "ayahCount": 18
+  },
+  {
+   "index": 600,
+   "fromSurah": 100,
+   "fromAyah": 10,
+   "toSurah": 102,
+   "toAyah": 8,
+   "ayahCount": 21
+  },
+  {
+   "index": 601,
+   "fromSurah": 103,
+   "fromAyah": 1,
+   "toSurah": 105,
+   "toAyah": 5,
+   "ayahCount": 17
+  },
+  {
+   "index": 602,
+   "fromSurah": 106,
+   "fromAyah": 1,
+   "toSurah": 108,
+   "toAyah": 3,
+   "ayahCount": 14
+  },
+  {
+   "index": 603,
+   "fromSurah": 109,
+   "fromAyah": 1,
+   "toSurah": 111,
+   "toAyah": 5,
+   "ayahCount": 14
+  },
+  {
+   "index": 604,
+   "fromSurah": 112,
+   "fromAyah": 1,
+   "toSurah": 114,
+   "toAyah": 6,
+   "ayahCount": 15
+  }
+ ],
+ "hizbs": [
+  {
+   "index": 1,
+   "fromSurah": 1,
+   "fromAyah": 1,
+   "toSurah": 2,
+   "toAyah": 74,
+   "ayahCount": 81
+  },
+  {
+   "index": 2,
+   "fromSurah": 2,
+   "fromAyah": 75,
+   "toSurah": 2,
+   "toAyah": 141,
+   "ayahCount": 67
+  },
+  {
+   "index": 3,
+   "fromSurah": 2,
+   "fromAyah": 142,
+   "toSurah": 2,
+   "toAyah": 202,
+   "ayahCount": 61
+  },
+  {
+   "index": 4,
+   "fromSurah": 2,
+   "fromAyah": 203,
+   "toSurah": 2,
+   "toAyah": 252,
+   "ayahCount": 50
+  },
+  {
+   "index": 5,
+   "fromSurah": 2,
+   "fromAyah": 253,
+   "toSurah": 3,
+   "toAyah": 14,
+   "ayahCount": 48
+  },
+  {
+   "index": 6,
+   "fromSurah": 3,
+   "fromAyah": 15,
+   "toSurah": 3,
+   "toAyah": 92,
+   "ayahCount": 78
+  },
+  {
+   "index": 7,
+   "fromSurah": 3,
+   "fromAyah": 93,
+   "toSurah": 3,
+   "toAyah": 170,
+   "ayahCount": 78
+  },
+  {
+   "index": 8,
+   "fromSurah": 3,
+   "fromAyah": 171,
+   "toSurah": 4,
+   "toAyah": 23,
+   "ayahCount": 53
+  },
+  {
+   "index": 9,
+   "fromSurah": 4,
+   "fromAyah": 24,
+   "toSurah": 4,
+   "toAyah": 87,
+   "ayahCount": 64
+  },
+  {
+   "index": 10,
+   "fromSurah": 4,
+   "fromAyah": 88,
+   "toSurah": 4,
+   "toAyah": 147,
+   "ayahCount": 60
+  },
+  {
+   "index": 11,
+   "fromSurah": 4,
+   "fromAyah": 148,
+   "toSurah": 5,
+   "toAyah": 26,
+   "ayahCount": 55
+  },
+  {
+   "index": 12,
+   "fromSurah": 5,
+   "fromAyah": 27,
+   "toSurah": 5,
+   "toAyah": 81,
+   "ayahCount": 55
+  },
+  {
+   "index": 13,
+   "fromSurah": 5,
+   "fromAyah": 82,
+   "toSurah": 6,
+   "toAyah": 35,
+   "ayahCount": 74
+  },
+  {
+   "index": 14,
+   "fromSurah": 6,
+   "fromAyah": 36,
+   "toSurah": 6,
+   "toAyah": 110,
+   "ayahCount": 75
+  },
+  {
+   "index": 15,
+   "fromSurah": 6,
+   "fromAyah": 111,
+   "toSurah": 6,
+   "toAyah": 165,
+   "ayahCount": 55
+  },
+  {
+   "index": 16,
+   "fromSurah": 7,
+   "fromAyah": 1,
+   "toSurah": 7,
+   "toAyah": 87,
+   "ayahCount": 87
+  },
+  {
+   "index": 17,
+   "fromSurah": 7,
+   "fromAyah": 88,
+   "toSurah": 7,
+   "toAyah": 170,
+   "ayahCount": 83
+  },
+  {
+   "index": 18,
+   "fromSurah": 7,
+   "fromAyah": 171,
+   "toSurah": 8,
+   "toAyah": 40,
+   "ayahCount": 76
+  },
+  {
+   "index": 19,
+   "fromSurah": 8,
+   "fromAyah": 41,
+   "toSurah": 9,
+   "toAyah": 33,
+   "ayahCount": 68
+  },
+  {
+   "index": 20,
+   "fromSurah": 9,
+   "fromAyah": 34,
+   "toSurah": 9,
+   "toAyah": 92,
+   "ayahCount": 59
+  },
+  {
+   "index": 21,
+   "fromSurah": 9,
+   "fromAyah": 93,
+   "toSurah": 10,
+   "toAyah": 25,
+   "ayahCount": 62
+  },
+  {
+   "index": 22,
+   "fromSurah": 10,
+   "fromAyah": 26,
+   "toSurah": 11,
+   "toAyah": 5,
+   "ayahCount": 89
+  },
+  {
+   "index": 23,
+   "fromSurah": 11,
+   "fromAyah": 6,
+   "toSurah": 11,
+   "toAyah": 83,
+   "ayahCount": 78
+  },
+  {
+   "index": 24,
+   "fromSurah": 11,
+   "fromAyah": 84,
+   "toSurah": 12,
+   "toAyah": 52,
+   "ayahCount": 92
+  },
+  {
+   "index": 25,
+   "fromSurah": 12,
+   "fromAyah": 53,
+   "toSurah": 13,
+   "toAyah": 18,
+   "ayahCount": 77
+  },
+  {
+   "index": 26,
+   "fromSurah": 13,
+   "fromAyah": 19,
+   "toSurah": 14,
+   "toAyah": 52,
+   "ayahCount": 77
+  },
+  {
+   "index": 27,
+   "fromSurah": 15,
+   "fromAyah": 1,
+   "toSurah": 16,
+   "toAyah": 50,
+   "ayahCount": 149
+  },
+  {
+   "index": 28,
+   "fromSurah": 16,
+   "fromAyah": 51,
+   "toSurah": 16,
+   "toAyah": 128,
+   "ayahCount": 78
+  },
+  {
+   "index": 29,
+   "fromSurah": 17,
+   "fromAyah": 1,
+   "toSurah": 17,
+   "toAyah": 98,
+   "ayahCount": 98
+  },
+  {
+   "index": 30,
+   "fromSurah": 17,
+   "fromAyah": 99,
+   "toSurah": 18,
+   "toAyah": 74,
+   "ayahCount": 87
+  },
+  {
+   "index": 31,
+   "fromSurah": 18,
+   "fromAyah": 75,
+   "toSurah": 19,
+   "toAyah": 98,
+   "ayahCount": 134
+  },
+  {
+   "index": 32,
+   "fromSurah": 20,
+   "fromAyah": 1,
+   "toSurah": 20,
+   "toAyah": 135,
+   "ayahCount": 135
+  },
+  {
+   "index": 33,
+   "fromSurah": 21,
+   "fromAyah": 1,
+   "toSurah": 21,
+   "toAyah": 112,
+   "ayahCount": 112
+  },
+  {
+   "index": 34,
+   "fromSurah": 22,
+   "fromAyah": 1,
+   "toSurah": 22,
+   "toAyah": 78,
+   "ayahCount": 78
+  },
+  {
+   "index": 35,
+   "fromSurah": 23,
+   "fromAyah": 1,
+   "toSurah": 24,
+   "toAyah": 20,
+   "ayahCount": 138
+  },
+  {
+   "index": 36,
+   "fromSurah": 24,
+   "fromAyah": 21,
+   "toSurah": 25,
+   "toAyah": 20,
+   "ayahCount": 64
+  },
+  {
+   "index": 37,
+   "fromSurah": 25,
+   "fromAyah": 21,
+   "toSurah": 26,
+   "toAyah": 110,
+   "ayahCount": 167
+  },
+  {
+   "index": 38,
+   "fromSurah": 26,
+   "fromAyah": 111,
+   "toSurah": 27,
+   "toAyah": 55,
+   "ayahCount": 172
+  },
+  {
+   "index": 39,
+   "fromSurah": 27,
+   "fromAyah": 56,
+   "toSurah": 28,
+   "toAyah": 50,
+   "ayahCount": 88
+  },
+  {
+   "index": 40,
+   "fromSurah": 28,
+   "fromAyah": 51,
+   "toSurah": 29,
+   "toAyah": 45,
+   "ayahCount": 83
+  },
+  {
+   "index": 41,
+   "fromSurah": 29,
+   "fromAyah": 46,
+   "toSurah": 31,
+   "toAyah": 21,
+   "ayahCount": 105
+  },
+  {
+   "index": 42,
+   "fromSurah": 31,
+   "fromAyah": 22,
+   "toSurah": 33,
+   "toAyah": 30,
+   "ayahCount": 73
+  },
+  {
+   "index": 43,
+   "fromSurah": 33,
+   "fromAyah": 31,
+   "toSurah": 34,
+   "toAyah": 23,
+   "ayahCount": 66
+  },
+  {
+   "index": 44,
+   "fromSurah": 34,
+   "fromAyah": 24,
+   "toSurah": 36,
+   "toAyah": 27,
+   "ayahCount": 103
+  },
+  {
+   "index": 45,
+   "fromSurah": 36,
+   "fromAyah": 28,
+   "toSurah": 37,
+   "toAyah": 144,
+   "ayahCount": 200
+  },
+  {
+   "index": 46,
+   "fromSurah": 37,
+   "fromAyah": 145,
+   "toSurah": 39,
+   "toAyah": 31,
+   "ayahCount": 157
+  },
+  {
+   "index": 47,
+   "fromSurah": 39,
+   "fromAyah": 32,
+   "toSurah": 40,
+   "toAyah": 40,
+   "ayahCount": 84
+  },
+  {
+   "index": 48,
+   "fromSurah": 40,
+   "fromAyah": 41,
+   "toSurah": 41,
+   "toAyah": 46,
+   "ayahCount": 91
+  },
+  {
+   "index": 49,
+   "fromSurah": 41,
+   "fromAyah": 47,
+   "toSurah": 43,
+   "toAyah": 23,
+   "ayahCount": 84
+  },
+  {
+   "index": 50,
+   "fromSurah": 43,
+   "fromAyah": 24,
+   "toSurah": 45,
+   "toAyah": 37,
+   "ayahCount": 162
+  },
+  {
+   "index": 51,
+   "fromSurah": 46,
+   "fromAyah": 1,
+   "toSurah": 48,
+   "toAyah": 17,
+   "ayahCount": 90
+  },
+  {
+   "index": 52,
+   "fromSurah": 48,
+   "fromAyah": 18,
+   "toSurah": 51,
+   "toAyah": 30,
+   "ayahCount": 105
+  },
+  {
+   "index": 53,
+   "fromSurah": 51,
+   "fromAyah": 31,
+   "toSurah": 54,
+   "toAyah": 55,
+   "ayahCount": 196
+  },
+  {
+   "index": 54,
+   "fromSurah": 55,
+   "fromAyah": 1,
+   "toSurah": 57,
+   "toAyah": 29,
+   "ayahCount": 203
+  },
+  {
+   "index": 55,
+   "fromSurah": 58,
+   "fromAyah": 1,
+   "toSurah": 61,
+   "toAyah": 14,
+   "ayahCount": 73
+  },
+  {
+   "index": 56,
+   "fromSurah": 62,
+   "fromAyah": 1,
+   "toSurah": 66,
+   "toAyah": 12,
+   "ayahCount": 64
+  },
+  {
+   "index": 57,
+   "fromSurah": 67,
+   "fromAyah": 1,
+   "toSurah": 71,
+   "toAyah": 28,
+   "ayahCount": 206
+  },
+  {
+   "index": 58,
+   "fromSurah": 72,
+   "fromAyah": 1,
+   "toSurah": 77,
+   "toAyah": 50,
+   "ayahCount": 225
+  },
+  {
+   "index": 59,
+   "fromSurah": 78,
+   "fromAyah": 1,
+   "toSurah": 86,
+   "toAyah": 17,
+   "ayahCount": 276
+  },
+  {
+   "index": 60,
+   "fromSurah": 87,
+   "fromAyah": 1,
+   "toSurah": 114,
+   "toAyah": 6,
+   "ayahCount": 288
+  }
+ ]
+}

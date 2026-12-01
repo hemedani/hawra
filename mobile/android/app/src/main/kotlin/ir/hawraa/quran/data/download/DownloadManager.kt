@@ -1,9 +1,12 @@
 package ir.hawraa.quran.data.download
 
+import ir.hawraa.quran.data.local.DoneVerseRow
 import ir.hawraa.quran.data.local.DownloadBatch
 import ir.hawraa.quran.data.local.DownloadDao
 import ir.hawraa.quran.data.local.DownloadEntity
 import ir.hawraa.quran.data.local.DownloadState
+import ir.hawraa.quran.data.local.EditionHolding
+import ir.hawraa.quran.data.media.MediaCatalogueClient
 import ir.hawraa.quran.di.AudioRoot
 import ir.hawraa.quran.di.ServerUrl
 import ir.hawraa.quran.domain.Clock
@@ -15,6 +18,7 @@ import ir.hawraa.quran.domain.download.LocalAudioEntry
 import ir.hawraa.quran.domain.download.LocalAudioIndex
 import ir.hawraa.quran.domain.download.LocalAudioSource
 import ir.hawraa.quran.domain.download.LocalJuzFile
+import ir.hawraa.quran.domain.media.MediaEdition
 import ir.hawraa.quran.domain.recitation.AyahNumbering
 import ir.hawraa.quran.domain.recitation.AyahUrl
 import java.io.File
@@ -70,6 +74,7 @@ data class DownloadRun(
 class DownloadManager @Inject constructor(
     private val dao: DownloadDao,
     private val catalogueClient: DownloadCatalogueClient,
+    private val mediaClient: MediaCatalogueClient,
     private val catalogue: RecitationCatalogueRepository,
     private val fetcher: FileFetcher,
     @AudioRoot private val audioRoot: File,
@@ -90,6 +95,29 @@ class DownloadManager @Inject constructor(
     fun observeTotalBytes(): Flow<Long> = dao.observeTotalBytes()
 
     fun observePending(): Flow<Int> = dao.observePendingCount()
+
+    /** Per-edition holdings, for the voice list's "what do I already have from this reciter" line. */
+    fun observeHoldings(): Flow<List<EditionHolding>> = dao.observeEditionHoldings()
+
+    /** The verses of one edition on disk, as a live coverage source for the range grid. */
+    fun observeDoneVerses(editionKey: String): Flow<List<DoneVerseRow>> = dao.observeDoneVerses(editionKey)
+
+    /**
+     * Bytes the device has left where the audio actually lands.
+     *
+     * `File.getUsableSpace()` answers 0 for a path that does not exist yet, which is exactly the
+     * state of a fresh install's audio directory — so the walk climbs to the nearest real ancestor
+     * rather than reporting an alarming "۰ باقی‌مانده". Zero therefore means genuinely unknown.
+     */
+    fun freeBytes(): Long {
+        var directory: File? = audioRoot
+        while (directory != null) {
+            val usable = directory.usableSpace
+            if (usable > 0L) return usable
+            directory = directory.parentFile
+        }
+        return 0L
+    }
 
     /**
      * Asks the server what this edition/scope needs and queues it.
@@ -115,40 +143,51 @@ class DownloadManager @Inject constructor(
             return Result.failure(IllegalStateException("manifest for ${scope.scopeKey} is empty"))
         }
 
-        val now = clock.nowMillis()
-        val rows = manifest.files.map { file ->
-            DownloadEntity(
-                editionKey = edition.key,
-                reciterKey = edition.reciterKey,
-                fileKey = file.key,
-                scope = scope.wire,
-                scopeKey = scope.scopeKey,
-                surah = file.surah,
-                ayah = file.ayah,
-                juz = file.juz,
-                url = file.url,
-                relativePath = file.relativePath,
-                expectedBytes = file.bytes,
-                requestedAt = now,
-            )
+        return Result.success(enqueue(manifest, scope))
+    }
+
+    /**
+     * Queues a spoken translation/tafsir download (plan 08 AD32).
+     *
+     * The manifest comes from `mediaEdition/getDownloadManifest`, with the same offline fallback as
+     * recitation; the media edition is its own "reciter" in the table, so `reciterKey = media.key`.
+     * The rest of the engine — dedupe, retry, per-file failure — is unchanged, which is the whole
+     * point of reusing it.
+     */
+    suspend fun requestMedia(media: MediaEdition, scope: DownloadScope): Result<DownloadRequest> {
+        if (!media.isVerified) {
+            return Result.failure(IllegalStateException("media ${media.key} is not verified"))
         }
-        dao.insertIfAbsent(rows)
+        val manifest = mediaClient
+            .manifest(media, scope)
+            .getOrElse {
+                LocalManifestFactory.buildForMedia(media, scope, serverUrl) ?: return Result.failure(it)
+            }
+        if (manifest.isEmpty) {
+            return Result.failure(IllegalStateException("manifest for ${scope.scopeKey} is empty"))
+        }
+
+        return Result.success(enqueue(manifest, scope))
+    }
+
+    /** Writes the manifest's rows, re-queues any prior failures and asks the worker to run. */
+    private suspend fun enqueue(manifest: DownloadManifest, scope: DownloadScope): DownloadRequest {
+        val now = clock.nowMillis()
+        dao.insertIfAbsent(downloadRowsFor(manifest, scope, now))
         // A file that failed last time is retryable by definition: asking for the scope again
         // is the retry gesture, so it must not need a separate button.
-        dao.requeueFailed(edition.key, scope.scopeKey, now)
+        dao.requeueFailed(manifest.editionKey, scope.scopeKey, now)
 
-        val stored = dao.forBatch(scope.scopeKey, edition.key)
+        val stored = dao.forBatch(scope.scopeKey, manifest.editionKey)
         val done = stored.count { it.state == DownloadState.DONE.key }
         val queued = stored.count { it.state != DownloadState.DONE.key }
 
         scheduler.requestDownload()
-        return Result.success(
-            DownloadRequest(
-                manifest = manifest,
-                total = stored.size,
-                alreadyDone = done,
-                queued = queued,
-            ),
+        return DownloadRequest(
+            manifest = manifest,
+            total = stored.size,
+            alreadyDone = done,
+            queued = queued,
         )
     }
 
@@ -385,3 +424,31 @@ internal fun sizeMismatch(expected: Long?, actual: Long): String? =
     } else {
         null
     }
+
+/**
+ * The `downloads` rows a manifest becomes, before any I/O.
+ *
+ * The edition and "reciter" keys come from the manifest itself, which is what lets the same row
+ * builder serve recitation and spoken media: a media plan carries `reciterKey = media.key`
+ * (plan 08 AD32). Pure so the row shape can be pinned without a database.
+ */
+internal fun downloadRowsFor(
+    manifest: DownloadManifest,
+    scope: DownloadScope,
+    now: Long,
+): List<DownloadEntity> = manifest.files.map { file ->
+    DownloadEntity(
+        editionKey = manifest.editionKey,
+        reciterKey = manifest.reciterKey,
+        fileKey = file.key,
+        scope = scope.wire,
+        scopeKey = scope.scopeKey,
+        surah = file.surah,
+        ayah = file.ayah,
+        juz = file.juz,
+        url = file.url,
+        relativePath = file.relativePath,
+        expectedBytes = file.bytes,
+        requestedAt = now,
+    )
+}

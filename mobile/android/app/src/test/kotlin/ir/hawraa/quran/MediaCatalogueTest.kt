@@ -3,6 +3,7 @@ package ir.hawraa.quran
 import ir.hawraa.quran.data.media.MediaCodec
 import ir.hawraa.quran.data.media.MediaEditionDto
 import ir.hawraa.quran.data.media.chooseMediaEdition
+import ir.hawraa.quran.data.media.mediaForDownload
 import ir.hawraa.quran.domain.download.EditionGranularity
 import ir.hawraa.quran.domain.media.MediaContentType
 import ir.hawraa.quran.domain.media.MediaEdition
@@ -141,5 +142,29 @@ class MediaCatalogueTest {
             ),
         )
         assertNull(blank?.mirrorTemplate)
+    }
+
+    @Test
+    fun a_bitrate_round_trips_and_defaults_to_64() {
+        val dto = MediaEditionDto(
+            key = "x",
+            contentType = "translation",
+            urlTemplate = "https://y/{ayah}.mp3",
+            bitrateKbps = 96,
+        )
+        assertEquals(96, MediaCodec.editionOf(dto)?.bitrateKbps)
+        // An older backend omits the column; the picker still needs a number to show.
+        assertEquals(64, MediaCodec.editionOf(MediaEditionDto(key = "y", contentType = "translation"))?.bitrateKbps)
+    }
+
+    @Test
+    fun the_download_list_is_verified_translations_and_tafsir_only() {
+        val list = listOf(
+            edition("t1"),
+            edition("x1", type = MediaContentType.TAFSIR),
+            edition("rec", type = MediaContentType.RECITATION),
+            edition("pending", availability = "unverified"),
+        )
+        assertEquals(listOf("t1", "x1"), mediaForDownload(list).map { it.key })
     }
 }

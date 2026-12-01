@@ -85,6 +85,35 @@ interface DownloadDao {
     fun observePendingCount(): Flow<Int>
 
     /**
+     * What is on disk, rolled up per edition. Feeds the voice list's "۱۲ سوره روی دستگاه" line
+     * without dragging 6236 rows across the cursor for thirty cards.
+     */
+    @Query(
+        """
+        SELECT editionKey, reciterKey, COUNT(*) AS verses, SUM(bytes) AS bytes
+        FROM downloads WHERE state = 'done'
+        GROUP BY editionKey, reciterKey
+        """,
+    )
+    fun observeEditionHoldings(): Flow<List<EditionHolding>>
+
+    /**
+     * The verses of one edition that are on disk — the chip grid's coverage state (plan 07 AD23).
+     *
+     * A flow, not a one-shot: the grid is the one place the reader watches while a queue drains, and
+     * a chip that fills in as its surah completes is the difference between a live manager and a
+     * stale screenshot. Only per-ayah rows carry both coordinates, and every verified edition in the
+     * catalogue is per-ayah, so the `IS NOT NULL` filters are a guard rather than a loss.
+     */
+    @Query(
+        """
+        SELECT surah, ayah, bytes FROM downloads
+        WHERE editionKey = :editionKey AND state = 'done' AND surah IS NOT NULL AND ayah IS NOT NULL
+        """,
+    )
+    fun observeDoneVerses(editionKey: String): Flow<List<DoneVerseRow>>
+
+    /**
      * The file that serves `surah:ayah` for an edition, if any: an exact verse file first, then
      * a whole-surah file. Juz files are excluded — they cover the ayah but cannot start at it.
      */
@@ -116,3 +145,15 @@ data class DownloadBatch(
     val isComplete: Boolean get() = total > 0 && done == total
     val fraction: Float get() = if (total <= 0) 0f else done.toFloat() / total
 }
+
+/** An edition's holdings, straight off the `downloads` table. A projection, not a table. */
+data class EditionHolding(
+    val editionKey: String,
+    val reciterKey: String,
+    /** Distinct per-ayah rows on disk. */
+    val verses: Int,
+    val bytes: Long,
+)
+
+/** One downloaded verse, for the coverage set behind the range grid. */
+data class DoneVerseRow(val surah: Int, val ayah: Int, val bytes: Long)

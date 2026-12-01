@@ -82,7 +82,7 @@ class AyahNumberingTest {
         }
     }
 
-    /** Every verse in the bundled pages must resolve — no gaps in the playlist. */
+    /** Every verse in the bundled asset must resolve — no gaps in the playlist. */
     @Test
     fun every_bundled_verse_has_a_global_number() {
         val pages = asset().jsonObject.getValue("pages").jsonArray
@@ -99,7 +99,8 @@ class AyahNumberingTest {
                 count++
             }
         }
-        assertTrue("expected the bundled pages to carry verses", count >= 36)
+        assertEquals(604, pages.size)
+        assertEquals(6236, count)
     }
 
     // ---- juz ---------------------------------------------------------------------
@@ -150,25 +151,76 @@ class AyahNumberingTest {
     }
 
     /**
-     * The five bundled pages are all inside juz 1.
+     * The bundled asset is the whole mushaf, and its juz column agrees with the client table.
      *
-     * Not a coincidence to rely on quietly: it is exactly why mirroring *one* juz file gives a
-     * juz-granularity reciter the whole of the first five pages.
+     * The reader's demarcation and the juz-granular reciter both key off this; a one-page drift
+     * between the asset and the table would place a boundary on the wrong verse.
      */
     @Test
-    fun the_first_five_pages_are_all_in_the_first_juz() {
-        val pages = asset().jsonObject.getValue("pages").jsonArray
+    fun the_bundled_asset_covers_the_whole_mushaf() {
+        val root = asset().jsonObject
+        val pages = root.getValue("pages").jsonArray
+        val surahs = root.getValue("surahs").jsonArray
+        assertEquals(604, pages.size)
+        assertEquals(114, surahs.size)
+
         var verses = 0
         pages.forEach { page ->
             page.jsonObject.getValue("verses").jsonArray.forEach { verse ->
                 val obj = verse.jsonObject
                 val surah = obj.getValue("surah").jsonPrimitive.int
                 val ayah = obj.getValue("ayah").jsonPrimitive.int
-                assertEquals("$surah:$ayah is outside juz 1", 1, AyahNumbering.juzOf(surah, ayah))
+                val declaredJuz = obj.getValue("juz").jsonPrimitive.int
+                assertEquals(
+                    "$surah:$ayah disagrees with the juz table",
+                    declaredJuz,
+                    AyahNumbering.juzOf(surah, ayah),
+                )
                 verses++
             }
         }
-        assertEquals(36, verses)
+        assertEquals(6236, verses)
+    }
+
+    // ---- hizb --------------------------------------------------------------------
+
+    @Test
+    fun hizb_table_holds_sixty_hizbs_and_starts_where_the_mushaf_does() {
+        assertEquals(60, AyahNumbering.HIZB_COUNT)
+        assertEquals(1 to 1, AyahNumbering.hizbStart(1))
+        assertEquals(2 to 75, AyahNumbering.hizbStart(2))
+        // The last quarter (240) starts at 100:9, so the last hizb (quarters 237–240) is 87:1.
+        assertEquals(87 to 1, AyahNumbering.hizbStart(60))
+        assertNull(AyahNumbering.hizbStart(0))
+        assertNull(AyahNumbering.hizbStart(61))
+    }
+
+    @Test
+    fun hizb_boundaries_land_on_the_documented_ayahs() {
+        assertEquals(1, AyahNumbering.hizbOf(1, 1))
+        // Hizb 2 begins at al-Baqarah 75, so 74 is the last ayah of hizb 1.
+        assertEquals(1, AyahNumbering.hizbOf(2, 74))
+        assertEquals(2, AyahNumbering.hizbOf(2, 75))
+        assertEquals(60, AyahNumbering.hizbOf(87, 1))
+        assertEquals(60, AyahNumbering.hizbOf(114, 6))
+        assertNull(AyahNumbering.hizbOf(115, 1))
+        assertNull(AyahNumbering.hizbOf(1, 8))
+    }
+
+    @Test
+    fun every_ayah_belongs_to_exactly_one_hizb() {
+        val perHizb = IntArray(AyahNumbering.HIZB_COUNT + 1)
+        for (global in 1..AyahNumbering.TOTAL_AYAHS) {
+            val (surah, ayah) = requireNotNull(AyahNumbering.surahAyah(global))
+            val hizb = requireNotNull(AyahNumbering.hizbOf(surah, ayah)) { "no hizb for $surah:$ayah" }
+            perHizb[hizb]++
+        }
+        assertEquals(
+            "the hizb table does not cover the mushaf",
+            AyahNumbering.TOTAL_AYAHS,
+            perHizb.drop(1).sum(),
+        )
+        assertTrue("a hizb came out empty: ${perHizb.toList()}", perHizb.drop(1).all { it > 0 })
     }
 
     private fun asset() = Json.parseToJsonElement(

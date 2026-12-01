@@ -122,4 +122,55 @@ object AyahNumbering {
 
     /** First `surah to ayah` of [juz], or `null` outside 1…[JUZ_COUNT]. */
     fun juzStart(juz: Int): Pair<Int, Int>? = JUZ_STARTS.getOrNull(juz - 1)
+
+    // ---- hizb ------------------------------------------------------------------------
+
+    /**
+     * The first ayah of each of the 60 hizbs, index 0 = hizb 1.
+     *
+     * A hizb is a fixed half-juz pair: every fourth quarter of the 240-quarter mushaf. The table is
+     * generated from Tanzil metadata by `tools/build-mushaf-index.py` and mirrors the committed
+     * `assets/quran/mushaf-index.json` (`MushafIndexTest` pins the asset); this copy exists so the
+     * offline downloads picker can resolve a hizb without loading the asset. Hizb 60 is
+     * quarters 237–240, so it starts at 87:1 — not at 112:1.
+     */
+    private val HIZB_STARTS = arrayOf(
+        1 to 1, 2 to 75, 2 to 142, 2 to 203, 2 to 253, // 1–5
+        3 to 15, 3 to 93, 3 to 171, 4 to 24, 4 to 88, // 6–10
+        4 to 148, 5 to 27, 5 to 82, 6 to 36, 6 to 111, // 11–15
+        7 to 1, 7 to 88, 7 to 171, 8 to 41, 9 to 34, // 16–20
+        9 to 93, 10 to 26, 11 to 6, 11 to 84, 12 to 53, // 21–25
+        13 to 19, 15 to 1, 16 to 51, 17 to 1, 17 to 99, // 26–30
+        18 to 75, 20 to 1, 21 to 1, 22 to 1, 23 to 1, // 31–35
+        24 to 21, 25 to 21, 26 to 111, 27 to 56, 28 to 51, // 36–40
+        29 to 46, 31 to 22, 33 to 31, 34 to 24, 36 to 28, // 41–45
+        37 to 145, 39 to 32, 40 to 41, 41 to 47, 43 to 24, // 46–50
+        46 to 1, 48 to 18, 51 to 31, 55 to 1, 58 to 1, // 51–55
+        62 to 1, 67 to 1, 72 to 1, 78 to 1, 87 to 1, // 56–60
+    )
+
+    const val HIZB_COUNT = 60
+
+    private val HIZB_START_GLOBALS: IntArray = HIZB_STARTS.map { (surah, ayah) ->
+        globalAyah(surah, ayah) ?: error("hizb starts at an invalid ayah $surah:$ayah")
+    }.toIntArray()
+
+    init {
+        check(HIZB_STARTS.size == HIZB_COUNT) { "hizb table must hold $HIZB_COUNT entries" }
+        for (index in 1 until HIZB_START_GLOBALS.size) {
+            check(HIZB_START_GLOBALS[index] > HIZB_START_GLOBALS[index - 1]) {
+                "hizb starts must be strictly increasing"
+            }
+        }
+    }
+
+    /** The hizb (1…60) containing `surah:ayah`, or `null` outside the mushaf. */
+    fun hizbOf(surah: Int, ayah: Int): Int? {
+        val global = globalAyah(surah, ayah) ?: return null
+        val index = HIZB_START_GLOBALS.indexOfLast { it <= global }
+        return if (index >= 0) index + 1 else null
+    }
+
+    /** First `surah to ayah` of [hizb], or `null` outside 1…[HIZB_COUNT]. */
+    fun hizbStart(hizb: Int): Pair<Int, Int>? = HIZB_STARTS.getOrNull(hizb - 1)
 }

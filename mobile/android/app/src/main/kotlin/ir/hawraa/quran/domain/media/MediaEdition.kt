@@ -61,6 +61,8 @@ data class MediaEdition(
     val narrator: String?,
     val availability: String,
     val isDefault: Boolean,
+    /** Encoded bitrate, for the picker's "≈ 64 kbps" line; older servers omit it, so default 64. */
+    val bitrateKbps: Int = 64,
 ) {
     val isVerified: Boolean get() = availability == VERIFIED
 
