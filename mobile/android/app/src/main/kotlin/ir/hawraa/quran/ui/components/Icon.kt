@@ -52,6 +52,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Summarize
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Tag
@@ -96,6 +97,8 @@ val ICON_GLYPHS: Map<String, ImageVector> = mapOf(
     "download" to Icons.Rounded.Download,
     "home" to Icons.Rounded.Home,
     "read" to Icons.AutoMirrored.Rounded.MenuBook,
+    "book" to Icons.AutoMirrored.Rounded.MenuBook,
+    "translate" to Icons.Rounded.Translate,
     "history" to Icons.Rounded.History,
     "notes" to Icons.Rounded.EditNote,
     "note" to Icons.Rounded.EditNote,

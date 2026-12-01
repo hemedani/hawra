@@ -6,35 +6,43 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hawraa.quran.data.download.DownloadManager
 import ir.hawraa.quran.data.download.RecitationCatalogueRepository
 import ir.hawraa.quran.data.local.DownloadBatch
+import ir.hawraa.quran.data.local.EditionHolding
+import ir.hawraa.quran.data.media.MediaCatalogueRepository
+import ir.hawraa.quran.data.quran.ContentPackRepository
+import ir.hawraa.quran.data.quran.MushafIndexRepository
 import ir.hawraa.quran.data.quran.QuranContentRepository
-import ir.hawraa.quran.domain.download.DownloadScope
+import ir.hawraa.quran.domain.download.DoneVerse
 import ir.hawraa.quran.domain.download.DownloadSizing
+import ir.hawraa.quran.domain.download.DownloadRange
 import ir.hawraa.quran.domain.download.EditionGranularity
 import ir.hawraa.quran.domain.download.EditionInfo
+import ir.hawraa.quran.domain.download.PageIndex
+import ir.hawraa.quran.domain.download.RangeUnit
 import ir.hawraa.quran.domain.download.ReciterInfo
+import ir.hawraa.quran.domain.download.ResolvedRange
+import ir.hawraa.quran.domain.download.VerseCoverage
+import ir.hawraa.quran.domain.download.VerseSpan
+import ir.hawraa.quran.domain.media.MediaEdition
+import ir.hawraa.quran.domain.quran.ContentPackEntry
+import ir.hawraa.quran.domain.quran.MushafIndex
 import ir.hawraa.quran.domain.quran.QuranPage
-import ir.hawraa.quran.domain.recitation.AyahNumbering
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * Which unit the reader is picking to download.
- *
- * Four, because four are useful and they are not interchangeable: a **page** is what the mushaf
- * shows and what the reader thinks in, a **surah** is what people memorise by, a **juz** is the
- * only unit a juz-granularity edition publishes, and a single **ayah** is for a verse someone
- * wants to keep. The *file* granularity is still the edition's business — picking "surah 2" on a
- * per-ayah edition is 286 files, and the screen says so before anything is fetched.
- */
-enum class ScopeMode { PAGE, SURAH, JUZ, AYAH }
+/** What the screen is showing: the device's holdings, or the voices that exist to fetch. */
+enum class DownloadsTab { LIBRARY, VOICES, MEDIA }
 
 /**
- * One-shot feedback, as data rather than a formatted string: the ViewModel has no business
- * choosing Persian or English, and a snackbar message must not be re-shown on recomposition.
+ * One-shot feedback, as data rather than a formatted string: the ViewModel has no business choosing
+ * Persian or English, and a message must not be re-shown on recomposition.
  */
 sealed interface DownloadNotice {
     data class Queued(val files: Int, val alreadyHave: Int) : DownloadNotice
@@ -47,7 +55,7 @@ sealed interface DownloadNotice {
  *
  * Batches are the storage unit (one per scope the reader ever asked for), but a list of thirty
  * "page 1 … page 30" rows is not a *picture* of what is downloaded. The screen groups them, so
- * "Parhizgar, 36 of 36 files, 3.4 MB" is one line and the individual pages are the detail.
+ * "پرهیزگار · مرتل, 286 of 286 files, 12 MB" is one card and the individual spans are the detail.
  */
 data class EditionGroup(
     val editionKey: String,
@@ -62,130 +70,220 @@ data class EditionGroup(
     val isComplete: Boolean get() = total > 0 && done == total
 }
 
+/** What the MEDIA tab can do with one written pack right now (plan 09 task 5). */
+enum class WrittenPackStatus { AVAILABLE, INSTALLING, REMOVING, INSTALLED }
+
+/** One reciter's row in the browse list, with what this device already holds from it. */
+data class VoiceCard(
+    val reciter: ReciterInfo,
+    val styles: List<String>,
+    val heldVerses: Int,
+    val heldBytes: Long,
+)
+
+/**
+ * The screen's state: the catalogue, the span being picked, and what the device holds.
+ *
+ * [resolved] is stored rather than derived because a page span needs the bundled mushaf table, which
+ * lives behind the content repository — the state must not carry 604 pages so a getter can walk them
+ * on every recomposition.
+ */
 data class DownloadsUiState(
     val loading: Boolean = true,
     val catalogueUnavailable: Boolean = false,
+    val tab: DownloadsTab = DownloadsTab.VOICES,
+    val tabChosen: Boolean = false,
+    /** Voice search, held here so collapsing the header field keeps the results. */
+    val query: String = "",
+    /** A country code narrowing the list, or null for all. */
+    val region: String? = null,
     val reciters: List<ReciterInfo> = emptyList(),
-    val selectedReciterKey: String? = null,
-    val selectedEditionKey: String? = null,
-    val mode: ScopeMode = ScopeMode.PAGE,
-    /** Surah picker, and the ayah picker inside it. */
-    val surah: Int = 1,
-    val ayah: Int = 1,
-    /** Juz picker. */
-    val juz: Int = 1,
-    /** Page picker. 1-based and inclusive at both ends. */
-    val fromPage: Int = 1,
-    val toPage: Int = 5,
-    /** Total pages in the bundled mushaf; 0 until the content loads. */
+    val openReciterKey: String? = null,
+    /** Verified spoken translations and tafsirs (plan 08 AD31); empty until loaded. */
+    val mediaEditions: List<MediaEdition> = emptyList(),
+    /** Written translations/tafsirs the bundled catalogue offers (plan 09 AD40); empty until loaded. */
+    val textPacks: List<ContentPackEntry> = emptyList(),
+    /** Keys of the written packs installed on this device (plan 09 AD41). */
+    val installedPacks: Set<String> = emptySet(),
+    /** The written pack being installed or removed right now, or null. */
+    val busyPack: String? = null,
+    /** Whether [busyPack] is being removed rather than installed, so the row can say which. */
+    val busyPackRemoving: Boolean = false,
+    /** The spoken edition whose sheet is open, or null. Mutually exclusive with [openReciterKey]. */
+    val openMediaKey: String? = null,
+    val style: String? = null,
+    val unit: RangeUnit = RangeUnit.SURAH,
+    /** The span in [unit]'s indices, 1-based and inclusive. */
+    val range: DownloadRange = DownloadRange(RangeUnit.SURAH),
+    /** The first tap of a two-tap span; a second tap closes the range around it. */
+    val anchor: Int? = null,
+    val resolved: ResolvedRange? = null,
+    /** Coverage of the edition the sheet is showing, verse by verse. */
+    val coverage: VerseCoverage = VerseCoverage.EMPTY,
     val pageCount: Int = 0,
     /**
-     * The scope the current pickers describe, resolved by the view model.
+     * The verses each bundled page holds, in page order.
      *
-     * Held as a value rather than derived from the pickers because a page range needs the verse
-     * table, which lives in the content repository — the state must not carry 604 pages just so a
-     * getter can walk them on every recomposition.
+     * Carried into the state rather than reached through [PageIndex] because the page grid needs a
+     * span per cell on every recomposition, and the content repository is not reachable from a
+     * composable. 604 small values, set once when the mushaf loads.
      */
-    val scope: DownloadScope = DownloadScope.Surah(1),
-    val scopeAyahs: Int = 0,
-    /** Set only in [ScopeMode.PAGE], so the label can say "pages 1–5" instead of a verse range. */
-    val scopePages: Pair<Int, Int>? = null,
+    val pageSpans: List<VerseSpan> = emptyList(),
     val batches: List<DownloadBatch> = emptyList(),
+    val holdings: List<EditionHolding> = emptyList(),
     val totalBytes: Long = 0,
     val pendingFiles: Int = 0,
+    val freeBytes: Long = 0L,
     val busy: Boolean = false,
     val notice: DownloadNotice? = null,
 ) {
-    val selectedReciter: ReciterInfo? get() = reciters.firstOrNull { it.key == selectedReciterKey }
+    val openReciter: ReciterInfo? get() = reciters.firstOrNull { it.key == openReciterKey }
 
-    val editions: List<EditionInfo> get() = selectedReciter?.downloadable.orEmpty()
+    /** The action a written pack's row should offer; busy wins so a removal reads as in flight. */
+    fun packStatus(key: String): WrittenPackStatus = when {
+        busyPack == key -> if (busyPackRemoving) WrittenPackStatus.REMOVING else WrittenPackStatus.INSTALLING
+        key in installedPacks -> WrittenPackStatus.INSTALLED
+        else -> WrittenPackStatus.AVAILABLE
+    }
 
-    val selectedEdition: EditionInfo?
-        get() = editions.firstOrNull { it.key == selectedEditionKey } ?: editions.firstOrNull()
+    /** The spoken edition the sheet is showing, or null. */
+    val openMedia: MediaEdition? get() = mediaEditions.firstOrNull { it.key == openMediaKey }
 
-    /** The selected edition's granularity, which is what the pickers have to respect. */
-    val granularity: EditionGranularity
-        get() = selectedEdition?.granularity ?: EditionGranularity.AYAH
+    /** The edition the sheet will actually fetch: the chosen style, best rendition first. */
+    val openEdition: EditionInfo? get() = openReciter?.editionForStyle(style.orEmpty())
 
-    /** A juz-granularity edition can only be fetched whole, so only the juz picker applies. */
-    val scopeModes: List<ScopeMode>
-        get() = if (granularity == EditionGranularity.JUZ) {
-            listOf(ScopeMode.JUZ)
-        } else {
-            ScopeMode.entries
-        }
+    /** Country codes present in the catalogue, most voices first. */
+    val regions: List<String>
+        get() = reciters.mapNotNull { it.countryCode?.takeIf(String::isNotBlank) }
+            .groupingBy { it }
+            .eachCount()
+            .entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+            .map { it.key }
 
-    /** Ayahs of the chosen surah — the upper bound of the ayah picker. */
-    val ayahCountOfSurah: Int get() = AyahNumbering.ayahCount(surah)
-
-    /**
-     * Rough size of the download, shown before anything is fetched.
-     *
-     * Two formulas because there are two units: a juz edition's file is a whole juz of audio
-     * (about 45 minutes), not `148 × 7 s`, so the ayah-based estimate would be four times low.
-     */
-    val estimatedBytes: Long
-        get() {
-            val edition = selectedEdition ?: return 0L
-            return if (edition.granularity == EditionGranularity.JUZ) {
-                DownloadSizing.estimateJuzBytes(edition.bitrateKbps, juzCountInScope)
-            } else {
-                DownloadSizing.estimateBytes(edition.bitrateKbps, scopeAyahs)
+    /** The browse list, after search and region. */
+    fun visibleReciters(): List<VoiceCard> {
+        val needle = query.trim()
+        return reciters
+            .asSequence()
+            .filter { region == null || it.countryCode == region }
+            .filter {
+                needle.isBlank() ||
+                    it.nameFa.contains(needle, ignoreCase = true) ||
+                    it.nameEn.contains(needle, ignoreCase = true)
             }
-        }
+            .map { reciter ->
+                val held = holdings.filter { it.reciterKey == reciter.key }
+                VoiceCard(
+                    reciter = reciter,
+                    styles = reciter.styles,
+                    heldVerses = held.sumOf { it.verses },
+                    heldBytes = held.sumOf { it.bytes },
+                )
+            }
+            .toList()
+    }
 
-    /** How many juz files the scope would fetch. One for a juz scope; one per juz touched otherwise. */
-    val juzCountInScope: Int
-        get() = when (val current = scope) {
-            is DownloadScope.Juz -> 1
-            else -> ((scopeAyahs + DownloadSizing.NOMINAL_AYAHS_PER_JUZ - 1) /
-                DownloadSizing.NOMINAL_AYAHS_PER_JUZ).coerceAtLeast(1)
-        }
-
-    /** What is on disk, grouped by edition. Ordered so the most complete sits first. */
+    /** What is on disk, grouped by edition, biggest first. */
     val groups: List<EditionGroup>
         get() = batches
             .groupBy { it.editionKey to it.reciterKey }
             .map { (key, list) -> EditionGroup(key.first, key.second, list) }
             .sortedWith(compareByDescending<EditionGroup> { it.bytes }.thenBy { it.editionKey })
 
+    /** Rough size of the pick, shown before anything is fetched. */
+    val estimatedBytes: Long
+        get() {
+            val ayahs = resolved?.ayahs ?: return 0L
+            val bitrate = openMedia?.bitrateKbps ?: openEdition?.bitrateKbps ?: return 0L
+            return DownloadSizing.estimateBytes(bitrate, ayahs)
+        }
+
+    /** Verses of the pick that are already on the device, so a no-op can be admitted up front. */
+    val spanDone: Int get() = resolved?.let { coverage.doneIn(it.span) } ?: 0
+
+    /** The new verses this tap would actually fetch. */
+    val spanRemaining: Int get() = ((resolved?.ayahs ?: 0) - spanDone).coerceAtLeast(0)
+
     val canDownload: Boolean
-        get() = selectedEdition != null && !busy && scopeAyahs > 0
+        get() = (openEdition != null || openMedia != null) && resolved != null && !busy
+
+    /** Editions of this reciter the device holds something from — the sheet's honesty line. */
+    fun heldEditions(reciterKey: String): List<EditionHolding> =
+        holdings.filter { it.reciterKey == reciterKey }
 }
 
 /**
- * The downloads screen's state: the catalogue, what to fetch, and what is already on disk.
+ * The downloads screen's state: the voices, the span being picked, and what is already on disk.
  *
- * Four decisions worth stating:
+ * Four decisions shape it:
  *
- *  - **The catalogue is fetched on open and cached offline.** A downloads screen that needs the
- *    network to render is absurd, and the cached copy also carries each edition's style, which is
- *    what lets the reader tell a downloaded file apart from a different performance.
- *  - **The scope is chosen on the client, the file granularity by the server.** The reader picks
- *    "surah 2"; whether that becomes 286 files or one is the edition's business, and the app only
- *    reports what came back.
- *  - **Pages are resolved against the bundled mushaf.** The backend has no page scope, and it
- *    should not grow one: page boundaries are a property of the *mushaf text*, which the app
- *    already ships. A page range becomes a verse range here, and the wire stays four scopes wide.
- *  - **A juz edition's pickers collapse to juz.** Offering "surah" for a reciter who publishes
- *    only whole juzes would promise a precision that does not exist.
+ *  - **Recitation and spoken media are separate offerings.** Reciters come from the recitation
+ *    catalogue; verified spoken translations/tafsirs from the media catalogue, on their own tab
+ *    (plan 08 AD31). A spoken edition is never mixed into the 31-voice list.
+ *  - **A style is chosen, not an edition row.** Three reciters publish the same style from two
+ *    archives; the reader cannot arbitrate that and plan 06's fallback chain already does
+ *    (AD19). [ReciterInfo.editionForStyle] resolves it.
+ *  - **Every download is verse by verse.** The unit is how the span is *described*; the files are
+ *    always one per ayah (AD20), so a page range or a juz range resolves to verses and the wire
+ *    never learns about pages.
+ *  - **Coverage is derived, never stored.** [VerseCoverage] comes from `done` rows, so the chip grid
+ *    cannot disagree with the queue (AD23) and the schema stays at v3.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DownloadsViewModel @Inject constructor(
     private val manager: DownloadManager,
     private val catalogue: RecitationCatalogueRepository,
     private val content: QuranContentRepository,
+    private val mushafIndex: MushafIndexRepository,
+    private val media: MediaCatalogueRepository,
+    private val packs: ContentPackRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(DownloadsUiState())
     val state: StateFlow<DownloadsUiState> = _state.asStateFlow()
 
-    /** The bundled mushaf, used to turn a page range into a verse range. Not part of the UI state. */
+    /**
+     * The bundled 604-page index when it loaded, else empty. It is the picker's authority on pages;
+     * [pages] is only the five-page text bundle, kept as a fallback so an unreadable index does not
+     * leave the page unit dead.
+     */
+    private var index: MushafIndex = MushafIndex.EMPTY
+
+    /** The bundled mushaf text, used only as a page-span fallback. Not part of the UI state. */
     private var pages: List<QuranPage> = emptyList()
+
+    /** Which edition's on-disk verses the sheet is watching; null when no sheet is open. */
+    private val coverageEdition = MutableStateFlow<String?>(null)
+
+    private val pageIndex = object : PageIndex {
+        override val pageCount: Int get() = if (index.pageCount > 0) index.pageCount else pages.size
+
+        override fun span(page: Int): VerseSpan? {
+            index.pageSpan(page)?.let {
+                return VerseSpan(it.fromSurah, it.fromAyah, it.toSurah, it.toAyah)
+            }
+            val verse = pages.firstOrNull { it.page == page }?.verses ?: return null
+            val first = verse.firstOrNull() ?: return null
+            val last = verse.lastOrNull() ?: return null
+            return VerseSpan(first.surah, first.ayah, last.surah, last.ayah)
+        }
+    }
 
     init {
         viewModelScope.launch {
-            manager.observeBatches().collect { list -> _state.update { it.copy(batches = list) } }
+            manager.observeBatches().collect { list ->
+                _state.update { current ->
+                    // An empty library opens on the voices, because that is the only useful thing to
+                    // do; a populated one opens on the library, because that is the question the
+                    // reader arrived to answer. Only until they pick a tab themselves.
+                    val tab = if (current.tabChosen) current.tab else {
+                        if (list.isEmpty()) DownloadsTab.VOICES else DownloadsTab.LIBRARY
+                    }
+                    current.copy(batches = list, tab = tab)
+                }
+            }
         }
         viewModelScope.launch {
             manager.observeTotalBytes().collect { bytes -> _state.update { it.copy(totalBytes = bytes) } }
@@ -193,23 +291,84 @@ class DownloadsViewModel @Inject constructor(
         viewModelScope.launch {
             manager.observePending().collect { pending -> _state.update { it.copy(pendingFiles = pending) } }
         }
-        loadPages()
+        viewModelScope.launch {
+            manager.observeHoldings().collect { list -> _state.update { it.copy(holdings = list) } }
+        }
+        viewModelScope.launch {
+            coverageEdition
+                .flatMapLatest { key ->
+                    if (key == null) {
+                        flowOf(VerseCoverage.EMPTY)
+                    } else {
+                        manager.observeDoneVerses(key).map { rows ->
+                            VerseCoverage.of(rows.map { DoneVerse(it.surah, it.ayah, it.bytes) })
+                        }
+                    }
+                }
+                .collect { coverage -> _state.update { it.copy(coverage = coverage) } }
+        }
+        _state.update { it.copy(freeBytes = manager.freeBytes()) }
+        loadMushaf()
         loadCatalogue()
+        loadMedia()
+        loadPacks()
+    }
+
+    /** The bundled written-pack catalogue, plus the live set the device has installed. */
+    private fun loadPacks() {
+        viewModelScope.launch {
+            val list = packs.catalogue()
+            _state.update { it.copy(textPacks = list) }
+            // One-time check on entry: drop a file tampered with/deleted out-of-band and prune a pack
+            // the current catalogue no longer offers, so a stale row never says "Installed" forever.
+            packs.verifyInstalled(list.mapTo(mutableSetOf()) { it.key })
+        }
+        viewModelScope.launch {
+            packs.installed().collect { installed -> _state.update { it.copy(installedPacks = installed) } }
+        }
     }
 
     /**
-     * Loads the mushaf so the page picker has something to point at.
+     * Loads the mushaf partition the page/hizb units point at.
      *
-     * Failure is not surfaced: without pages the page mode simply reports no scope and cannot be
-     * downloaded, while surah/juz/ayah keep working. A downloads screen that refuses to open
-     * because the *reader's* content failed would be a worse trade.
+     * The 604-page index is preferred; the five-page text bundle is only a fallback when the index
+     * cannot be read. Failure is not surfaced: without spans the page unit resolves to nothing and
+     * the action stays disabled, while surah, juz and hizb keep working. A downloads screen that
+     * refused to open because the *reader's* content failed would be a worse trade.
      */
-    private fun loadPages() {
+    private fun loadMushaf() {
         viewModelScope.launch {
+            val loadedIndex = mushafIndex.index()
+            index = loadedIndex
+            if (loadedIndex.pageCount > 0) {
+                _state.update {
+                    it.copy(
+                        pageCount = loadedIndex.pageCount,
+                        pageSpans = loadedIndex.pages.map { span ->
+                            VerseSpan(span.fromSurah, span.fromAyah, span.toSurah, span.toAyah)
+                        },
+                    )
+                }
+                recomputeRange()
+                return@launch
+            }
             runCatching { content.content().pages }.onSuccess { loaded ->
                 pages = loaded
-                _state.update { it.copy(pageCount = loaded.size) }
-                recomputeScope()
+                _state.update {
+                    it.copy(
+                        pageCount = loaded.size,
+                        pageSpans = loaded.map { page ->
+                            val first = page.verses.firstOrNull()
+                            val last = page.verses.lastOrNull()
+                            if (first == null || last == null) {
+                                null
+                            } else {
+                                VerseSpan(first.surah, first.ayah, last.surah, last.ayah)
+                            }
+                        }.filterNotNull(),
+                    )
+                }
+                recomputeRange()
             }
         }
     }
@@ -220,7 +379,7 @@ class DownloadsViewModel @Inject constructor(
             val cached = catalogue.cached()
             if (cached.isNotEmpty()) {
                 _state.update { it.withCatalogue(cached, loading = false) }
-                recomputeScope()
+                recomputeRange()
             }
             // …then refresh, which also repairs a stale cache.
             val refreshed = catalogue.refresh()
@@ -231,98 +390,177 @@ class DownloadsViewModel @Inject constructor(
                 }
             } else {
                 _state.update { it.withCatalogue(list, loading = false) }
-                recomputeScope()
+                recomputeRange()
             }
         }
     }
 
-    /** Chooses the reciter and preselects its best edition, so one tap is enough to download. */
-    fun onReciter(key: String) {
-        _state.update { current ->
-            val reciter = current.reciters.firstOrNull { it.key == key }
-            val edition = reciter?.preferredEdition()
-            current.copy(
-                selectedReciterKey = key,
-                selectedEditionKey = edition?.key,
-                // A juz-only edition has exactly one mode; snapping here means the segmented
-                // control never shows a choice the edition cannot honour.
-                mode = if (edition?.granularity == EditionGranularity.JUZ) ScopeMode.JUZ else current.mode,
+    /**
+     * Loads the verified spoken catalogue, cache first (plan 08 AD33).
+     *
+     * The download picker must list what the reader holds in airplane mode, so the persisted copy is
+     * shown before the refresh is attempted; a failed refresh simply leaves it in place.
+     */
+    private fun loadMedia() {
+        viewModelScope.launch {
+            val cached = media.verifiedMedia()
+            if (cached.isNotEmpty()) {
+                _state.update { it.copy(mediaEditions = cached) }
+            }
+            media.refresh()
+            val refreshed = media.verifiedMedia()
+            if (refreshed.isNotEmpty()) {
+                _state.update { current ->
+                    current.copy(
+                        mediaEditions = refreshed,
+                        // Drop a selection the refresh no longer offers.
+                        openMediaKey = current.openMediaKey?.takeIf { key -> refreshed.any { it.key == key } },
+                    )
+                }
+            }
+        }
+    }
+
+    // ---- library / browse ----------------------------------------------------------
+
+    fun onTab(tab: DownloadsTab) {
+        _state.update { it.copy(tab = tab, tabChosen = true, notice = null) }
+    }
+
+    fun onQuery(query: String) {
+        _state.update { it.copy(query = query) }
+    }
+
+    fun onRegion(code: String?) {
+        _state.update { it.copy(region = if (it.region == code) null else code) }
+    }
+
+    // ---- the voice sheet -----------------------------------------------------------
+
+    /** Opens one reciter: its best style, and a span narrowed to what that unit allows. */
+    fun openVoice(reciterKey: String) {
+        val current = _state.value
+        val reciter = current.reciters.firstOrNull { it.key == reciterKey } ?: return
+        val style = reciter.styles.firstOrNull()
+        val unit = if (current.unit == RangeUnit.PAGE && current.pageCount <= 0) {
+            RangeUnit.SURAH
+        } else {
+            current.unit
+        }
+        coverageEdition.value = reciter.editionForStyle(style.orEmpty())?.key
+        _state.update {
+            it.copy(
+                openReciterKey = reciterKey,
+                openMediaKey = null,
+                style = style,
+                unit = unit,
+                range = DownloadRange(unit),
+                anchor = null,
+                resolved = null,
+                notice = null,
+                coverage = VerseCoverage.EMPTY,
             )
         }
-        recomputeScope()
+        recomputeRange()
     }
 
-    fun onEdition(key: String) {
-        _state.update { current ->
-            val edition = current.editions.firstOrNull { it.key == key }
-            current.copy(
-                selectedEditionKey = key,
-                mode = if (edition?.granularity == EditionGranularity.JUZ) ScopeMode.JUZ else current.mode,
+    /**
+     * Opens a spoken translation/tafsir edition (plan 08 AD31).
+     *
+     * Mutually exclusive with a reciter sheet, so it clears [DownloadsUiState.openReciterKey]; the
+     * span picker is shared, so the reader keeps whatever unit they were using.
+     */
+    fun openMedia(key: String) {
+        val current = _state.value
+        val edition = current.mediaEditions.firstOrNull { it.key == key } ?: return
+        val unit = if (current.unit == RangeUnit.PAGE && current.pageCount <= 0) {
+            RangeUnit.SURAH
+        } else {
+            current.unit
+        }
+        coverageEdition.value = edition.key
+        _state.update {
+            it.copy(
+                openReciterKey = null,
+                openMediaKey = key,
+                unit = unit,
+                range = DownloadRange(unit),
+                anchor = null,
+                resolved = null,
+                notice = null,
+                coverage = VerseCoverage.EMPTY,
             )
         }
-        recomputeScope()
+        recomputeRange()
     }
 
-    fun onMode(mode: ScopeMode) {
-        _state.update { it.copy(mode = mode) }
-        recomputeScope()
-    }
-
-    fun onSurah(number: Int) {
-        val surah = number.coerceIn(1, AyahNumbering.SURAH_COUNT)
+    fun closeVoice() {
+        coverageEdition.value = null
         _state.update {
-            // The ayah picker is bounded by the surah, so a smaller surah must pull it back.
-            it.copy(surah = surah, ayah = it.ayah.coerceIn(1, AyahNumbering.ayahCount(surah)))
+            it.copy(openReciterKey = null, openMediaKey = null, anchor = null, coverage = VerseCoverage.EMPTY)
         }
-        recomputeScope()
     }
 
-    fun onAyah(number: Int) {
-        _state.update { it.copy(ayah = number.coerceIn(1, AyahNumbering.ayahCount(it.surah))) }
-        recomputeScope()
+    /** The spoken edition a library group belongs to, if it is not a recitation. */
+    fun mediaEditionFor(editionKey: String): MediaEdition? =
+        _state.value.mediaEditions.firstOrNull { it.key == editionKey }
+
+    fun onStyle(style: String) {
+        val edition = _state.value.openReciter?.editionForStyle(style)
+        coverageEdition.value = edition?.key
+        _state.update { it.copy(style = style, coverage = VerseCoverage.EMPTY) }
+        recomputeRange()
     }
 
-    fun onJuz(number: Int) {
-        _state.update { it.copy(juz = number.coerceIn(1, AyahNumbering.JUZ_COUNT)) }
-        recomputeScope()
+    fun onUnit(unit: RangeUnit) {
+        _state.update { it.copy(unit = unit, range = DownloadRange(unit), anchor = null) }
+        recomputeRange()
     }
 
-    fun onFromPage(page: Int) {
-        _state.update {
-            val max = it.pageCount.coerceAtLeast(1)
-            val from = page.coerceIn(1, max)
-            // Dragging the start past the end carries the end along instead of refusing the drag.
-            it.copy(fromPage = from, toPage = it.toPage.coerceAtLeast(from))
+    /**
+     * A tap on the span grid: the first tap sets a one-item span, the second closes a range.
+     *
+     * Two taps to say "surahs 2 through 5" is what the date-range idiom buys, and it means a single
+     * surah needs only one. A tap *before* the anchor flips it rather than inverting the span.
+     */
+    fun onSpanTap(index: Int) {
+        _state.update { current ->
+            val anchor = current.anchor
+            if (anchor == null) {
+                current.copy(range = DownloadRange(current.unit, index, index), anchor = index)
+            } else {
+                current.copy(
+                    range = DownloadRange(current.unit, minOf(anchor, index), maxOf(anchor, index)),
+                    anchor = null,
+                )
+            }
         }
-        recomputeScope()
+        recomputeRange()
     }
 
-    fun onToPage(page: Int) {
-        _state.update {
-            val max = it.pageCount.coerceAtLeast(1)
-            val to = page.coerceIn(it.fromPage, max)
-            it.copy(toPage = to)
-        }
-        recomputeScope()
+    fun clearSpan() {
+        _state.update { it.copy(range = DownloadRange(it.unit), anchor = null) }
+        recomputeRange()
     }
 
-    /** The owner's shorthand: the first five pages of the mushaf, in one tap. */
-    fun onFirstFivePages() {
-        _state.update {
-            it.copy(mode = ScopeMode.PAGE, fromPage = 1, toPage = minOf(5, it.pageCount.coerceAtLeast(5)))
-        }
-        recomputeScope()
-    }
+    // ---- the queue -----------------------------------------------------------------
 
     fun download() {
         val current = _state.value
-        val edition = current.selectedEdition ?: return
-        if (current.busy || current.scopeAyahs == 0) return
+        val scope = current.resolved?.scope ?: return
+        if (current.busy) return
+        val media = current.openMedia
+        val edition = current.openEdition
+        if (media == null && edition == null) return
         _state.update { it.copy(busy = true) }
 
         viewModelScope.launch {
-            val result = manager.request(edition, current.scope)
-            _state.update { it.copy(busy = false) }
+            val result = if (media != null) {
+                manager.requestMedia(media, scope)
+            } else {
+                manager.request(requireNotNull(edition), scope)
+            }
+            _state.update { it.copy(busy = false, freeBytes = manager.freeBytes()) }
             result.onSuccess { request ->
                 _state.update {
                     it.copy(
@@ -338,101 +576,79 @@ class DownloadsViewModel @Inject constructor(
         }
     }
 
+    /** Installs one written pack; the installed flow then flips the row to "installed". */
+    fun downloadPack(key: String) {
+        val entry = _state.value.textPacks.firstOrNull { it.key == key } ?: return
+        if (_state.value.busyPack != null) return
+        _state.update { it.copy(busyPack = key, busyPackRemoving = false, notice = null) }
+        viewModelScope.launch {
+            val result = packs.download(entry)
+            _state.update { it.copy(busyPack = null, busyPackRemoving = false) }
+            result.onFailure { error ->
+                _state.update { it.copy(notice = DownloadNotice.Failed(error.message)) }
+            }
+        }
+    }
+
+    /** Removes one installed written pack; the reader's pages simply lose that layer again. */
+    fun removePack(key: String) {
+        if (_state.value.busyPack != null) return
+        _state.update { it.copy(busyPack = key, busyPackRemoving = true, notice = null) }
+        viewModelScope.launch {
+            packs.remove(key)
+            _state.update { it.copy(busyPack = null, busyPackRemoving = false) }
+        }
+    }
+
     fun retry(batch: DownloadBatch) {
         viewModelScope.launch { manager.retry(batch) }
     }
 
     fun delete(batch: DownloadBatch) {
-        viewModelScope.launch { manager.delete(batch) }
+        viewModelScope.launch {
+            manager.delete(batch)
+            _state.update { it.copy(freeBytes = manager.freeBytes()) }
+            recomputeRange()
+        }
     }
 
     /** Deletes every batch of one edition — the "free this space" gesture on a group card. */
     fun deleteGroup(group: EditionGroup) {
-        viewModelScope.launch { group.batches.forEach { manager.delete(it) } }
+        viewModelScope.launch {
+            group.batches.forEach { manager.delete(it) }
+            _state.update { it.copy(freeBytes = manager.freeBytes()) }
+            recomputeRange()
+        }
     }
 
-    /**
-     * Re-resolves the pickers into a [DownloadScope].
-     *
-     * The single place that knows how a mode maps to a wire scope. Called after every picker
-     * change rather than computed in a getter because a page range needs the verse table, and
-     * because `scopeAyahs` must be exact — it is what the size estimate and the "36 ayahs" line
-     * are built from.
-     */
-    private fun recomputeScope() {
+    // ---- internals -----------------------------------------------------------------
+
+    /** Re-resolves the picked span into a wire scope and an ayah count. */
+    private fun recomputeRange() {
         _state.update { current ->
-            val (scope, ayahs, scopePages) = resolveScope(current)
-            current.copy(scope = scope, scopeAyahs = ayahs, scopePages = scopePages)
+            val range = current.range.copy(unit = current.unit)
+            current.copy(range = range, resolved = range.resolve(pageIndex))
         }
-    }
-
-    private fun resolveScope(state: DownloadsUiState): Triple<DownloadScope, Int, Pair<Int, Int>?> =
-        when (state.mode) {
-            ScopeMode.SURAH -> {
-                val scope = DownloadScope.Surah(state.surah)
-                Triple(scope, AyahNumbering.ayahCount(state.surah), null)
-            }
-
-            ScopeMode.AYAH -> {
-                val scope = DownloadScope.Ayah(state.surah, state.ayah)
-                Triple(scope, 1, null)
-            }
-
-            ScopeMode.JUZ -> {
-                val scope = DownloadScope.Juz(state.juz)
-                // Exact, not nominal: the mushaf table knows how many ayahs juz 17 has.
-                Triple(scope, ayahsInJuz(state.juz), null)
-            }
-
-            ScopeMode.PAGE -> {
-                val from = state.fromPage.coerceAtLeast(1)
-                val to = state.toPage.coerceAtLeast(from)
-                val first = pages.firstOrNull { it.page == from }?.verses?.firstOrNull()
-                val last = pages.firstOrNull { it.page == to }?.verses?.lastOrNull()
-                if (first == null || last == null) {
-                    // No content yet: keep a legal scope so nothing crashes, and report 0 ayahs
-                    // so the action stays disabled until the pages arrive.
-                    Triple(DownloadScope.Range(from, 1, from, 1), 0, from to to)
-                } else {
-                    val scope = DownloadScope.Range(first.surah, first.ayah, last.surah, last.ayah)
-                    Triple(scope, ayahsBetween(first.surah, first.ayah, last.surah, last.ayah), from to to)
-                }
-            }
-        }
-
-    /** Ayahs in a juz, derived from the same table the juz queue uses. */
-    private fun ayahsInJuz(juz: Int): Int {
-        val start = AyahNumbering.juzStart(juz) ?: return 0
-        val next = AyahNumbering.juzStart(juz + 1)
-        val from = AyahNumbering.globalAyah(start.first, start.second) ?: return 0
-        val to = if (next == null) {
-            AyahNumbering.TOTAL_AYAHS + 1
-        } else {
-            AyahNumbering.globalAyah(next.first, next.second) ?: (AyahNumbering.TOTAL_AYAHS + 1)
-        }
-        return (to - from).coerceAtLeast(0)
-    }
-
-    /** Inclusive count between two coordinates, in either direction. */
-    private fun ayahsBetween(fromSurah: Int, fromAyah: Int, toSurah: Int, toAyah: Int): Int {
-        val start = AyahNumbering.globalAyah(fromSurah, fromAyah) ?: return 0
-        val end = AyahNumbering.globalAyah(toSurah, toAyah) ?: return 0
-        return (kotlin.math.abs(end - start) + 1)
     }
 
     private fun DownloadsUiState.withCatalogue(list: List<ReciterInfo>, loading: Boolean): DownloadsUiState {
-        // Keep the reader's choice across a refresh; fall back to the first reciter otherwise.
-        val reciter = list.firstOrNull { it.key == selectedReciterKey } ?: list.firstOrNull()
-        val edition = reciter?.let { chosen ->
-            chosen.downloadable.firstOrNull { it.key == selectedEditionKey } ?: chosen.preferredEdition()
-        }
+        // Verse-by-verse only: an edition that publishes whole juzes cannot answer a per-verse
+        // request, so it is not an asset this screen can honestly offer (plan 07 AD20).
+        val verseOnly = list.map { reciter ->
+            reciter.copy(
+                editions = reciter.editions.filter { it.granularity == EditionGranularity.AYAH },
+            )
+        }.filter { it.editions.any { edition -> edition.isDownloadable } }
+
+        // Keep the reader's choice across a refresh.
+        val open = openReciterKey?.let { key -> verseOnly.firstOrNull { it.key == key } }
+        val style = open?.styles?.firstOrNull { it == this.style } ?: open?.styles?.firstOrNull()
         return copy(
             loading = loading,
             catalogueUnavailable = false,
-            reciters = list,
-            selectedReciterKey = reciter?.key,
-            selectedEditionKey = edition?.key,
-            mode = if (edition?.granularity == EditionGranularity.JUZ) ScopeMode.JUZ else mode,
+            reciters = verseOnly,
+            openReciterKey = open?.key,
+            style = style,
         )
     }
 }

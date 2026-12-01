@@ -415,6 +415,29 @@ data class HomeGeometry(
 )
 
 @Immutable
+data class DownloadsGeometry(
+    /**
+     * Touch target of one cell in the span grid.
+     *
+     * `DESIGN.md` §11 asks for a 44 dp *target*, not a 44 dp mark, so the disc inside this box is
+     * smaller — eleven columns of solid 44 dp discs would push the mushaf map and the download
+     * action off the sheet.
+     */
+    val spanCell: Dp = 40.dp,
+    val spanDisc: Dp = 30.dp,
+    /** A one-verse span is drawn a touch larger, so "this is the start" survives a glance. */
+    val spanDiscAnchor: Dp = 34.dp,
+    /**
+     * How tall the grid may grow before it scrolls on its own.
+     *
+     * 114 surahs at [spanCell] is fifteen rows; without a cap the reader has to scroll past all of
+     * them to reach the estimate and the download button, which is the one control that must never
+     * leave the screen while a span is being picked.
+     */
+    val spanAreaMax: Dp = 236.dp,
+)
+
+@Immutable
 data class HawraaGeometry(
     val radius: Radius = Radius(),
     val spacing: Spacing = Spacing(),
@@ -431,6 +454,7 @@ data class HawraaGeometry(
     val scrubber: ScrubberGeometry = ScrubberGeometry(),
     val transport: TransportGeometry = TransportGeometry(),
     val sheet: SheetGeometry = SheetGeometry(),
+    val downloads: DownloadsGeometry = DownloadsGeometry(),
     val playerMorph: PlayerMorph = PlayerMorph(),
     val skeleton: SkeletonGeometry = SkeletonGeometry(),
     val reader: ReaderGeometry = ReaderGeometry(),

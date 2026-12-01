@@ -102,6 +102,31 @@ data class ReciterInfo(
     /** The edition to preselect: the server's default, else the best available. */
     fun preferredEdition(): EditionInfo? =
         downloadable.firstOrNull { it.isDefault } ?: downloadable.firstOrNull()
+
+    /**
+     * The renditions this reciter publishes, best first.
+     *
+     * A **style**, not an edition row, is what a reader can actually choose (plan 07 AD19). Three
+     * reciters publish one style from two archives — `minshawi-murattal-ayah-128` and
+     * `minshawi-murattal-ayah-mobin` are the same recitation of the same verses from two hosts — and
+     * asking between them offers a question the reader cannot answer, especially when the labels both
+     * read «ترتیل» in Persian (AD26). Plan 06's fallback chain already spans the archives.
+     *
+     * Plain strings throughout: `AGENTS.md` keeps a new recitation style free of client changes, so
+     * nothing here may become an enum.
+     */
+    val styles: List<String> get() = downloadable.map { it.style }.distinct()
+
+    /** The edition that answers a style: the server's default, then the highest bitrate, then key order. */
+    fun editionForStyle(style: String): EditionInfo? =
+        downloadable
+            .filter { it.style == style }
+            .sortedWith(
+                compareByDescending<EditionInfo> { it.isDefault }
+                    .thenByDescending { it.bitrateKbps }
+                    .thenBy { it.key },
+            )
+            .firstOrNull()
 }
 
 /**

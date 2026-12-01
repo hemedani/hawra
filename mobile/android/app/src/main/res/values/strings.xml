@@ -134,54 +134,107 @@
 
     <!-- Downloads -->
     <string name="settings_downloads">دانلود تلاوت‌ها</string>
-    <string name="settings_downloads_hint">ذخیرهٔ آفلاین، آیه‌به‌آیه یا جزء‌به‌جزء</string>
+    <string name="settings_downloads_hint">ذخیرهٔ آفلاین تلاوت، آیه‌به‌آیه</string>
     <string name="downloads_title">دانلودها</string>
+    <string name="downloads_overline">کتابخانهٔ صدا</string>
+
+    <!-- Two jobs: what is on this device, and what exists to fetch -->
+    <string name="downloads_tab_library">کتابخانه</string>
+    <string name="downloads_tab_voices">قاری‌ها</string>
+    <string name="downloads_tab_media">ترجمه و تفسیر</string>
+    <string name="downloads_media_translation">ترجمهٔ گویا</string>
+    <string name="downloads_media_tafsir">تفسیر گویا</string>
+    <string name="downloads_media_tafsir_hint"
+    >تفسیر گویای آیه‌به‌آیه فعلاً موجود نیست؛ این بخش پس از افزودن نسخهٔ تأییدشده فعال می‌شود.</string>
+    <string name="downloads_media_empty">نسخهٔ گویایی برای دانلود نیست.</string>
+    <string name="downloads_media_written">متن‌های نوشتاری</string>
+    <string name="downloads_pack_kind_translation">ترجمه</string>
+    <string name="downloads_pack_kind_tafsir">تفسیر</string>
+    <string name="downloads_pack_install">نصب</string>
+    <string name="downloads_pack_remove">حذف</string>
+    <string name="downloads_pack_busy">در حال نصب…</string>
+    <string name="downloads_pack_removing">در حال حذف…</string>
+    <string name="downloads_pack_verses">%1$s آیه</string>
+    <string name="downloads_pack_license">مجوز: %1$s</string>
+    <string name="downloads_search_hint">جست‌وجوی قاری</string>
+    <string name="downloads_region_all">همه</string>
+    <string name="downloads_no_match">قاری‌ای با این نام پیدا نشد.</string>
+    <plurals name="downloads_voices_count">
+        <item quantity="one">%1$s قاری</item>
+        <item quantity="other">%1$s قاری</item>
+    </plurals>
+    <plurals name="downloads_styles_count">
+        <item quantity="one">%1$s نسخه</item>
+        <item quantity="other">%1$s نسخه</item>
+    </plurals>
+    <string name="downloads_held">%1$s آیه روی دستگاه · %2$s</string>
+
+    <!-- Storage -->
     <string name="downloads_storage">فضای استفاده‌شده</string>
+    <string name="downloads_free">فضای خالی</string>
     <string name="downloads_pending">%1$s فایل در صف</string>
-    <string name="downloads_reciter">قاری</string>
+
+    <!-- The voice sheet -->
+    <plurals name="downloads_sheet_subtitle">
+        <item quantity="one">%1$s نسخه</item>
+        <item quantity="other">%1$s نسخه</item>
+    </plurals>
     <string name="downloads_edition">نسخه</string>
     <string name="downloads_scope">محدوده</string>
-    <string name="downloads_scope_page">صفحه</string>
-    <string name="downloads_scope_surah">سوره</string>
-    <string name="downloads_scope_juz">جزء</string>
-    <string name="downloads_scope_ayah">آیه</string>
-    <string name="downloads_page_from">از صفحهٔ %1$s</string>
-    <string name="downloads_page_to">تا صفحهٔ %1$s</string>
-    <string name="downloads_page_label">صفحهٔ %1$s تا %2$s</string>
-    <string name="downloads_first_five">پنج صفحهٔ اول</string>
+    <string name="downloads_verse_by_verse">آیه‌به‌آیه</string>
+    <string name="downloads_kbps">%1$s کیلوبیت</string>
+    <string name="downloads_unit_all">کل قرآن</string>
+    <string name="downloads_unit_surah">سوره</string>
+    <string name="downloads_unit_juz">جزء</string>
+    <string name="downloads_unit_hizb">حزب</string>
+    <string name="downloads_unit_page">صفحه</string>
     <string
         name="downloads_pages_unavailable"
     >متن قرآن بارگذاری نشد؛ محدوده را با سوره یا جزء انتخاب کنید.</string>
-    <string name="downloads_range_label">%1$s:%2$s تا %3$s:%4$s</string>
-    <string name="downloads_granularity_ayah">این نسخه آیه‌به‌آیه است؛ هر آیه یک فایل.</string>
-    <string name="downloads_granularity_surah">این نسخه سوره‌به‌سوره است؛ هر سوره یک فایل.</string>
-    <string
-        name="downloads_granularity_juz"
-    >این نسخه جزء‌به‌جزء است؛ هر جزء یک فایل، پس دانلود هم فقط جزء‌به‌جزء ممکن است.</string>
-    <string name="downloads_surah_label">سورهٔ %1$s</string>
-    <string name="downloads_juz_label">جزء %1$s</string>
-    <string name="downloads_ayah_label">آیهٔ %1$s:%2$s</string>
+    <string name="downloads_span_one">%1$s %2$s</string>
+    <string name="downloads_span_from_to">%1$s %2$s تا %3$s</string>
+    <string name="downloads_span_clear">پاک کردن</string>
+    <string name="downloads_span_already">%1$s آیه از قبل روی این دستگاه است</string>
     <string name="downloads_ayah_count">%1$s آیه</string>
-    <string name="downloads_action">دانلود (حدود %1$s)</string>
+    <string name="downloads_action">دانلود · حدود %1$s</string>
+
+    <!-- Library -->
     <string name="downloads_saved">روی این دستگاه</string>
     <string name="downloads_empty">هنوز چیزی دانلود نشده است.</string>
     <string
         name="downloads_empty_hint"
-    >برای گوش دادن بدون اینترنت، از بالا محدوده را انتخاب و دانلود کنید.</string>
+    >برای گوش دادن بدون اینترنت، از بخش قاری‌ها محدوده را انتخاب و دانلود کنید.</string>
+    <string name="downloads_empty_cta">دیدن قاری‌ها</string>
     <string name="downloads_complete">کامل</string>
     <string name="downloads_delete_all">حذف همه</string>
     <string name="downloads_progress">%1$s از %2$s</string>
     <string name="downloads_failed_count">%1$s ناموفق</string>
     <string name="downloads_retry">تلاش دوباره</string>
     <string name="downloads_delete">حذف</string>
+
+    <!-- Scope labels for batches already on disk -->
+    <string name="downloads_range_label">%1$s:%2$s تا %3$s:%4$s</string>
+    <string name="downloads_surah_label">سورهٔ %1$s</string>
+    <string name="downloads_juz_label">جزء %1$s</string>
+    <string name="downloads_ayah_label">آیهٔ %1$s:%2$s</string>
+
     <string
         name="downloads_catalogue_unavailable"
     >فهرست قاریان در دسترس نیست. اتصال را بررسی کنید.</string>
     <string name="downloads_notice_queued">%1$s فایل در صف دانلود · %2$s از قبل ذخیره شده بود</string>
-    <string name="downloads_notice_failed">شروع دانلود ناموفق: %1$s</string>
+    <string name="downloads_notice_failed">دانلود ناموفق بود. اتصال را بررسی کنید و دوباره تلاش کنید.</string>
     <string name="size_kb">کیلوبایت</string>
     <string name="size_mb">مگابایت</string>
     <string name="size_gb">گیگابایت</string>
+
+    <!-- Recitation styles: the reader's own names, not the server's labelFa
+         (which writes both murattal and tartil as «ترتیل»). -->
+    <string name="style_murattal">مرتل</string>
+    <string name="style_mujawwad">مجوّد</string>
+    <string name="style_tartil">ترتیل</string>
+    <string name="style_tahqig">تحقیق</string>
+    <string name="style_tahdir">تحذیر</string>
+    <string name="style_muallim">آموزشی</string>
 
     <!-- Preset list & editor -->
     <string name="settings_presets">الگوهای تلاوت</string>

@@ -350,6 +350,22 @@ margin 10   minHeight 72   contentPadding 20   capsule radius.xl
 header (and an optional floating sub-header) as siblings **outside** the screen body's
 `backdropSource`, and reports the combined top inset so lists can scroll smoothly behind both.
 
+### 5.5 Span grid geometry (`DownloadsGeometry`)
+
+The downloads sheet's numbered span grid is the one control in the app with more than a hundred
+cells, so its numbers are tokens rather than one-offs:
+
+```
+spanCell 40   spanDisc 30   spanDiscAnchor 34   spanAreaMax 236
+```
+
+`spanCell` is the **touch target**; the visible disc is smaller, because `§11` asks for a 44 dp
+target, not a 44 dp mark, and eleven columns of solid discs would push the estimate and the action
+off the sheet. `spanAreaMax` caps the grid's height so it scrolls on its own while everything below
+it stays put — 114 surahs is fifteen rows, and the download button must never be scrolled away from
+the span being picked.
+
+
 ---
 
 ## 6. Depth: blur, borders & elevation
@@ -658,23 +674,85 @@ Push-capable peer (dock tab **and** Home's settings action), so it shows a **bac
 diacritic-ink `GlassSegments`, a live preview on `page`), Recitation (reciter chips), Presets and
 Downloads (link rows to their screens). Credits sit as a centred `labelSmall` footnote, not a card.
 
-### 10.5 Downloads
+### 10.5 Downloads — the audio asset manager
 
-Push (back bubble). Purpose: choose a reciter and edition, choose a scope in the unit the reader
-thinks in, keep the audio on the device, and manage everything already there.
+Push (back bubble). This is not a download form; it is where the reader **sees the voices that
+exist, what each costs, what is already on this device, and takes any span of the mushaf offline**
+(plans 07–08). Three jobs, three tabs, chosen with `GlassSegments`:
 
-- **The estimate is on the button**, not in a dialog; a large download started by accident is a bad
-  afternoon.
-- **Scope is offered in the reader's unit first** (`صفحه` leads), and a page range is resolved into a
-  verse range against the bundled mushaf before anything is sent — the wire has no page scope.
-- **Four scopes, never four at once.** A juz-granularity edition collapses the control to `جزء`
-  alone; the screen carries no granularity conditional beyond the note.
-- **Two sliders, not start-plus-count**; the start drags the end along so the pair cannot invert.
-  The most common request is a chip, not a special case.
-- **The technical line is LTR, the note is not** (`48 kbps · ayah` is a token, not prose).
-- **The summary row is the last chance to stop**; holdings are grouped per edition, not listed per
-  batch. Delete is offered per scope and per edition. Retry appears only where something failed. The
-  notice is in place, not a snackbar.
+- **کتابخانه** — what is on the device: a storage card, then one card per edition.
+- **قاری‌ها** — what exists to fetch: a searchable, region-filtered list of reciters.
+- **ترجمه و تفسیر** («Spoken» in English) — **written content packs** (متن‌های نوشتاری) first, then
+  verse-by-verse **spoken translation** (ترجمه‌گویا) and **spoken tafsir** (تفسیرگویا), each a card
+  under its own section heading (plan 09).
+
+The opening tab follows the state: an empty library opens on the voices (the only useful action),
+a populated one opens on the library (the question the reader arrived with). The choice is theirs
+after the first tap.
+
+**Media is its own tab, not a reciter** (plan 08 AD17, superseding plan 07 AD17). A spoken
+translation is not a tilāwa voice; the reader who wants Ansarian should not scroll 31 reciters to
+find it. No verified verse-by-verse tafsir exists yet, so its section states the honest "not yet"
+rather than hiding (AD37). A media batch's rows carry `reciterKey = media.key`, so the library
+resolves its title through `mediaEditions` instead of printing the raw key. Guya stays wired for
+preset playback through its own repository.
+
+**The tab carries written text as well as voice** (plan 09 AD43). The **written texts** section sits
+above the spoken ones and is one row per catalogue pack (Fooladvand, Khorramshahi, Muyassar): a kind
+tile (translate / book), the layer's name, `kind · size · verse count`, the licence verbatim, and a
+single stateful action — **نصب / Install**, **در حال نصب… / Installing…**, or **حذف / Remove** once
+installed. A written pack is *not* a reciter and *not* an audio edition: it is one whole-Quran file
+the reader installs, and removing it simply drops its panes from the reader on the next open (a
+preset that names it degrades like any missing layer). Only `ERROR_CODE`-free, sha256-verified bytes
+are installed; a truncated or tampered pack is refused and never reaches the scripture.
+
+**A style is chosen, not an edition row** (AD19). Three reciters publish one style from two
+archives; the reader cannot arbitrate that, and the fallback chain already does. The sheet shows
+`مرتل / مجوّد / ترتیل / تحقیق / تحذیر / آموزشی` — the reader's own names, never `labelFa`, which
+renders both `murattal` and `tartil` as «ترتیل» (AD26). The resolved archive is the sub-line.
+
+**Every download is verse by verse** (AD20). The unit is only how the span is *described*: `کل قرآن
+· سوره · جزء · حزب · صفحه`. A page span resolves against the 604-page mushaf index before anything
+is sent — the wire has no page scope. **Hizb is present** (plan 08, superseding AD21): the 60 hizb
+starts come from the Tanzil-derived `mushaf-index.json`, never an approximation; because the wire has
+no hizb scope either, `RangeUnit.HIZB` resolves to a verse range on the client (AD36).
+
+- **The span is a numbered grid, not two sliders** (AD22). First tap sets, second tap extends;
+  dragging two thumbs over 1…114 produced a control whose span nobody could read. Each cell carries
+  its coverage, so a surah already on disk is visible before it is asked for again (AD23).
+- **The grid is the only scrolling part of the sheet, and it is capped** (`spanAreaMax`). The
+  estimate and the one action must never leave the screen while a span is being picked. Its bottom
+  edge fades (`DstOut`) rather than slicing a row in half, which reads as a bug rather than as
+  "more below".
+- **The estimate is on the button**, and the already-held verse count sits above it — a large
+  download started by accident, or re-downloading al-Baqarah, is a bad afternoon.
+- **The technical line is prose, not a token.** It is `۱۲۸ کیلوبیت · آیه‌به‌آیه` in Persian and
+  `128 kbps · Verse by verse` in English, so it follows the locale; forcing LTR was wrong for the
+  Persian half.
+- **A sheet is still in the app's language and direction.** `ModalBottomSheet` opens its own window,
+  which does not inherit the tree's locale, so `GlassSheet` re-provides the caller's
+  context/configuration/layout direction. A Persian UI on an English device must show Persian inside
+  the sheet, not English.
+- **The storage card answers a disk decision** (AD24): bytes on disk, `File.getUsableSpace()` free
+  space, and one queue line. **No bar there** — a bar under "Storage used" reads as "storage is
+  90% full", and the only number available for it is library completeness, which the edition cards
+  already draw.
+- **Progress bars fill from the layout's start edge** (`CoverageBar`). `LinearProgressIndicator`
+  fills from the left in every direction, so on a Persian screen a 5%-held voice drew its fill at
+  the *end* of the track — a divider with a stray tick.
+- **A reciter's tile numeral is its place in the whole catalogue**, not its row in the filtered
+  result: a number that changes under a search is a lie about identity.
+- **A filter row always carries "همه"**, selected by default; a row of three country chips with no
+  active state and no way back is a dead end.
+- **The empty library is not a blank screen**: it says what to do and offers it as a filled action.
+  A chip is a filter (`§10.3`), never the primary way out of a screen.
+- **Feedback is in place, not a snackbar**, and it sits directly under the storage card — below a
+  thirty-voice list it is hundreds of points under the fold, which is the same as not showing it.
+  The sheet repeats the line where the action was taken.
+- Holdings are grouped **per edition**, not per batch: the header says how much of this voice is
+  held, the bar says whether it is finished, the rows say which spans. Delete is offered per span
+  (surgical) and per edition (free this space); retry appears only where something failed.
+
 
 ### 10.6 Presets — the layout editor
 

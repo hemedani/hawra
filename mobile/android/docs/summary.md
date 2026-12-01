@@ -24,7 +24,7 @@ from the first scaffold, not retrofitted.
 
 ## 2. Current status (Phases 1–9 complete)
 
-**The first five mushaf pages are readable, recitable, tracked and synced.** Uthmani text with
+**The whole mushaf (604 pages / 6236 verses / 114 surahs) is readable, recitable, tracked and synced.** Uthmani text with
 independently colorable letters and diacritics, **silent letters muted**, Ansarian translation,
 **one continuous scroll (no pagination)**, licensed ayah markers, **per-pane selection** (the verse and
 each translation hold independent state), **verse-by-verse recitation with follow-along highlighting
@@ -95,6 +95,24 @@ pinned to the backend by a generated vector fixture. The dock and player name th
 subtitle **only** when a fallback actually served audio — verified by a 41-row pixel diff, not by eye.
 Still not covered: a cold start with no server has no *media* catalogue at all (in-memory only), so a
 translation step falls back to TTS.
+
+**Plan 07 (2026-11-30) turned Downloads into an audio asset manager.** The screen no longer offers
+`ترجمه`/`تفسیر` at all (AD17) — this is an audio Quran, and guya stays wired only for preset playback.
+It is now two tabs chosen with `GlassSegments`: **کتابخانه** (a storage card, then one card per edition
+with a coverage bar, per-span rows, per-span delete and delete-all) and **قاری‌ها** (searchable,
+region-filtered reciter rows with a stable ordinal and an RTL-correct coverage bar). A voice opens a
+sheet that picks a **style**, not an edition row (AD19), and a **span** on a numbered chip grid —
+first tap sets, second extends, each cell carrying its own coverage. The unit
+(`کل قرآن · سوره · جزء · صفحه`) only *describes* a run of verses; every verified edition is `ayah`
+granularity, so the old juz-collapse branch was unreachable code that also described the product
+wrongly (AD20). Hizb is deferred with a reason, not dropped: there is no verified hizb table (AD21).
+The grid is capped (`DownloadsGeometry.spanAreaMax`) and scrolls on its own so the estimate and the
+action never leave the sheet, and its bottom edge fades instead of slicing a row. Coverage is derived
+from `done` rows (`DownloadDao.observeDoneVerses` + `VerseCoverage`), so no Room column was added.
+Two controls were replaced rather than restyled: the storage card's fake 100% bar (it read as
+"storage full" and its only honest number was library completeness, already drawn below) and
+`LinearProgressIndicator` (fills from the left in every direction, which in Persian reads as a divider
+with a stray tick) for `CoverageBar`.
 
 **Phase 9 round 3 (owner review)** made the rails visible everywhere: the shown translation gets
 its Phosphor strip in the **default** arrangement too (`defaultRail`), icons grew to 20 dp, and
@@ -260,7 +278,7 @@ never shows.
 **Regenerating content / fonts** (only needed when the source data or the face changes):
 
 ```sh
-python3 tools/build-quran-assets.py   # downloads to ignore-scripts/cache/quran, writes assets/quran/pages-v1.json
+python3 tools/build-quran-assets.py   # writes assets/quran/pages-v2.json + content-catalogue.json; packs to ../back/uploads/content/
 │   ├── verify-recitation-audio.py  # probes every reciter URL template (ranged GET + mp3 check)
 │   ├── verify-room-migration.py    # diffs hand-written migration SQL against Room's schema JSON
 python3 tools/build-quran-fonts.py    # derives res/font/quran_{letters,marks}.ttf from tools/fonts/*.ttf
@@ -298,7 +316,7 @@ mobile/android/
 ├── gradlew, gradlew.bat
 ├── docs/                           # this summary + plans/ + prompts/
 ├── tools/                          # offline build-time tooling (never shipped as code)
-│   ├── build-quran-assets.py       # Tanzil + Quran.com → assets/quran/pages-v1.json
+│   ├── build-quran-assets.py       # Tanzil + Quran.com → base pages-v2.json + content packs/catalogue
 │   ├── verify-recitation-audio.py  # probes every reciter URL template (ranged GET + mp3 check)
 │   ├── verify-room-migration.py    # diffs hand-written migration SQL against Room's schema JSON
 │   ├── build-quran-fonts.py        # one face → quran_letters.ttf + quran_marks.ttf
@@ -311,7 +329,8 @@ mobile/android/
         ├── main/
         │   ├── AndroidManifest.xml # permissions, localeConfig, Hilt WorkManager init override
         │   ├── assets/
-        │   │   ├── quran/pages-v1.json          # versioned content: 5 pages, 36 verses, provenance
+        │   │   ├── quran/pages-v2.json          # full mushaf: 604 pages / 6236 verses / 114 surahs, Ansarian
+        │   │   ├── quran/content-catalogue.json # downloadable written packs: bytes + sha256 + /uploads path
         │   │   ├── quran/recitations-v1.json    # reciter catalogue (schemaVersion 2): URL templates,
         │   │   │                                 #   granularity (ayah|juz), mirror block, default
         │   │   └── licenses/
@@ -459,8 +478,12 @@ mobile/android/
   per process under a `Mutex`, and drops the token on failure so a retry is possible. Caching is an
   optimisation: playback streams whether or not it succeeds.
 - **Download scopes:** the wire speaks `ayah | surah | juz | range` and has **no page scope**.
-  `DownloadsViewModel.resolveScope` turns a page range into a verse range against the bundled mushaf,
-  so the backend never learns what a page is — page boundaries belong to the text the client ships.
+  `DownloadRange.resolve(PageIndex)` (`domain/download/RangeUnit.kt`) turns a page span into a verse
+  span, so the backend never learns what a page is — page boundaries belong to the text the client
+  ships. The unit a reader picks (surah, juz, page) only *names* a run of verses; every verified
+  edition is `ayah` granularity, so the files are always one per ayah (plan 07 AD20). A single surah
+  or juz is still sent as `surah`/`juz` so it dedupes against batches already on disk; anything wider
+  goes as `range`. There is no hizb unit: no verified table exists (AD21).
 - **Reader layout (continuous scroll, D15):** `ReaderItems.build(pages, surahs)` flattens the content
   into `SurahHeaderItem` / `BasmalaItem` / `VerseItem`, each carrying its `page`, and one `LazyColumn`
   renders them. A surah plate is emitted **where a surah changes, not at page breaks** — a plate per
@@ -504,8 +527,11 @@ mobile/android/
   Theme mode persisted via DataStore (`SettingsRepository`), observed in `MainActivity`. The mushaf
   surface reads `LocalQuranColors` (paper, letter, diacritic, ornament, banner); the reader overlays
   the user's ink presets with `withReadingSettings(settings, dark)`.
-- **Content:** `QuranContentRepository` is the only reader of `assets/quran/pages-v1.json`; it maps the
-  DTO to immutable domain models and caches them for the process. Nothing else touches the asset.
+- **Content:** `QuranContentRepository` is the only reader of `assets/quran/pages-v2.json`; it maps the
+  DTO to immutable domain models and caches them for the process. It then overlays any installed
+  written packs (`ContentPackStore`, verified by sha256) via `QuranContent.mergedWith`, so the reader
+  and rail see the same `QuranContent` whether a layer was bundled or downloaded. Nothing else touches
+  the asset.
 - **Reading settings:** font size (22–44 sp, 2 sp steps), translation on/off, letter ink (ink/green/
   navy) and diacritic ink (gold/green/grey/burgundy) — stored as primitive/preset keys in
   `SettingsRepository`, resolved to per-theme colours in `ui/theme/QuranColors.kt`.
@@ -602,8 +628,10 @@ shadda of the `uni0647.fina.allah` ligature).
 - `QuranText` is the single render entry point (`ui/quran/`), so the face, sizes and colours can change
   in one place. Line height comes from `quranLineHeight()` — deliberately loose, because shadda+haraka
   and dagger alef stack above the letters.
-- **Content scope now: first 5 mushaf pages only** (Madani 604-page: p.1 Al-Fatiha, p.2–5 Al-Baqarah
-  1–29). Translation: **Ansarian** (`fa.ansarian`). Recitation: verse-by-verse, see below.
+- **Content scope: the whole mushaf is bundled** (Madani 604 pages, 6236 verses, 114 surahs).
+  Translation: **Ansarian** (`fa.ansarian`) on every verse. Fooladvand, Khorramshahi and Muyassar are
+  **downloaded, sha256-verified content packs** installed from the Downloads MEDIA tab (plan 09), never
+  fetched as text at runtime. Recitation: verse-by-verse, see below.
 - **Silent letters are muted, never removed.** `domain/quran/SilentLetters.kt` finds them from three
   sources: the Uthmani U+06DF/U+06E0 marker that follows a letter (`أُو۟لَٰٓئِكَ`, `قَالُوا۟`), the
   `ٱل` + sun-letter rule (`ٱلشَّمْس` = ash-shams — *not* marked in the text, so it must be a rule,

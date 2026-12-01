@@ -135,6 +135,70 @@ class DownloadDomainTest {
         assertEquals("48 kbps · ayah", withEmptyPersian.technicalSummary())
     }
 
+    // ---- styles (plan 07 AD19) ----------------------------------------------
+
+    @Test
+    fun two_archives_of_one_style_collapse_to_one_choice() {
+        // The real catalogue shape: Minshawi publishes murattal from a 128 kbps archive and from
+        // the Mobin archive, plus a separate mujawwad recording. A reader can choose "murattal" or
+        // "mujawwad" — not which CDN carries murattal.
+        val reciter = ReciterInfo(
+            key = "minshawi",
+            nameFa = "منشاوی",
+            nameEn = "al-Minshawi",
+            editions = listOf(
+                edition("minshawi-murattal-ayah-128", "ayah", 128, available = true),
+                edition("minshawi-murattal-ayah-mobin", "ayah", 96, available = true),
+                edition("minshawi-mujawwad-ayah-192", "ayah", 192, available = true)
+                    .copy(style = "mujawwad"),
+            ),
+        )
+
+        assertEquals(listOf("mujawwad", "murattal"), reciter.styles)
+        assertEquals("minshawi-murattal-ayah-128", reciter.editionForStyle("murattal")?.key)
+        assertEquals("minshawi-mujawwad-ayah-192", reciter.editionForStyle("mujawwad")?.key)
+    }
+
+    @Test
+    fun a_style_resolves_to_the_server_default_over_the_louder_archive() {
+        val reciter = ReciterInfo(
+            key = "r",
+            nameFa = "ر",
+            nameEn = "R",
+            editions = listOf(
+                edition("loud", "ayah", 192, available = true),
+                edition("default", "ayah", 64, available = true, isDefault = true),
+            ),
+        )
+        assertEquals(listOf("murattal"), reciter.styles)
+        assertEquals("default", reciter.editionForStyle("murattal")?.key)
+    }
+
+    @Test
+    fun an_unknown_style_resolves_to_nothing_rather_than_a_wrong_edition() {
+        val reciter = ReciterInfo(
+            key = "r",
+            nameFa = "ر",
+            nameEn = "R",
+            editions = listOf(edition("a", "ayah", 64, available = true)),
+        )
+        assertNull(reciter.editionForStyle("tahqig"))
+    }
+
+    @Test
+    fun an_unverified_edition_never_becomes_a_style() {
+        val reciter = ReciterInfo(
+            key = "r",
+            nameFa = "ر",
+            nameEn = "R",
+            editions = listOf(
+                edition("ok", "ayah", 64, available = true),
+                edition("dead", "ayah", 128, available = false).copy(style = "tahqig"),
+            ),
+        )
+        assertEquals(listOf("murattal"), reciter.styles)
+    }
+
     // ---- sizing -------------------------------------------------------------
 
     @Test
