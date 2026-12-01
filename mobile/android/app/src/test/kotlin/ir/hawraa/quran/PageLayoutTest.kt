@@ -83,6 +83,38 @@ class PageLayoutTest {
     }
 
     @Test
+    fun short_names_drop_the_kind_word_in_both_scripts() {
+        // Plan 03 D49: the page carries «انصاریان», never «ترجمه انصاریان».
+        assertEquals("انصاریان", ir.hawraa.quran.domain.preset.shortLayerName("ترجمه انصاریان"))
+        assertEquals("فولادوند", ir.hawraa.quran.domain.preset.shortLayerName("ترجمه فولادوند"))
+        assertEquals("خرمشاهی", ir.hawraa.quran.domain.preset.shortLayerName("ترجمه خرمشاهی"))
+        assertEquals("بسیار ساده", ir.hawraa.quran.domain.preset.shortLayerName("تفسیر بسیار ساده (عربی)"))
+        assertEquals("انصاریان", ir.hawraa.quran.domain.preset.shortLayerName("ترجمهٔ انصاریان"))
+        assertEquals("Ansarian", ir.hawraa.quran.domain.preset.shortLayerName("Ansarian (Persian)"))
+        assertEquals("Fooladvand", ir.hawraa.quran.domain.preset.shortLayerName("Fooladvand (Persian)"))
+        assertEquals("Muyassar", ir.hawraa.quran.domain.preset.shortLayerName("Tafsir Muyassar (Arabic)"))
+        assertEquals("Al-Mizan", ir.hawraa.quran.domain.preset.shortLayerName("Al-Mizan Tafsir"))
+        assertEquals("Ansarian", ir.hawraa.quran.domain.preset.shortLayerName("Ansarian Translation"))
+        assertEquals("Ansarian", ir.hawraa.quran.domain.preset.shortLayerName("Translation Ansarian"))
+    }
+
+    @Test
+    fun short_names_never_strip_to_blank() {
+        // A name that is only a kind word keeps its full form; the label must never be empty.
+        assertEquals("ترجمه", ir.hawraa.quran.domain.preset.shortLayerName("ترجمه"))
+        assertEquals("Tafsir", ir.hawraa.quran.domain.preset.shortLayerName("Tafsir"))
+        val layer = ir.hawraa.quran.domain.preset.PageLayer(
+            kind = PageLayerKind.TRANSLATION,
+            key = "fa.ansarian",
+            nameFa = "ترجمه انصاریان",
+            nameEn = "Ansarian (Persian)",
+            hasAudio = false,
+        )
+        assertEquals("انصاریان", layer.shortName(persian = true))
+        assertEquals("Ansarian", layer.shortName(persian = false))
+    }
+
+    @Test
     fun a_pinned_audio_edition_marks_the_layer_audio_based_even_before_the_catalogue_loads() {
         val layers = PageLayout.fromPreset(
             preset(PresetStep.translation("fa.ansarian", audioEditionKey = "tarjomeh-guya-ansarian-ayah")),

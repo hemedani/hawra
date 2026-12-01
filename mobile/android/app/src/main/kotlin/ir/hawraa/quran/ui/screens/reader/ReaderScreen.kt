@@ -94,7 +94,7 @@ import ir.hawraa.quran.ui.components.TransportIcons
 import ir.hawraa.quran.ui.components.playAyahAction
 import ir.hawraa.quran.ui.components.playSelectionAction
 import ir.hawraa.quran.ui.quran.BoundarySeparator
-import ir.hawraa.quran.ui.quran.LayerRail
+import ir.hawraa.quran.ui.quran.MushafPageFrame
 import ir.hawraa.quran.ui.quran.VerseDivider
 import ir.hawraa.quran.ui.quran.AyahOrnament
 import ir.hawraa.quran.ui.quran.MushafBanner
@@ -337,6 +337,9 @@ internal fun ReaderContent(
                         .fillMaxSize()
                         .background(quran.page),
                 ) {
+                    // The static page frame (plan 03 D51): drawn behind the scroll, so it
+                    // never intercepts a tap and never moves with the mushaf.
+                    MushafPageFrame(modifier = Modifier.fillMaxSize())
                     when {
                         state.isLoading -> ReaderMessage(stringResource(R.string.reader_loading))
                         state.failed || items.isEmpty() ->
@@ -552,9 +555,9 @@ private fun visibleRange(state: androidx.compose.foundation.lazy.LazyListState):
  *
  * **The block is always RTL, and its left gutter carries the identity** (plan 03 round 2, D44):
  * the ayah number sits **inside the shamsa**, and the pair is on the **left in both locales** —
- * content column at the start (right), then the number, then the narrow icon+name strips of the
- * layers beneath it (item 4). Slim centred [VerseDivider]s separate verse from translation from
- * commentary (D45). Only chrome follows the locale.
+ * content column at the start (right), then the shamsa. Each layer's short name sits
+ * **horizontally at the end of its [VerseDivider]** with its custom glyphs (round 4, D49/D50),
+ * so the label aligns with the pane it names. Only chrome follows the locale.
  */
 @Composable
 private fun VerseBlock(
@@ -627,7 +630,14 @@ private fun VerseBlock(
                 }
 
                 arranged.forEach { (layer, text) ->
-                    VerseDivider()
+                    VerseDivider(
+                        label = layer.shortName(persian),
+                        kind = layer.kind,
+                        hasAudio = layer.hasAudio,
+                        mediumLabel = stringResource(
+                            if (layer.hasAudio) R.string.reader_layer_audio else R.string.reader_layer_text,
+                        ),
+                    )
                     val layerKind = if (layer.kind == PageLayerKind.TAFSIR) {
                         VerseLayer.COMMENTARY
                     } else {
@@ -657,7 +667,17 @@ private fun VerseBlock(
                 }
 
                 defaultTranslation?.let { translation ->
-                    VerseDivider()
+                    val railLayer = defaultRail?.takeIf { it.key == translation.key }
+                    VerseDivider(
+                        label = railLayer?.shortName(persian),
+                        kind = railLayer?.kind,
+                        hasAudio = railLayer?.hasAudio ?: false,
+                        mediumLabel = railLayer?.let {
+                            stringResource(
+                                if (it.hasAudio) R.string.reader_layer_audio else R.string.reader_layer_text,
+                            )
+                        },
+                    )
                     Pane(
                         selected = selection.isSelected(
                             verse.surah,
@@ -691,31 +711,18 @@ private fun VerseBlock(
 
             Spacer(Modifier.width(reader.railGap))
 
-            // The left gutter (round 2, item 4): the shamsa with the number inside, and the
-            // narrow icon+name strips of the arranged layers stacked beneath it. With no layout
-            // active the shown translation still gets its strip (round 3): the rail is how the
-            // reader knows *which* translation they are looking at.
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                AyahOrnament(
-                    number = verse.ayah,
-                    size = reader.ornamentSize,
-                    highlight = when {
-                        verseSelected -> quran.mark
-                        playing -> quran.accent
-                        else -> null
-                    },
-                )
-                val rails = if (arranged.isNotEmpty()) {
-                    arranged.map { it.first }
-                } else {
-                    val shown = defaultTranslation?.key
-                    listOfNotNull(defaultRail?.takeIf { it.key == shown })
-                }
-                rails.forEach { layer ->
-                    Spacer(Modifier.height(reader.railGap))
-                    LayerRail(layer = layer, persian = persian)
-                }
-            }
+            // The left gutter (round 2, item 4; round 4, D49): the shamsa with the number
+            // inside — identity only. The layer labels moved to the end of each divider
+            // (horizontal, short name), so the gutter no longer carries them.
+            AyahOrnament(
+                number = verse.ayah,
+                size = reader.ornamentSize,
+                highlight = when {
+                    verseSelected -> quran.mark
+                    playing -> quran.accent
+                    else -> null
+                },
+            )
         }
     }
 }

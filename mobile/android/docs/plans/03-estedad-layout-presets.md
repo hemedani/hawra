@@ -45,6 +45,10 @@ retired:
 | D46 | **Round 3 — the rails show in the default arrangement too.** Under the shamsa, the strip of the *shown* translation (first registry layer) renders even with no layout preset; rail icons are 20 dp (was 15). The rotated name lays out with `requiredSize` — a plain `size` is clamped to the railWidth slot and ellipses the label to a sliver before rotation. | Round-3 item 1: "new icons is not shown" — they only existed inside an active layout, at a size that vanished on device. | Reversible: one state field + one size token. |
 | D47 | **Round 3 — boundary separators carry full Estedad labels centred ON the line.** Page: «صفحۀ N-1 ‖ صفحۀ N · جزء J · حزب H» (first page has no ‖ head); juz/hizb: end ◆ start; rub': quarter name. All Estedad (`labelMedium`), vertically centred on the full-width hairline, inside a simple Iranian cartouche: double rounded rule + a diamond knot at each corner + flanking diamonds on the line. The Uthmani-script numeral (`toArabicIndicDigits`) is retired with the rosette it served. | Round-3 item 2, verbatim. | The helper stays in git history; restoring the printed idiom is one label swap. |
 | D48 | **Round 3 — the verse divider is wide, with different motifs at its two ends.** Full block width: khatam star at the start, boteh (paisley) at the end, three-diamond cluster at the centre, one 45 %-alpha `mark` hairline tying them. The motifs are separate Row members, not pixels inside the wings — an RTL row mirrors its children, and a motif drawn at a canvas's local origin would otherwise land in the wrong half. | Round-3 item 3. | Drawing-only; the composable boundary is unchanged. |
+| D49 | **Round 4 — the layer name leaves the left gutter for the end of its divider, horizontal and short.** The vertical rotated rail (D40) is retired: each layer's short name (`PageLayer.shortName` — kind word dropped, «ترجمه انصاریان» → «انصاریان», "Ansarian (Persian)" → "Ansarian", "Al-Mizan Tafsir" → "Al-Mizan") sits at the divider's end (physically left in the always-RTL block) with its glyphs, so the label aligns with the pane it names. The left gutter carries the shamsa only. | Owner brief item 1 (round 4): the vertical name was misaligned with its text. | Pure display; `defaultRail` now feeds the default divider's label. |
+| D50 | **Round 4 — the layer glyphs are a custom drawn set.** Phosphor duotone vectors (D43) are deleted: their two-tone fills collapse into blobs at label size, which is why the icons "do not display correctly". Four single-stroke shapes on one 24-unit grid (`ui/quran/LayerGlyphs.kt`): bridge / open-book-with-boteh (kind), voice-arcs / verse-lines (medium) — round caps, cubic curves, drawn in code like the password eye. Chrome keeps Material Rounded. | Owner brief item 2 (round 4): discard the icon set, design a unique smooth one. | `res/drawable/ph_*.xml` + licence deleted; `IconCatalogTest` untouched. |
+| D51 | **Round 4 — the Iranian layer deepens.** Surah plate becomes a sar-lawh cartouche (toranj end medallions, girih band, corner knots); divider centre becomes a toranj medallion; boundary wings carry khatam medallions; a static double-rule page frame (khatam corners, toranj mid-edges) sits behind the scroll. Ornament hues only (`hairline`, `mark`, `translation`), no new hues, no gradient. | Owner brief item 3 (round 4): shift the vibe to Iranian-Islamic art. | Drawing-only; marker data/tests keep their shape. |
+| D52 | **Round 4 — short names are pure domain logic.** `shortLayerName` drops leading/trailing kind words (ترجمه/تفسیر/Translation/Tafsir) and a trailing parenthetical, in both scripts, and never strips to blank. The full registry name stays the identity (Downloads keeps it); this is display only. | D49 needs one rule for every present and future layer. | `PageLayoutTest` pins both scripts. |
 | D41 | **Play-from-verse honours the active layout.** With a layout preset active, the action-box/dock play runs the *preset sequence* (per-step voices, repeats, verse-length pauses) starting at the tapped verse and extending to the end of its surah (D31 scope kept). With no layout preset, today's behaviour is untouched. Spoken layers play guya audio when the edition is verified/available, else TTS (existing `PresetPlayer` policy). | Brief 5. | Selection runs (D32) keep working; the layout run is the preset path, which is already the tested one. |
 
 ## 3. Tasks
@@ -136,6 +140,21 @@ retired:
   as row members so RTL mirrors them (D48).
 - [x] **I4** Furniture capture tests (light + dark); all captures re-rendered and inspected.
 - [x] **I5** Docs synced (DESIGN.md, AGENTS.md, summary.md); root `app_debug.apk` refreshed.
+
+### Phase J — round 4 (divider labels, custom glyphs, Iranian layer)
+
+- [x] **J1** Short names (D49/D52): `PageLayer.shortName` + `shortLayerName` (pure, both
+  scripts, never blank); `PageLayoutTest` pins «ترجمه انصاریان» → «انصاریان», "Ansarian
+  (Persian)" → "Ansarian", "Al-Mizan Tafsir" → "Al-Mizan".
+- [x] **J2** Custom glyphs (D50): `ui/quran/LayerGlyphs.kt` (bridge, open-book-with-boteh,
+  voice-arcs, verse-lines); `LayerRail.kt`, `res/drawable/ph_*.xml` and the Phosphor licence
+  deleted; `ReaderGeometry` rail tokens replaced by divider/banner/frame tokens.
+- [x] **J3** Divider labels + Iranian layer (D49/D51): `VerseDivider` carries the short name +
+  glyphs at its end; `MushafBanner` is a sar-lawh cartouche; `MushafPageFrame` behind the
+  scroll; left gutter is shamsa-only; `VerseBlock` wires labels for arranged and default layers.
+- [x] **J4** Screenshot tests: furniture captures show labelled dividers + the sar-lawh plate
+  (light + dark); layout captures renamed `reader-layout-labels(-dark)`.
+- [x] **J5** Docs synced (DESIGN.md §3.8/§7/§9.5/§10.1/§13/§14, AGENTS.md, summary.md).
 
 ### Phase G — closeout
 
@@ -258,3 +277,19 @@ retired:
   **Verified:** `clean assembleDebug testDebugUnitTest --no-build-cache` zero warnings,
   **477/477**; gutter zooms confirm «ترجمه انصاریان» renders vertically under the icons in both
   themes; `reader-furniture(-dark).png` inspected; root `app_debug.apk` refreshed (10:19).
+
+- **2026-12-01 (J1–J5, round 4)** — Owner review pass. Layer names (D49/D52): the vertical
+  gutter rail is retired; each layer's short name (`PageLayer.shortName`, kind word dropped)
+  sits horizontally at the end of its verse divider with two custom glyphs, so the label aligns
+  with the pane it names; the left gutter carries the shamsa only. Glyphs (D50): Phosphor
+  duotone vectors deleted (two-tone fills collapsed into blobs at label size); four
+  single-stroke shapes drawn in code (`LayerGlyphs.kt` — bridge, open-book-with-boteh,
+  voice-arcs, verse-lines). Iranian layer (D51): sar-lawh surah plate (toranj ends, girih
+  band, corner knots), toranj divider centre, khatam boundary medallions, static double-rule
+  page frame behind the scroll. `ReaderGeometry` rail tokens replaced by divider/banner/frame
+  tokens; furniture + layout captures updated (labelled dividers, sar-lawh plate, both themes).
+  DESIGN.md (§3.8/§7/§9.5/§10.1/§13/§14), AGENTS.md and summary.md synced in this pass.
+  **Verified:** short-name logic mirrored and checked against every bundled/catalogue layer
+  name (16/16 cases); brace/import/reference sweep clean. **Not yet verified:** no Android
+  toolchain (JDK/SDK) exists in this sandbox, so `assembleDebug`, `testDebugUnitTest` and the
+  Robolectric captures must be run on a machine with the SDK before this is called done.

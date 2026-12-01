@@ -56,15 +56,12 @@ below is stated in *start/end* terms, never left/right.
 
 ### 1.2 What we are NOT doing yet
 
-Authentic Iranian design elements — tilework geometry, `تذهیب` illumination, Persian blue
-(`لاجوردی`) fields, arabesque borders — are the **planned next layer**, not this one. Two hooks are
-already in place so that layer can be added without re-cutting the foundation:
-
-- the tonal accent is turquoise (`فیروزه`), the most Iranian of the cool hues;
-- gold survives as a *marker* colour, so ornament can return without re-theming the app.
-
-Do not add half-hearted "Persian" decoration ad hoc. When that layer lands it gets its own section
-here.
+Tilework fields, `تذهیب` illumination and Persian blue (`لاجوردی`) washes are **not** part of the
+mushaf layer (§3.9): the reading surface stays the most stable field in the app, and ornament
+never competes with the text. The Iranian layer that *did* land (plan 03 round 4, D49–D51) is
+drawn, not painted — khatam, toranj and boteh motifs in the ornament hues (`hairline`, `mark`,
+`translation`), a static page frame, and a sar-lawh surah plate. Its contract is §3.8; do not
+add half-hearted "Persian" decoration ad hoc outside it.
 
 ---
 
@@ -225,7 +222,38 @@ them**.
 (`accent`). Selection outranks playback when both apply to the same pane — a verse the reader
 deliberately marked keeps its gold while the recitation walks past it.
 
-### 3.8 Ink presets (user choice)
+Round 4 (plan 03 D49–D51) adds **no new hues**: the divider's short layer name is `translation`,
+the static page frame is `hairline` rules with `mark` knots, and the sar-lawh plate reuses
+`bannerFill`/`bannerEdge`/`mark`. The Iranian layer is §3.8.
+
+### 3.8 The Iranian layer (tazhib, plan 03 round 4)
+
+The mushaf's ornament is drawn in the Iranian idiom — khatam (eight-point star), toranj
+(medallion), boteh (paisley) and girih (lattice) motifs — under one rule: **ornament hues only**
+(`hairline`, `mark`, `translation`), never the accent, never interactive, never behind scripture
+beyond the opaque `page` itself. Four pieces carry it:
+
+- **The static page frame** (`MushafPageFrame`): a double hairline rule the whole reading
+  viewport sits inside — outer at `frameInset`, inner at `frameInnerInset` — with khatam knots
+  at the four corners and toranj knots at the mid-edges. It is drawn *behind* the scroll, so it
+  never intercepts a tap and never moves with the mushaf: the border is furniture, not content.
+- **The sar-lawh surah plate** (`MushafBanner`): the flat tinted plate keeps its structure (a
+  plate, a double rule, terminal marks) and gains toranj medallions at both ends, a girih band
+  of small diamonds along the top and bottom rules, and diamond knots at the corners. Still no
+  gradient, no gold border — the tint is `bannerFill`, the rules `bannerEdge`, the knots `mark`.
+- **The verse divider** (`VerseDivider`): khatam at the start, a toranj medallion (flanked by two
+  small diamonds) at the centre, boteh at the end — and the layer's **short name set
+  horizontally at the end of the line** with its custom glyphs (D49/D50), so the label aligns
+  with the pane it names instead of sitting in a distant gutter.
+- **The boundary separator** (`BoundarySeparator`): the double rounded cartouche keeps its
+  diamond corner knots and gains khatam medallions on the line itself.
+
+Motifs are separate Row members, never pixels inside a wing, so the RTL mirror moves them with
+their wings (D48). The short name drops the kind word (`PageLayer.shortName`): «ترجمه انصاریان»
+reads «انصاریان», "Ansarian (Persian)" reads "Ansarian", "Al-Mizan Tafsir" reads "Al-Mizan" — the
+full registry name stays the identity; this is display only.
+
+### 3.9 Ink presets (user choice)
 
 The reader may override `letter` and `diacritic` from Settings (`LetterInk`: ink / green / navy;
 `DiacriticInk`: gold / green / grey / burgundy). Those presets are **reader preference, not theme**:
@@ -243,7 +271,7 @@ has a light and a dark variant (`ui/theme/Color.kt`). Do not add a preset with o
 | Quran text | **Scheherazade New** (OFL), split into `quran_letters.ttf` + `quran_marks.ttf` | Two derived ink layers with identical metrics (`ui/quran/QuranFont.kt`). See `summary.md` — do not "simplify" this to one font. |
 | UI body | system sans (`Roboto` for Latin; the platform Naskh face for Persian) | the `HawraaTypography` default |
 | UI chrome + Persian content (Estedad) | bundled **Estedad** (OFL 1.1) | header titles, sheet titles, primary buttons, identity numerals, shared empty/error states, **translation/commentary panes and the ayah numerals** (plan 03 D33 — supersedes Vazirmatn by owner request). |
-| Rail icons | **Phosphor duotone** (MIT) | the layer strips' kind + audio/text glyphs (D43); chrome icons stay Material Rounded. |
+| Layer glyphs | **Custom drawn set** (`ui/quran/LayerGlyphs.kt`) | the divider label's kind + medium glyphs (D50); chrome icons stay Material Rounded. |
 
 Estedad is bundled in `res/font/` (regular/medium/semibold/bold; sources in `tools/fonts/`,
 licence in `assets/licenses/Estedad-OFL.txt`) and wrapped as `Estedad` in `ui/theme/Fonts.kt`.
@@ -418,6 +446,12 @@ depends on blur.
 - The password eye (`ui/components/EyeGlyph.kt`) is drawn from two quadratics and a disc rather than
   imported, because the core icon set has no `Visibility`/`VisibilityOff`. Before adding an icon
   dependency, check whether the glyph is two shapes in a `Canvas` — it usually is.
+- **The mushaf's layer glyphs are a custom drawn set** (`ui/quran/LayerGlyphs.kt`, plan 03 D50):
+  four single-stroke shapes on one 24-unit grid (bridge / open-book-with-boteh for the kind,
+  voice-arcs / verse-lines for the medium), round caps and cubic curves only. They replace the
+  Phosphor duotone vectors (D43), whose two-tone fills collapsed into blobs at rail size. Chrome
+  keeps Material Rounded; only the mushaf's own labels use this set — the same split as the
+  drawn password eye.
 
 ---
 
@@ -551,25 +585,30 @@ geometry cannot disagree.
   (round 2 D44). Unfilled = `ornamentRing`; selected = filled `mark`; playing = filled `accent`.
   The pair sits at the block's **end — physically left — in both locales**.
 - **VerseBlock / Pane** (`ui/screens/reader/ReaderScreen.kt`): one verse is a Row of a content
-  column (start = physically right) and a **left gutter**: the shamsa on top, and beneath it the
-  narrow icon+name strips of the arranged layers (round 2, item 4). Each pane owns its selection
-  state and draws its own wash and 3 dp leading-edge bar. Slim centred **VerseDivider**s separate
-  verse from translation from commentary (D45).
-- **LayerRail** (`ui/quran/LayerRail.kt`): the gutter strip — two **Phosphor duotone** icons at
-  20 dp (kind: translate / book-open-text; medium: speaker-high for audio-backed, text-aa for
-  text-only, D43) with the layer name rotated 90° beneath them (never letter-stacked; Persian
-  needs joining; laid out with `requiredSize` so the narrow slot cannot clip it). The strip shows
-  for the **default** arrangement's translation too, not only under a layout preset (round 3 D46).
-  Quiet `translation` ink, `mark` for the audio flag: a rail labels what is reading, it is not an
-  action.
-- **MushafMarkers** (`ui/quran/MushafMarkers.kt`): the Iranian-Islamic separators, round-3 shape
-  (D47/D48) — `VerseDivider`: **wide**, spanning the block: khatam star at the start, boteh
-  (paisley) at the end, a three-diamond cluster at the centre, one 45 %-alpha `mark` hairline;
-  the motifs are Row members so the RTL mirror moves them with their wings. `BoundarySeparator`:
-  full-width hairline with the **Estedad label centred on it** inside a double rounded rule with
-  a diamond knot at each corner and flanking diamonds; page boundaries carry full detail
-  («صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»), juz/hizb boundaries are one separator reading
-  end ◆ start. Ornament hues only: `hairline`, `mark`, `translation` — never the accent.
+  column (start = physically right) and a **left gutter carrying the shamsa only** (round 2 D44;
+  the layer strips left it in round 4, D49). Each pane owns its selection state and draws its
+  own wash and 3 dp leading-edge bar. Wide labelled **VerseDivider**s separate verse from
+  translation from commentary (D45, labelled D49).
+- **Divider label** (`VerseDivider` + `LayerGlyphs.kt`): each layer's **short name**
+  (`PageLayer.shortName` — the kind word dropped) set **horizontally at the end of its
+  divider** with two custom glyphs at 16 dp (kind: bridge / open-book-with-boteh; medium:
+  voice-arcs for audio-backed, verse-lines for text-only, D50). The label shows for the
+  **default** arrangement's translation too, not only under a layout preset (round 3 D46).
+  Quiet `translation` ink, `mark` for the audio flag: a label names what is reading, it is not
+  an action. The vertical gutter rail (D40/D43) is retired.
+- **MushafMarkers** (`ui/quran/MushafMarkers.kt`): the Iranian-Islamic separators, round-4 shape
+  (D47/D48, deepened D51) — `VerseDivider`: **wide**, spanning the block: khatam star at the
+  start, a toranj medallion at the centre, boteh (paisley) at the end, one 45 %-alpha `mark`
+  hairline; the motifs are Row members so the RTL mirror moves them with their wings.
+  `BoundarySeparator`: full-width hairline with the **Estedad label centred on it** inside a
+  double rounded rule with a diamond knot at each corner and khatam medallions on the line;
+  page boundaries carry full detail («صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»), juz/hizb boundaries
+  are one separator reading end ◆ start. `MushafPageFrame`: the static double-rule frame
+  behind the scroll. Ornament hues only: `hairline`, `mark`, `translation` — never the accent.
+- **MushafBanner** (`ui/quran/MushafBanner.kt`): the surah plate as a **sar-lawh cartouche**
+  (D51) — flat `bannerFill` tint, double `bannerEdge` rule, toranj medallions at both ends, a
+  girih band of small diamonds along the top and bottom rules, diamond knots at the corners.
+  No gradient, no gold border.
 - **QuranText** (`ui/quran/QuranText.kt`): the only entry point for Quran typography, so letters and
   diacritics stay independently colorable. Never draw Quran text with a plain `Text`.
 
@@ -615,10 +654,10 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
 │ │ ╭───────────────────────────────────╮ ││
 │ │ │ سورۀ ۲  بقره         جزء ۱        │ ││  surah plate
 │ │ ╰───────────────────────────────────╯ ││
-│ │   بِسْمِ ٱللَّهِ…            ❉  ▥تر ││  │  text right · shamsa+number LEFT (D44)
-│ │        ───── ◇ ─────                  ││  │  slim centred khatam divider (D45)
-│ │   به نام خدا…              (▥) جیدمان││  │  gutter strip under the number (item 4)
-│ │        ───── ◇ ─────                  ││
+│ │   بِسْمِ ٱللَّهِ…            ❉      ││  │  text right · shamsa+number LEFT (D44)
+│ │   ──✦───❋───✿ انصاریان ──────────────  ││  │  wide divider, short name at its end (D49)
+│ │   به نام خدا…                         ││  │  translation pane
+│ │   ──✦───❋───✿ انصاریان ──────────────  ││
 │ │   ٱلْحَمْدُ لِلَّهِ…          ❉      ││
 │ │        ⋮  (scrolls under the header) ││
 │ └───────────────────────────────────────┘│
@@ -644,9 +683,10 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
   downloads on the Downloads screen, and the player opens from the dock row — the mushaf header
   draws none of them.
 - The verse block is always RTL (D34) whatever the app locale, and its identity lives on the
-  **left** (round 2 D44): the ayah number inside the shamsa at the end edge, the arrangement's
-  icon+name gutter strips beneath it, every Persian pane flowing right-to-left. Chrome — header,
-  dock, action box — follows the locale.
+  **left** (round 2 D44): the ayah number inside the shamsa at the end edge, every Persian pane
+  flowing right-to-left. Each layer's short name sits **horizontally at the end of its divider**
+  with its custom glyphs (round 4 D49/D50), so the label aligns with the pane it names. Chrome —
+  header, dock, action box — follows the locale.
 - The dock is always present; the action box only while something is selected. With a layout preset
   active the primary action reads **"پخش با چیدمان"** and plays the layout's recipe from the tapped
   verse (D41).
@@ -863,11 +903,11 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
   `toArabicIndicDigits()` (Uthmani-script numerals, plan 03 D39).
 - **The whole verse block is RTL content, not chrome** (plan 03 D34, amended by D44): Arabic and
   Persian panes flow under `LayoutDirection.Rtl` even when the app locale is English, and the
-  shamsa-with-number unit plus the icon/name gutter strips live on the **left in both locales**.
-  The surah plate too.
+  shamsa-with-number unit lives on the **left in both locales**. The surah plate too.
   Only the header, dock and action box follow the locale.
-- **The layout rail's rotated label** (D40) turns with the block: 90° in RTL, −90° in an LTR
-  context — never letter-stacked, which would break Persian joining.
+- **The divider label** (D49) is horizontal and sits at the divider's **end** (physically left
+  in the always-RTL block) — the vertical rotated rail (D40) is retired, so no label ever
+  breaks Persian joining or needs rotation with the block.
 - Mixed Persian + Latin strings rely on the platform bidi algorithm; do not hand-insert marks. A
   technical token such as `48 kbps · ayah` is deliberately kept LTR.
 - Every string lives in `values/strings.xml` (fa) and `values-en/strings.xml`. A hardcoded string is a
@@ -887,10 +927,10 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
   by the owner's request (plan 03 D33).
 - **Ayah marker / shamsa:** `res/drawable/ayah_marker.xml` (Delapouite's "Rub el Hizb", CC BY 3.0).
   Attribution in `assets/licenses/ayah-marker-game-icons.txt`.
-- **Rail icons:** Phosphor **duotone** vectors (`res/drawable/ph_*.xml`: translate, book-open-text,
-  speaker-high, text-aa), MIT — `assets/licenses/Phosphor-MIT.txt`, © 2023 Phosphor Icons
-  (github.com/phosphor-icons/core). Chosen round 2 (D43) for their soft two-tone shape; chrome
-  keeps Material Rounded.
+- **Layer glyphs:** the custom drawn set (`ui/quran/LayerGlyphs.kt` — bridge, open-book-with-
+  boteh, voice-arcs, verse-lines), no image assets and no licence. It replaces the Phosphor
+  duotone vectors (`res/drawable/ph_*.xml`, MIT, D43), whose two-tone fills collapsed into
+  blobs at label size; chrome keeps Material Rounded.
 - Canvas blooms and the auth medallion are drawn in code — no image assets.
 - **Sacred text is never fetched at runtime.** It ships with the app and is never modified by code.
 
