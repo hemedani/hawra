@@ -157,8 +157,9 @@ data class ReaderUiState(
     val layoutPresetId: String? = null,
     val layoutPresetName: String? = null,
     /**
-     * The rail strip for the *default* arrangement (round 3): the first bundled translation, so
-     * even an unarranged page names what its translation is. Null when the registry is empty.
+     * The divider label for the *default* arrangement (round 3, moved to the divider's end in
+     * round 4): the first bundled translation, so even an unarranged page names what its
+     * translation is. Null when the registry is empty.
      */
     val defaultRail: PageLayer? = null,
 ) {
