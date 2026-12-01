@@ -388,30 +388,20 @@ data class ReaderGeometry(
     val selectionBar: Dp = 3.dp,
     /** The Rub el Hizb symbol box (physically left, plan 03 D34). */
     val ornamentSize: Dp = 36.dp,
-    /** Gap between the content column and the shamsa gutter (plan 03 D44). */
+    /** The vertical layer-name rail beside each translation/commentary (plan 03 D40/D43). */
+    val railWidth: Dp = 26.dp,
+    val railIcon: Dp = 20.dp,
     val railGap: Dp = 6.dp,
-    /** The wide verse divider (plan 03 D45, round 3; labelled round 4, D49). */
+    /** The rotated layer-name column under its icon (round 2, item 4). */
+    val railNameHeight: Dp = 88.dp,
+    /** The wide verse divider (plan 03 D45, round 3). */
     val dividerHeight: Dp = 12.dp,
     val dividerGap: Dp = 6.dp,
-    /** The horizontal layer label at the divider's end (plan 03 D49). */
-    val dividerLabelHeight: Dp = 20.dp,
-    /** The custom kind/medium glyphs beside the divider label (plan 03 D50). */
-    val dividerGlyph: Dp = 16.dp,
     /** The full-width boundary separator: band height, frame height/corner, flanking diamonds. */
     val boundaryHeight: Dp = 40.dp,
     val boundaryFrameHeight: Dp = 28.dp,
     val boundaryFrameRadius: Dp = 10.dp,
     val boundaryDiamond: Dp = 4.dp,
-    /** The surah plate (sar-lawh, plan 03 D51): height, end medallions, girih band, padding. */
-    val bannerHeight: Dp = 56.dp,
-    val bannerMedallion: Dp = 14.dp,
-    val bannerBand: Dp = 3.dp,
-    val bannerPaddingH: Dp = 26.dp,
-    val bannerInnerInset: Dp = 5.dp,
-    /** The static page frame (plan 03 D51): rule insets and corner/mid-edge knot size. */
-    val frameInset: Dp = 6.dp,
-    val frameInnerInset: Dp = 10.dp,
-    val frameKnot: Dp = 5.dp,
 )
 
 /** Home's hero and ornament scale (DESIGN.md §11.2). */

@@ -114,16 +114,6 @@ Two controls were replaced rather than restyled: the storage card's fake 100% ba
 `LinearProgressIndicator` (fills from the left in every direction, which in Persian reads as a divider
 with a stray tick) for `CoverageBar`.
 
-**Phase 9 round 4 (owner review)** retired the vertical gutter rail: each layer's **short name**
-(`PageLayer.shortName` — «ترجمه انصاریان» reads «انصاریان», "Ansarian (Persian)" reads "Ansarian")
-now sits **horizontally at the end of its verse divider** with two **custom drawn glyphs**
-(`ui/quran/LayerGlyphs.kt` — bridge / open-book-with-boteh, voice-arcs / verse-lines) replacing
-the Phosphor duotone vectors, which rendered as blobs at label size (D49/D50). The Iranian layer
-deepened (D51): the surah plate is a **sar-lawh cartouche** (toranj end medallions, girih band,
-corner knots), the divider centre is a toranj medallion, boundary wings carry khatam medallions,
-and a **static double-rule page frame** sits behind the scroll. The left gutter carries the
-shamsa only.
-
 **Phase 9 round 3 (owner review)** made the rails visible everywhere: the shown translation gets
 its Phosphor strip in the **default** arrangement too (`defaultRail`), icons grew to 20 dp, and
 the rotated label was fixed (`requiredSize` — the narrow slot had been clipping it to a sliver).
@@ -214,7 +204,6 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | **Phase 9 (plan 03):** Estedad face, always-RTL verse block, full-bleed reader under the header, content v2 (3 translations + tafsir registry), layout presets with vertical rails, preset v2 (per-step voices, pinned audio, verse-sized pauses), page/hizb/juz demarcation + dynamic header | ✅ done |
 | **Phase 9 round 2:** header = layout bubble only; number inside the shamsa, both left; Phosphor duotone rails in a left gutter under the number; Iranian separators (centred khatam divider + full-width framed boundary) | ✅ done |
 | **Phase 9 round 3:** rails (20 dp, un-clipped vertical names) in the default arrangement too; Estedad full-detail boundary labels centred on the line in a diamond-knot cartouche; wide khatam↔boteh verse dividers | ✅ done |
-| **Phase 9 round 4:** short layer names horizontal at the divider's end (vertical rail retired); custom drawn layer glyphs replace Phosphor; sar-lawh surah plate, toranj divider centre, khatam boundary medallions, static page frame | ✅ done |
 | Shakernejad per-ayah audio (no public source — see D13), background playback, Persian tafsir drop-file | ⬜ next |
 
 ## 3. Tech stack (pinned, verified stable Nov 2026)
@@ -401,8 +390,7 @@ mobile/android/
         │   │       │                       #   player/ (Transport, Scrubber, PlayerParts)
         │   │       ├── quran/              # QuranFont, QuranText (two ink layers + muted spans),
         │   │       │                       #   QuranTypeScale, AyahOrnament (licensed icon),
-        │   │       │                       #   MushafBanner, MushafMarkers, LayerGlyphs (D50),
-        │   │       │                       #   SurahName
+        │   │       │                       #   MushafBanner, SurahName
         │   │       ├── recitation/         # NowPlayingStore (app-scoped PlayerUi + transport binding)
         │   │       └── screens/            # home/, reader/ (+ReaderViewModel), history/, settings/,
         │   │                               #   downloads/ (4 scopes, grouped holdings), presets/,
@@ -414,6 +402,7 @@ mobile/android/
         │       ├── font/quran_letters.ttf  # generated: letters only
         │       ├── font/quran_marks.ttf    # generated: diacritics only
         │       ├── font/estedad_*.ttf      # Persian UI/content face (plan 03 D33)
+        │       ├── drawable/ph_*.xml       # Phosphor duotone rail icons (MIT, plan 03 D43)
         │       ├── xml/locales_config.xml  # fa, en
         │       ├── drawable/ayah_marker.xml            # Rub el Hizb by Delapouite (CC BY 3.0)
         │       ├── drawable/ic_launcher_foreground.xml  # Rub el Hizb ۞

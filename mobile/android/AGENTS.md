@@ -62,13 +62,13 @@ Non-negotiables it encodes:
   (plan 03 D39, restyled by D45/D47/D48): full-width boundary separators with the **Estedad** label
   centred ON the line inside a double-rule cartouche with diamond corner knots — pages carry full
   detail («صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»), juz/hizb boundaries are one separator carrying
-  end ◆ start — and wide verse dividers (khatam at the start, toranj at the centre, boteh + the layer's short name at the end,
+  end ◆ start — and wide verse dividers (khatam at the start, boteh at the end, diamond cluster
   centre). A dynamic header names the visible page/juz/hizb. A marker is not a page plate; never
   emit a surah plate at page boundaries.
 - **The reader is full-bleed** (plan 03 D35): the opaque page fills the screen and the mushaf
   scrolls **under** the floating frosted header; the rimmed floating pane is retired for the reader.
 - **The reader header carries one action: `layout`** (round 2 D42) — no settings, player or
-  download bubbles there. Layer glyphs are the **custom drawn set** (`ui/quran/LayerGlyphs.kt`, D50); chrome stays Material
+  download bubbles there. Rail icons are **Phosphor duotone** (MIT, D43); chrome stays Material
   Rounded.
 - **Selection actions float over the selection** (`SelectionActionBox`), driven by a
   `List<SelectionAction>` — never a permanent bottom bar. Playback + navigation live in the dock.
@@ -164,7 +164,7 @@ Non-negotiables it encodes:
   answer "which surahs of this voice do I have" from `done` rows, so the grid cannot disagree with
   the queue and the schema stays at its current version.
 - **Session tracking**: pure state machine in `domain/` (no Android imports), driven by real UI/player events — never `Timer`/polling. Checkpoint every 10 s; recover orphaned sessions on launch as `interrupted`. Sessions append-only after finalize. Integer seconds for durations, epoch millis for timestamps.
-- **i18n/RTL**: every user-facing string in `res/values/strings.xml` (fa default) + `res/values-en/`. No hardcoded direction — use `LocalLayoutDirection`/start-end. **The whole verse block is always RTL** (plan 03 D34, amended by D44): Quran text and the Persian translation/commentary panes flow right-to-left even when the app locale is English; the ayah number sits **inside the shamsa**, and the pair lives on the **left in both locales**, each layer's short name sits horizontally at the end of its verse divider (D49). Only chrome follows the locale. Per-app locales via `localeConfig` (fa, en).
+- **i18n/RTL**: every user-facing string in `res/values/strings.xml` (fa default) + `res/values-en/`. No hardcoded direction — use `LocalLayoutDirection`/start-end. **The whole verse block is always RTL** (plan 03 D34, amended by D44): Quran text and the Persian translation/commentary panes flow right-to-left even when the app locale is English; the ayah number sits **inside the shamsa**, and the pair lives on the **left in both locales**, with the layers' icon+name strips in the left gutter under it. Only chrome follows the locale. Per-app locales via `localeConfig` (fa, en).
 - **Persian face = Estedad** (plan 03 D33, OFL): chrome, Persian content and the ayah numerals set in `Estedad` (`ui/theme/Fonts.kt`). Scripture never uses it — the mushaf face stays the split Scheherazade layers.
 - **Theming**: no color literals outside `ui/theme/`. Light + dark from day one; theme mode (light/dark/system) is a setting. The full token contract — palette, glass recipe, geometry, typography — is `docs/DESIGN.md`.
 

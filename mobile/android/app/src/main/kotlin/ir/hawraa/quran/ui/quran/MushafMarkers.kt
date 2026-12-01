@@ -2,9 +2,9 @@ package ir.hawraa.quran.ui.quran
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,10 +23,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ir.hawraa.quran.domain.preset.PageLayerKind
 import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalQuranColors
@@ -34,24 +32,20 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The Iranian-Islamic separators of the reader (plan 03 D45, restyled round 3, deepened round 4):
+ * The Iranian-Islamic separators of the reader (plan 03 D45, restyled round 3):
  *
- * - [VerseDivider] — **wide**, spanning the block: a khatam star at the start, a toranj medallion
- *   at the centre, a boteh (paisley) at the end, all on one hairline — and, since round 4, the
- *   layer's **short name set horizontally at the end of the line** with its custom kind/medium
- *   glyphs (D49/D50), replacing the vertical gutter rail.
+ * - [VerseDivider] — **wide**, spanning the block: a khatam star at the start, a boteh (paisley)
+ *   at the end, a small diamond cluster at the centre, all on one hairline.
  * - [BoundarySeparator] — the page/juz/hizb/rub' furniture: the label (Estedad, round 3) centred
  *   **on** the full-width hairline inside a simple Iranian cartouche — a double rounded rule with
- *   a diamond knot at each corner and khatam medallions on the line.
- * - [MushafPageFrame] — the static double-rule frame the whole reading viewport sits inside,
- *   with khatam knots at the corners and toranj knots at the mid-edges (D51).
+ *   a diamond knot at each corner.
  *
  * Both draw only with `QuranColors` tokens (`hairline`, `mark`, `translation`, `page`): ornament
  * on the reading surface — gold and hairline, never the accent, never interactive.
  */
 
 /** Eight-point khatam: two overlaid squares, one turned 45°. */
-internal fun DrawScope.khatam(cx: Float, cy: Float, r: Float, color: Color) {
+private fun DrawScope.khatam(cx: Float, cy: Float, r: Float, color: Color) {
     fun square(rotation: Float): Path = Path().apply {
         val pts = (0..3).map { i ->
             val a = Math.toRadians(45.0 + i * 90.0 + rotation)
@@ -67,7 +61,7 @@ internal fun DrawScope.khatam(cx: Float, cy: Float, r: Float, color: Color) {
 }
 
 /** A plain diamond knot. */
-internal fun DrawScope.diamond(cx: Float, cy: Float, r: Float, color: Color, filled: Boolean = true) {
+private fun DrawScope.diamond(cx: Float, cy: Float, r: Float, color: Color, filled: Boolean = true) {
     val p = Path().apply {
         moveTo(cx, cy - r)
         lineTo(cx + r, cy)
@@ -78,15 +72,8 @@ internal fun DrawScope.diamond(cx: Float, cy: Float, r: Float, color: Color, fil
     if (filled) drawPath(p, color) else drawPath(p, color, style = Stroke(width = r * 0.3f))
 }
 
-/** A toranj medallion: the khatam star with a diamond heart and a point centre. */
-internal fun DrawScope.toranj(cx: Float, cy: Float, r: Float, color: Color) {
-    khatam(cx, cy, r, color)
-    diamond(cx, cy, r * 0.34f, color)
-    drawCircle(color, radius = r * 0.12f, center = Offset(cx, cy))
-}
-
 /** Boteh (botehe-jegheh / paisley): the teardrop-with-a-curl that is the most Iranian of motifs. */
-internal fun DrawScope.boteh(cx: Float, cy: Float, r: Float, color: Color) {
+private fun DrawScope.boteh(cx: Float, cy: Float, r: Float, color: Color) {
     val stroke = (r * 0.26f).coerceAtLeast(0.8.dp.toPx())
     val body = Path().apply {
         moveTo(cx, cy + r)
@@ -99,34 +86,21 @@ internal fun DrawScope.boteh(cx: Float, cy: Float, r: Float, color: Color) {
 }
 
 /**
- * The wide divider between a verse and its layers (round 3, labelled round 4): a khatam star at
- * the **start**, a toranj medallion at the centre, a boteh (paisley) at the end, all on one
- * hairline — and the layer's short name **horizontally at the end of the line** (physically left
- * in the always-RTL block), with its custom kind/medium glyphs between the boteh and the name
- * (D49/D50). The motifs are separate row members — not pixels inside the wings — so the RTL
- * mirror moves them with the wings (a motif drawn at a canvas's local origin would otherwise
- * land in the wrong half of the line).
- *
- * [label] is the layer's [ir.hawraa.quran.domain.preset.PageLayer.shortName]; null draws the
- * bare ornament line (the furniture capture uses it).
+ * The wide divider between a verse and its layers (round 3): a khatam star at the **start**, a
+ * boteh (paisley) at the **end**, a three-diamond cluster at the centre, all on one hairline.
+ * The motifs are separate row members — not pixels inside the wings — so the RTL mirror moves
+ * them with the wings (a motif drawn at a canvas's local origin would otherwise land in the
+ * wrong half of the line).
  */
 @Composable
-fun VerseDivider(
-    label: String? = null,
-    kind: PageLayerKind? = null,
-    hasAudio: Boolean = false,
-    mediumLabel: String? = null,
-    modifier: Modifier = Modifier,
-) {
+fun VerseDivider(modifier: Modifier = Modifier) {
     val colors = LocalQuranColors.current
-    val geometry = LocalHawraaGeometry.current
-    val reader = geometry.reader
+    val reader = LocalHawraaGeometry.current.reader
     val line = colors.mark.copy(alpha = 0.45f)
-    val labelled = label != null
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(if (labelled) reader.dividerLabelHeight else reader.dividerHeight)
+            .height(reader.dividerHeight)
             .padding(vertical = reader.dividerGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -138,51 +112,21 @@ fun VerseDivider(
             val y = size.height / 2f
             drawLine(line, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
         }
-        // Centre: the toranj medallion, flanked by two small diamonds.
+        // Centre: a three-diamond cluster, the middle one hollow.
         Canvas(Modifier.size(reader.dividerHeight * 2.2f, reader.dividerHeight)) {
             val y = size.height / 2f
-            toranj(size.width / 2f, y, size.height * 0.44f, colors.mark)
-            diamond(size.width * 0.14f, y, size.height * 0.16f, colors.mark)
-            diamond(size.width * 0.86f, y, size.height * 0.16f, colors.mark)
+            val d = size.height * 0.2f
+            diamond(size.width * 0.18f, y, d, colors.mark)
+            diamond(size.width * 0.5f, y, d * 1.3f, colors.mark, filled = false)
+            diamond(size.width * 0.82f, y, d, colors.mark)
         }
         Canvas(Modifier.weight(1f).height(reader.dividerHeight)) {
             val y = size.height / 2f
             drawLine(line, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
         }
-        // End (left in RTL): the boteh, then the layer's glyphs and short name.
-        Canvas(
-            Modifier
-                .size(reader.dividerHeight)
-                .padding(end = if (labelled) geometry.spacing.xs else geometry.spacing.none),
-        ) {
+        // End (left in RTL): the boteh.
+        Canvas(Modifier.size(reader.dividerHeight)) {
             boteh(size.width / 2f, size.height / 2f, size.width * 0.46f, colors.mark)
-        }
-        if (label != null) {
-            if (kind != null) {
-                LayerKindGlyph(
-                    kind = kind,
-                    tint = colors.translation,
-                    boxSize = reader.dividerGlyph,
-                    modifier = Modifier.padding(end = geometry.spacing.xs),
-                )
-            }
-            LayerMediumGlyph(
-                hasAudio = hasAudio,
-                tint = if (hasAudio) colors.mark else colors.translation,
-                boxSize = reader.dividerGlyph,
-                modifier = Modifier.padding(end = geometry.spacing.xs),
-                contentDescription = mediumLabel,
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = Estedad,
-                    letterSpacing = 0.sp,
-                ),
-                color = colors.translation,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
@@ -190,7 +134,7 @@ fun VerseDivider(
 /**
  * The full-width boundary separator (round 3): a hairline across the page with the label set
  * **on** it, inside a simple Iranian border — double rounded rule, a diamond knot at each of the
- * four corners, khatam medallions on the line itself. The label is Estedad; the caller composes
+ * four corners, flanking diamonds on the line itself. The label is Estedad; the caller composes
  * the full text (e.g. «صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»).
  */
 @Composable
@@ -269,7 +213,7 @@ fun BoundarySeparator(
     }
 }
 
-/** One side of the boundary line: a hairline with a khatam medallion at its mid-point. */
+/** One side of the boundary line: a hairline with a diamond sitting at its mid-point. */
 @Composable
 private fun BoundaryWing(
     line: Color,
@@ -284,49 +228,6 @@ private fun BoundaryWing(
         val y = size.height / 2f
         drawLine(line.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
         val cx = if (reversed) size.width * 0.72f else size.width * 0.28f
-        khatam(cx, y, reader.boundaryDiamond.toPx() * 1.4f, knot)
-    }
-}
-
-/**
- * The static page frame (plan 03 D51): the double rule every reading viewport sits inside.
- *
- * Two hairline rules — outer at `ReaderGeometry.frameInset`, inner at
- * `ReaderGeometry.frameInnerInset` — with khatam knots at the four corners and toranj knots at
- * the mid-edges. It is drawn **behind** the scroll (a sibling before the list), so it never
- * intercepts a tap and never moves: the mushaf's border is furniture, not content. Ornament hues
- * only (`hairline` rules, `mark` knots) — never the accent.
- */
-@Composable
-fun MushafPageFrame(modifier: Modifier = Modifier) {
-    val colors = LocalQuranColors.current
-    val reader = LocalHawraaGeometry.current.reader
-    Canvas(modifier = modifier.fillMaxSize()) {
-        val outer = reader.frameInset.toPx()
-        val inner = reader.frameInnerInset.toPx()
-        val rule = 1.dp.toPx()
-        drawRect(
-            color = colors.hairline,
-            topLeft = Offset(outer, outer),
-            size = Size(size.width - outer * 2, size.height - outer * 2),
-            style = Stroke(width = rule),
-        )
-        drawRect(
-            color = colors.hairline.copy(alpha = 0.6f),
-            topLeft = Offset(inner, inner),
-            size = Size(size.width - inner * 2, size.height - inner * 2),
-            style = Stroke(width = rule),
-        )
-        val knotR = reader.frameKnot.toPx()
-        listOf(
-            Offset(outer, outer),
-            Offset(size.width - outer, outer),
-            Offset(outer, size.height - outer),
-            Offset(size.width - outer, size.height - outer),
-        ).forEach { khatam(it.x, it.y, knotR, colors.mark) }
-        toranj(size.width / 2f, outer, knotR, colors.mark)
-        toranj(size.width / 2f, size.height - outer, knotR, colors.mark)
-        toranj(outer, size.height / 2f, knotR, colors.mark)
-        toranj(size.width - outer, size.height / 2f, knotR, colors.mark)
+        diamond(cx, y, reader.boundaryDiamond.toPx(), knot)
     }
 }

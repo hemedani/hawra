@@ -34,7 +34,6 @@ import ir.hawraa.quran.ui.components.NowPlayingUi
 import ir.hawraa.quran.ui.screens.reader.RecitationUiState
 import ir.hawraa.quran.ui.screens.reader.ReaderContent
 import ir.hawraa.quran.ui.quran.BoundarySeparator
-import ir.hawraa.quran.ui.quran.MushafBanner
 import ir.hawraa.quran.ui.quran.VerseDivider
 import ir.hawraa.quran.ui.screens.reader.ReaderUiState
 import ir.hawraa.quran.ui.theme.HawraaTheme
@@ -141,10 +140,9 @@ class ReaderScreenshotTest {
     }
 
     /**
-     * The furniture on its own stage (round 3, labelled round 4): the wide khatam↔toranj↔boteh
-     * divider carrying its short name + custom glyphs at the end, a boundary separator with its
-     * framed label, and the sar-lawh surah plate — the pieces the owner reviews closest,
-     * captured isolated so a motif regression cannot hide behind verse text.
+     * The furniture on its own stage (round 3): the wide khatam↔boteh divider and a boundary
+     * separator with its framed label — the pieces the owner reviews closest, captured isolated
+     * so a motif regression cannot hide behind verse text.
      */
     @Test
     fun reader_furniture_dividers() {
@@ -155,20 +153,9 @@ class ReaderScreenshotTest {
                 }),
             ) {
                 androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
-                    VerseDivider(
-                        label = "انصاریان",
-                        kind = ir.hawraa.quran.domain.preset.PageLayerKind.TRANSLATION,
-                        hasAudio = false,
-                        mediumLabel = "فقط متن",
-                    )
+                    VerseDivider()
                     BoundarySeparator(label = "صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱")
-                    VerseDivider(
-                        label = "بسیار ساده",
-                        kind = ir.hawraa.quran.domain.preset.PageLayerKind.TAFSIR,
-                        hasAudio = true,
-                        mediumLabel = "بر پایهٔ صوت",
-                    )
-                    MushafBanner(surahNumber = 2, surahName = "بقره", juz = 1)
+                    VerseDivider()
                     BoundarySeparator(label = "پایان حزب ۱ ◆ آغاز حزب ۲")
                 }
             }
@@ -183,12 +170,7 @@ class ReaderScreenshotTest {
                 Modifier.fillMaxSize().background(ir.hawraa.quran.ui.theme.LocalQuranColors.current.page),
             ) {
                 androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
-                    VerseDivider(
-                        label = "انصاریان",
-                        kind = ir.hawraa.quran.domain.preset.PageLayerKind.TRANSLATION,
-                        hasAudio = false,
-                        mediumLabel = "فقط متن",
-                    )
+                    VerseDivider()
                     BoundarySeparator(label = "صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱")
                     VerseDivider()
                 }
@@ -221,12 +203,12 @@ class ReaderScreenshotTest {
     }
 
     /**
-     * Plan 03 D36/D40 (round 4, D49/D50): a page arranged by a layout preset — verse, Ansarian,
-     * Al-Mizan-style tafsir, Khorramshahi — each spoken layer carrying its short name
-     * horizontally at the end of its divider, with the custom kind/medium glyphs.
+     * Plan 03 D36/D40: a page arranged by a layout preset — verse, Ansarian, Al-Mizan-style
+     * tafsir, Khorramshahi — each spoken layer carrying its vertical name rail with the
+     * kind and audio/text icons.
      */
     @Test
-    fun reader_layout_preset_with_divider_labels() {
+    fun reader_layout_preset_with_vertical_rails() {
         val preset = ir.hawraa.quran.domain.preset.Preset(
             clientId = "layout",
             name = "چیدمان نمونه",
@@ -247,11 +229,11 @@ class ReaderScreenshotTest {
                 ),
             )
         }
-        capture("reader-layout-labels.png")
+        capture("reader-layout-rails.png")
     }
 
     @Test
-    fun reader_layout_preset_with_divider_labels_dark() {
+    fun reader_layout_preset_with_vertical_rails_dark() {
         val preset = ir.hawraa.quran.domain.preset.Preset(
             clientId = "layout",
             name = "چیدمان نمونه",
@@ -271,7 +253,7 @@ class ReaderScreenshotTest {
                 ),
             )
         }
-        capture("reader-layout-labels-dark.png")
+        capture("reader-layout-rails-dark.png")
     }
 
     /**

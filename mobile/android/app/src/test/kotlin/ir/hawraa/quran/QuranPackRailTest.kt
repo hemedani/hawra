@@ -19,7 +19,7 @@ import org.junit.Test
 
 /**
  * A downloaded pack reaches the reader through the same boundary as bundled content (plan 09 task
- * 6a): [QuranContent.mergedWith] adds it to `layers`, and [PageLayout.fromPreset] — the divider label's only
+ * 6a): [QuranContent.mergedWith] adds it to `layers`, and [PageLayout.fromPreset] — the rail's only
  * source of truth — lists it by name. Removing the pack returns the base, so a preset that names it
  * degrades to a missing pane exactly like a preset naming a bundled key that never existed.
  */
@@ -68,7 +68,7 @@ class QuranPackRailTest {
     )
 
     @Test
-    fun a_preset_naming_an_installed_pack_lists_it_as_a_layer() {
+    fun a_preset_naming_an_installed_pack_lists_it_in_the_rail() {
         val merged = base().mergedWith(listOf(fooladvandPack()))
 
         val layers = PageLayout.fromPreset(presetWith("fa.fooladvand"), merged.layers)
@@ -88,7 +88,7 @@ class QuranPackRailTest {
     }
 
     @Test
-    fun removing_the_pack_drops_the_layer_and_its_text() {
+    fun removing_the_pack_drops_the_rail_layer_and_its_text() {
         val base = base()
         val preset = presetWith("fa.fooladvand")
 
