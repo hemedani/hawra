@@ -1,0 +1,47 @@
+{
+ "schemaVersion": 1,
+ "packs": [
+  {
+   "key": "fa.fooladvand",
+   "kind": "translation",
+   "nameFa": "ترجمه فولادوند",
+   "nameEn": "Fooladvand (Persian)",
+   "language": "fa",
+   "license": "Tanzil translation download terms",
+   "source": "Tanzil.net",
+   "sourceUrl": "https://tanzil.net/trans/fa.fooladvand",
+   "bytes": 1389118,
+   "sha256": "fa82940fef1bf6e7e7ea9ed57e5e28577848298c8088251806758abd4de793dc",
+   "path": "/uploads/content/fa.fooladvand.json",
+   "verseCount": 6236
+  },
+  {
+   "key": "fa.khorramshahi",
+   "kind": "translation",
+   "nameFa": "ترجمه خرمشاهی",
+   "nameEn": "Khorramshahi (Persian)",
+   "language": "fa",
+   "license": "Tanzil translation download terms",
+   "source": "Tanzil.net",
+   "sourceUrl": "https://tanzil.net/trans/fa.khorramshahi",
+   "bytes": 1348018,
+   "sha256": "48ae1fbc5e965bd657f0690aea54a5eda44950244ba1532c12b0fd9ecb35b616",
+   "path": "/uploads/content/fa.khorramshahi.json",
+   "verseCount": 6236
+  },
+  {
+   "key": "ar.muyassar",
+   "kind": "tafsir",
+   "nameFa": "تفسیر بسیار ساده (عربی)",
+   "nameEn": "Tafsir Muyassar (Arabic)",
+   "language": "ar",
+   "license": "King Fahd Complex — distributed via Quran.com open API",
+   "source": "Quran.com API v4",
+   "sourceUrl": "https://api.quran.com/api/v4/tafsirs/ar-tafsir-muyassar",
+   "bytes": 1937811,
+   "sha256": "8cb79d6f61fe900379a16b5d1071b42645b73438aeee84b0617d82e803e1c0c8",
+   "path": "/uploads/content/ar.muyassar.json",
+   "verseCount": 4739
+  }
+ ]
+}

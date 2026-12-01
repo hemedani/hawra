@@ -37,41 +37,55 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import hashlib
 import html
 import json
 import pathlib
 import re
 import sys
+import time
+import unicodedata
 import urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parents[3]  # …/Hawraa
 CACHE = REPO / "ignore-scripts" / "cache" / "quran"
-OUT = pathlib.Path(__file__).resolve().parents[1] / "app/src/main/assets/quran/pages-v2.json"
+ASSETS = pathlib.Path(__file__).resolve().parents[1] / "app/src/main/assets/quran"
+OUT = ASSETS / "pages-v2.json"
+CATALOGUE_OUT = ASSETS / "content-catalogue.json"
+PACKS_OUT = REPO / "back" / "uploads" / "content"
 
-PAGES = [1, 2, 3, 4, 5]
+PAGES = list(range(1, 605))
 SCHEMA_VERSION = 2
+PACK_SCHEMA_VERSION = 1
+CATALOGUE_SCHEMA_VERSION = 1
 
-# Persian translations bundled as display layers (plan 03 D38).
+# The one written translation bundled in the APK (plan 09 AD38). Everything else is a pack.
+BUNDLED_TRANSLATIONS = {"fa.ansarian"}
+
+# Persian translations. The bundled one ships inline; the rest are download-only packs.
 TRANSLATIONS = {
     "fa.ansarian": {
         "nameFa": "ترجمه انصاریان",
         "nameEn": "Ansarian (Persian)",
         "license": "Tanzil translation download terms",
+        "sourceUrl": "https://tanzil.net/trans/fa.ansarian",
     },
     "fa.fooladvand": {
         "nameFa": "ترجمه فولادوند",
         "nameEn": "Fooladvand (Persian)",
         "license": "Tanzil translation download terms",
+        "sourceUrl": "https://tanzil.net/trans/fa.fooladvand",
     },
     "fa.khorramshahi": {
         "nameFa": "ترجمه خرمشاهی",
         "nameEn": "Khorramshahi (Persian)",
         "license": "Tanzil translation download terms",
+        "sourceUrl": "https://tanzil.net/trans/fa.khorramshahi",
     },
 }
 
-# Tafsirs fetched from Quran.com (key → slug + registry info).
+# Tafsirs fetched from Quran.com (key → slug + registry info). All are download-only packs.
 TAFSIRS = {
     "ar.muyassar": {
         "slug": "ar-tafsir-muyassar",
@@ -79,6 +93,7 @@ TAFSIRS = {
         "nameEn": "Tafsir Muyassar (Arabic)",
         "language": "ar",
         "license": "King Fahd Complex — distributed via Quran.com open API",
+        "sourceUrl": "https://api.quran.com/api/v4/tafsirs/ar-tafsir-muyassar",
     },
 }
 
@@ -110,8 +125,29 @@ SOURCES = {
     },
 }
 
-# Persian surah names are not in the API; add them as the surahs are bundled.
-SURAH_NAMES_FA = {1: "فاتحه", 2: "بقره"}
+# Persian surah names (the Quran.com chapter payload is Arabic/English only).
+SURAH_NAMES_FA = {
+    1: "فاتحه", 2: "بقره", 3: "آل‌عمران", 4: "نساء", 5: "مائده", 6: "انعام",
+    7: "اعراف", 8: "انفال", 9: "توبه", 10: "یونس", 11: "هود", 12: "یوسف",
+    13: "رعد", 14: "ابراهیم", 15: "حجر", 16: "نحل", 17: "اسراء", 18: "کهف",
+    19: "مریم", 20: "طه", 21: "انبیا", 22: "حج", 23: "مؤمنون", 24: "نور",
+    25: "فرقان", 26: "شعراء", 27: "نمل", 28: "قصص", 29: "عنکبوت", 30: "روم",
+    31: "لقمان", 32: "سجده", 33: "احزاب", 34: "سبأ", 35: "فاطر", 36: "یس",
+    37: "صافات", 38: "ص", 39: "زمر", 40: "غافر", 41: "فصلت", 42: "شوری",
+    43: "زخرف", 44: "دخان", 45: "جاثیه", 46: "احقاف", 47: "محمد", 48: "فتح",
+    49: "حجرات", 50: "ق", 51: "ذاریات", 52: "طور", 53: "نجم", 54: "قمر",
+    55: "الرحمن", 56: "واقعه", 57: "حدید", 58: "مجادله", 59: "حشر",
+    60: "ممتحنه", 61: "صف", 62: "جمعه", 63: "منافقون", 64: "تغابن", 65: "طلاق",
+    66: "تحریم", 67: "ملک", 68: "قلم", 69: "حاقه", 70: "معارج", 71: "نوح",
+    72: "جن", 73: "مزمل", 74: "مدثر", 75: "قیامت", 76: "انسان", 77: "مرسلات",
+    78: "نبأ", 79: "نازعات", 80: "عبس", 81: "تکویر", 82: "انفطار", 83: "مطففین",
+    84: "انشقاق", 85: "بروج", 86: "طارق", 87: "اعلی", 88: "غاشیه", 89: "فجر",
+    90: "بلد", 91: "شمس", 92: "لیل", 93: "ضحی", 94: "شرح", 95: "تین", 96: "علق",
+    97: "قدر", 98: "بینه", 99: "زلزله", 100: "عادیات", 101: "قارعه",
+    102: "تکاثر", 103: "عصر", 104: "همزه", 105: "فیل", 106: "قریش",
+    107: "ماعون", 108: "کوثر", 109: "کافرون", 110: "نصر", 111: "مسد",
+    112: "اخلاص", 113: "فلق", 114: "ناس",
+}
 
 
 def fetch(url: str, filename: str, offline: bool) -> bytes:
@@ -122,11 +158,31 @@ def fetch(url: str, filename: str, offline: bool) -> bytes:
     if offline:
         sys.exit(f"missing cached source {path} and --offline was given")
     print(f"  downloading {url}")
-    req = urllib.request.Request(url, headers={"User-Agent": "hawraa-content-builder/2"})
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        data = resp.read()
-    path.write_bytes(data)
-    return data
+    last: Exception | None = None
+    for attempt in range(5):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "hawraa-content-builder/2"})
+            with OPENER.open(req, timeout=120) as resp:
+                data = resp.read()
+            path.write_bytes(data)
+            return data
+        except Exception as error:  # noqa: BLE001 — retried; the last one is re-raised
+            last = error
+            time.sleep(1.5 * (attempt + 1))
+    raise last  # type: ignore[misc]
+
+
+def prefetch(items: list[tuple[str, str]], offline: bool) -> None:
+    """Warm the cache concurrently. Each (url, filename) is independent; failures propagate."""
+    pending = [(u, f) for u, f in items if not (CACHE / f).exists()]
+    if not pending:
+        return
+    if offline:
+        sys.exit(f"missing {len(pending)} cached sources (first: {pending[0][1]}) and --offline was given")
+    # The upstream API refuses bursts; four workers plus retries is the sweet spot.
+    workers = min(4, len(pending))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(lambda pair: fetch(pair[0], pair[1], offline), pending))
 
 
 # Ayah counts per surah in the Hafs 'an 'Asim reading (Madani mushaf, 6236 verses).
@@ -170,6 +226,43 @@ def parse_tanzil(data: bytes, columns: int) -> dict[tuple[int, int], str]:
 
 TAG_RE = re.compile(r"<[^>]+>")
 
+# The build host may expose a system HTTP proxy (macOS System Configuration) that is not
+# running; urllib honours it and fails with ECONNREFUSED while curl bypasses it. The builder
+# talks to public APIs directly, so ignore any proxy configuration.
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+# Combining marks and Uthmani annotation signs. The basmala is identical in base letters at
+# every surah opening, but Tanzil prints a shadda variant (95:1, 97:1); comparing base-letter
+# sequences keeps the strip exact without ever editing the source text.
+_MARK_EXTRA = {"\u0670", "\u06df", "\u06e0", "\u06e5", "\u06e6", "\u06e9", "\u06dd"}
+
+
+def _is_mark(ch: str) -> bool:
+    return unicodedata.category(ch) in ("Mn", "Cf") or ch in _MARK_EXTRA
+
+
+def _base_letters(text: str) -> str:
+    return "".join(ch for ch in text if not _is_mark(ch))
+
+
+def strip_basmala(text: str, basmala: str) -> str | None:
+    """Strip a basmala prefix (same base letters, any marks). None when it is not one."""
+    target = _base_letters(basmala)
+    seen: list[str] = []
+    for index, ch in enumerate(text):
+        if _is_mark(ch):
+            continue
+        seen.append(ch)
+        if len(seen) == len(target):
+            if "".join(seen) != target:
+                return None
+            rest = text[index + 1:]
+            skip = 0
+            while skip < len(rest) and _is_mark(rest[skip]):
+                skip += 1
+            return rest[skip:].lstrip()
+    return None
+
 
 def strip_tags(text: str) -> tuple[str, bool]:
     """Plain-text the Quran.com tafsir HTML (emphasis spans only). Returns (text, changed)."""
@@ -182,7 +275,22 @@ def main() -> None:
     ap.add_argument("--offline", action="store_true")
     args = ap.parse_args()
 
+    # Warm every network source concurrently. The builder is still the only place that talks
+    # to the network; its output is committed under app/src/main/assets.
+    page_sources = [
+        (SOURCES["layout"]["url"].format(page=page), f"page-{page}.json") for page in PAGES
+    ]
+    tafsir_sources = [
+        (
+            SOURCES["tafsirs"]["url"].format(slug=info["slug"], page=page),
+            f"tafsir-{info['slug']}-page-{page}.json",
+        )
+        for info in TAFSIRS.values()
+        for page in PAGES
+    ]
     print("sources:")
+    prefetch(page_sources + tafsir_sources, args.offline)
+
     text_raw = fetch(SOURCES["text"]["url"], "tanzil-uthmani.txt", args.offline)
     uthmani = parse_tanzil(text_raw, columns=1)
 
@@ -192,40 +300,49 @@ def main() -> None:
         raw = fetch(SOURCES["translations"]["url"].format(key=key), f"{key}.txt", args.offline)
         raw_by_translation[key] = raw
         parsed = parse_tanzil(raw, columns=3)
+        if len(parsed) != 6236:
+            sys.exit(f"{key}: expected 6236 verses, parsed {len(parsed)}")
         translations[key] = parsed
         print(f"  {key}: {len(parsed)} verses")
 
     chapters = json.loads(fetch("https://api.quran.com/api/v4/chapters", "chapters.json", args.offline))
     by_number = {c["id"]: c for c in chapters["chapters"]}
 
-    # Tafsirs, fetched per page and keyed by (surah, ayah).
+    # Tafsirs, keyed by (surah, ayah). A tafsir may legitimately lack a verse; gaps are kept.
     tafsirs: dict[str, dict[tuple[int, int], str]] = {}
+    tafsir_source_sha: dict[str, str] = {}
     stripped_count = 0
     for key, info in TAFSIRS.items():
         entries: dict[tuple[int, int], str] = {}
+        digest = hashlib.sha256()
         for page in PAGES:
             blob = fetch(
                 SOURCES["tafsirs"]["url"].format(slug=info["slug"], page=page),
                 f"tafsir-{info['slug']}-page-{page}.json",
                 args.offline,
             )
+            digest.update(blob)
             for t in json.loads(blob)["tafsirs"]:
                 surah, ayah = (int(x) for x in t["verse_key"].split(":"))
                 text, changed = strip_tags(t["text"])
                 stripped_count += int(changed)
                 entries[(surah, ayah)] = text
         tafsirs[key] = entries
+        tafsir_source_sha[key] = digest.hexdigest()
         print(f"  {key}: {len(entries)} verses")
 
     # Drop-file tafsirs (owner-supplied). Missing files are skipped with a notice, never fatal:
     # the tafsir registry is what the app shows, and an unbundled key simply does not appear.
     content_dir = pathlib.Path(__file__).resolve().parent / "content"
+    drop_source_sha: dict[str, str] = {}
     for key, filename in DROP_TAFSIRS.items():
         path = content_dir / filename
         if not path.exists():
             print(f"  drop tafsir {key}: {path} not present — skipped")
             continue
-        tafsirs[key] = parse_tanzil(path.read_bytes(), columns=3)
+        raw = path.read_bytes()
+        tafsirs[key] = parse_tanzil(raw, columns=3)
+        drop_source_sha[key] = hashlib.sha256(raw).hexdigest()
         print(f"  drop tafsir {key}: {len(tafsirs[key])} verses")
 
     # Tanzil writes the basmala *inside* the first ayah of every surah that has one.
@@ -252,26 +369,27 @@ def main() -> None:
                 sys.exit(f"no Uthmani text for {v['verse_key']}")
             text = uthmani[key]
             if ayah == 1 and by_number[surah]["bismillah_pre"]:
-                if not text.startswith(basmala):
+                stripped = strip_basmala(text, basmala)
+                if stripped is None:
                     sys.exit(f"expected the basmala prefix on {v['verse_key']}, found {text[:40]!r}")
-                text = text[len(basmala):].lstrip()
+                text = stripped
                 basmala_stripped.append(v["verse_key"])
+            # The base carries only the one bundled translation (AD38). Everything else is a pack.
+            bundled = [
+                {"key": t, "text": translations[t][key]}
+                for t in TRANSLATIONS
+                if t in BUNDLED_TRANSLATIONS and key in translations[t]
+            ]
+            if not bundled:
+                sys.exit(f"bundled translation missing for {v['verse_key']}")
             verses.append(
                 {
                     "key": v["verse_key"],
                     "surah": surah,
                     "ayah": ayah,
                     "textUthmani": text,
-                    "translations": [
-                        {"key": t, "text": translations[t][key]}
-                        for t in TRANSLATIONS
-                        if key in translations[t]
-                    ],
-                    "commentaries": [
-                        {"key": t, "text": tafsirs[t][key]}
-                        for t in tafsirs
-                        if key in tafsirs[t]
-                    ],
+                    "translations": bundled,
+                    "commentaries": [],
                     "juz": v["juz_number"],
                     "hizb": v["hizb_number"],
                     "rubElHizb": v["rub_el_hizb_number"],
@@ -303,8 +421,7 @@ def main() -> None:
     ]
 
     # The layer registry: what the page-layout presets can arrange, in display order.
-    # `hasAudio` is a *hint* only — the authoritative audio answer is the server's verified
-    # mediaEdition/recitationEdition catalogue at play time (summary §9 guya contract).
+    # It lists only what the base carries; installed packs add their layers at load time.
     layers = [
         {
             "key": key,
@@ -315,16 +432,7 @@ def main() -> None:
             "license": info["license"],
         }
         for key, info in TRANSLATIONS.items()
-    ] + [
-        {
-            "key": key,
-            "kind": "tafsir",
-            "nameFa": info["nameFa"],
-            "nameEn": info["nameEn"],
-            "language": info["language"],
-            "license": info["license"],
-        }
-        for key, info in list(TAFSIRS.items()) + list(DROP_TAFSIRS.items())
+        if key in BUNDLED_TRANSLATIONS
     ]
 
     payload = {
@@ -350,10 +458,135 @@ def main() -> None:
         "pages": pages,
     }
 
+    # ---- assertions on the base ----------------------------------------------------
+    total_verses = sum(len(p["verses"]) for p in pages)
+    if len(pages) != 604:
+        sys.exit(f"expected 604 pages, built {len(pages)}")
+    if total_verses != 6236:
+        sys.exit(f"expected 6236 verses, built {total_verses}")
+    if len(surahs_out) != 114:
+        sys.exit(f"expected 114 surahs, built {len(surahs_out)}")
+    if len(layers) != 1 or layers[0]["key"] != "fa.ansarian":
+        sys.exit(f"base must carry only Ansarian, got {[l['key'] for l in layers]}")
+
+    # Page tiling must match the committed mushaf index, page for page.
+    index_path = ASSETS / "mushaf-index.json"
+    if index_path.exists():
+        index = json.loads(index_path.read_text(encoding="utf-8"))
+        for expected, built in zip(index["pages"], pages):
+            first, last = built["verses"][0], built["verses"][-1]
+            got = (first["surah"], first["ayah"], last["surah"], last["ayah"])
+            want = (
+                expected["fromSurah"],
+                expected["fromAyah"],
+                expected["toSurah"],
+                expected["toAyah"],
+            )
+            if got != want:
+                sys.exit(f"page {built['page']} tiling {got} disagrees with the mushaf index {want}")
+
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    total = sum(len(p["verses"]) for p in pages)
-    print(f"wrote {OUT.relative_to(REPO)} — {len(pages)} pages, {total} verses, {len(layers)} layers, {OUT.stat().st_size} bytes")
+
+    # ---- packs + catalogue ---------------------------------------------------------
+    PACKS_OUT.mkdir(parents=True, exist_ok=True)
+    catalogue: list[dict] = []
+
+    def emit_pack(
+        key: str,
+        kind: str,
+        name_fa: str,
+        name_en: str,
+        language: str,
+        license_text: str,
+        source: str,
+        source_url: str,
+        source_sha: str,
+        entries: dict[tuple[int, int], str],
+    ) -> None:
+        pack = {
+            "schemaVersion": PACK_SCHEMA_VERSION,
+            "key": key,
+            "kind": kind,
+            "nameFa": name_fa,
+            "nameEn": name_en,
+            "language": language,
+            "license": license_text,
+            "source": source,
+            "sourceUrl": source_url,
+            "sha256OfSource": source_sha,
+            "verses": {f"{s}:{a}": text for (s, a), text in sorted(entries.items())},
+        }
+        raw = (json.dumps(pack, ensure_ascii=False, indent=1) + "\n").encode("utf-8")
+        path = PACKS_OUT / f"{key}.json"
+        path.write_bytes(raw)
+        catalogue.append(
+            {
+                "key": key,
+                "kind": kind,
+                "nameFa": name_fa,
+                "nameEn": name_en,
+                "language": language,
+                "license": license_text,
+                "source": source,
+                "sourceUrl": source_url,
+                "bytes": len(raw),
+                "sha256": hashlib.sha256(raw).hexdigest(),
+                "path": f"/uploads/content/{key}.json",
+                "verseCount": len(entries),
+            }
+        )
+        print(f"  pack {key}: {len(entries)} verses, {len(raw)} bytes")
+
+    for key, info in TRANSLATIONS.items():
+        if key in BUNDLED_TRANSLATIONS:
+            continue
+        emit_pack(
+            key=key,
+            kind="translation",
+            name_fa=info["nameFa"],
+            name_en=info["nameEn"],
+            language="fa",
+            license_text=info["license"],
+            source="Tanzil.net",
+            source_url=info["sourceUrl"],
+            source_sha=hashlib.sha256(raw_by_translation[key]).hexdigest(),
+            entries=translations[key],
+        )
+
+    for key, info in list(TAFSIRS.items()) + list(DROP_TAFSIRS.items()):
+        if key not in tafsirs:
+            continue
+        is_drop = key in DROP_TAFSIRS
+        emit_pack(
+            key=key,
+            kind="tafsir",
+            name_fa=info.get("nameFa", key) if not is_drop else key,
+            name_en=info.get("nameEn", key) if not is_drop else key,
+            language=info.get("language", "fa") if not is_drop else "fa",
+            license_text=info.get("license", "owner-supplied") if not is_drop else "owner-supplied",
+            source="owner drop-file" if is_drop else "Quran.com API v4",
+            source_url=info.get("sourceUrl", "") if not is_drop else "",
+            source_sha=drop_source_sha[key] if is_drop else tafsir_source_sha[key],
+            entries=tafsirs[key],
+        )
+
+    keys = [pack["key"] for pack in catalogue]
+    if len(keys) != len(set(keys)):
+        sys.exit(f"duplicate pack keys: {keys}")
+
+    catalogue_payload = {
+        "schemaVersion": CATALOGUE_SCHEMA_VERSION,
+        "packs": catalogue,
+    }
+    CATALOGUE_OUT.write_text(
+        json.dumps(catalogue_payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+    )
+    print(f"wrote {OUT.relative_to(REPO)} — {len(pages)} pages, {total_verses} verses, "
+          f"{len(layers)} layers, {OUT.stat().st_size} bytes")
+    print(f"wrote {CATALOGUE_OUT.relative_to(REPO)} — {len(catalogue)} packs")
+    print(f"wrote packs to {PACKS_OUT.relative_to(REPO)}")
+
 
 
 if __name__ == "__main__":

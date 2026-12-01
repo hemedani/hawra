@@ -141,9 +141,20 @@ object AppModule {
     fun provideAudioRoot(@ApplicationContext context: Context): File =
         File(context.filesDir, AUDIO_DIR).apply { if (!exists()) mkdirs() }
 
+    /**
+     * Where installed text packs live. `filesDir` for the same reason as audio: these are files the
+     * reader asked for, never cache the system may evict.
+     */
+    @Provides
+    @Singleton
+    @ContentRoot
+    fun provideContentRoot(@ApplicationContext context: Context): File =
+        File(context.filesDir, CONTENT_DIR).apply { if (!exists()) mkdirs() }
+
     @Provides
     @Singleton
     fun provideFileFetcher(): FileFetcher = HttpFileFetcher()
 
     private const val AUDIO_DIR = "recitation"
+    private const val CONTENT_DIR = "content"
 }

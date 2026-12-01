@@ -138,8 +138,31 @@ Non-negotiables it encodes:
   process, and drop the token on failure so a retry is possible. Playback streams whether or not the
   cache succeeds — caching must never be able to break play.
 - **The wire has four download scopes** (`ayah | surah | juz | range`) and **no page scope**. A page
-  belongs to the mushaf text the client ships, so `DownloadsViewModel.resolveScope` converts a page
-  range into a verse range. Do not teach the backend about pages.
+  belongs to the mushaf text the client ships, so `DownloadRange.resolve(PageIndex)`
+  (`domain/download/RangeUnit.kt`) converts a page span into a verse span. Do not teach the backend
+  about pages.
+- **Downloads are verse-by-verse, and the picker's unit is not a file shape.** All verified editions
+  are `ayah` granularity, so `کل قرآن · سوره · جزء · حزب · صفحه` are ways of *naming a run of verses*
+  (plan 07 AD20, plan 08 AD35/AD36). The retired rule that a juz-granularity edition collapses the
+  control to `جزء` alone is gone with the last such edition — do not reintroduce a granularity branch
+  in the downloads UI. **Hizb is present again** (plan 08, superseding AD21): the 60 hizb starts come
+  from the Tanzil-derived `assets/quran/mushaf-index.json` (OT1: 87:1), mirrored into `AyahNumbering.HIZB_STARTS` — never an approximation. However, the wire has **no hizb scope**; `RangeUnit.HIZB` resolves to a verse `Range` client-side (AD36).
+- **The downloads screen is three tabs: library, recitation voices, and spoken media** (plan 08 AD17,
+  superseding plan 07 AD17). The **MEDIA** tab offers verified verse-by-verse **spoken translations**
+  (ترجمه‌گویا) and **spoken tafsir** (تفسیرگویا); recitation still comes from the voices tab, and guya
+  stays wired for preset playback through `MediaGuyaAudioSource`. No verified verse-by-verse tafsir
+  exists yet, so its section states the honest "not yet" rather than hiding (AD37). Both the voices
+  and media tabs open the **same** sheet range picker (`SheetSpanSection`); a voice's sheet may also
+  pick a **style** (not an edition row, AD19) — three reciters publish one style from two archives,
+  and `ReciterInfo.editionForStyle` resolves it. A media batch is **not** a reciter: its rows carry
+  `reciterKey = media.key`, so the library resolves its title through `mediaEditions`.
+- **The downloads sheet's span grid is capped and scrolls on its own** (`DownloadsGeometry.spanAreaMax`).
+  The estimate and the one action must never leave the screen while a span is being picked. Progress
+  bars use `CoverageBar`, not `LinearProgressIndicator`, because Material's bar fills from the left in
+  every layout direction and reads as a divider in Persian.
+- **Coverage is derived, never stored** (AD23): `DownloadDao.observeDoneVerses` + `VerseCoverage`
+  answer "which surahs of this voice do I have" from `done` rows, so the grid cannot disagree with
+  the queue and the schema stays at its current version.
 - **Session tracking**: pure state machine in `domain/` (no Android imports), driven by real UI/player events — never `Timer`/polling. Checkpoint every 10 s; recover orphaned sessions on launch as `interrupted`. Sessions append-only after finalize. Integer seconds for durations, epoch millis for timestamps.
 - **i18n/RTL**: every user-facing string in `res/values/strings.xml` (fa default) + `res/values-en/`. No hardcoded direction — use `LocalLayoutDirection`/start-end. **The whole verse block is always RTL** (plan 03 D34, amended by D44): Quran text and the Persian translation/commentary panes flow right-to-left even when the app locale is English; the ayah number sits **inside the shamsa**, and the pair lives on the **left in both locales**, with the layers' icon+name strips in the left gutter under it. Only chrome follows the locale. Per-app locales via `localeConfig` (fa, en).
 - **Persian face = Estedad** (plan 03 D33, OFL): chrome, Persian content and the ayah numerals set in `Estedad` (`ui/theme/Fonts.kt`). Scripture never uses it — the mushaf face stays the split Scheherazade layers.
@@ -151,7 +174,7 @@ Goal: Uthman Taha mushaf look with **independently colorable letters and diacrit
 
 - Compose `Text` cannot color diacritics separately from base letters. Plan: custom rendering — either per-glyph `TextLayoutResult` painting (classify code points: base letter vs. combining mark U+064B–U+065F, U+0670, U+06D6–U+06ED, etc.) or a two-layer layout. Decide in Phase 1 with a spike; keep the renderer behind an interface so the font can change.
 - Font candidates: KFGQPC Uthman Taha Naskh (verify license), or per-page QCF fonts (qurancomplex). Bundle as assets; never fetch sacred text at runtime.
-- Content for now: **first 5 mushaf pages only**, Ansarian translation, Shakernejad recitation.
+- Content: the **whole mushaf** (604 pages / 6236 verses / 114 surahs) with **Ansarian** on every verse, bundled in `assets/quran/pages-v2.json`. Fooladvand, Khorramshahi and Muyassar are **downloaded, sha256-verified content packs** installed from the Downloads MEDIA tab (plan 09) — never fetched as text at runtime, never edited. Recitation: Shakernejad + the server catalogue.
 
 ## Version pins (verified stable, Nov 2026)
 

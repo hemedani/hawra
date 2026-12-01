@@ -39,15 +39,17 @@ class ReaderItemsTest {
     fun one_item_per_verse_and_none_lost() {
         val verses = content.pages.sumOf { it.verses.size }
         assertEquals(verses, items.filterIsInstance<VerseItem>().size)
-        assertEquals(36, verses)
+        assertEquals(6236, verses)
+        assertEquals(604, content.pages.size)
+        assertEquals(114, content.surahs.size)
     }
 
     @Test
     fun a_surah_plate_only_where_a_surah_starts() {
         val headers = items.filterIsInstance<SurahHeaderItem>()
 
-        // Pages 1–5 cover al-Fatiha and the first 29 ayahs of al-Baqarah.
-        assertEquals(listOf(1, 2), headers.map { it.surah.number })
+        // The whole mushaf: every surah opens exactly once, in order.
+        assertEquals((1..114).toList(), headers.map { it.surah.number })
         // …and each plate opens its surah: the first verse after it is that surah's ayah 1,
         // possibly behind a standalone basmala line (al-Baqarah has one, al-Fatiha does not).
         headers.forEach { header ->
@@ -72,10 +74,10 @@ class ReaderItemsTest {
         assertEquals(1, baqarahPlates.size)
         assertEquals(2, baqarahPlates.single().page)
 
-        // Page boundaries carry a PAGE marker, and the marker is followed by the page's verses
-        // — a marker is furniture, not a plate, and it never duplicates a surah opening.
+        // Every one of the 604 pages carries a PAGE marker, and the marker is followed by the
+        // page's verses — a marker is furniture, not a plate, and it never duplicates a surah opening.
         val pageMarkers = items.filterIsInstance<MarkerItem>().filter { it.kind == MarkerKind.PAGE }
-        assertEquals(listOf(1, 2, 3, 4, 5), pageMarkers.map { it.value })
+        assertEquals((1..604).toList(), pageMarkers.map { it.value })
         val third = items.first { it is MarkerItem && it.kind == MarkerKind.PAGE && it.value == 3 }
         val next = items[items.indexOf(third) + 1]
         assertTrue("page 3 must open its verses right after its rosette", next is VerseItem)
@@ -84,16 +86,15 @@ class ReaderItemsTest {
 
     @Test
     fun hizb_and_rub_boundaries_come_from_the_asset() {
-        // The bundled pages sit inside juz 1 / hizb 1; the Tanzil rub' column moves at 2:26,
-        // so exactly one RUB marker exists and it precedes that verse.
+        // The asset now covers the whole mushaf, so juz/hizb boundaries exist; the first juz
+        // boundary is the documented al-Baqarah 2:142, and the first rub' moves at 2:26.
         val markers = items.filterIsInstance<MarkerItem>()
-        assertTrue(
-            "pages 1–5 sit inside juz 1 / hizb 1, so no juz/hizb boundary markers may appear",
-            markers.none {
-                it.kind == MarkerKind.JUZ_START || it.kind == MarkerKind.HIZB_START
-            },
-        )
-        val rub = markers.single { it.kind == MarkerKind.RUB_START }
+        val firstJuz = markers.first { it.kind == MarkerKind.JUZ_START }
+        val afterJuz = items[items.indexOf(firstJuz) + 1] as VerseItem
+        assertEquals(2, afterJuz.verse.surah)
+        assertEquals(142, afterJuz.verse.ayah)
+
+        val rub = markers.first { it.kind == MarkerKind.RUB_START }
         val after = items[items.indexOf(rub) + 1]
         assertTrue(after is VerseItem && after.verse.ayah == 26 && after.verse.surah == 2)
     }
@@ -102,21 +103,22 @@ class ReaderItemsTest {
     fun basmala_only_where_the_mushaf_prints_one() {
         val basmalas = items.filterIsInstance<BasmalaItem>()
 
-        // al-Fatiha's basmala is ayah 1; at-Tawbah has none; al-Baqarah needs the line.
-        assertEquals(listOf(2), basmalas.map { it.surah })
-        val index = items.indexOf(basmalas.single())
+        // al-Fatiha's basmala is ayah 1; at-Tawbah has none; every other surah needs the line.
+        assertEquals((2..114).filter { it != 9 }, basmalas.map { it.surah })
+        val index = items.indexOf(basmalas.first { it.surah == 2 })
         assertTrue(items[index + 1] is VerseItem)
         assertEquals(1, (items[index + 1] as VerseItem).verse.ayah)
     }
 
     @Test
     fun pages_are_monotonic_and_match_their_verse() {
+        val byPage = content.pages.associateBy { it.page }
         var lastPage = 0
         items.forEach { item ->
             assertTrue("page went backwards at ${item.key}", item.page >= lastPage)
             lastPage = item.page
             if (item is VerseItem) {
-                val declared = content.pages.first { it.page == item.page }
+                val declared = requireNotNull(byPage[item.page])
                 assertTrue(
                     "verse ${item.verse.key} is listed under page ${item.page}",
                     declared.verses.any { it.key == item.verse.key },
@@ -140,12 +142,12 @@ class ReaderItemsTest {
         assertEquals(9, ReaderItems.indexOfPage(items, 2))
         assertTrue("page 2 opens with its rosette, before the al-Baqarah plate", items[9] is MarkerItem)
         assertTrue(items[10] is SurahHeaderItem)
-        assertEquals(-1, ReaderItems.indexOfPage(items, 99))
+        assertEquals(-1, ReaderItems.indexOfPage(items, 605))
 
         val first = ReaderItems.indexOfVerse(items, 2, 1)
         assertTrue(first > 0)
         assertTrue(items[first] is VerseItem)
-        assertEquals(-1, ReaderItems.indexOfVerse(items, 2, 286))
+        assertEquals(-1, ReaderItems.indexOfVerse(items, 2, 287))
     }
 
     @Test

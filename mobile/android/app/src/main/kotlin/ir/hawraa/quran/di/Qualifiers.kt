@@ -32,6 +32,16 @@ annotation class Main
 annotation class AudioRoot
 
 /**
+ * Root directory for installed text packs (translations/tafsirs).
+ *
+ * Separate from [AudioRoot] because they are different kinds of asset with different lifecycle
+ * rules: a pack is one verified JSON file per layer, not a verse-by-verse audio tree.
+ */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class ContentRoot
+
+/**
  * The backend's origin — scheme, host and port, no path.
  *
  * Qualified rather than a bare `String` because a `String` injection point is otherwise a

@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -24,6 +27,7 @@ import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.domain.settings.DiacriticInk
 import ir.hawraa.quran.domain.settings.LetterInk
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
+import ir.hawraa.quran.domain.quran.mergedWith
 import ir.hawraa.quran.domain.settings.ReadingSettings
 import ir.hawraa.quran.ui.LocalizedApp
 import ir.hawraa.quran.ui.components.NowPlayingUi
@@ -250,6 +254,47 @@ class ReaderScreenshotTest {
             )
         }
         capture("reader-layout-rails-dark.png")
+    }
+
+    /**
+     * A downloaded written translation on the arranged page (plan 09 task 6b): the merged pack's
+     * text renders under the verse, its name strip is on the rail, and it is the same layout path a
+     * bundled layer takes — nothing in the reader knows a pack came from the network.
+     */
+    @Test
+    fun reader_renders_a_downloaded_translation_pack() {
+        val pack = ir.hawraa.quran.domain.quran.TextLayerPack(
+            key = "fa.fooladvand",
+            kind = ir.hawraa.quran.domain.quran.LayerKind.TRANSLATION,
+            nameFa = "فولادوند",
+            nameEn = "Fooladvand",
+            language = "fa",
+            verses = content.pages
+                .flatMap { page -> page.verses }
+                .associate { it.key to "ترجمهٔ فولادوند — ${it.key}" },
+        )
+        val merged = content.mergedWith(listOf(pack))
+        val preset = ir.hawraa.quran.domain.preset.Preset(
+            clientId = "pack",
+            name = "ترجمهٔ دانلودی",
+            steps = listOf(
+                ir.hawraa.quran.domain.preset.PresetStep.ayah(),
+                ir.hawraa.quran.domain.preset.PresetStep.translation("fa.fooladvand"),
+            ),
+        )
+        val layers = ir.hawraa.quran.domain.preset.PageLayout.fromPreset(preset, merged.layers)
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(
+                state = state(ReadingSettings()).copy(
+                    pages = merged.pages,
+                    layoutLayers = layers,
+                    layoutPresetId = preset.clientId,
+                    layoutPresetName = preset.name,
+                ),
+            )
+        }
+        composeRule.onAllNodesWithTag("layer-fa.fooladvand").onFirst().assertIsDisplayed()
+        capture("reader-pack-layer.png")
     }
 
     @Test
