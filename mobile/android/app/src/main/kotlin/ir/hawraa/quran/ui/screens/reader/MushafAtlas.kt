@@ -1,6 +1,8 @@
 package ir.hawraa.quran.ui.screens.reader
 
 import androidx.compose.runtime.Immutable
+import ir.hawraa.quran.domain.quran.MoveBook
+import ir.hawraa.quran.domain.quran.MoveSurah
 import ir.hawraa.quran.domain.quran.QuranPage
 import ir.hawraa.quran.domain.quran.SurahInfo
 
@@ -86,6 +88,42 @@ class MushafAtlas private constructor(
 
     /** Atlas index where hizb [hizb] (1-based) begins. */
     fun hizbStartIndex(hizb: Int): Int = hizbStart[hizb.coerceIn(1, hizbCount) - 1]
+
+    /**
+     * The atlas index of a printed page number, or of the nearest page when it is out of range.
+     *
+     * A page number is not an index: the index is a position in *this* atlas, and the two only
+     * coincide because the Madani mushaf is printed 1…604 without gaps. Searching rather than
+     * subtracting keeps the quick-move field honest if a bundle ever ships a different pagination.
+     */
+    fun indexOfPage(page: Int): Int {
+        var low = 0
+        var high = stops.lastIndex
+        while (low <= high) {
+            val mid = (low + high) ushr 1
+            val value = stops[mid].page
+            when {
+                value == page -> return mid
+                value < page -> low = mid + 1
+                else -> high = mid - 1
+            }
+        }
+        return low.coerceIn(0, stops.lastIndex)
+    }
+
+    /**
+     * The book as the quick-move parser needs it (round 6, D55): numbers, ranges and two spellings
+     * per surah, with the folded aliases precomputed once. Built lazily because most sessions never
+     * open the atlas, and a reader who does open it types into a field on every keystroke.
+     */
+    val book: MoveBook by lazy {
+        MoveBook(
+            surahs = surahs.map { MoveSurah(it.number, it.nameFa, it.nameEn, it.ayahCount) },
+            pageCount = pageCount,
+            juzCount = juzCount,
+            hizbCount = hizbCount,
+        )
+    }
 
     /**
      * A band of the ribbon: the atlas index at which each of the [count] bands begins, plus a

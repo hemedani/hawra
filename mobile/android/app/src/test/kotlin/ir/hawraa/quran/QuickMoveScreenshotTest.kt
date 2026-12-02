@@ -16,6 +16,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import ir.hawraa.quran.data.quran.QuranContentRepository
 import ir.hawraa.quran.domain.AppLanguage
@@ -23,6 +24,7 @@ import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.ui.LocalizedApp
 import ir.hawraa.quran.ui.screens.reader.MushafAtlas
 import ir.hawraa.quran.ui.screens.reader.QuickMoveBody
+import ir.hawraa.quran.ui.screens.reader.rememberQuickMoveState
 import ir.hawraa.quran.ui.theme.HawraaTheme
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
@@ -36,7 +38,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The quick-move atlas, captured (round 5, D54).
+ * The quick-move atlas and its command line, captured (rounds 5–6, D54/D55).
  *
  * The sheet body is composed **directly** rather than through `GlassSheet` (AD25): the sheet is a
  * `ModalBottomSheet`, which renders into its own window and never appears in
@@ -45,7 +47,9 @@ import org.robolectric.annotation.GraphicsMode
  *
  * These captures are the gate for the map's legibility: the three bands must read as three
  * different rhythms (114 surahs, 30 juz, 60 hizb), the needle must be findable at a glance, and
- * the four coordinates must be readable without counting pixels.
+ * the four coordinates must be readable without counting pixels. The typed states are the gate for
+ * the field: the hint must be readable, the pills must fit on one line without shouting, and the
+ * line under the field must state the rule without a manual.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -71,44 +75,49 @@ class QuickMoveScreenshotTest {
         }
     }
 
+    /**
+     * Compose the body at a position, optionally typing [type] into the field the way a reader
+     * would — through the real field, so the capture proves the wiring and not just the layout.
+     */
     private fun stage(
         language: AppLanguage,
         theme: ThemeMode,
         surah: Int,
         ayah: Int,
         name: String,
+        type: String? = null,
     ) {
         composeRule.setContent {
             LocalizedApp(language) {
                 HawraaTheme(themeMode = theme) {
-                    val tokens = LocalHawraaTokens.current
-                    val geometry = LocalHawraaGeometry.current
-                    val atlas = atlas()
-                    val page = atlas.pageIndexOf(surah, ayah)
-                    Box(Modifier.fillMaxSize().background(tokens.canvasBase)) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(geometry.screenPadding),
-                        ) {
-                            QuickMoveBody(
-                                atlas = atlas,
-                                page = page,
-                                ayah = ayah,
-                                persian = language == AppLanguage.PERSIAN,
-                                onPage = {},
-                                onAyah = {},
-                                onGo = {},
-                            )
-                        }
-                    }
+                    Stage(
+                        atlas = atlas(),
+                        surah = surah,
+                        ayah = ayah,
+                        persian = language == AppLanguage.PERSIAN,
+                    )
                 }
             }
         }
+        if (type != null) composeRule.onNodeWithTag("quick-move-search").performTextInput(type)
         // The body must have drawn its map and its action before the shutter.
         composeRule.onNodeWithTag("quick-move-atlas").assertExists()
         composeRule.onNodeWithTag("quick-move-go").assertExists()
         capture(name)
+    }
+
+    @Composable
+    private fun Stage(atlas: MushafAtlas, surah: Int, ayah: Int, persian: Boolean) {
+        val tokens = LocalHawraaTokens.current
+        val geometry = LocalHawraaGeometry.current
+        val state = rememberQuickMoveState(atlas, surah, ayah)
+        Box(Modifier.fillMaxSize().background(tokens.canvasBase)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(geometry.screenPadding),
+            ) {
+                QuickMoveBody(state = state, atlas = atlas, persian = persian, onGo = {})
+            }
+        }
     }
 
     /** Persian, light: al-Kahf 10 — a surah in the middle of the book, on page 294 of 604. */
@@ -133,5 +142,63 @@ class QuickMoveScreenshotTest {
     @Test
     fun quick_move_atlas_first_page_fa() {
         stage(AppLanguage.PERSIAN, ThemeMode.LIGHT, surah = 1, ayah = 1, name = "quick-move-start-fa.png")
+    }
+
+    /**
+     * A bare «۵»: the sheet does not guess — it asks, and offers the four readings as pills with
+     * the previewed one marked. This is the capture that proves the ambiguity row exists and fits.
+     */
+    @Test
+    fun quick_move_ambiguous_fa() {
+        stage(
+            AppLanguage.PERSIAN,
+            ThemeMode.LIGHT,
+            surah = 1,
+            ayah = 1,
+            name = "quick-move-ambiguous-fa.png",
+            type = "۵",
+        )
+    }
+
+    /** A name and an ayah: one line under the field says what it read and where that lands. */
+    @Test
+    fun quick_move_resolved_fa() {
+        stage(
+            AppLanguage.PERSIAN,
+            ThemeMode.LIGHT,
+            surah = 1,
+            ayah = 1,
+            name = "quick-move-resolved-fa.png",
+            type = "نجم ۱۲",
+        )
+    }
+
+    /** English, dark: the same promise, with a Latin name and the LTR field. */
+    @Test
+    fun quick_move_resolved_en_dark() {
+        stage(
+            AppLanguage.ENGLISH,
+            ThemeMode.DARK,
+            surah = 1,
+            ayah = 1,
+            name = "quick-move-resolved-en-dark.png",
+            type = "Kahf 10",
+        )
+    }
+
+    /**
+     * A query the book cannot answer: the note explains in the reader's own terms and the action
+     * dims instead of offering a page nobody asked for.
+     */
+    @Test
+    fun quick_move_error_fa() {
+        stage(
+            AppLanguage.PERSIAN,
+            ThemeMode.LIGHT,
+            surah = 1,
+            ayah = 1,
+            name = "quick-move-error-fa.png",
+            type = "کهف ۲۰۰",
+        )
     }
 }

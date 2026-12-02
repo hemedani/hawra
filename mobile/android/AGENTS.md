@@ -75,9 +75,13 @@ Non-negotiables it encodes:
   scrolls **under** the floating frosted header; the rimmed floating pane is retired for the reader.
 - **The reader header carries two actions: `quickMove` and `layout`** (round 5 D54, round 2 D42) —
   no settings, player or download bubbles there. `quickMove` opens the **atlas** (`QuickMoveSheet`
-  over `MushafAtlas`): the whole book as three true-scale bands (surahs / juz / hizb), a page ruler
-  with a diamond-pinned needle, a scoped ayah ribbon and four live coordinates. It is a map, not a
-  picker — never rebuild it as a wheel, a grid or a set of dropdowns. The reading surface's marks are
+  over `MushafAtlas`): a command line over the whole book as three true-scale bands
+  (surahs / juz / hizb), a page ruler with a diamond-pinned needle, a scoped ayah ribbon and four
+  live coordinates. It is a map, not a picker — never rebuild it as a wheel, a grid or a set of
+  dropdowns. The field (round 6 D55) parses `115`, «نجم ۱۲», `53:12`, «کهف», «جزء ۵», «آیه ۵» and
+  anything in between; a **bare number is a page that offers its other readings** as pills, never a
+  silent guess. Field and map are one position seen twice (`QuickMoveState`): a keystroke moves the
+  needle, a drag clears the text. Keep the parser pure and in `domain/quran/MoveQuery.kt`. The reading surface's marks are
   **drawn, not imported** (`ui/quran/ReaderMarks.kt`, round 4 D50: translation / tafsir / narrated /
   written); chrome stays Material Rounded. A layer's
   name is never rotated up a margin column and never repeats its kind word — «ترجمه انصاریان» is

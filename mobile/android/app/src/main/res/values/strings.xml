@@ -316,7 +316,22 @@
     <!-- Quick move (round 5): the atlas sheet. -->
     <string name="reader_move_action">رفتن به جای مصحف</string>
     <string name="reader_move_title">رفتن به</string>
-    <string name="reader_move_subtitle">%1$s · آیۀ %2$s</string>
+    <string name="reader_move_search_placeholder">مثلاً ۱۱۵ یا نجم ۱۲</string>
+    <string name="reader_move_search_clear">پاک کردن جست‌وجو</string>
+    <string name="reader_move_hint">هر چه می‌دانی بنویس: شمارۀ صفحه، نام سوره با شمارۀ آیه، یا شمارۀ جزء و حزب.</string>
+    <string name="reader_move_example_page">۱۱۵</string>
+    <string name="reader_move_example_verse">نجم ۱۲</string>
+    <string name="reader_move_example_juz">جزء ۵</string>
+    <string name="reader_move_ambiguous">%1$s را چه بخوانم؟</string>
+    <string name="reader_move_resolved">%1$s · صفحۀ %2$s</string>
+    <string name="reader_move_page_only">صفحۀ %1$s</string>
+    <string name="reader_move_verse_label">%1$s %2$s</string>
+    <string name="reader_move_not_found">پیدا نشد — نام سوره را کامل‌تر بنویس.</string>
+    <string name="reader_move_page_range">شمارۀ صفحه بین ۱ و %1$s است.</string>
+    <string name="reader_move_surah_range">شمارۀ سوره بین ۱ و %1$s است.</string>
+    <string name="reader_move_juz_range">شمارۀ جزء بین ۱ و %1$s است.</string>
+    <string name="reader_move_hizb_range">شمارۀ حزب بین ۱ و %1$s است.</string>
+    <string name="reader_move_ayah_range">%1$s فقط %2$s آیه دارد.</string>
     <string name="reader_move_ayah_of">آیۀ %1$s از %2$s</string>
     <string name="reader_move_surah">سوره</string>
     <string name="reader_move_juz">جزء</string>

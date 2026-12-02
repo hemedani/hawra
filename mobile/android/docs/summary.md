@@ -114,6 +114,21 @@ Two controls were replaced rather than restyled: the storage card's fake 100% ba
 `LinearProgressIndicator` (fills from the left in every direction, which in Persian reads as a divider
 with a stray tick) for `CoverageBar`.
 
+**Phase 9 round 6 (owner review)** put a **command line on top of the atlas** (D55). The field
+understands what a reader already knows: `115` is page 115, «نجم ۱۲» / `najm 12` / `An-Najm 12` /
+`53:12` / `53 12` is an-Najm 12, «کهف» is the surah, «صفحه ۴۰» · «جزء ۵» · «حزب ۳۰» name their own
+scale, and a bare «آیه ۵» belongs to the surah under the needle. A **bare number is a page that
+offers its other readings** — «صفحۀ ۵» · «جزء ۵» · «حزب ۵» · «سورۀ مائده», only those in range — so
+«۵» never gets guessed at silently; the pills are the menu, and the previewed one is marked. Names
+match across languages, articles, hyphens, ZWNJ, digit systems and one typo (fold, then exact →
+prefix → containment → edit distance, ties to the earlier surah). Field and map are **one position
+seen twice**: a keystroke moves the needle and the ayah ribbon, a drag clears the text, and an
+unreadable query leaves the needle where it was and dims the action. Under the field, one line that
+never lies — the rule plus three tappable examples when empty, «کهف ۱۲ · صفحۀ ۲۹۳» when understood,
+the question when ambiguous, «کهف فقط ۱۱۰ آیه دارد» when impossible. Verified:
+`assembleDebug testDebugUnitTest` green, including `MoveQueryTest` (29 cases: parsing + state sync)
+and four new captures (ambiguous, resolved in fa, resolved in en/dark, and the error state).
+
 **Phase 9 round 5 (owner review)** closed four items. (1) The `‖` between pages is gone: a boundary
 is now a **`BoundaryText(from, to, context)`** and the crossing is **drawn** — `pageTurn()`, a
 hairline shaft with a rounded chevron head, pointing the way the reader reads — with the whole rule
@@ -386,7 +401,8 @@ mobile/android/
         │   │   │   ├── quran/              # QuranContent/Page/Verse/SurahInfo, QuranNumbers (Persian digits),
         │   │   │   │                       #   SilentLetters (muted letters: markers + sun-letter rule + lexicon),
         │   │   │   │                       #   VerseSelection (layer-keyed selection set + active element),
-        │   │   │   │                       #   ReaderItems (pages flattened into the continuous scroll)
+        │   │   │   │                       #   ReaderItems (pages flattened into the continuous scroll),
+        │   │   │   │                       #   MoveQuery (the quick-move command line: pure parser)
         │   │   │   ├── recitation/         # AyahNumbering (global ayah 1…6236 + the 30 juz starts),
         │   │   │   │                       #   RecitationModels: Reciter / ReciterGranularity /
         │   │   │   │                       #   RecitationTrack / PlaybackSpeed / RecitationQueue (pure,
@@ -478,7 +494,8 @@ mobile/android/
             ├── MushafAtlasTest.kt                  # 6 cases on the bundled mushaf: 604/114/30/60 counts,
             │                                       #   page-of-verse, surah spans, juz/hizb ladders
             ├── DockNavigationTest.kt               # 6 cases: Home always reachable, whole stack asserted
-            ├── QuickMoveScreenshotTest.kt          # 3 quick-move PNGs (fa light, en dark, start of book)
+            ├── MoveQueryTest.kt                    # 29 cases: the command line grammar + field/map sync
+            ├── QuickMoveScreenshotTest.kt          # 7 quick-move PNGs (empty, ambiguous, resolved x2, error)
             └── ../resources/robolectric.properties # sdk=34, graphicsMode=NATIVE
 ```
 

@@ -492,6 +492,10 @@ data class AtlasGeometry(
     val readoutGap: Dp = 18.dp,
     /** The single primary action that closes the sheet. */
     val goHeight: Dp = 50.dp,
+    /** The command line above the map (round 6, D55). */
+    val searchHeight: Dp = 46.dp,
+    /** One interpretation pill — «صفحۀ ۵» · «جزء ۵» · «حزب ۵» · «سورۀ مائده». */
+    val optionHeight: Dp = 32.dp,
 )
 
 @Immutable

@@ -861,13 +861,18 @@ centred `GlassSurface(strong, Panel)` card at `radius.card`.
 
 ### 10.9 Quick move — the atlas (`ui/screens/reader/QuickMoveSheet.kt`)
 
-The reader's answer to "take me to al-Kahf 10" without a menu of four dropdowns (round 5, D54).
-A `GlassSheet` in the shell palette, three stacked parts:
+The reader's answer to "take me to al-Kahf 10" without a menu of four dropdowns (rounds 5–6,
+D54/D55). A `GlassSheet` in the shell palette: **a command line over a map of the book**.
 
 ```
 ┌───────────────────────────────────────────┐
-│  ⊞  رفتن به                               │  title, then the current position as subtitle
-│     کهف · آیۀ ۱۰                          │
+│  ⊞  رفتن به                            ×  │  title only — the field says the rest
+│  ╭─────────────────────────────────────╮  │
+│  │ ⌕  مثلاً ۱۱۵ یا نجم ۱۲              │  │  the command line (D55)
+│  ╰─────────────────────────────────────╯  │
+│  هر چه می‌دانی بنویس: شمارۀ صفحه، نام      │  the note: the rule, stated live (D55)
+│  سوره با شمارۀ آیه، یا شمارۀ جزء و حزب.    │
+│  [۱۱۵] [نجم ۱۲] [جزء ۵]                   │  …and three examples that fill the field
 │                                           │
 │  ╭───────── سورهها ─────────────╮        │  114 spans at true scale
 │  │▏  ▏   ▏ ▏▏  ▏ ▌▏  ▏  ▏      │        │  taps/drag scrub the page
@@ -883,6 +888,16 @@ A `GlassSheet` in the shell palette, three stacked parts:
 │  │          رفتن به صفحۀ ۲۹۳           │  │  names the destination, not the verb
 │  ╰─────────────────────────────────────╯  │
 └───────────────────────────────────────────┘
+```
+
+and for a bare number that could mean several things:
+
+```
+│  ╭─────────────────────────────────────╮  │
+│  │ ⌕  ۵                            ×  │  │  a number the book uses four times
+│  ╰─────────────────────────────────────╯  │
+│  ۵ را چه بخوانم؟                          │  the question, in the reader's own digits
+│  ( صفحۀ ۵ ) ( جزء ۵ ) ( حزب ۵ ) ( سورۀ مائده )   the readings, previewed one at a time
 ```
 
 - **Why an atlas and not a picker.** Every other way to move through a 604-page book makes the
@@ -901,22 +916,47 @@ A `GlassSheet` in the shell palette, three stacked parts:
   page 1 in Persian and page 604 in English. The needle is a hairline with a **diamond pin** at each
   end and a `halo` ring at the current page — the same khatam vocabulary as the page furniture, at
   the one place in the app where the accent is allowed to draw it.
+- **The command line** (round 6, D55). One field accepts what a reader already knows: `115` (page),
+  «نجم ۱۲» / `najm 12` / `An-Najm 12` / `53:12` / `53 12` (verse), «کهف» (surah), «صفحه ۴۰» ·
+  «جزء ۵» · «حزب ۳۰» · «آیه ۵» (the last one inside the surah under the needle). Names match in
+  either language, with or without the article, the hyphen, the ZWNJ, Persian or Arabic-Indic
+  digits, and with one typo: the parser folds the text first (`MoveQuery.fold`) and then scores
+  exact, prefix, containment and edit distance, ties going to the earlier surah so the same query
+  always lands in the same place.
+- **A bare number is a page, and the sheet says so out loud.** Page is what the mushaf prints and
+  what the header shows, so it is the reading that costs least when the reader is wrong — and when
+  they are wrong the sheet does not argue: it **asks**, in one line, and offers the other readings
+  as pills («صفحۀ ۵» · «جزء ۵» · «حزب ۵» · «سورۀ مائده»), only those actually in range, with the
+  previewed one marked in the accent. The surah reading shows a **name** rather than a number,
+  because that is what tells the reader it is a different kind of answer. Nothing here is a mode
+  switch: the reader never has to declare "I am typing a page now".
+- **One position, two hands.** Typing moves the needle and the ayah ribbon on every keystroke;
+  dragging the map **clears the text**, because a query that no longer describes the needle would be
+  a lie. Both directions meet in `QuickMoveState`, which holds the query, the page and the verse and
+  derives everything else, so the map, the ribbon and the four coordinates cannot disagree for a
+  frame. A query that cannot be read leaves the needle where it was and dims the action instead of
+  moving somewhere plausible.
+- **The note is the manual.** Under the field, one line that never lies: the rule plus three
+  tappable examples when the field is empty («۱۱۵» · «نجم ۱۲» · «جزء ۵» — tapping one fills the
+  field, which is documentation that *demonstrates* instead of describing), what it read and where
+  that lands when it understood («کهف ۱۲ · صفحۀ ۲۹۳»), the question when it is ambiguous, and the
+  reason when it is impossible («کهف فقط ۱۱۰ آیه دارد»). There is no help screen because there is
+  nothing left for one to say.
 - **Coordinates, not a preview.** Four readouts — surah · juz · hizb · page, in that order — update
-  under the thumb in tabular figures, so the reader confirms the landing *before* committing; the ayah
-  is stated once, in the ribbon's own caption («آیۀ ۱۰ از ۱۱۰») and again in the sheet's subtitle,
-  because it is the only coordinate that means nothing without its surah. The button
-  repeats the destination page in its own label — «رفتن به صفحۀ ۲۹۳» — so the last thing read is
-  the thing that happens. There is no "OK", no "Cancel" in the button row: dismiss is the scrim, the
-  back gesture, or the sheet's own close. No caption, legend or hint line sits under the button: the
-  map is the explanation.
+  under the thumb in tabular figures, so the reader confirms the landing *before* committing; the
+  ayah is stated once, in the ribbon's own caption («آیۀ ۱۰ از ۱۱۰»), because it is the only
+  coordinate that means nothing without its surah. The button repeats the destination page in its
+  own label — «رفتن به صفحۀ ۲۹۳» — so the last thing read is the thing that happens. There is no
+  "OK", no "Cancel" in the button row: dismiss is the scrim, the back gesture, or the sheet's own
+  close. Nothing sits under the button: the map and the note are the explanation.
 - **The ayah ribbon is scoped.** It appears only for the surah the needle is over, because 6 236
   ayah ticks across 604 pages is a smear, not a control. It is a second, finer scrub inside the
   first: move the needle to a surah, then to an ayah.
 - **Geometry is a contract** (`AtlasGeometry`): `height` 62, `surahBand` 18, `juzBand` 13,
   `hizbBand` 10, `bandGap` 4, `ruler` 7, `needle` 2, `knot` 9, `halo` 14, `ayahHeight` 26,
-  `ayahTick` 5 / `ayahTickActive` 14, `readoutGap` 18, `goHeight` 50. The bands are sized so a thumb
-  can hit any of them and so a 10 dp hizb band still reads as a band and not a hairline.
-- **It never guesses.** With no content the atlas is `null` and the bubble does not open; `onGo`
+  `ayahTick` 5 / `ayahTickActive` 14, `readoutGap` 18, `goHeight` 50, `searchHeight` 46,
+  `optionHeight` 32. The bands are sized so a thumb can hit any of them and so a 10 dp hizb
+  band still reads as a band and not a hairline.
   scrolls the reader's `LazyColumn` to `ReaderItems.indexOfVerse(...)`, so the sheet and the reader
   agree on one index rather than each computing a page.
 
