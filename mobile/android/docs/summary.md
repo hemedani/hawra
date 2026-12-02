@@ -114,6 +114,16 @@ Two controls were replaced rather than restyled: the storage card's fake 100% ba
 `LinearProgressIndicator` (fills from the left in every direction, which in Persian reads as a divider
 with a stray tick) for `CoverageBar`.
 
+**Phase 9 round 4 (owner review)** removed the rail altogether: a layer's name now sits **on the
+rule above its own pane**, horizontal, at the rule's end, in the pane's own padding — so it lines up
+with the text it names — and loses its kind word («ترجمه انصاریان» → «انصاریان»). The Phosphor pack
+was deleted for four **drawn** marks (`ReaderMarks.kt`: book, book-and-lamp, voice, qalam), and the
+page's ornament was recast in the Iranian idiom: the surah heading is a **tazhib cartouche** with
+the tint filling the cartouche path (not a band), the boundary rule a **pointed cartouche** on a
+double hairline, and a fixed double **jadval** `PageFrame` frames the scroll, fading into the header
+and the dock. All motifs now live in `ui/quran/Ornament.kt` (D49–D51). Verified:
+`testDebugUnitTest` green, captures inspected in both themes and the `en` locale.
+
 **Phase 9 round 3 (owner review)** made the rails visible everywhere: the shown translation gets
 its Phosphor strip in the **default** arrangement too (`defaultRail`), icons grew to 20 dp, and
 the rotated label was fixed (`requiredSize` — the narrow slot had been clipping it to a sliver).
@@ -204,6 +214,7 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | **Phase 9 (plan 03):** Estedad face, always-RTL verse block, full-bleed reader under the header, content v2 (3 translations + tafsir registry), layout presets with vertical rails, preset v2 (per-step voices, pinned audio, verse-sized pauses), page/hizb/juz demarcation + dynamic header | ✅ done |
 | **Phase 9 round 2:** header = layout bubble only; number inside the shamsa, both left; Phosphor duotone rails in a left gutter under the number; Iranian separators (centred khatam divider + full-width framed boundary) | ✅ done |
 | **Phase 9 round 3:** rails (20 dp, un-clipped vertical names) in the default arrangement too; Estedad full-detail boundary labels centred on the line in a diamond-knot cartouche; wide khatam↔boteh verse dividers | ✅ done |
+| **Phase 9 round 4:** rail retired — layer names horizontal on the rule above their pane (aligned, kind word stripped); custom drawn mark set replaces Phosphor; tazhib surah cartouche, pointed boundary cartouche, fixed double-jadval page frame | ✅ done |
 | Shakernejad per-ayah audio (no public source — see D13), background playback, Persian tafsir drop-file | ⬜ next |
 
 ## 3. Tech stack (pinned, verified stable Nov 2026)
@@ -402,7 +413,6 @@ mobile/android/
         │       ├── font/quran_letters.ttf  # generated: letters only
         │       ├── font/quran_marks.ttf    # generated: diacritics only
         │       ├── font/estedad_*.ttf      # Persian UI/content face (plan 03 D33)
-        │       ├── drawable/ph_*.xml       # Phosphor duotone rail icons (MIT, plan 03 D43)
         │       ├── xml/locales_config.xml  # fa, en
         │       ├── drawable/ayah_marker.xml            # Rub el Hizb by Delapouite (CC BY 3.0)
         │       ├── drawable/ic_launcher_foreground.xml  # Rub el Hizb ۞
@@ -675,10 +685,13 @@ shadda of the `uni0647.fina.allah` ligature).
 - **Motifs drawn at a canvas's local origin do not mirror with RTL** — in an always-RTL row,
   put the end ornaments in their own Row members; a canvas `weight(1f)` reverses position but not
   internal geometry (the verse divider, round 3).
-- **Third-party SVG glyphs belong in `res/drawable` vector XML**, not hand-built `ImageVector`
-  path data: parse once, ship `android:fillAlpha` for the duotone back layer, read with
-  `painterResource` (the Phosphor rails, D43). Building `ImageVector`s from raw path strings
-  fought the graphics API (`pathFromVectorData`/`addPath` resolution) for no gain.
+- **A small glyph set is cheaper drawn than imported.** Four marks (book, book-and-lamp, voice,
+  qalam) are ~120 lines of `Path` in `ui/quran/ReaderMarks.kt`; the imported duotone pack they
+  replaced smudged at 15 dp and cost a licence file (round 4, D50). The exception is a glyph that
+  must match an OS idiom (chrome) — that stays in `ICON_GLYPHS`.
+- **A fixed-height Row clips its children**: `height(16.dp) + padding(vertical = 6.dp)` leaves
+  4 dp of content, and a label inside it renders *nothing* — the divider looked broken and the
+  code looked right. Size the band from the content, not the other way round (round 4).
 - **A `fun interface` cannot declare default parameter values** — Kotlin rejects it at compile
   time. `GuyaAudioSource.resolveUrl(…, editionKey)` therefore has no default at the interface;
   callers pass it explicitly and the SAM fakes in tests take all five parameters.

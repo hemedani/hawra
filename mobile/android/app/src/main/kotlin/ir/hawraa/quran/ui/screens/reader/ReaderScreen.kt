@@ -94,7 +94,8 @@ import ir.hawraa.quran.ui.components.TransportIcons
 import ir.hawraa.quran.ui.components.playAyahAction
 import ir.hawraa.quran.ui.components.playSelectionAction
 import ir.hawraa.quran.ui.quran.BoundarySeparator
-import ir.hawraa.quran.ui.quran.LayerRail
+import ir.hawraa.quran.ui.quran.LayerMark
+import ir.hawraa.quran.ui.quran.PageFrame
 import ir.hawraa.quran.ui.quran.VerseDivider
 import ir.hawraa.quran.ui.quran.AyahOrnament
 import ir.hawraa.quran.ui.quran.MushafBanner
@@ -337,6 +338,8 @@ internal fun ReaderContent(
                         .fillMaxSize()
                         .background(quran.page),
                 ) {
+                    // The page's margin rule sits behind the scroll and stays put (round 4, D51).
+                    PageFrame(Modifier.fillMaxSize())
                     when {
                         state.isLoading -> ReaderMessage(stringResource(R.string.reader_loading))
                         state.failed || items.isEmpty() ->
@@ -389,7 +392,7 @@ internal fun ReaderContent(
                                         playing = state.recitation.playingVerse ==
                                             (item.verse.surah to item.verse.ayah),
                                         layoutLayers = state.layoutLayers,
-                                        defaultRail = state.defaultRail,
+                                        defaultLayer = state.defaultLayer,
                                         persian = persian,
                                         onToggle = { element ->
                                             selection = selection.toggle(element)
@@ -550,11 +553,13 @@ private fun visibleRange(state: androidx.compose.foundation.lazy.LazyListState):
  * translation. The block is a stack of independent panes, so a layout can show three
  * translations and a commentary and let the reader point at any one of them.
  *
- * **The block is always RTL, and its left gutter carries the identity** (plan 03 round 2, D44):
- * the ayah number sits **inside the shamsa**, and the pair is on the **left in both locales** —
- * content column at the start (right), then the number, then the narrow icon+name strips of the
- * layers beneath it (item 4). Slim centred [VerseDivider]s separate verse from translation from
- * commentary (D45). Only chrome follows the locale.
+ * **The block is always RTL, and its left gutter carries the ayah's identity** (plan 03 D44):
+ * the number sits **inside the shamsa**, at the end edge in both locales. The old rotated
+ * name strips are gone (round 4, D49) — a layer's name now rides the rule above its own pane,
+ * horizontally, so it cannot be misaligned with the text it names and the translation gets the
+ * full width of the page instead of the width left over by a 26 dp column.
+ *
+ * Only chrome follows the locale.
  */
 @Composable
 private fun VerseBlock(
@@ -563,7 +568,7 @@ private fun VerseBlock(
     selection: VerseSelection,
     playing: Boolean,
     layoutLayers: List<PageLayer>,
-    defaultRail: PageLayer?,
+    defaultLayer: PageLayer?,
     persian: Boolean,
     onToggle: (VerseElement) -> Unit,
     onFocusBounds: (androidx.compose.ui.geometry.Rect?) -> Unit,
@@ -578,7 +583,7 @@ private fun VerseBlock(
     val showTranslations = settings.showTranslation || focused
 
     // The arranged layers that actually have text in the bundle: a layer the content lacks gets
-    // neither a pane nor a rail — the run reports the miss, the page never shows an empty pane.
+    // neither a pane nor a rule — the run reports the miss, the page never shows an empty pane.
     val arranged = layoutLayers
         .filter { it.kind != PageLayerKind.VERSE }
         .mapNotNull { layer -> verse.layerText(layer.key)?.let { layer to it } }
@@ -589,7 +594,7 @@ private fun VerseBlock(
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = geometry.spacing.xs)
@@ -602,100 +607,32 @@ private fun VerseBlock(
                         Modifier
                     },
                 ),
-            verticalAlignment = Alignment.Top,
         ) {
-            // Content column — physically right in the always-RTL block.
-            Column(modifier = Modifier.weight(1f)) {
-                Pane(
-                    selected = verseSelected,
-                    playing = playing,
-                    tag = "verse-${verse.key}",
-                    onClick = { onToggle(VerseElement.verse(verse.surah, verse.ayah)) },
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        QuranText(
-                            text = verse.textUthmani,
-                            letterColor = quran.letter,
-                            diacriticColor = quran.diacritic,
-                            fontSize = settings.fontSizeSp.sp,
-                            lineHeight = quranLineHeight(settings.fontSizeSp),
-                        )
-                    }
-                }
-
-                arranged.forEach { (layer, text) ->
-                    VerseDivider()
-                    val layerKind = if (layer.kind == PageLayerKind.TAFSIR) {
-                        VerseLayer.COMMENTARY
-                    } else {
-                        VerseLayer.TRANSLATION
-                    }
+            // The Arabic pane and the shamsa share a row, so scripture never runs under the
+            // number. Everything below it gets the full width of the page.
+            Row(verticalAlignment = Alignment.Top) {
+                Column(modifier = Modifier.weight(1f)) {
                     Pane(
-                        selected = selection.isSelected(verse.surah, verse.ayah, layerKind, layer.key),
-                        playing = false,
-                        tag = "layer-${layer.key}",
-                        modifier = Modifier.padding(
-                            start = reader.translationIndent,
-                            end = geometry.spacing.xs,
-                        ),
-                        onClick = {
-                            onToggle(VerseElement(verse.surah, verse.ayah, layerKind, layer.key))
-                        },
+                        selected = verseSelected,
+                        playing = playing,
+                        tag = "verse-${verse.key}",
+                        onClick = { onToggle(VerseElement.verse(verse.surah, verse.ayah)) },
                     ) {
-                        Text(
-                            text = text,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Estedad),
-                            color = quran.translation,
-                            textAlign = TextAlign.Start,
-                            lineHeight = 22.sp,
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-
-                defaultTranslation?.let { translation ->
-                    VerseDivider()
-                    Pane(
-                        selected = selection.isSelected(
-                            verse.surah,
-                            verse.ayah,
-                            VerseLayer.TRANSLATION,
-                            translation.key,
-                        ),
-                        playing = false,
-                        tag = "translation-${verse.key}-${translation.key}",
-                        modifier = Modifier.padding(
-                            start = reader.translationIndent,
-                            end = geometry.spacing.xs,
-                        ),
-                        onClick = {
-                            onToggle(
-                                VerseElement.translation(verse.surah, verse.ayah, translation.key),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            QuranText(
+                                text = verse.textUthmani,
+                                letterColor = quran.letter,
+                                diacriticColor = quran.diacritic,
+                                fontSize = settings.fontSizeSp.sp,
+                                lineHeight = quranLineHeight(settings.fontSizeSp),
                             )
-                        },
-                    ) {
-                        Text(
-                            text = translation.text,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Estedad),
-                            color = quran.translation,
-                            textAlign = TextAlign.Start,
-                            lineHeight = 22.sp,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        }
                     }
                 }
-            }
-
-            Spacer(Modifier.width(reader.railGap))
-
-            // The left gutter (round 2, item 4): the shamsa with the number inside, and the
-            // narrow icon+name strips of the arranged layers stacked beneath it. With no layout
-            // active the shown translation still gets its strip (round 3): the rail is how the
-            // reader knows *which* translation they are looking at.
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.width(reader.ornamentGap))
                 AyahOrnament(
                     number = verse.ayah,
                     size = reader.ornamentSize,
@@ -705,15 +642,90 @@ private fun VerseBlock(
                         else -> null
                     },
                 )
-                val rails = if (arranged.isNotEmpty()) {
-                    arranged.map { it.first }
+            }
+
+            arranged.forEach { (layer, text) ->
+                val layerKind = if (layer.kind == PageLayerKind.TAFSIR) {
+                    VerseLayer.COMMENTARY
                 } else {
-                    val shown = defaultTranslation?.key
-                    listOfNotNull(defaultRail?.takeIf { it.key == shown })
+                    VerseLayer.TRANSLATION
                 }
-                rails.forEach { layer ->
-                    Spacer(Modifier.height(reader.railGap))
-                    LayerRail(layer = layer, persian = persian)
+                VerseDivider(
+                    modifier = Modifier.padding(
+                        start = reader.translationIndent,
+                        end = geometry.spacing.xs,
+                    ),
+                    label = layer.shortName(persian),
+                    kind = if (layer.kind == PageLayerKind.TAFSIR) {
+                        LayerMark.TAFSIR
+                    } else {
+                        LayerMark.TRANSLATION
+                    },
+                    narrated = layer.hasAudio,
+                )
+                Pane(
+                    selected = selection.isSelected(verse.surah, verse.ayah, layerKind, layer.key),
+                    playing = false,
+                    tag = "layer-${layer.key}",
+                    modifier = Modifier.padding(
+                        start = reader.translationIndent,
+                        end = geometry.spacing.xs,
+                    ),
+                    onClick = {
+                        onToggle(VerseElement(verse.surah, verse.ayah, layerKind, layer.key))
+                    },
+                ) {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Estedad),
+                        color = quran.translation,
+                        textAlign = TextAlign.Start,
+                        lineHeight = 22.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            defaultTranslation?.let { translation ->
+                // The rule names the layer only when the state actually knows it — a key the
+                // default arrangement does not carry gets the plain ornament, never a wrong name.
+                val layer = defaultLayer?.takeIf { it.key == translation.key }
+                VerseDivider(
+                    modifier = Modifier.padding(
+                        start = reader.translationIndent,
+                        end = geometry.spacing.xs,
+                    ),
+                    label = layer?.shortName(persian),
+                    kind = LayerMark.TRANSLATION,
+                    narrated = layer?.hasAudio == true,
+                )
+                Pane(
+                    selected = selection.isSelected(
+                        verse.surah,
+                        verse.ayah,
+                        VerseLayer.TRANSLATION,
+                        translation.key,
+                    ),
+                    playing = false,
+                    tag = "translation-${verse.key}-${translation.key}",
+                    modifier = Modifier.padding(
+                        start = reader.translationIndent,
+                        end = geometry.spacing.xs,
+                    ),
+                    onClick = {
+                        onToggle(
+                            VerseElement.translation(verse.surah, verse.ayah, translation.key),
+                        )
+                    },
+                ) {
+                    Text(
+                        text = translation.text,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Estedad),
+                        color = quran.translation,
+                        textAlign = TextAlign.Start,
+                        lineHeight = 22.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }

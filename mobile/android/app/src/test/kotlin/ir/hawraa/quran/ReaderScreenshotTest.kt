@@ -34,6 +34,8 @@ import ir.hawraa.quran.ui.components.NowPlayingUi
 import ir.hawraa.quran.ui.screens.reader.RecitationUiState
 import ir.hawraa.quran.ui.screens.reader.ReaderContent
 import ir.hawraa.quran.ui.quran.BoundarySeparator
+import ir.hawraa.quran.ui.quran.LayerMark
+import ir.hawraa.quran.ui.quran.LayerMarkGlyph
 import ir.hawraa.quran.ui.quran.VerseDivider
 import ir.hawraa.quran.ui.screens.reader.ReaderUiState
 import ir.hawraa.quran.ui.theme.HawraaTheme
@@ -84,7 +86,7 @@ class ReaderScreenshotTest {
         basmalaUthmani = content.basmalaUthmani,
         settings = settings,
         // Mirror the ViewModel: even the default arrangement names its translation (round 3).
-        defaultRail = content.layers
+        defaultLayer = content.layers
             .firstOrNull { it.kind == ir.hawraa.quran.domain.quran.LayerKind.TRANSLATION }
             ?.let {
                 ir.hawraa.quran.domain.preset.PageLayer(
@@ -154,8 +156,9 @@ class ReaderScreenshotTest {
             ) {
                 androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
                     VerseDivider()
+                    VerseDivider(label = "انصاریان", narrated = true)
                     BoundarySeparator(label = "صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱")
-                    VerseDivider()
+                    VerseDivider(label = "المیزان", kind = LayerMark.TAFSIR)
                     BoundarySeparator(label = "پایان حزب ۱ ◆ آغاز حزب ۲")
                 }
             }
@@ -171,8 +174,9 @@ class ReaderScreenshotTest {
             ) {
                 androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
                     VerseDivider()
+                    VerseDivider(label = "انصاریان", narrated = true)
                     BoundarySeparator(label = "صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱")
-                    VerseDivider()
+                    VerseDivider(label = "المیزان", kind = LayerMark.TAFSIR)
                 }
             }
         }
@@ -203,12 +207,13 @@ class ReaderScreenshotTest {
     }
 
     /**
-     * Plan 03 D36/D40: a page arranged by a layout preset — verse, Ansarian, Al-Mizan-style
-     * tafsir, Khorramshahi — each spoken layer carrying its vertical name rail with the
-     * kind and audio/text icons.
+     * Plan 03 D36 + round 4 D49: a page arranged by a layout preset — verse, Ansarian,
+     * Al-Mizan-style tafsir, Khorramshahi — each layer named at the **end of the rule above its
+     * own pane**, horizontally, with the custom kind and medium marks. This is the capture that
+     * proves the old rotated gutter strip is gone and the label is aligned with its text.
      */
     @Test
-    fun reader_layout_preset_with_vertical_rails() {
+    fun reader_layout_preset_with_layer_labels() {
         val preset = ir.hawraa.quran.domain.preset.Preset(
             clientId = "layout",
             name = "چیدمان نمونه",
@@ -229,11 +234,11 @@ class ReaderScreenshotTest {
                 ),
             )
         }
-        capture("reader-layout-rails.png")
+        capture("reader-layout-labels.png")
     }
 
     @Test
-    fun reader_layout_preset_with_vertical_rails_dark() {
+    fun reader_layout_preset_with_layer_labels_dark() {
         val preset = ir.hawraa.quran.domain.preset.Preset(
             clientId = "layout",
             name = "چیدمان نمونه",
@@ -253,13 +258,13 @@ class ReaderScreenshotTest {
                 ),
             )
         }
-        capture("reader-layout-rails-dark.png")
+        capture("reader-layout-labels-dark.png")
     }
 
     /**
      * A downloaded written translation on the arranged page (plan 09 task 6b): the merged pack's
-     * text renders under the verse, its name strip is on the rail, and it is the same layout path a
-     * bundled layer takes — nothing in the reader knows a pack came from the network.
+     * text renders under the verse, its name rides the rule above its pane, and it is the same
+     * layout path a bundled layer takes — nothing in the reader knows a pack came from the network.
      */
     @Test
     fun reader_renders_a_downloaded_translation_pack() {
@@ -478,6 +483,40 @@ class ReaderScreenshotTest {
             )
         }
         capture("reader-recitation.png")
+    }
+
+    /**
+     * The custom mark set on its own stage (round 4, D50): translation, tafsir, narrated,
+     * written — drawn at review size so a stroke that collapses at 15 dp is caught here rather
+     * than on a device. This is the gate for "the icons do not display correctly".
+     */
+    @Test
+    fun reader_layer_marks() {
+        stage(theme = ThemeMode.LIGHT) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxSize().background(ir.hawraa.quran.ui.theme.LocalQuranColors.current.page),
+            ) {
+                androidx.compose.foundation.layout.Row(
+                    Modifier.padding(24.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp),
+                ) {
+                    val ink = ir.hawraa.quran.ui.theme.LocalQuranColors.current.mark
+                    LayerMark.entries.forEach { mark ->
+                        androidx.compose.foundation.layout.Column(
+                            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        ) {
+                            LayerMarkGlyph(mark = mark, size = 44.dp, tint = ink)
+                            androidx.compose.material3.Text(
+                                text = mark.name.lowercase(),
+                                style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                                color = ir.hawraa.quran.ui.theme.LocalQuranColors.current.translation,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        capture("reader-layer-marks.png")
     }
 
     /** The same state in the dark theme, paused mid-page. */

@@ -59,17 +59,22 @@ Non-negotiables it encodes:
 - **One accent = "this is the current thing"**; gold (`mark`) = "the reader put this here" and is
   never interactive. Don't invent a third emphasis colour.
 - **The mushaf is one continuous scroll** — no pager, no page-turn chrome. It **is** demarcated
-  (plan 03 D39, restyled by D45/D47/D48): full-width boundary separators with the **Estedad** label
-  centred ON the line inside a double-rule cartouche with diamond corner knots — pages carry full
-  detail («صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»), juz/hizb boundaries are one separator carrying
-  end ◆ start — and wide verse dividers (khatam at the start, boteh at the end, diamond cluster
-  centre). A dynamic header names the visible page/juz/hizb. A marker is not a page plate; never
-  emit a surah plate at page boundaries.
+  (plan 03 D39, restyled by D45/D47/D48 and again by round 4 D49/D51): full-width boundary rules
+  with the **Estedad** label centred ON a double hairline inside a pointed **cartouche** — pages
+  carry full detail («صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»), juz/hizb boundaries are one separator
+  carrying end ◆ start — and, above each layer's pane, a rule that runs from a khatam at its start
+  to a boteh at its end and **carries that layer's name horizontally at the end**, in the pane's own
+  padding. A dynamic header names the visible page/juz/hizb. A marker is not a page plate; never
+  emit a surah plate at page boundaries — the surah heading itself is a **tazhib cartouche**
+  (`MushafBanner`), not a tinted band, and the page carries a fixed double **jadval frame**
+  (`PageFrame`). Every motif lives in `ui/quran/Ornament.kt`.
 - **The reader is full-bleed** (plan 03 D35): the opaque page fills the screen and the mushaf
   scrolls **under** the floating frosted header; the rimmed floating pane is retired for the reader.
 - **The reader header carries one action: `layout`** (round 2 D42) — no settings, player or
-  download bubbles there. Rail icons are **Phosphor duotone** (MIT, D43); chrome stays Material
-  Rounded.
+  download bubbles there. The reading surface's marks are **drawn, not imported** (`ui/quran/ReaderMarks.kt`,
+  round 4 D50: translation / tafsir / narrated / written); chrome stays Material Rounded. A layer's
+  name is never rotated up a margin column and never repeats its kind word — «ترجمه انصاریان» is
+  «انصاریان» on the page (D49).
 - **Selection actions float over the selection** (`SelectionActionBox`), driven by a
   `List<SelectionAction>` — never a permanent bottom bar. Playback + navigation live in the dock.
 - **The dock is one glass panel with two halves** (mini-player + nav), owned by the app shell

@@ -157,10 +157,11 @@ data class ReaderUiState(
     val layoutPresetId: String? = null,
     val layoutPresetName: String? = null,
     /**
-     * The rail strip for the *default* arrangement (round 3): the first bundled translation, so
-     * even an unarranged page names what its translation is. Null when the registry is empty.
+     * The layer the *default* arrangement shows (round 3): the first bundled translation, so even
+     * an unarranged page names what its translation is — the name rides the rule above its pane
+     * (round 4, D49). Null when the registry is empty.
      */
-    val defaultRail: PageLayer? = null,
+    val defaultLayer: PageLayer? = null,
 ) {
     fun surahOf(page: QuranPage?): SurahInfo? =
         page?.verses?.firstOrNull()?.let { surahs[it.surah] }
@@ -419,7 +420,7 @@ class ReaderViewModel @Inject constructor(
                 layoutPresetId = preset?.clientId,
                 layoutPresetName = preset?.name,
                 layoutLayers = PageLayout.fromPreset(preset, contentLayers, guyaAudioKeys),
-                defaultRail = firstTranslation?.let { layer ->
+                defaultLayer = firstTranslation?.let { layer ->
                     PageLayer(
                         kind = PageLayerKind.TRANSLATION,
                         key = layer.key,

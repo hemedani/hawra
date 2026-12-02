@@ -45,6 +45,9 @@ retired:
 | D46 | **Round 3 — the rails show in the default arrangement too.** Under the shamsa, the strip of the *shown* translation (first registry layer) renders even with no layout preset; rail icons are 20 dp (was 15). The rotated name lays out with `requiredSize` — a plain `size` is clamped to the railWidth slot and ellipses the label to a sliver before rotation. | Round-3 item 1: "new icons is not shown" — they only existed inside an active layout, at a size that vanished on device. | Reversible: one state field + one size token. |
 | D47 | **Round 3 — boundary separators carry full Estedad labels centred ON the line.** Page: «صفحۀ N-1 ‖ صفحۀ N · جزء J · حزب H» (first page has no ‖ head); juz/hizb: end ◆ start; rub': quarter name. All Estedad (`labelMedium`), vertically centred on the full-width hairline, inside a simple Iranian cartouche: double rounded rule + a diamond knot at each corner + flanking diamonds on the line. The Uthmani-script numeral (`toArabicIndicDigits`) is retired with the rosette it served. | Round-3 item 2, verbatim. | The helper stays in git history; restoring the printed idiom is one label swap. |
 | D48 | **Round 3 — the verse divider is wide, with different motifs at its two ends.** Full block width: khatam star at the start, boteh (paisley) at the end, three-diamond cluster at the centre, one 45 %-alpha `mark` hairline tying them. The motifs are separate Row members, not pixels inside the wings — an RTL row mirrors its children, and a motif drawn at a canvas's local origin would otherwise land in the wrong half. | Round-3 item 3. | Drawing-only; the composable boundary is unchanged. |
+| D49 | **Round 4 — a layer's name rides the rule above its own pane, horizontally, and loses its kind word.** The 26 dp rotated gutter strip is retired (`LayerRail.kt` deleted). `VerseDivider` gains `label`/`kind`/`narrated`: khatam at the start, hairline, then at the **end** the kind mark, the name in Estedad (`bodySmall`, 13 sp) and the medium mark, closed by a boteh. The rule takes the **same horizontal padding as the pane** (`translationIndent` / `spacing.xs`), which is what actually fixes the owner's complaint — the old label could never align with the text because it lived in a column of its own. `PageLayer.shortName()` strips the leading kind word and a language parenthetical: «ترجمه انصاریان» → «انصاریان», «Tafsir Muyassar (Arabic)» → «Muyassar». | Round-4 items 1 + 2, verbatim ("not properly aligned … remove it from the left … change 'Ansarian Translation' to 'Ansarian'"). | Reversible: one composable parameter set; the rail file is in git history. |
+| D50 | **Round 4 — the reading surface draws its own mark set; the Phosphor pack is deleted.** `ui/quran/ReaderMarks.kt` defines `TRANSLATION` (open book), `TAFSIR` (book under a lamp), `NARRATED` (voice leaving a dot), `WRITTEN` (qalam) — round-capped strokes, `reader.markSize` 15 dp, gold for the kind and for narrated, quiet `translation` ink for written. `res/drawable/ph_*.xml` and `assets/licenses/Phosphor-MIT.txt` removed with D43's licence. | Round-4 item 3: "the icons are not displaying correctly … design a unique, custom set … smooth, appealing". A duotone pair collapses at 15 dp, and "text-aa" is literally two letters. | Chrome keeps `ICON_GLYPHS`; restoring a pack means re-adding one file and one licence. |
+| D51 | **Round 4 — Iranian-Islamic restyle of the page itself.** (a) `MushafBanner` becomes a **tazhib cartouche**: the name in a pointed, tinted, double-ruled tablet, «سورۀ N» / «جزء N» in smaller tablets on the same axis, a double rule with a diamond knot between them, a terminal knot at each margin — the full-width tinted band is retired and the tint fills the cartouche's own outline (a rectangular fill behind a pointed tablet gives the whole plate away). (b) `BoundarySeparator`'s rounded double rule becomes a pointed cartouche on a double hairline. (c) `PageFrame`: a double gold jadval fixed to the viewport, drawn behind the scroll and fading at both ends so it never meets the header or the dock at a hard corner. All motifs move to `ui/quran/Ornament.kt`. | Round-4 item 4: "shift the overall vibe … Iranian-Islamic art — surah names, separator lines, page borders". | Rendering-only; the old band is one composable away. |
 | D41 | **Play-from-verse honours the active layout.** With a layout preset active, the action-box/dock play runs the *preset sequence* (per-step voices, repeats, verse-length pauses) starting at the tapped verse and extending to the end of its surah (D31 scope kept). With no layout preset, today's behaviour is untouched. Spoken layers play guya audio when the edition is verified/available, else TTS (existing `PresetPlayer` policy). | Brief 5. | Selection runs (D32) keep working; the layout run is the preset path, which is already the tested one. |
 
 ## 3. Tasks
@@ -136,6 +139,23 @@ retired:
   as row members so RTL mirrors them (D48).
 - [x] **I4** Furniture capture tests (light + dark); all captures re-rendered and inspected.
 - [x] **I5** Docs synced (DESIGN.md, AGENTS.md, summary.md); root `app_debug.apk` refreshed.
+
+### Phase J — round 4 (label alignment, custom marks, Iranian-Islamic restyle)
+
+- [x] **J1** `PageLayer.shortName()` + `PageLayerNameTest` (D49): kind word and language tag
+  stripped, never blank.
+- [x] **J2** `VerseDivider` carries the layer's name horizontally at its end, with the pane's own
+  padding; `LayerRail.kt` + the 4 Phosphor drawables + their licence deleted; `defaultRail` →
+  `defaultLayer` (D49).
+- [x] **J3** `ui/quran/ReaderMarks.kt` — the four custom marks, drawn (D50); `LayerMarkGlyph` used
+  by the rules; medium mark speaks for TalkBack.
+- [x] **J4** `ui/quran/Ornament.kt` — khatam / diamond / boteh / cartouche in one place; boteh
+  redrawn as one contour + seed (the inner spiral read as a stray digit at 15 dp) (D51).
+- [x] **J5** `MushafBanner` as a tazhib cartouche, `BoundarySeparator` as a pointed cartouche,
+  `PageFrame` double jadval (D51); banner literals (52/5/4/26 dp) moved into `ReaderGeometry`.
+- [x] **J6** Screenshots: `reader-layout-labels(-dark)`, `reader-layer-marks`, furniture rows with
+  labelled rules; every capture re-rendered and inspected in both themes.
+- [x] **J7** DESIGN.md / AGENTS.md / summary.md synced with D49–D51.
 
 ### Phase G — closeout
 
@@ -258,3 +278,18 @@ retired:
   **Verified:** `clean assembleDebug testDebugUnitTest --no-build-cache` zero warnings,
   **477/477**; gutter zooms confirm «ترجمه انصاریان» renders vertically under the icons in both
   themes; `reader-furniture(-dark).png` inspected; root `app_debug.apk` refreshed (10:19).
+
+- **2026-12-02 (J1–J7, round 4)** — The owner's three complaints, one pass. **Label:** the rotated
+  gutter strip is gone; each layer's name now sits **on** the rule above its own pane, horizontal,
+  at the rule's end, and the rule carries the pane's own padding — that padding is the actual fix,
+  since a column beside the text can never align with it. The kind word is stripped
+  («ترجمه انصاریان» → «انصاریان»). **Icons:** Phosphor deleted; four marks drawn in
+  `ReaderMarks.kt` (book / book-and-lamp / voice / qalam), legible at 15 dp, reviewed on their own
+  capture at 44 dp. **Vibe:** surah heading rebuilt as a tazhib cartouche (tint fills the cartouche
+  path, not a band), boundary rule in a pointed cartouche, and a double jadval `PageFrame` fixed
+  behind the scroll and faded into the header and the dock. Two defects found by looking at the
+  pixels rather than the code: the labelled divider rendered **nothing** because
+  `dividerHeight − 2 × dividerGap` left 4 dp of content height (the Row clipped the label and both
+  marks away), and the boteh's inner spiral collapsed into a stray "2" at 15 dp — both fixed.
+  **Verified:** `testDebugUnitTest` green (ReaderScreenshotTest, PageLayerNameTest, full suite),
+  captures inspected in light and dark and in the `en` locale.

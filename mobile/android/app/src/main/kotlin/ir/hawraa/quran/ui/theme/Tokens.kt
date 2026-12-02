@@ -377,31 +377,48 @@ data class SkeletonGeometry(
 /** The reader page (DESIGN.md §10.2): gutter, banner rhythm and pane metrics. */
 @Immutable
 data class ReaderGeometry(
-    val pageGutter: Dp = 14.dp,
-    val bannerGap: Dp = 8.dp,
+    /** Wide enough to clear the page frame's inner rule (round 4, D51) with air to spare. */
+    val pageGutter: Dp = 18.dp,
+    val bannerGap: Dp = 12.dp,
     val basmalaTop: Dp = 12.dp,
     val basmalaBottom: Dp = 2.dp,
     val afterBanner: Dp = 8.dp,
-    val ornamentGap: Dp = 6.dp,
-    val translationIndent: Dp = 34.dp,
-    val panePaddingV: Dp = 6.dp,
-    val selectionBar: Dp = 3.dp,
     /** The Rub el Hizb symbol box (physically left, plan 03 D34). */
     val ornamentSize: Dp = 36.dp,
-    /** The vertical layer-name rail beside each translation/commentary (plan 03 D40/D43). */
-    val railWidth: Dp = 26.dp,
-    val railIcon: Dp = 20.dp,
-    val railGap: Dp = 6.dp,
-    /** The rotated layer-name column under its icon (round 2, item 4). */
-    val railNameHeight: Dp = 88.dp,
-    /** The wide verse divider (plan 03 D45, round 3). */
-    val dividerHeight: Dp = 12.dp,
+    /** Between the content column and the shamsa's column. */
+    val ornamentGap: Dp = 8.dp,
+    val translationIndent: Dp = 30.dp,
+    val panePaddingV: Dp = 6.dp,
+    val selectionBar: Dp = 3.dp,
+    /** The verse↔layer rule, now carrying the layer's name at its end (round 4, D49). */
+    val dividerHeight: Dp = 28.dp,
     val dividerGap: Dp = 6.dp,
-    /** The full-width boundary separator: band height, frame height/corner, flanking diamonds. */
-    val boundaryHeight: Dp = 40.dp,
-    val boundaryFrameHeight: Dp = 28.dp,
-    val boundaryFrameRadius: Dp = 10.dp,
-    val boundaryDiamond: Dp = 4.dp,
+    /** Between the rule's hairline and the label's marks. */
+    val dividerLabelGap: Dp = 8.dp,
+    /** The custom layer marks (round 4, D50). */
+    val markSize: Dp = 15.dp,
+    val markGap: Dp = 5.dp,
+    /** The full-width boundary separator: band, cartouche and its double rule. */
+    val boundaryHeight: Dp = 44.dp,
+    val boundaryCartoucheHeight: Dp = 30.dp,
+    val boundaryCartoucheInset: Dp = 3.dp,
+    val boundaryRuleGap: Dp = 3.dp,
+    val boundaryDiamond: Dp = 3.dp,
+    /** The page frame's double jadval (round 4, D51). */
+    val frameInset: Dp = 6.dp,
+    val frameGap: Dp = 3.dp,
+    /** Fraction of the height over which the frame fades into the header and the dock. */
+    val frameFade: Float = 0.11f,
+    /** The surah heading's tazhib plate (round 4, D51). */
+    val bannerHeight: Dp = 64.dp,
+    val bannerNameHeight: Dp = 48.dp,
+    val bannerSideHeight: Dp = 26.dp,
+    val bannerNameSp: Float = 21f,
+    val bannerSideSp: Float = 12f,
+    val bannerRuleGap: Dp = 3.dp,
+    val bannerCartoucheInset: Dp = 3.dp,
+    val bannerDiamond: Dp = 3.dp,
+    val bannerTip: Dp = 16.dp,
 )
 
 /** Home's hero and ornament scale (DESIGN.md §11.2). */

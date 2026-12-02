@@ -90,7 +90,7 @@ mobile/android/
 │   ├── ui/screens/downloads/DownloadsViewModel.kt      text-pack state + actions
 │   ├── ui/screens/downloads/DownloadsScreen.kt         MEDIA tab: text rows + audio rows
 │   ├── ui/screens/reader/ReaderViewModel.kt            (no change if AD42 merge holds)
-│   ├── ui/quran/LayerRail.kt                           (no change; data-driven)
+│   ├── ui/quran/ReaderMarks.kt                         (round 4: layer marks, drawn)
 │   └── res/values*/strings.xml                         pack states, section labels, licences
 └── app/src/test/kotlin/ir/hawraa/quran/
     ├── QuranContentMergeTest.kt                        new  (pure merge, gaps, removal)
