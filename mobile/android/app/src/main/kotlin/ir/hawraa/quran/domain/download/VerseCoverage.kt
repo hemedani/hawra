@@ -77,14 +77,14 @@ class VerseCoverage private constructor(
     /** How many of [hizb]'s verses are on disk. */
     fun doneInHizb(hizb: Int): Int {
         val begin = AyahNumbering.hizbStart(hizb) ?: return 0
-        val end = hizbEnd(hizb) ?: return 0
+        val end = hizbEnd(hizb)
         return doneIn(begin.first, begin.second, end.first, end.second)
     }
 
     /** The verses a hizb holds, from the same table [doneInHizb] reads. */
     fun sizeOfHizb(hizb: Int): Int {
         val begin = AyahNumbering.hizbStart(hizb) ?: return 0
-        val end = hizbEnd(hizb) ?: return 0
+        val end = hizbEnd(hizb)
         val from = AyahNumbering.globalAyah(begin.first, begin.second) ?: return 0
         val to = AyahNumbering.globalAyah(end.first, end.second) ?: return 0
         return (to - from + 1).coerceAtLeast(0)
