@@ -31,6 +31,39 @@ data class PageLayer(
 ) {
     fun displayName(persian: Boolean): String =
         if (persian) nameFa.ifBlank { nameEn } else nameEn.ifBlank { nameFa }
+
+    /**
+     * The name **without its kind word** — «ترجمه انصاریان» → «انصاریان», «Tafsir Muyassar
+     * (Arabic)» → «Muyassar» (round 4, D49).
+     *
+     * On the page the kind is carried by the mark beside the name (a book, a book with a lamp),
+     * so spelling it out again would print the same fact twice on one line — and the old label
+     * had to wrap to two rotated columns to fit "ترجمه انصاریان" into a 26 dp strip.
+     *
+     * Falls back to [displayName] when stripping would leave nothing (a layer named only
+     * «ترجمه»), so a label is never blank.
+     */
+    fun shortName(persian: Boolean): String {
+        var text = displayName(persian).trim()
+        KIND_WORDS.firstOrNull { text.startsWith(it, ignoreCase = true) }?.let { word ->
+            // substring, not removePrefix: the match is case-insensitive, removePrefix is not.
+            text = text.substring(word.length).trim()
+        }
+        PAREN_SUFFIX.find(text)?.let { match ->
+            val tag = match.groupValues[1].trim().lowercase()
+            if (tag in LANGUAGE_TAGS) text = text.removeRange(match.range).trim()
+        }
+        return text.ifBlank { displayName(persian).trim() }
+    }
+
+    private companion object {
+        /** The kind word each catalogue name opens with, longest first. */
+        val KIND_WORDS = listOf(
+            "ترجمهٔ ", "ترجمه ", "تفسیر ", "Translation ", "Tafsir ", "Tarjomeh ",
+        )
+        val PAREN_SUFFIX = Regex("""\(([^)]*)\)\s*$""")
+        val LANGUAGE_TAGS = setOf("persian", "arabic", "english", "farsi", "عربی", "فارسی", "انگلیسی")
+    }
 }
 
 object PageLayout {
