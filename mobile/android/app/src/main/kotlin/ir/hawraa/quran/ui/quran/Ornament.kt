@@ -132,6 +132,55 @@ internal fun DrawScope.cartouche(
     )
 }
 
+/**
+ * A **page-turn arrow**: a hairline shaft and a soft chevron head.
+ *
+ * This is what stands between «صفحۀ ۱» and «صفحۀ ۲» where a `‖` used to (round 5, D52). The old
+ * mark was a *break* — two rules saying "stop" — on the one line whose whole job is to say the
+ * reader carries on into the next page. It also had to be a real character in the font, so it
+ * could not know which way the reader reads.
+ *
+ * The head is two straight segments meeting at a rounded point, not a curve: a quadratic head at
+ * the 15 dp the boundary rule gives it renders as a parenthesis, while a true corner still reads
+ * as an arrow. [forward] flips the whole mark along the reading direction — the reader's furniture
+ * is pinned RTL (D52), so its one caller always asks for a leftward point.
+ */
+internal fun DrawScope.pageTurn(
+    cx: Float,
+    cy: Float,
+    half: Float,
+    color: Color,
+    forward: Boolean,
+) {
+    val stroke = (half * 0.30f).coerceAtLeast(1.dp.toPx())
+    val dir = if (forward) 1f else -1f
+    val tipX = cx + dir * half
+    val tailX = cx - dir * half
+    // The shaft stops short of the point so the head stays open and the two do not fuse into a
+    // single blot at the 15 dp the boundary rule gives them.
+    drawLine(
+        color = color,
+        start = Offset(tailX, cy),
+        end = Offset(tipX - dir * half * 0.52f, cy),
+        strokeWidth = stroke,
+        cap = StrokeCap.Round,
+    )
+    val barb = half * 0.66f
+    val back = half * 0.34f
+    val head = Path().apply {
+        moveTo(tipX - dir * back, cy - barb)
+        lineTo(tipX, cy)
+        lineTo(tipX - dir * back, cy + barb)
+    }
+    // A round join is what softens the point: a curved head was tried first and read as a
+    // parenthesis beside the text, which is a shape that means nothing.
+    drawPath(
+        head,
+        color,
+        style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
+}
+
 /** One hairline, drawn as a filled rect so it stays crisp at any density. */
 internal fun DrawScope.hairline(x0: Float, x1: Float, y: Float, color: Color, thickness: Float) {
     drawRect(

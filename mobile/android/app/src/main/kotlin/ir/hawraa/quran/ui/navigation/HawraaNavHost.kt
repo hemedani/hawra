@@ -135,6 +135,31 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
 }
 
 /**
+ * A dock tap: **Home is the floor of the stack**, so switching tabs is "return to the floor,
+ * then open the tab".
+ *
+ * ## Why not the usual bottom-bar recipe
+ *
+ * The recipe everyone reaches for is
+ * `popUpTo(start) { saveState = true }` + `launchSingleTop` + `restoreState = true`. Both
+ * `saveState` and `restoreState` are keyed by the **`popUpTo` destination**, not by the entry that
+ * was popped — so every tab popped on the way to History filed its stack under *Home*. The next
+ * Home tap then found a saved stack under Home's own key and restored it, which is exactly the
+ * reported bug: from the Quran page, tapping Home sometimes reopened the Quran page instead of
+ * Home. It only happened *sometimes* because a saved stack is consumed by the first restore, so a
+ * Home tap right after arriving in the reader worked while the one after a detour did not.
+ *
+ * Popping **unsaved** makes Home unconditional and keeps exactly one entry per tab. Nothing is
+ * lost by dropping `restoreState`: the reader reopens on its own resume point
+ * ([ir.hawraa.quran.ui.screens.reader.ReaderViewModel] start page), and the other destinations
+ * reload from the database or DataStore, so the saved nav state was never what carried them.
+ */
+internal fun NavHostController.navigateTopLevel(route: String) {
+    popBackStack(Routes.HOME, inclusive = false)
+    navigate(route) { launchSingleTop = true }
+}
+
+/**
  * The dock's four peers in display order. Tab switches drift laterally along this
  * list; every other route is a push or a pop.
  */

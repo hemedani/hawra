@@ -127,8 +127,17 @@ line and no gradient plate.
 
 ### 3.3 Frost — shell chrome only
 
-Frost is the heavy crystalline material for the **floating header, dock and mini-player**. It samples
-the live backdrop through `FrostedSurface` + `Backdrop` (§6). Content panes never use it.
+Frost is the heavy crystalline material for the **floating header, dock, mini-player and the
+selection action box**. It samples the live backdrop through `FrostedSurface` + `Backdrop` (§6).
+Content panes never use it.
+
+**A frosted pane must not be a descendant of its own backdrop source** (round 5, D53). A
+`backdropSource` descendant that draws frost samples the layer behind it — which now includes
+itself, one frame old — and the result is a halo instead of glass. This is why the reader mounts the
+action box in `ScreenFrame`'s `overlay` slot (a sibling of the body, after the header) rather than
+inside the scrolling content: no fill value or blur radius can rescue a pane that is sampling a copy
+of the page containing it. `GlassSurface(strong)` is the fallback for anything that must live inside
+the body — an honest tinted pane, not a blur that is pretending.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
@@ -387,6 +396,15 @@ box (canvas + nav + dock) by up to **18 dp** (`FrostGeometry.backdrop`). The she
 sibling *outside* that blur — it is the surface the blur exists to reveal. On API 29–30 there is no
 `RenderEffect`, so the sheet fades the same progress into a frost scrim (`scrimMax = 0.30`) instead.
 
+**A dialog window inherits no `CompositionLocal`** (round 5, D54). `GlassSheet` renders into its own
+`Dialog`/`DialogWindowProvider`, which is a separate composition: design locals provided above it in
+the app tree are simply absent, so a sheet drawn from `LocalHawraaTokens` silently falls back to the
+default palette — dark canvas, wrong accent — while every value in the calling screen looks correct.
+`GlassSheet` therefore captures `LocalHawraaTokens`, `LocalGlassColors`, `LocalQuranColors`,
+`LocalHawraaGeometry`, `LocalHawraaDarkTheme`, `LocalMotionPreference` and `LocalHapticsEnabled` at
+its call site and re-provides them inside the window. Any new global token added to the design system
+must be added to that list, or sheets will drift one round behind the app.
+
 | Elevation | dp | Use |
 |---|---|---|
 | `None` | 0 | content cards, rows, reading panes |
@@ -424,6 +442,10 @@ depends on blur.
   `reader.markSize`, gold or quiet `translation` ink, never interactive. A borrowed duotone pack is
   forbidden here: at 15 dp a two-tone glyph collapses into a smudge, and an "Aa" glyph is two
   letters, not an icon. Chrome — header, dock, sheets — still uses `ICON_GLYPHS` and nothing else.
+- **`quickMove` is the one drawn glyph in the chrome catalog** (round 5, D54): three horizontal
+  rules crossed by a needle with a diamond knot at its crossing — a map with a pin, not a compass and
+  not an arrow (both read as "navigate away"). It is built as an `ImageVector` in `Icon.kt` beside the
+  imports, because the core set has no glyph for "go to a place in this book".
 
 ---
 
@@ -551,7 +573,11 @@ geometry cannot disagree.
   current selection, driven by a `List<SelectionAction>`. One primary (filled accent bubble + label);
   the rest are icon-only. It appears when something is selected and disappears when cleared; the
   reader anchors it above the verse, flips it below when there is no room, and keeps it clear of the
-  dock. It replaces the old permanent bottom bar.
+  dock. It replaces the old permanent bottom bar. It is a **`FrostedSurface`** — real blur, the same
+  glass as the header and the dock (round 5, D53) — and the reader mounts it in `ScreenFrame`'s
+  `overlay` slot, **not** inside the scrolling body: a `backdropSource` descendant would composite a
+  copy of the page that contains itself, so a frosted pane nested in the content can never match the
+  header no matter how its fill is tuned.
 - **AyahOrnament** (`ui/quran/AyahOrnament.kt`): the drawn 8-lobe shamsa (`res/drawable/ayah_marker.xml`,
   Delapouite's "Rub el Hizb", CC BY 3.0) **with the ayah number inside it**, set in Estedad
   (round 2 D44). Unfilled = `ornamentRing`; selected = filled `mark`; playing = filled `accent`.
@@ -572,10 +598,19 @@ geometry cannot disagree.
   pane below it**, so the label and the rule line up with the text they name. With no label it is the
   plain ornament: khatam · hairline · three-diamond cluster · hairline · boteh.
   `BoundarySeparator`: a **double** hairline with the label centred on it inside a pointed
-  **cartouche** (round 4, D51 — a rounded rectangle is an app chip, a cartouche is a heading); page
-  boundaries carry full detail («صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»), juz/hizb boundaries are one
-  separator reading end ◆ start. Ornament hues only: `hairline`, `mark`, `translation` — never the
-  accent.
+  **cartouche** (round 4, D51 — a rounded rectangle is an app chip, a cartouche is a heading). It
+  takes a `BoundaryText(from, to, context)` rather than a finished string (round 5, D52): a boundary
+  is a *crossing*, so the two ends are kept apart and the crossing is **drawn** — `pageTurn()`, a
+  hairline shaft and a rounded chevron head, «صفحۀ ۱ ⟨←⟩ صفحۀ ۲ · جزء ۱ · حزب ۱». The old `‖` was a
+  break symbol on the one line whose job is to say the reader carries on. The whole row is pinned
+  `LayoutDirection.Rtl` in every locale: the label's words are Persian and its arrow points the way
+  the reader reads, so following the locale would flip the ends and point the arrow backwards. Juz and
+  hizb boundaries are one separator reading end ⟨←⟩ start. Ornament hues only: `hairline`, `mark`,
+  `translation` — never the accent.
+- **QuickMoveSheet** (`ui/screens/reader/QuickMoveSheet.kt`): the header's `quickMove` bubble opens
+  the **atlas** (round 5, D54) — see §10.9. Its inks come from `LocalHawraaTokens`, not
+  `LocalQuranColors`: the sheet is shell, not paper, and `hairline` is a dark ink meant for a light
+  page (on the dark canvas every tick and ruler vanished).
 - **PageFrame** (`ui/quran/PageFrame.kt`): the page's margin rule (round 4, D51) — a double gold
   jadval fixed to the viewport and drawn behind the scroll, fading out at both ends instead of
   meeting the floating header and the dock at a hard corner. The frame is the page; the text moves
@@ -618,10 +653,10 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
 ┌─────────────────────────────────────────┐  AmbientCanvas (behind the page)
 │  ╭───────────────────────────────────╮  │
 │  ╭───────────────────────────────────╮  │
-│  │ ←   بقره ◆ صفحه ۲·جزء ۱·حزب ۱  ▦ │  │  floating capsule; layout is the only action (D42)
+│  │ ←   بقره ◆ صفحه ۲·جزء ۱·حزب ۱  ⊞ ▦ │  │  floating capsule; quick-move + layout (D42, D54)
 │  ╰───────────────────────────────────╯  │
 │ ┌───────────────────────────────────────┐│  opaque page, edge-to-edge (D35)
-│ ┆ ─── ◆ ⟨صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱⟩ ◆ ─── ┆│  │  boundary rule in a cartouche (D51)
+│ ┆ ─── ◆ ⟨صفحۀ ۱ ← صفحۀ ۲ · جزء ۱⟩ ◆ ─── ┆│  │  boundary rule, drawn arrow (D52)
 │ ┆ ╭ سورۀ ۲ ╮──◆──⟨ بقره ⟩──◆──╭ جزء ۱ ╮ ┆│  │  surah heading: tazhib cartouche (D51)
 │ ┆   بِسْمِ ٱللَّهِ…              ❉      ┆│  │  text right · shamsa+number LEFT (D44)
 │ ┆ ✳ ───── ⌐ ▣ انصاریان ╮               ┆│  │  named rule, aligned with its pane (D49)
@@ -647,9 +682,11 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
   columns. `LazyColumn` items: `MarkerItem` / `MushafBanner` / `BasmalaItem` / `VerseItem`; top
   content padding is the measured header inset, bottom is `LocalShellInsets.bottom`.
 - The header carries back (push), a **dynamic** page · juz · hizb overline from the first visible
-  verse, and **one action: the `layout` bubble** (round 2 D42). Settings live on the dock,
-  downloads on the Downloads screen, and the player opens from the dock row — the mushaf header
-  draws none of them.
+  verse, and **two actions**: the `quickMove` bubble (round 5 D54, opens the atlas — §10.9) and the
+  `layout` bubble (round 2 D42). Settings live on the dock, downloads on the Downloads screen, and
+  the player opens from the dock row — the mushaf header draws none of them. Both actions are
+  outline bubbles of equal size; neither is filled, because no single action on the reader outranks
+  the others.
 - The verse block is always RTL (D34) whatever the app locale, and its identity lives on the
   **left** (round 2 D44): the ayah number inside the shamsa at the end edge, every Persian pane
   flowing right-to-left. Each layer is named on the rule above its own pane — horizontally, at the
@@ -822,6 +859,67 @@ centred `GlassSurface(strong, Panel)` card at `radius.card`.
 - The error is a tinted `danger` strip, not bare red text. The footnote says why the gate exists.
 - No language switcher here.
 
+### 10.9 Quick move — the atlas (`ui/screens/reader/QuickMoveSheet.kt`)
+
+The reader's answer to "take me to al-Kahf 10" without a menu of four dropdowns (round 5, D54).
+A `GlassSheet` in the shell palette, three stacked parts:
+
+```
+┌───────────────────────────────────────────┐
+│  ⊞  رفتن به                               │  title, then the current position as subtitle
+│     کهف · آیۀ ۱۰                          │
+│                                           │
+│  ╭───────── سورهها ─────────────╮        │  114 spans at true scale
+│  │▏  ▏   ▏ ▏▏  ▏ ▌▏  ▏  ▏      │        │  taps/drag scrub the page
+│  ├───────── جزءها ──────────────┤        │  30 spans
+│  ├───────── حزبها ──────────────┤        │  60 spans
+│  ├─╂──┼──┼────┼──┼─────┼──┼─╂──┤        │  page ruler, needle ◆ at page
+│                                           │
+│  آیۀ ۱۰ از ۱۱۰                            │  ayah caption, then the scoped ribbon
+│  │ ۱ ·· ۵ ▮ ۱۰ ·· ۱۱۰│                    │
+│                                           │
+│  صفحۀ ۲۹۳   حزب ۳۰   جزء ۱۵   کهف        │  four live coordinates (surah · juz · hizb · page)
+│  ╭─────────────────────────────────────╮  │
+│  │          رفتن به صفحۀ ۲۹۳           │  │  names the destination, not the verb
+│  ╰─────────────────────────────────────╯  │
+└───────────────────────────────────────────┘
+```
+
+- **Why an atlas and not a picker.** Every other way to move through a 604-page book makes the
+  reader name their destination before they can see it: a wheel of 114 names, a grid of 30 juz, four
+  dropdowns that each hide the other three. The atlas inverts that — the *whole book* is one
+  picture, always the same picture, and the reader points at where they want to be. It needs no
+  legend because it has no controls to learn: bands, a needle, a button.
+- **The bands are true-scale, not even.** Surah band widths come from each `SurahSpan`'s real page
+  extent, juz and hizb from `MushafAtlas.juzBoundaries()` / `hizbBoundaries()`. Even divisions would
+  be a bar chart of nothing: al-Baqarah is 48 pages and al-Kawthar is a third of one, and that
+  asymmetry *is* the map — a reader can find the long surahs by their width the way they find a
+  country by its shape.
+- **One needle, one gesture.** Dragging anywhere on a band (or the ruler) moves the needle to that
+  fraction of the book; a tap is a drag of zero length. `Modifier.scrub()` uses a single
+  `awaitEachGesture`/`awaitFirstDown` detector and mirrors the fraction for RTL, so the right edge is
+  page 1 in Persian and page 604 in English. The needle is a hairline with a **diamond pin** at each
+  end and a `halo` ring at the current page — the same khatam vocabulary as the page furniture, at
+  the one place in the app where the accent is allowed to draw it.
+- **Coordinates, not a preview.** Four readouts — surah · juz · hizb · page, in that order — update
+  under the thumb in tabular figures, so the reader confirms the landing *before* committing; the ayah
+  is stated once, in the ribbon's own caption («آیۀ ۱۰ از ۱۱۰») and again in the sheet's subtitle,
+  because it is the only coordinate that means nothing without its surah. The button
+  repeats the destination page in its own label — «رفتن به صفحۀ ۲۹۳» — so the last thing read is
+  the thing that happens. There is no "OK", no "Cancel" in the button row: dismiss is the scrim, the
+  back gesture, or the sheet's own close. No caption, legend or hint line sits under the button: the
+  map is the explanation.
+- **The ayah ribbon is scoped.** It appears only for the surah the needle is over, because 6 236
+  ayah ticks across 604 pages is a smear, not a control. It is a second, finer scrub inside the
+  first: move the needle to a surah, then to an ayah.
+- **Geometry is a contract** (`AtlasGeometry`): `height` 62, `surahBand` 18, `juzBand` 13,
+  `hizbBand` 10, `bandGap` 4, `ruler` 7, `needle` 2, `knot` 9, `halo` 14, `ayahHeight` 26,
+  `ayahTick` 5 / `ayahTickActive` 14, `readoutGap` 18, `goHeight` 50. The bands are sized so a thumb
+  can hit any of them and so a 10 dp hizb band still reads as a band and not a hairline.
+- **It never guesses.** With no content the atlas is `null` and the bubble does not open; `onGo`
+  scrolls the reader's `LazyColumn` to `ReaderItems.indexOfVerse(...)`, so the sheet and the reader
+  agree on one index rather than each computing a page.
+
 ---
 
 ## 11. Accessibility & the contrast contract
@@ -877,8 +975,13 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
   shamsa-with-number unit plus the icon/name gutter strips live on the **left in both locales**.
   The surah plate too.
   Only the header, dock and action box follow the locale.
-- **The layout rail's rotated label** (D40) turns with the block: 90° in RTL, −90° in an LTR
-  context — never letter-stacked, which would break Persian joining.
+- **The page's furniture is RTL in every locale, including its direction** (round 5, D52). A
+  boundary rule's words are Persian and its arrow means "the reader carries on", so the row is pinned
+  `LayoutDirection.Rtl` rather than inheriting the locale: in English the two ends of a transition
+  would swap and the arrow would point backwards at the only readers who can read the label. Pin the
+  direction wherever a drawn mark *means* a direction in the content's own reading order — and do not
+  compute a `forward` flag from `LocalLayoutDirection` inside that subtree, because the pin makes it
+  constant.
 - Mixed Persian + Latin strings rely on the platform bidi algorithm; do not hand-insert marks. A
   technical token such as `48 kbps · ayah` is deliberately kept LTR.
 - Every string lives in `values/strings.xml` (fa) and `values-en/strings.xml`. A hardcoded string is a
@@ -967,6 +1070,12 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
   margin: the name rides the rule above its pane, horizontally, in the pane's own padding (D49).
 - Don't draw a rectangular fill behind a cartouche, and don't print "ترجمه"/"تفسیر" beside a layer's
   name — the mark already says which it is (D50/D51).
+- Don't type a symbol where the design means a direction: a boundary is a `BoundaryText` and a drawn
+  `pageTurn` mark, never a `‖`, `→` or `»` character that has to exist in a font and cannot know
+  which way the reader reads (D52).
+- Don't nest a frosted pane inside the body it floats over, and don't assume a sheet sees your
+  `CompositionLocal`s — both look like "the glass is broken" and neither is a tuning problem
+  (D53/D54).
 - Don't paginate the reader — no pager, no page-turn chrome. Inline page/hizb/juz **demarcation**
   is required (plan 03 D39); a surah plate at a page break is not (that is pagination in disguise).
 - Don't give `History` a back bubble — it is a top-level peer.

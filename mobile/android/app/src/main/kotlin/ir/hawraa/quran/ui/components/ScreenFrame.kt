@@ -1,6 +1,7 @@
 package ir.hawraa.quran.ui.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,8 +23,14 @@ import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 /**
  * Wraps a screen with the floating [GlassHeader] and optional [subHeader] (e.g. a
  * floating tab-chip row) and tells the body the total top padding those chrome layers
- * occupy. Both [header] and [subHeader] live as siblings outside the [backdropSource]
- * body so they never sample themselves while the list scrolls smoothly behind them.
+ * occupy. [header], [subHeader] and [overlay] all live as siblings **outside** the
+ * [backdropSource] body, so glass drawn in any of them samples the page and never itself.
+ *
+ * That exclusion is the whole reason [overlay] exists: a frosted pane that is a *descendant* of
+ * the backdrop source would composite a copy of the source that already contains it, and the pane
+ * would blur its own previous frame into a halo behind itself. Anything that must look like the
+ * header or the dock — the selection action box, say — has to be drawn here instead of inside the
+ * scroll body.
  *
  * The body is a backdrop source at `zIndex = 1f`; outside the shell ([LocalBackdrop] is
  * null) it simply draws its content.
@@ -33,6 +40,8 @@ fun ScreenFrame(
     modifier: Modifier = Modifier,
     header: @Composable (Modifier) -> Unit,
     subHeader: (@Composable () -> Unit)? = null,
+    /** Above the body and the header, outside the body's backdrop source. */
+    overlay: (@Composable BoxScope.(topInset: Dp) -> Unit)? = null,
     content: @Composable (topInset: Dp) -> Unit,
 ) {
     val geo = LocalHawraaGeometry.current
@@ -84,5 +93,6 @@ fun ScreenFrame(
                 subHeader()
             }
         }
+        overlay?.invoke(this, contentTopInset)
     }
 }

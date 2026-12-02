@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import ir.hawraa.quran.R
@@ -48,6 +47,7 @@ import ir.hawraa.quran.ui.components.rememberBackdrop
 import ir.hawraa.quran.ui.navigation.HawraaNavHost
 import ir.hawraa.quran.ui.navigation.Routes
 import ir.hawraa.quran.ui.navigation.navWaveKind
+import ir.hawraa.quran.ui.navigation.navigateTopLevel
 import ir.hawraa.quran.ui.screens.auth.AuthScreen
 import ir.hawraa.quran.ui.screens.player.NowPlayingSheet
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
@@ -222,27 +222,11 @@ fun HawraaShell(
 }
 
 /** The navigable route for a dock peer. The reader is opened at its saved/start page. */
-private fun DockTab.navigationRoute(): String = when (this) {
+internal fun DockTab.navigationRoute(): String = when (this) {
     DockTab.Home -> Routes.HOME
     DockTab.Read -> Routes.reader()
     DockTab.History -> Routes.HISTORY
     DockTab.Settings -> Routes.SETTINGS
-}
-
-/**
- * The dock's navigation is a **sibling switch**, not a push.
- *
- * `popUpTo(start) { saveState }` + `restoreState` keeps one entry per destination, so tapping
- * "Read" a second time returns to the page the reader had reached instead of resetting it — the
- * saved `SavedStateHandle` is what carries the start page. `launchSingleTop` stops a re-tap from
- * stacking duplicates.
- */
-private fun NavHostController.navigateTopLevel(route: String) {
-    navigate(route) {
-        popUpTo(Routes.HOME) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
 }
 
 /** Localises the store's model for the dock. Both scripts are carried; the view decides. */

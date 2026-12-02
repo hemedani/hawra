@@ -37,6 +37,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -94,6 +95,7 @@ import ir.hawraa.quran.ui.components.TransportIcons
 import ir.hawraa.quran.ui.components.playAyahAction
 import ir.hawraa.quran.ui.components.playSelectionAction
 import ir.hawraa.quran.ui.quran.BoundarySeparator
+import ir.hawraa.quran.ui.quran.BoundaryText
 import ir.hawraa.quran.ui.quran.LayerMark
 import ir.hawraa.quran.ui.quran.PageFrame
 import ir.hawraa.quran.ui.quran.VerseDivider
@@ -111,6 +113,7 @@ import ir.hawraa.quran.ui.theme.useMotionEnabled
 import ir.hawraa.quran.ui.theme.withReadingSettings
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 
 /**
  * The reader: **one continuous scroll** through the mushaf, with the signature verse + translation
@@ -195,6 +198,12 @@ internal fun ReaderContent(
         val items = remember(state.pages, state.surahs) {
             ReaderItems.build(state.pages, state.surahs)
         }
+        // The atlas is derived once per content load: surah/juz/hizb/page are all read off it, so
+        // it must not be rebuilt while a finger is on the ribbon (round 5, D54).
+        val atlas = remember(state.pages, state.surahs) {
+            MushafAtlas.build(state.pages, state.surahs)
+        }
+        val scope = rememberCoroutineScope()
         val listState = rememberLazyListState()
 
         // What the reader has highlighted. One entry per tapped element, so the verse and each
@@ -208,6 +217,8 @@ internal fun ReaderContent(
 
     // The layout picker (plan 03 D36): which preset arranges the page (and the play run).
     var layoutSheetOpen by remember { mutableStateOf(false) }
+    // The atlas (round 5, D54): one thumb on a map of the whole book.
+    var moveSheetOpen by remember { mutableStateOf(false) }
 
         val visiblePageNumber by remember(items) {
             derivedStateOf {
@@ -310,10 +321,19 @@ internal fun ReaderContent(
                             size = geometry.controls.md,
                         )
                     },
-                    // Round 2 (item 1, D42): the layout bubble is the header's only action.
+                    // Round 2 (item 1, D42): the layout bubble was the header's only action.
                     // Settings live on the dock, downloads on the Downloads screen, and the
                     // player opens from the dock row — none of them belong on the mushaf header.
+                    //
+                    // Round 5 (D54) adds the atlas: a book this long needs a way to *go
+                    // somewhere* that is not scrolling, and it belongs on the mushaf's own header
+                    // rather than the dock, because it is a reader's action, not a tab.
                     actions = {
+                        BubbleButton(
+                            icon = ICON_GLYPHS.getValue("quickMove"),
+                            contentDescription = stringResource(R.string.reader_move_action),
+                            onClick = { moveSheetOpen = true },
+                        )
                         BubbleButton(
                             icon = ICON_GLYPHS.getValue("layout"),
                             contentDescription = stringResource(R.string.reader_layout_action),
@@ -322,216 +342,243 @@ internal fun ReaderContent(
                     },
                 )
             },
-        ) { topInset ->
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val density = LocalDensity.current
-                val containerHeightPx = constraints.maxHeight.toFloat()
-                val dockInsetPx = with(density) { shellInsets.bottom.toPx() }
-                val topSafePx = with(density) { topInset.toPx() }
+            // The layout picker and the action box are drawn in the frame's **overlay**, above the
+            // body but outside its backdrop source. A frosted pane that is a descendant of the
+            // source would composite a copy of the page that already contains it, and blur its own
+            // last frame into a halo behind itself (round 5, D53).
+            overlay = { topInset ->
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val density = LocalDensity.current
+                    val containerHeightPx = constraints.maxHeight.toFloat()
+                    val dockInsetPx = with(density) { shellInsets.bottom.toPx() }
+                    val topSafePx = with(density) { topInset.toPx() }
 
-                // The mushaf is **full-bleed** (plan 03 D35): the opaque page fills the screen
-                // edge-to-edge and the scroll runs under the floating frosted header, whose inset
-                // is the list's top padding. Scripture still sits on the most stable field in the
-                // app — the reading surface is `quran.page`, never a translucent pane.
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(quran.page),
-                ) {
-                    // The page's margin rule sits behind the scroll and stays put (round 4, D51).
-                    PageFrame(Modifier.fillMaxSize())
-                    when {
-                        state.isLoading -> ReaderMessage(stringResource(R.string.reader_loading))
-                        state.failed || items.isEmpty() ->
-                            ReaderMessage(stringResource(R.string.reader_error))
-
-                        else -> LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize().testTag("mushaf-scroll"),
-                            contentPadding = PaddingValues(
-                                start = reader.pageGutter,
-                                end = reader.pageGutter,
-                                // Under the header: the first item starts below it, but scrolling
-                                // carries verses behind the frosted capsule (ScreenFrame keeps the
-                                // header outside this backdrop source, so the blur stays live).
-                                top = topInset + geometry.spacing.sm,
-                                // Room for the dock at its tallest, so the last verse is
-                                // never hidden behind it.
-                                bottom = shellInsets.bottom,
-                            ),
+                    // ---- the layout picker ----
+                    if (layoutSheetOpen) {
+                        GlassSheet(
+                            onDismiss = { layoutSheetOpen = false },
+                            title = stringResource(R.string.reader_layout_title),
+                            subtitle = stringResource(R.string.reader_layout_subtitle),
+                            icon = "layout",
                         ) {
-                            items(items = items, key = { it.key }) { item ->
-                                when (item) {
-                                    is SurahHeaderItem -> MushafBanner(
-                                        surahNumber = item.surah.number,
-                                        surahName = item.surah.displayName(),
-                                        juz = item.juz,
-                                        modifier = Modifier.padding(top = reader.bannerGap),
-                                    )
-
-                                    is BasmalaItem -> QuranText(
-                                        text = state.basmalaUthmani,
-                                        letterColor = quran.letter,
-                                        diacriticColor = quran.diacritic,
-                                        fontSize = state.settings.fontSizeSp.sp,
-                                        lineHeight = quranLineHeight(state.settings.fontSizeSp),
-                                        modifier = Modifier.padding(
-                                            top = reader.basmalaTop,
-                                            bottom = reader.basmalaBottom,
-                                        ),
-                                    )
-
-                                    is MarkerItem -> BoundarySeparator(
-                                        label = boundaryLabel(item, state, persian),
-                                    )
-
-                                    is VerseItem -> VerseBlock(
-                                        verse = item.verse,
-                                        settings = state.settings,
-                                        selection = selection,
-                                        playing = state.recitation.playingVerse ==
-                                            (item.verse.surah to item.verse.ayah),
-                                        layoutLayers = state.layoutLayers,
-                                        defaultLayer = state.defaultLayer,
-                                        persian = persian,
-                                        onToggle = { element ->
-                                            selection = selection.toggle(element)
-                                        },
-                                        onFocusBounds = { rect -> focusBounds = rect },
-                                    )
-                                }
-                            }
-                            item(key = "end") { Spacer(Modifier.height(reader.afterBanner)) }
-                        }
-                    }
-                }
-
-                // ---- the layout picker ----
-                if (layoutSheetOpen) {
-                    GlassSheet(
-                        onDismiss = { layoutSheetOpen = false },
-                        title = stringResource(R.string.reader_layout_title),
-                        subtitle = stringResource(R.string.reader_layout_subtitle),
-                        icon = "layout",
-                    ) {
-                        LayoutRow(
-                            label = stringResource(R.string.reader_layout_default),
-                            selected = state.layoutPresetId == null,
-                            onClick = {
-                                onSetLayout(null)
-                                layoutSheetOpen = false
-                            },
-                        )
-                        state.recitation.presets.forEach { preset ->
                             LayoutRow(
-                                label = preset.nameFa.ifBlank { preset.clientId },
-                                caption = if (preset.stepCount > 0) {
-                                    preset.stepCount.toString().toPersianDigits()
-                                } else {
-                                    ""
-                                },
-                                selected = state.layoutPresetId == preset.clientId,
+                                label = stringResource(R.string.reader_layout_default),
+                                selected = state.layoutPresetId == null,
                                 onClick = {
-                                    onSetLayout(preset.clientId)
+                                    onSetLayout(null)
                                     layoutSheetOpen = false
                                 },
                             )
+                            state.recitation.presets.forEach { preset ->
+                                LayoutRow(
+                                    label = preset.nameFa.ifBlank { preset.clientId },
+                                    caption = if (preset.stepCount > 0) {
+                                        preset.stepCount.toString().toPersianDigits()
+                                    } else {
+                                        ""
+                                    },
+                                    selected = state.layoutPresetId == preset.clientId,
+                                    onClick = {
+                                        onSetLayout(preset.clientId)
+                                        layoutSheetOpen = false
+                                    },
+                                )
+                            }
                         }
                     }
-                }
 
-                // ---- the floating action box, anchored to the selection ----
-                val active = selection.active
-                AnimatedVisibility(
-                    visible = active != null,
-                    enter = if (motion) {
-                        fadeIn() + scaleIn(initialScale = 0.94f)
-                    } else {
-                        EnterTransition.None
-                    },
-                    exit = if (motion) {
-                        fadeOut() + scaleOut(targetScale = 0.94f)
-                    } else {
-                        ExitTransition.None
-                    },
-                    modifier = Modifier.align(Alignment.TopCenter),
-                ) {
-                    if (active != null) {
-                        var boxHeight by remember { mutableStateOf(0) }
-                        val gapPx = with(density) { geometry.spacing.sm.toPx() }
-                        val bounds = focusBounds
-                        val y = when {
-                            bounds == null ->
-                                containerHeightPx - dockInsetPx - boxHeight - gapPx
+                    // ---- the atlas: one thumb on a map of the whole book ----
+                    val openAtlas = atlas
+                    if (moveSheetOpen && openAtlas != null) {
+                        QuickMoveSheet(
+                            atlas = openAtlas,
+                            // Where the reader is looking, not where the session started: the
+                            // atlas opens on the page in front of them.
+                            surah = visibleVerse?.surah ?: 1,
+                            ayah = visibleVerse?.ayah ?: 1,
+                            persian = persian,
+                            onDismiss = { moveSheetOpen = false },
+                            onGo = { surah, ayah ->
+                                moveSheetOpen = false
+                                val index = ReaderItems.indexOfVerse(items, surah, ayah)
+                                if (index >= 0) scope.launch { listState.scrollToItem(index) }
+                            },
+                        )
+                    }
 
-                            // Above the verse when there is room, below it otherwise, and never
-                            // over the dock or under the top bar.
-                            bounds.top - boxHeight - gapPx >= topSafePx ->
-                                bounds.top - boxHeight - gapPx
+                    // ---- the floating action box, anchored to the selection ----
+                    val active = selection.active
+                    AnimatedVisibility(
+                        visible = active != null,
+                        enter = if (motion) {
+                            fadeIn() + scaleIn(initialScale = 0.94f)
+                        } else {
+                            EnterTransition.None
+                        },
+                        exit = if (motion) {
+                            fadeOut() + scaleOut(targetScale = 0.94f)
+                        } else {
+                            ExitTransition.None
+                        },
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    ) {
+                        if (active != null) {
+                            var boxHeight by remember { mutableStateOf(0) }
+                            val gapPx = with(density) { geometry.spacing.sm.toPx() }
+                            val bounds = focusBounds
+                            val y = when {
+                                bounds == null ->
+                                    containerHeightPx - dockInsetPx - boxHeight - gapPx
 
-                            bounds.bottom + gapPx + boxHeight <= containerHeightPx - dockInsetPx ->
-                                bounds.bottom + gapPx
+                                // Above the verse when there is room, below it otherwise, and never
+                                // over the dock or under the top bar.
+                                bounds.top - boxHeight - gapPx >= topSafePx ->
+                                    bounds.top - boxHeight - gapPx
 
-                            else -> containerHeightPx - dockInsetPx - boxHeight - gapPx
-                        }
+                                bounds.bottom + gapPx + boxHeight <= containerHeightPx - dockInsetPx ->
+                                    bounds.bottom + gapPx
 
-                        // Only the actions that can actually do something. With no recitation
-                        // catalogue there is no play button, rather than a dead one. The play action
-                        // says what it will do: a plain single-verse pick plays from that ayah to the
-                        // end of the surah (D31) and is labelled "Play ayah N"; a selection that
-                        // narrows the scope — two or more verses, or any translation/tafsir — becomes
-                        // "Play selection" and plays only what was picked (D32). Download is the
-                        // explicit half of "keep this offline": the same page scope the player and the
-                        // silent auto-cache use, so the three can never disagree.
-                        val plan = selection.playbackPlan()
-                        val actions = buildList {
-                            if (state.recitation.available) {
-                                if (plan != null && plan.isSelectionRun) {
-                                    add(playSelectionAction { onPlaySelection(plan) })
-                                } else if (state.layoutPresetId != null) {
-                                    // With a layout active, play runs the layout's recipe from the
-                                    // tapped verse (plan 03 D41) — the label says so.
-                                    add(
-                                        SelectionAction(
-                                            key = "play",
-                                            label = stringResource(R.string.selection_play_layout),
-                                            icon = TransportIcons.Play,
-                                            primary = true,
-                                            onClick = {
+                                else -> containerHeightPx - dockInsetPx - boxHeight - gapPx
+                            }
+
+                            // Only the actions that can actually do something. With no recitation
+                            // catalogue there is no play button, rather than a dead one. The play
+                            // action says what it will do: a plain single-verse pick plays from that
+                            // ayah to the end of the surah (D31) and is labelled "Play ayah N"; a
+                            // selection that narrows the scope — two or more verses, or any
+                            // translation/tafsir — becomes "Play selection" and plays only what was
+                            // picked (D32). Download is the explicit half of "keep this offline":
+                            // the same page scope the player and the silent auto-cache use, so the
+                            // three can never disagree.
+                            val plan = selection.playbackPlan()
+                            val actions = buildList {
+                                if (state.recitation.available) {
+                                    if (plan != null && plan.isSelectionRun) {
+                                        add(playSelectionAction { onPlaySelection(plan) })
+                                    } else if (state.layoutPresetId != null) {
+                                        // With a layout active, play runs the layout's recipe from
+                                        // the tapped verse (plan 03 D41) — the label says so.
+                                        add(
+                                            SelectionAction(
+                                                key = "play",
+                                                label = stringResource(
+                                                    R.string.selection_play_layout,
+                                                ),
+                                                icon = TransportIcons.Play,
+                                                primary = true,
+                                                onClick = {
+                                                    onPlayPause(
+                                                        active.surah to active.ayah,
+                                                        visiblePage?.page ?: visiblePageNumber,
+                                                    )
+                                                },
+                                            ),
+                                        )
+                                    } else {
+                                        add(
+                                            playAyahAction(active.ayah) {
                                                 onPlayPause(
                                                     active.surah to active.ayah,
                                                     visiblePage?.page ?: visiblePageNumber,
                                                 )
                                             },
+                                        )
+                                    }
+                                    add(
+                                        SelectionAction(
+                                            key = "download",
+                                            label = stringResource(R.string.player_download_page),
+                                            icon = TransportIcons.Download,
+                                            onClick = onDownloadPage,
                                         ),
                                     )
-                                } else {
-                                    add(
-                                        playAyahAction(active.ayah) {
-                                            onPlayPause(
-                                                active.surah to active.ayah,
-                                                visiblePage?.page ?: visiblePageNumber,
-                                            )
-                                        },
-                                    )
                                 }
-                                add(
-                                    SelectionAction(
-                                        key = "download",
-                                        label = stringResource(R.string.player_download_page),
-                                        icon = TransportIcons.Download,
-                                        onClick = onDownloadPage,
+                            }
+
+                            SelectionActionBox(
+                                actions = actions,
+                                modifier = Modifier
+                                    .offset { IntOffset(0, y.roundToInt().coerceAtLeast(0)) }
+                                    .onGloballyPositioned { boxHeight = it.size.height },
+                            )
+                        }
+                    }
+                }
+            },
+        ) { topInset ->
+            // The mushaf is **full-bleed** (plan 03 D35): the opaque page fills the screen
+            // edge-to-edge and the scroll runs under the floating frosted header, whose inset
+            // is the list's top padding. Scripture still sits on the most stable field in the
+            // app — the reading surface is `quran.page`, never a translucent pane.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(quran.page),
+            ) {
+                // The page's margin rule sits behind the scroll and stays put (round 4, D51).
+                PageFrame(Modifier.fillMaxSize())
+                when {
+                    state.isLoading -> ReaderMessage(stringResource(R.string.reader_loading))
+                    state.failed || items.isEmpty() ->
+                        ReaderMessage(stringResource(R.string.reader_error))
+
+                    else -> LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize().testTag("mushaf-scroll"),
+                        contentPadding = PaddingValues(
+                            start = reader.pageGutter,
+                            end = reader.pageGutter,
+                            // Under the header: the first item starts below it, but scrolling
+                            // carries verses behind the frosted capsule (ScreenFrame keeps the
+                            // header outside this backdrop source, so the blur stays live).
+                            top = topInset + geometry.spacing.sm,
+                            // Room for the dock at its tallest, so the last verse is
+                            // never hidden behind it.
+                            bottom = shellInsets.bottom,
+                        ),
+                    ) {
+                        items(items = items, key = { it.key }) { item ->
+                            when (item) {
+                                is SurahHeaderItem -> MushafBanner(
+                                    surahNumber = item.surah.number,
+                                    surahName = item.surah.displayName(),
+                                    juz = item.juz,
+                                    modifier = Modifier.padding(top = reader.bannerGap),
+                                )
+
+                                is BasmalaItem -> QuranText(
+                                    text = state.basmalaUthmani,
+                                    letterColor = quran.letter,
+                                    diacriticColor = quran.diacritic,
+                                    fontSize = state.settings.fontSizeSp.sp,
+                                    lineHeight = quranLineHeight(state.settings.fontSizeSp),
+                                    modifier = Modifier.padding(
+                                        top = reader.basmalaTop,
+                                        bottom = reader.basmalaBottom,
                                     ),
+                                )
+
+                                is MarkerItem -> BoundarySeparator(
+                                    text = boundaryText(item, state, persian),
+                                )
+
+                                is VerseItem -> VerseBlock(
+                                    verse = item.verse,
+                                    settings = state.settings,
+                                    selection = selection,
+                                    playing = state.recitation.playingVerse ==
+                                        (item.verse.surah to item.verse.ayah),
+                                    layoutLayers = state.layoutLayers,
+                                    defaultLayer = state.defaultLayer,
+                                    persian = persian,
+                                    onToggle = { element ->
+                                        selection = selection.toggle(element)
+                                    },
+                                    onFocusBounds = { rect -> focusBounds = rect },
                                 )
                             }
                         }
-
-                        SelectionActionBox(
-                            actions = actions,
-                            modifier = Modifier
-                                .offset { IntOffset(0, y.roundToInt().coerceAtLeast(0)) }
-                                .onGloballyPositioned { boxHeight = it.size.height },
-                        )
+                        item(key = "end") { Spacer(Modifier.height(reader.afterBanner)) }
                     }
                 }
             }
@@ -782,41 +829,46 @@ private fun Pane(
 }
 
 /**
- * The full text a boundary separator carries (round 3): a page names the transition and its
- * context («صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»), a juz or hizb boundary names the end and the
- * start, a rub' names the quarter. Composed here, where the bundled page data lives; the
- * separator itself is dumb furniture.
+ * The full text a boundary separator carries (round 3, restructured round 5): a page names the
+ * transition and its context, a juz or hizb boundary names the end and the start, a rub' names
+ * the quarter.
+ *
+ * The two ends of a transition are returned **separately** ([BoundaryText]) rather than glued
+ * together with a `‖`: the separator draws the crossing between them, so it can point the way the
+ * reader reads and does not depend on a font carrying the right symbol. Composed here, where the
+ * bundled page data lives; the separator itself is dumb furniture.
  */
 @Composable
-private fun boundaryLabel(item: MarkerItem, state: ReaderUiState, persian: Boolean): String {
+private fun boundaryText(item: MarkerItem, state: ReaderUiState, persian: Boolean): BoundaryText {
     val digits: (Int) -> String = { if (persian) it.toPersianDigits() else it.toString() }
     return when (item.kind) {
         MarkerKind.PAGE -> {
             val page = state.pages.firstOrNull { it.page == item.value }
             val juz = page?.juz ?: 1
             val hizb = page?.verses?.firstOrNull()?.hizb ?: 1
-            val head = if (item.value > 1) {
-                stringResource(R.string.marker_page, digits(item.value - 1)) + " ‖ "
-            } else {
-                ""
-            }
-            head + stringResource(R.string.marker_page, digits(item.value)) +
-                " · " + stringResource(R.string.banner_juz, digits(juz)) +
-                " · " + stringResource(R.string.label_hizb, digits(hizb))
+            BoundaryText(
+                from = if (item.value > 1) {
+                    stringResource(R.string.marker_page, digits(item.value - 1))
+                } else {
+                    null
+                },
+                to = stringResource(R.string.marker_page, digits(item.value)),
+                context = stringResource(R.string.banner_juz, digits(juz)) +
+                    " · " + stringResource(R.string.label_hizb, digits(hizb)),
+            )
         }
-        MarkerKind.JUZ_START -> {
-            val start = stringResource(R.string.marker_juz_start, digits(item.value))
-            item.endValue?.let { end ->
-                stringResource(R.string.marker_juz_end, digits(end)) + " ◆ " + start
-            } ?: start
-        }
-        MarkerKind.HIZB_START -> {
-            val start = stringResource(R.string.marker_hizb_start, digits(item.value))
-            item.endValue?.let { end ->
-                stringResource(R.string.marker_hizb_end, digits(end)) + " ◆ " + start
-            } ?: start
-        }
-        MarkerKind.RUB_START -> stringResource(R.string.marker_rub_start, digits(item.value))
+        MarkerKind.JUZ_START -> BoundaryText(
+            from = item.endValue?.let { stringResource(R.string.marker_juz_end, digits(it)) },
+            to = stringResource(R.string.marker_juz_start, digits(item.value)),
+        )
+        MarkerKind.HIZB_START -> BoundaryText(
+            from = item.endValue?.let { stringResource(R.string.marker_hizb_end, digits(it)) },
+            to = stringResource(R.string.marker_hizb_start, digits(item.value)),
+        )
+        MarkerKind.RUB_START -> BoundaryText(
+            from = null,
+            to = stringResource(R.string.marker_rub_start, digits(item.value)),
+        )
     }
 }
 

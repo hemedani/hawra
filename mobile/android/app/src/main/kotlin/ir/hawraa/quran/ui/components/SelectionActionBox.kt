@@ -44,6 +44,12 @@ data class SelectionAction(
  * screen and was never where the reader was looking; this box appears only when something is
  * selected, and it appears *near the thing it acts on*.
  *
+ * It is a **[FrostedSurface]**, not a [GlassSurface] (round 5, D53): the header and the dock are
+ * frosted, and a box that appears *over the page* while looking like flat plastic read as a piece
+ * of another app. The caller must therefore draw it outside the screen body's backdrop source —
+ * see [ir.hawraa.quran.ui.components.ScreenFrame]'s `overlay` slot — or the pane would sample a
+ * copy of the page that already contains it.
+ *
  * Positioning is the caller's job: the box only draws, so the reader can anchor it above the
  * selected verse, flip it below when there is no room, and keep it clear of the dock.
  *
@@ -61,13 +67,12 @@ fun SelectionActionBox(
     val glass = LocalGlassColors.current
     val geometry = LocalHawraaGeometry.current
 
-    GlassSurface(
+    FrostedSurface(
         modifier = modifier
             .height(56.dp)
             .testTag("selection-actions"),
         shape = RoundedCornerShape(geometry.radius.panel),
-        strong = true,
-        elevation = GlassElevation.Panel,
+        softElevation = geometry.spacing.sm,
     ) {
         Row(
             modifier = Modifier

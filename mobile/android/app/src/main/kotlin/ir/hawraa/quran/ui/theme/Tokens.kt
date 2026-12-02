@@ -404,6 +404,14 @@ data class ReaderGeometry(
     val boundaryCartoucheInset: Dp = 3.dp,
     val boundaryRuleGap: Dp = 3.dp,
     val boundaryDiamond: Dp = 3.dp,
+    /**
+     * The page-turn arrow that stands where a `‖` used to (round 5, D52).
+     *
+     * Drawn, not typed: a glyph would have to exist in the font, would point the wrong way in one
+     * of the two locales, and would say "break" where the page says "cross over".
+     */
+    val boundaryArrow: Dp = 15.dp,
+    val boundaryArrowGap: Dp = 6.dp,
     /** The page frame's double jadval (round 4, D51). */
     val frameInset: Dp = 6.dp,
     val frameGap: Dp = 3.dp,
@@ -454,6 +462,38 @@ data class DownloadsGeometry(
     val spanAreaMax: Dp = 236.dp,
 )
 
+/**
+ * The quick-move atlas (round 5, D54).
+ *
+ * The three bands are deliberately **different heights**: surah, juz and hizb are nested divisions
+ * of unequal size, and a map that drew them as three equal stripes would say they are peers. The
+ * surah band is the tallest because it is the one a reader thinks in.
+ */
+@Immutable
+data class AtlasGeometry(
+    /** Bands + the page ruler beneath them. */
+    val height: Dp = 62.dp,
+    val surahBand: Dp = 18.dp,
+    val juzBand: Dp = 13.dp,
+    val hizbBand: Dp = 10.dp,
+    val bandGap: Dp = 4.dp,
+    val ruler: Dp = 7.dp,
+    /** The needle that crosses all three bands. */
+    val needle: Dp = 2.dp,
+    /** The khatam riding the needle's head — the thing the finger holds. */
+    val knot: Dp = 9.dp,
+    /** The soft light the needle casts on the map. */
+    val halo: Dp = 14.dp,
+    /** The ayah ribbon, scoped to one surah. */
+    val ayahHeight: Dp = 26.dp,
+    val ayahTick: Dp = 5.dp,
+    val ayahTickActive: Dp = 14.dp,
+    /** The row of four coordinates under the map. */
+    val readoutGap: Dp = 18.dp,
+    /** The single primary action that closes the sheet. */
+    val goHeight: Dp = 50.dp,
+)
+
 @Immutable
 data class HawraaGeometry(
     val radius: Radius = Radius(),
@@ -475,6 +515,7 @@ data class HawraaGeometry(
     val playerMorph: PlayerMorph = PlayerMorph(),
     val skeleton: SkeletonGeometry = SkeletonGeometry(),
     val reader: ReaderGeometry = ReaderGeometry(),
+    val atlas: AtlasGeometry = AtlasGeometry(),
     val home: HomeGeometry = HomeGeometry(),
     val navMotion: NavMotionGeometry = NavMotionGeometry(),
     val waveSweep: WaveSweepGeometry = WaveSweepGeometry(),

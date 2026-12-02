@@ -63,8 +63,13 @@ import androidx.compose.material3.Icon as M3Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
 
 /**
@@ -72,6 +77,48 @@ import ir.hawraa.quran.ui.theme.LocalHawraaTokens
  * file imports an icon set. Auto-mirrored directional glyphs stay correct under any
  * layout direction. The catalog is pinned by IconCatalogTest.
  */
+/**
+ * The quick-move mark (round 5, D54): **the atlas**, in miniature.
+ *
+ * Three rules crossed by one needle with a knot on it — the surah, juz and hizb bands of the
+ * mushaf, and a place marked on them. It is the sheet itself reduced to 24 dp, which is the only
+ * kind of icon that needs no legend: press it, and the thing you saw is the thing you get.
+ *
+ * Drawn rather than borrowed, because no icon set carries "a map of this book", and `Tune`-style
+ * stock glyphs (three rules with a knob on each) say "settings", not "go somewhere".
+ */
+private val QuickMoveMark: ImageVector = ImageVector.Builder(
+    name = "quickMove",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).apply {
+    val ink = SolidColor(Color.Black)
+    // The rules stop short of the needle's ends so the needle reads as crossing them, not as a
+    // grid line that happens to be vertical.
+    path(stroke = ink, strokeLineWidth = 1.7f, strokeLineCap = StrokeCap.Round) {
+        moveTo(4.6f, 7.2f)
+        horizontalLineTo(19.4f)
+        moveTo(4.6f, 12f)
+        horizontalLineTo(19.4f)
+        moveTo(4.6f, 16.8f)
+        horizontalLineTo(19.4f)
+    }
+    path(stroke = ink, strokeLineWidth = 1.7f, strokeLineCap = StrokeCap.Round) {
+        moveTo(15f, 4.2f)
+        verticalLineTo(19.8f)
+    }
+    // The knot sits on the needle where it crosses the middle band: the place, marked.
+    path(stroke = ink, strokeLineWidth = 1.6f, strokeLineJoin = StrokeJoin.Round) {
+        moveTo(15f, 8.9f)
+        lineTo(18.1f, 12f)
+        lineTo(15f, 15.1f)
+        lineTo(11.9f, 12f)
+        close()
+    }
+}.build()
+
 val ICON_GLYPHS: Map<String, ImageVector> = mapOf(
     "play" to Icons.Rounded.PlayArrow,
     "pause" to Icons.Rounded.Pause,
@@ -119,6 +166,7 @@ val ICON_GLYPHS: Map<String, ImageVector> = mapOf(
     "transcribe" to Icons.Rounded.Subtitles,
     "summarize" to Icons.Rounded.Summarize,
     "layout" to Icons.AutoMirrored.Rounded.ViewQuilt,
+    "quickMove" to QuickMoveMark,
     "audioSummary" to Icons.Rounded.RecordVoiceOver,
     "enhance" to Icons.Rounded.AutoFixHigh,
     "library" to Icons.Rounded.LibraryMusic,

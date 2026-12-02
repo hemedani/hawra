@@ -312,6 +312,17 @@
     <string name="reader_layout_default">چیدمان پیش‌فرض</string>
     <string name="reader_layer_audio">بر پایهٔ صوت</string>
     <string name="reader_layer_text">فقط متن</string>
+
+    <!-- Quick move (round 5): the atlas sheet. -->
+    <string name="reader_move_action">رفتن به جای مصحف</string>
+    <string name="reader_move_title">رفتن به</string>
+    <string name="reader_move_subtitle">%1$s · آیۀ %2$s</string>
+    <string name="reader_move_ayah_of">آیۀ %1$s از %2$s</string>
+    <string name="reader_move_surah">سوره</string>
+    <string name="reader_move_juz">جزء</string>
+    <string name="reader_move_hizb">حزب</string>
+    <string name="reader_move_page">صفحه</string>
+    <string name="reader_move_go">رفتن به صفحۀ %1$s</string>
     <string name="selection_play_layout">پخش با چیدمان</string>
     <string name="editor_add_tafsir">افزودن تفسیر</string>
     <string name="editor_step_reciter">قاری این گام</string>

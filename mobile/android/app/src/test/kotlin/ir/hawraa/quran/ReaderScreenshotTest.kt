@@ -34,6 +34,7 @@ import ir.hawraa.quran.ui.components.NowPlayingUi
 import ir.hawraa.quran.ui.screens.reader.RecitationUiState
 import ir.hawraa.quran.ui.screens.reader.ReaderContent
 import ir.hawraa.quran.ui.quran.BoundarySeparator
+import ir.hawraa.quran.ui.quran.BoundaryText
 import ir.hawraa.quran.ui.quran.LayerMark
 import ir.hawraa.quran.ui.quran.LayerMarkGlyph
 import ir.hawraa.quran.ui.quran.VerseDivider
@@ -157,9 +158,17 @@ class ReaderScreenshotTest {
                 androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
                     VerseDivider()
                     VerseDivider(label = "انصاریان", narrated = true)
-                    BoundarySeparator(label = "صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱")
+                    BoundarySeparator(
+                        BoundaryText(
+                            from = "صفحۀ ۱",
+                            to = "صفحۀ ۲",
+                            context = "جزء ۱ · حزب ۱",
+                        ),
+                    )
                     VerseDivider(label = "المیزان", kind = LayerMark.TAFSIR)
-                    BoundarySeparator(label = "پایان حزب ۱ ◆ آغاز حزب ۲")
+                    BoundarySeparator(
+                        BoundaryText(from = "پایان حزب ۱", to = "آغاز حزب ۲"),
+                    )
                 }
             }
         }
@@ -175,7 +184,13 @@ class ReaderScreenshotTest {
                 androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
                     VerseDivider()
                     VerseDivider(label = "انصاریان", narrated = true)
-                    BoundarySeparator(label = "صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱")
+                    BoundarySeparator(
+                        BoundaryText(
+                            from = "صفحۀ ۱",
+                            to = "صفحۀ ۲",
+                            context = "جزء ۱ · حزب ۱",
+                        ),
+                    )
                     VerseDivider(label = "المیزان", kind = LayerMark.TAFSIR)
                 }
             }

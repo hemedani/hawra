@@ -114,6 +114,22 @@ Two controls were replaced rather than restyled: the storage card's fake 100% ba
 `LinearProgressIndicator` (fills from the left in every direction, which in Persian reads as a divider
 with a stray tick) for `CoverageBar`.
 
+**Phase 9 round 5 (owner review)** closed four items. (1) The `‖` between pages is gone: a boundary
+is now a **`BoundaryText(from, to, context)`** and the crossing is **drawn** — `pageTurn()`, a
+hairline shaft with a rounded chevron head, pointing the way the reader reads — with the whole rule
+pinned RTL so the arrow can never point backwards in the `en` locale (D52). (2) The **Home-dock bug**
+was a saved-state handshake, not a navigation bug: `popUpTo(start){saveState}` files the popped stack
+under the `popUpTo` *destination*, so the next Home tap restored the reader on top of Home — hence
+"sometimes". `navigateTopLevel` now pops unsaved and pushes once; six Robolectric tests assert the
+whole back stack, not just the top route. (3) The selection action box is a real **`FrostedSurface`**
+and the reader mounts it in `ScreenFrame`'s new `overlay` slot, outside the body, because a frosted
+pane descending from the backdrop source samples a copy of the page containing itself (D53).
+(4) **Quick move** (D54): a `quickMove` header bubble opens the **atlas** — 114 surahs, 30 juz and
+60 hizb drawn at their true boundary proportions from a new `MushafAtlas` index, a page ruler with a
+diamond-pinned needle, a scoped ayah ribbon, four live coordinates and a button naming the
+destination page. Verified: `assembleDebug testDebugUnitTest` green (including `MushafAtlasTest`,
+`DockNavigationTest` and the quick-move captures in fa/light, en/dark and start-of-book).
+
 **Phase 9 round 4 (owner review)** removed the rail altogether: a layer's name now sits **on the
 rule above its own pane**, horizontal, at the rule's end, in the pane's own padding — so it lines up
 with the text it names — and loses its kind word («ترجمه انصاریان» → «انصاریان»). The Phosphor pack
@@ -401,9 +417,12 @@ mobile/android/
         │   │       │                       #   player/ (Transport, Scrubber, PlayerParts)
         │   │       ├── quran/              # QuranFont, QuranText (two ink layers + muted spans),
         │   │       │                       #   QuranTypeScale, AyahOrnament (licensed icon),
-        │   │       │                       #   MushafBanner, SurahName
+        │   │       │                       #   MushafBanner, SurahName, MushafMarkers (dividers +
+        │   │       │                       #   BoundarySeparator/BoundaryText), Ornament (every motif,
+        │   │       │                       #   incl. pageTurn), PageFrame (jadval), ReaderMarks
         │   │       ├── recitation/         # NowPlayingStore (app-scoped PlayerUi + transport binding)
-        │   │       └── screens/            # home/, reader/ (+ReaderViewModel), history/, settings/,
+        │   │       └── screens/            # home/, reader/ (+ReaderViewModel, MushafAtlas,
+        │   │                               #   QuickMoveSheet), history/, settings/,
         │   │                               #   downloads/ (4 scopes, grouped holdings), presets/,
         │   │                               #   player/ (NowPlayingSheet, PlayerContent, mini player)
         │   └── res/
@@ -456,6 +475,10 @@ mobile/android/
             ├── SettingsScreenshotTest.kt           # 4 settings PNGs (reciter chips + attributions)
             ├── HistoryScreenshotTest.kt            # 2 history PNGs
             ├── HomeScreenshotTest.kt               # 2 home PNGs
+            ├── MushafAtlasTest.kt                  # 6 cases on the bundled mushaf: 604/114/30/60 counts,
+            │                                       #   page-of-verse, surah spans, juz/hizb ladders
+            ├── DockNavigationTest.kt               # 6 cases: Home always reachable, whole stack asserted
+            ├── QuickMoveScreenshotTest.kt          # 3 quick-move PNGs (fa light, en dark, start of book)
             └── ../resources/robolectric.properties # sdk=34, graphicsMode=NATIVE
 ```
 
@@ -839,6 +862,35 @@ shadda of the `uni0647.fina.allah` ligature).
   resolves against the server's `reciterKey`, so an asset entry keyed `minshawi-mujawwad` matches no
   reciter and silently loses auto-cache. Minshawi's mujawwad is therefore catalogue-only — reachable
   from the downloads screen, not from the reader's voice chips.
+- **A saved navigation state is filed under the `popUpTo` destination, not the one you leave.** The
+  Home dock tab did `popUpTo(HOME){saveState = true}` + `restoreState = true`, so leaving the reader
+  for Home filed the reader's stack *under Home* — and the next Home tap restored it, landing on the
+  reader again. It was intermittent for the obvious reason: a saved stack is consumed by its first
+  restore, so it broke on every *second* round trip. The fix is `popBackStack(HOME, inclusive =
+  false)` + `launchSingleTop`, no save/restore at all (a dock tab is a floor, not a tab bar). Test the
+  **whole** `currentBackStack`, not `currentDestination`: a stack of `[home, home, reader]` has the
+  right top route for exactly one frame and the bug is invisible in a top-route assertion.
+- **A dialog window inherits no `CompositionLocal`.** `GlassSheet` renders in its own composition, so
+  a sheet built from `LocalHawraaTokens` fell back to the *default* palette — dark canvas, wrong
+  accent — while every value at the call site looked right, and `captureToImage()` could not see it
+  (it is another window). Any `CompositionLocal`-provided token a sheet reads must be captured at the
+  call site and re-provided inside the dialog; and a sheet's body must be extracted into a plain
+  composable so it can be staged directly in a screenshot test.
+- **A frosted pane must not descend from its own backdrop source.** Frost samples the layer behind the
+  pane; if the pane is inside that layer it samples a copy of itself one frame old, and the result is
+  a halo no fill or blur radius can hide. This is why `SelectionActionBox` looked like flat grey glass
+  in the body while the header looked like glass. Give the frame an `overlay` slot and mount floating
+  chrome as a sibling of the scrolling content.
+- **A page-furniture label cannot follow the locale.** The boundary rule's words are Persian and its
+  arrow means "the reader carries on"; in `en` an LTR row flipped the two ends of the transition and
+  pointed the arrow backwards — for the only readers who can read the label. Pin the furniture RTL
+  (`CompositionLocalProvider(LocalLayoutDirection provides Rtl)`) and let the chrome follow the locale.
+  Corollary: a `forward = direction != Rtl` flag computed *inside* a pinned subtree is dead logic —
+  pass the direction the design actually wants and say so.
+- **A quadratic arrow head renders as a parenthesis at 15 dp.** `quadraticTo` at the size a separator
+  gives it produced `⊃`, not `>`. Two straight segments with `StrokeJoin.Round` read as an arrow at the
+  same size. Check drawn marks at 4× before believing a screenshot at 1×: the `‖` replacement was
+  "verified" once at 1× and was wrong.
 
 ## 11. Conventions (condensed — full rules in `../AGENTS.md`)
 

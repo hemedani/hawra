@@ -2,6 +2,7 @@ package ir.hawraa.quran.ui.quran
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -20,7 +22,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.hawraa.quran.R
@@ -126,69 +130,132 @@ fun VerseDivider(
 }
 
 /**
- * The full-width boundary rule: a **double** hairline across the page with the label set on it
- * inside a pointed cartouche, the form a manuscript uses for a heading or a folio note. The
- * caller composes the full text (e.g. «صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»).
+ * What a boundary separator says, split at the point the reader crosses it.
+ *
+ * A boundary is a **transition**, not a string with a symbol in the middle (round 5, D52). Keeping
+ * the two ends apart is what lets the separator draw the crossing instead of typing it: the arrow
+ * between them is a mark from [pageTurn], it points the way the reader reads, and it is not a
+ * character that has to exist in a font.
+ */
+data class BoundaryText(
+    /** The page being left, e.g. «صفحۀ ۱». Null when there is nothing behind it. */
+    val from: String?,
+    /** The page being entered, e.g. «صفحۀ ۲». */
+    val to: String,
+    /** Where in the mushaf that is, e.g. «جزء ۱ · حزب ۱». Null for a rub' or a hizb edge. */
+    val context: String? = null,
+)
+
+/**
+ * The full-width boundary rule: a **double** hairline across the page with the transition set on
+ * it inside a pointed cartouche, the form a manuscript uses for a heading or a folio note.
+ *
+ * The label is «صفحۀ ۱ ⟨arrow⟩ صفحۀ ۲ · جزء ۱ · حزب ۱» — the arrow drawn, the rest set.
+ *
+ * **The line is always RTL**, like the verses above and below it, even when the app is in English
+ * (round 5, D52). The boundary is furniture of the *page*, not of the chrome: its words are
+ * Persian, its order is right-to-left, and its arrow points the way the reader reads. Letting it
+ * follow the locale would flip the two ends of the transition and point the arrow backwards for
+ * the only people who can read the label.
  */
 @Composable
 fun BoundarySeparator(
-    label: String,
+    text: BoundaryText,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalQuranColors.current
     val geometry = LocalHawraaGeometry.current
     val reader = geometry.reader
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(reader.boundaryHeight)
-            .padding(vertical = reader.dividerGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BoundaryWing(
-            colors.hairline,
-            colors.mark,
-            modifier = Modifier.weight(1f),
-        )
-        Box(
-            modifier = Modifier
-                .height(reader.boundaryCartoucheHeight)
-                .background(colors.page)
-                .drawBehind {
-                    val stroke = 1.dp.toPx()
-                    cartouche(
-                        rect = Rect(
-                            left = stroke / 2f,
-                            top = stroke / 2f,
-                            right = size.width - stroke / 2f,
-                            bottom = size.height - stroke / 2f,
-                        ),
-                        color = colors.mark,
-                        inset = reader.boundaryCartoucheInset.toPx(),
-                        stroke = stroke,
-                        innerColor = colors.mark.copy(alpha = 0.5f),
-                    )
-                }
-                .padding(horizontal = geometry.spacing.xxl),
-            contentAlignment = Alignment.Center,
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(reader.boundaryHeight)
+                .padding(vertical = reader.dividerGap),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = Estedad,
-                    letterSpacing = 0.2.sp,
-                ),
-                color = colors.translation,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
+            BoundaryWing(
+                colors.hairline,
+                colors.mark,
+                modifier = Modifier.weight(1f),
+            )
+            Box(
+                modifier = Modifier
+                    .height(reader.boundaryCartoucheHeight)
+                    .background(colors.page)
+                    .drawBehind {
+                        val stroke = 1.dp.toPx()
+                        cartouche(
+                            rect = Rect(
+                                left = stroke / 2f,
+                                top = stroke / 2f,
+                                right = size.width - stroke / 2f,
+                                bottom = size.height - stroke / 2f,
+                            ),
+                            color = colors.mark,
+                            inset = reader.boundaryCartoucheInset.toPx(),
+                            stroke = stroke,
+                            innerColor = colors.mark.copy(alpha = 0.5f),
+                        )
+                    }
+                    .padding(horizontal = geometry.spacing.xxl),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(reader.boundaryArrowGap),
+                ) {
+                    text.from?.let { from ->
+                        BoundaryWord(from, colors.translation)
+                        PageTurnMark(Modifier.size(reader.boundaryArrow))
+                    }
+                    BoundaryWord(text.to, colors.translation)
+                    text.context?.let { context ->
+                        BoundaryWord("·", colors.mark.copy(alpha = 0.6f))
+                        BoundaryWord(context, colors.translation.copy(alpha = 0.8f))
+                    }
+                }
+            }
+            BoundaryWing(
+                colors.hairline,
+                colors.mark,
+                reversed = true,
+                modifier = Modifier.weight(1f),
             )
         }
-        BoundaryWing(
-            colors.hairline,
-            colors.mark,
-            reversed = true,
-            modifier = Modifier.weight(1f),
+    }
+}
+
+/** One word of the boundary label. Kept in one place so both ends of the arrow match exactly. */
+@Composable
+private fun BoundaryWord(text: String, color: Color) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontFamily = Estedad,
+            letterSpacing = 0.2.sp,
+        ),
+        color = color,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+    )
+}
+
+/**
+ * The crossing mark. [BoundarySeparator] is pinned RTL, so the mark always points leftward — the
+ * way the label is read, and therefore the way the page turns.
+ */
+@Composable
+private fun PageTurnMark(modifier: Modifier = Modifier) {
+    val colors = LocalQuranColors.current
+    Canvas(modifier) {
+        pageTurn(
+            cx = size.width / 2f,
+            cy = size.height / 2f,
+            half = size.width * 0.42f,
+            color = colors.mark,
+            forward = false,
         )
     }
 }

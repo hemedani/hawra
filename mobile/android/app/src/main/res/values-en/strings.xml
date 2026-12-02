@@ -304,6 +304,17 @@
     <string name="reader_layout_default">Default layout</string>
     <string name="reader_layer_audio">Audio-based</string>
     <string name="reader_layer_text">Text only</string>
+
+    <!-- Quick move (round 5): the atlas sheet. -->
+    <string name="reader_move_action">Go to a place in the mushaf</string>
+    <string name="reader_move_title">Go to</string>
+    <string name="reader_move_subtitle">%1$s · ayah %2$s</string>
+    <string name="reader_move_ayah_of">Ayah %1$s of %2$s</string>
+    <string name="reader_move_surah">Surah</string>
+    <string name="reader_move_juz">Juz</string>
+    <string name="reader_move_hizb">Hizb</string>
+    <string name="reader_move_page">Page</string>
+    <string name="reader_move_go">Go to page %1$s</string>
     <string name="selection_play_layout">Play with layout</string>
     <string name="editor_add_tafsir">Add tafsir</string>
     <string name="editor_step_reciter">Reciter for this step</string>

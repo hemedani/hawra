@@ -35,11 +35,12 @@ app/src/main/kotlin/ir/hawraa/quran/
 └── ui/
     ├── theme/              # ALL design tokens: Color.kt, GlassColors, QuranColors, Geometry, Theme, Type
     ├── navigation/         # HawraaNavHost
-    ├── components/         # shared composables — GlassSurface, GlassChip, GlassSegments, AppDock,
+    ├── components/         # shared composables — GlassSurface, GlassSheet, ScreenFrame, AppDock,
     │                       #   SelectionActionBox, EyeGlyph/PasswordReveal, *Icons.kt
-    ├── quran/              # mushaf rendering: QuranText, AyahOrnament, MushafBanner, QuranFont
+    ├── quran/              # mushaf rendering: QuranText, AyahOrnament, MushafBanner, QuranFont,
+    │                       #   MushafMarkers, Ornament, PageFrame, ReaderMarks
     └── screens/            # one package per screen (auth/, home/, reader/, history/, settings/,
-                            #   downloads/, presets/)
+                            #   downloads/, presets/); reader/ also holds MushafAtlas + QuickMoveSheet
 ```
 
 ## Design system — read `docs/DESIGN.md` before any UI work
@@ -60,9 +61,11 @@ Non-negotiables it encodes:
   never interactive. Don't invent a third emphasis colour.
 - **The mushaf is one continuous scroll** — no pager, no page-turn chrome. It **is** demarcated
   (plan 03 D39, restyled by D45/D47/D48 and again by round 4 D49/D51): full-width boundary rules
-  with the **Estedad** label centred ON a double hairline inside a pointed **cartouche** — pages
-  carry full detail («صفحۀ ۱ ‖ صفحۀ ۲ · جزء ۱ · حزب ۱»), juz/hizb boundaries are one separator
-  carrying end ◆ start — and, above each layer's pane, a rule that runs from a khatam at its start
+  with the **Estedad** label centred ON a double hairline inside a pointed **cartouche**. A boundary
+  takes a `BoundaryText(from, to, context)` and **draws** the crossing — a hairline shaft with a
+  rounded chevron head pointing the way the reader reads (round 5 D52; the `‖` it replaced was a
+  break symbol on a line about carrying on) — and the whole rule is pinned RTL in every locale.
+  Above each layer's pane, a rule runs from a khatam at its start
   to a boteh at its end and **carries that layer's name horizontally at the end**, in the pane's own
   padding. A dynamic header names the visible page/juz/hizb. A marker is not a page plate; never
   emit a surah plate at page boundaries — the surah heading itself is a **tazhib cartouche**
@@ -70,13 +73,20 @@ Non-negotiables it encodes:
   (`PageFrame`). Every motif lives in `ui/quran/Ornament.kt`.
 - **The reader is full-bleed** (plan 03 D35): the opaque page fills the screen and the mushaf
   scrolls **under** the floating frosted header; the rimmed floating pane is retired for the reader.
-- **The reader header carries one action: `layout`** (round 2 D42) — no settings, player or
-  download bubbles there. The reading surface's marks are **drawn, not imported** (`ui/quran/ReaderMarks.kt`,
-  round 4 D50: translation / tafsir / narrated / written); chrome stays Material Rounded. A layer's
+- **The reader header carries two actions: `quickMove` and `layout`** (round 5 D54, round 2 D42) —
+  no settings, player or download bubbles there. `quickMove` opens the **atlas** (`QuickMoveSheet`
+  over `MushafAtlas`): the whole book as three true-scale bands (surahs / juz / hizb), a page ruler
+  with a diamond-pinned needle, a scoped ayah ribbon and four live coordinates. It is a map, not a
+  picker — never rebuild it as a wheel, a grid or a set of dropdowns. The reading surface's marks are
+  **drawn, not imported** (`ui/quran/ReaderMarks.kt`, round 4 D50: translation / tafsir / narrated /
+  written); chrome stays Material Rounded. A layer's
   name is never rotated up a margin column and never repeats its kind word — «ترجمه انصاریان» is
   «انصاریان» on the page (D49).
 - **Selection actions float over the selection** (`SelectionActionBox`), driven by a
   `List<SelectionAction>` — never a permanent bottom bar. Playback + navigation live in the dock.
+  The box is a **`FrostedSurface`** (round 5 D53) and the reader mounts it in `ScreenFrame`'s
+  `overlay` slot, never inside the scrolling body: a frosted pane that descends from the backdrop
+  source samples a copy of the page containing itself and shows a halo, not glass.
 - **The dock is one glass panel with two halves** (mini-player + nav), owned by the app shell
   (`ui/HawraaShell.kt`). Screens owe it `LocalShellInsets.current.bottom` of bottom padding and
   nothing else; no screen draws its own bottom bar.

@@ -43,8 +43,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ir.hawraa.quran.R
+import ir.hawraa.quran.core.LocalHapticsEnabled
+import ir.hawraa.quran.ui.theme.LocalGlassColors
+import ir.hawraa.quran.ui.theme.LocalHawraaDarkTheme
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
+import ir.hawraa.quran.ui.theme.LocalMotionPreference
+import ir.hawraa.quran.ui.theme.LocalQuranColors
 import ir.hawraa.quran.ui.theme.OceanSwellEasing
 import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.useMotionEnabled
@@ -97,9 +102,21 @@ fun GlassSheet(
     // inherit `LocalizedApp`'s `LocalContext`/`LocalConfiguration`/`LocalLayoutDirection`. Without
     // re-providing them the sheet fell back to the device locale (English text under a Persian UI)
     // and LTR layout. Capture the caller's values and hand them to the sheet's own composition.
+    //
+    // The same is true of the design locals — a dialog window starts a new composition and inherits
+    // no `CompositionLocal` at all, so without this the sheet drew in the *default* palette while
+    // the screen behind it drew in the real one (round 5, D54). Everything the sheet body reads is
+    // captured here, where the caller's composition is still in scope.
     val sheetContext = LocalContext.current
     val sheetConfiguration = LocalConfiguration.current
     val sheetDirection = LocalLayoutDirection.current
+    val sheetTokens = LocalHawraaTokens.current
+    val sheetGlass = LocalGlassColors.current
+    val sheetQuran = LocalQuranColors.current
+    val sheetGeometry = LocalHawraaGeometry.current
+    val sheetDark = LocalHawraaDarkTheme.current
+    val sheetMotion = LocalMotionPreference.current
+    val sheetHaptics = LocalHapticsEnabled.current
     DisposableEffect(presence) {
         presence?.let { it.count++ }
         onDispose { presence?.let { it.count-- } }
@@ -150,6 +167,13 @@ fun GlassSheet(
             LocalContext provides sheetContext,
             LocalConfiguration provides sheetConfiguration,
             LocalLayoutDirection provides sheetDirection,
+            LocalHawraaTokens provides sheetTokens,
+            LocalGlassColors provides sheetGlass,
+            LocalQuranColors provides sheetQuran,
+            LocalHawraaGeometry provides sheetGeometry,
+            LocalHawraaDarkTheme provides sheetDark,
+            LocalMotionPreference provides sheetMotion,
+            LocalHapticsEnabled provides sheetHaptics,
         ) {
             Column(
                 modifier = Modifier
