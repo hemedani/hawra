@@ -110,9 +110,7 @@ internal fun PresetEditorContent(
     onSave: () -> Unit = {},
 ) {
     val geometry = LocalHawraaGeometry.current
-    val glass = LocalGlassColors.current
     val shellInsets = LocalShellInsets.current
-    val persian = LocalConfiguration.current.appLocale().language == "fa"
 
     ScreenFrame(
         header = { headerModifier ->
@@ -133,7 +131,20 @@ internal fun PresetEditorContent(
             )
         },
     ) { topInset ->
-        Column(
+        PresetEditorBody(
+            state = state,
+            onName = onName,
+            onAddStep = onAddStep,
+            onRemoveStep = onRemoveStep,
+            onChangeRepeat = onChangeRepeat,
+            onChangeKey = onChangeKey,
+            onChangeReciter = onChangeReciter,
+            onChangeAudio = onChangeAudio,
+            onTogglePauseFromVerse = onTogglePauseFromVerse,
+            onChangeGap = onChangeGap,
+            onDownloadPack = onDownloadPack,
+            onRemovePack = onRemovePack,
+            onSave = onSave,
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
@@ -143,86 +154,117 @@ internal fun PresetEditorContent(
                     top = topInset,
                     bottom = shellInsets.bottom,
                 ),
-        ) {
-            OutlinedTextField(
-                value = state.name,
-                onValueChange = onName,
-                label = { Text(stringResource(R.string.editor_name)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth().testTag("editor_name"),
-            )
+        )
+    }
+}
 
-            Spacer(Modifier.height(geometry.spacing.lg))
+/**
+ * The editor's fields, ordered-step list, add-step chips and save action — extracted so it can be
+ * hosted both by [PresetEditorScreen] (a full page) and by the reader's layout sheet (round 7:
+ * create a new playback preset directly from the Quran page, with every configuration option the
+ * dedicated settings page offers). Same state, same callbacks; only the surrounding surface differs.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PresetEditorBody(
+    state: PresetEditorUiState,
+    onName: (String) -> Unit = {},
+    onAddStep: (EditorStep) -> Unit = {},
+    onRemoveStep: (Int) -> Unit = {},
+    onChangeRepeat: (Int, Int) -> Unit = { _, _ -> },
+    onChangeKey: (Int, String) -> Unit = { _, _ -> },
+    onChangeReciter: (Int, String?) -> Unit = { _, _ -> },
+    onChangeAudio: (Int, String?) -> Unit = { _, _ -> },
+    onTogglePauseFromVerse: (Int) -> Unit = {},
+    onChangeGap: (Int, Int) -> Unit = { _, _ -> },
+    onDownloadPack: (String) -> Unit = {},
+    onRemovePack: (String) -> Unit = {},
+    onSave: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val glass = LocalGlassColors.current
+    val persian = LocalConfiguration.current.appLocale().language == "fa"
+
+    Column(modifier = modifier) {
+        OutlinedTextField(
+            value = state.name,
+            onValueChange = onName,
+            label = { Text(stringResource(R.string.editor_name)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            modifier = Modifier.fillMaxWidth().testTag("editor_name"),
+        )
+
+        Spacer(Modifier.height(geometry.spacing.lg))
+        Text(
+            text = stringResource(R.string.editor_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = glass.textTertiary,
+        )
+
+        Spacer(Modifier.height(geometry.spacing.md))
+        if (state.steps.isEmpty()) {
             Text(
-                text = stringResource(R.string.editor_hint),
-                style = MaterialTheme.typography.labelSmall,
-                color = glass.textTertiary,
+                text = stringResource(R.string.editor_no_steps),
+                style = MaterialTheme.typography.bodyMedium,
+                color = glass.textSecondary,
             )
-
-            Spacer(Modifier.height(geometry.spacing.md))
-            if (state.steps.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.editor_no_steps),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = glass.textSecondary,
+        } else {
+            state.steps.forEachIndexed { index, step ->
+                StepRow(
+                    index = index,
+                    step = step,
+                    persian = persian,
+                    state = state,
+                    onChangeRepeat = { delta -> onChangeRepeat(index, delta) },
+                    onChangeKey = { key -> onChangeKey(index, key) },
+                    onChangeReciter = { key -> onChangeReciter(index, key) },
+                    onChangeAudio = { key -> onChangeAudio(index, key) },
+                    onTogglePause = { onTogglePauseFromVerse(index) },
+                    onChangeGap = { delta -> onChangeGap(index, delta) },
+                    onDownloadPack = onDownloadPack,
+                    onRemove = { onRemoveStep(index) },
                 )
-            } else {
-                state.steps.forEachIndexed { index, step ->
-                    StepRow(
-                        index = index,
-                        step = step,
-                        persian = persian,
-                        state = state,
-                        onChangeRepeat = { delta -> onChangeRepeat(index, delta) },
-                        onChangeKey = { key -> onChangeKey(index, key) },
-                        onChangeReciter = { key -> onChangeReciter(index, key) },
-                        onChangeAudio = { key -> onChangeAudio(index, key) },
-                        onTogglePause = { onTogglePauseFromVerse(index) },
-                        onChangeGap = { delta -> onChangeGap(index, delta) },
-                        onDownloadPack = onDownloadPack,
-                        onRemove = { onRemoveStep(index) },
-                    )
-                    Spacer(Modifier.height(geometry.spacing.sm))
-                }
+                Spacer(Modifier.height(geometry.spacing.sm))
             }
-
-            Spacer(Modifier.height(geometry.spacing.md))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
-            ) {
-                EditorStep.entries.forEach { option ->
-                    GlassChip(
-                        label = stringResource(
-                            when (option) {
-                                EditorStep.AYAH -> R.string.editor_add_ayah
-                                EditorStep.TRANSLATION -> R.string.editor_add_translation
-                                EditorStep.TAFSIR -> R.string.editor_add_tafsir
-                                EditorStep.SILENCE -> R.string.editor_add_silence
-                            },
-                        ),
-                        selected = false,
-                        onClick = { onAddStep(option) },
-                        modifier = Modifier.testTag("editor_add_${option.name}"),
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(geometry.spacing.xl))
-            if (state.packFailed) {
-                Text(
-                    text = stringResource(R.string.editor_pack_failed),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = glass.danger,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = geometry.spacing.sm)
-                        .testTag("editor_pack_failed"),
-                )
-            }
-            SaveAction(enabled = state.canSave, busy = state.saving, onClick = onSave)
         }
+
+        Spacer(Modifier.height(geometry.spacing.md))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+        ) {
+            EditorStep.entries.forEach { option ->
+                GlassChip(
+                    label = stringResource(
+                        when (option) {
+                            EditorStep.AYAH -> R.string.editor_add_ayah
+                            EditorStep.TRANSLATION -> R.string.editor_add_translation
+                            EditorStep.TAFSIR -> R.string.editor_add_tafsir
+                            EditorStep.SILENCE -> R.string.editor_add_silence
+                        },
+                    ),
+                    selected = false,
+                    onClick = { onAddStep(option) },
+                    modifier = Modifier.testTag("editor_add_${option.name}"),
+                )
+            }
+        }
+
+        Spacer(Modifier.height(geometry.spacing.xl))
+        if (state.packFailed) {
+            Text(
+                text = stringResource(R.string.editor_pack_failed),
+                style = MaterialTheme.typography.labelSmall,
+                color = glass.danger,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = geometry.spacing.sm)
+                    .testTag("editor_pack_failed"),
+            )
+        }
+        SaveAction(enabled = state.canSave, busy = state.saving, onClick = onSave)
     }
 }
 

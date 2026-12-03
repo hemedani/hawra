@@ -8,7 +8,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -99,7 +102,9 @@ import ir.hawraa.quran.ui.quran.BoundaryText
 import ir.hawraa.quran.ui.quran.LayerMark
 import ir.hawraa.quran.ui.quran.PageFrame
 import ir.hawraa.quran.ui.quran.VerseDivider
-import ir.hawraa.quran.ui.quran.AyahOrnament
+import ir.hawraa.quran.ui.quran.MahiMark
+import ir.hawraa.quran.ui.screens.presets.PresetEditorBody
+import ir.hawraa.quran.ui.screens.presets.PresetEditorViewModel
 import ir.hawraa.quran.ui.quran.MushafBanner
 import ir.hawraa.quran.ui.quran.QuranText
 import ir.hawraa.quran.ui.quran.displayName
@@ -217,6 +222,7 @@ internal fun ReaderContent(
 
     // The layout picker (plan 03 D36): which preset arranges the page (and the play run).
     var layoutSheetOpen by remember { mutableStateOf(false) }
+    var createLayoutOpen by remember { mutableStateOf(false) }
     // The atlas (round 5, D54): one thumb on a map of the whole book.
     var moveSheetOpen by remember { mutableStateOf(false) }
 
@@ -384,6 +390,58 @@ internal fun ReaderContent(
                                     },
                                 )
                             }
+                            // Round 7: create a new playback preset right here, with every option
+                            // the dedicated editor offers, then activate it as the layout.
+                            LayoutRow(
+                                label = stringResource(R.string.reader_layout_create_new),
+                                caption = "+",
+                                selected = false,
+                                onClick = {
+                                    layoutSheetOpen = false
+                                    createLayoutOpen = true
+                                },
+                            )
+                        }
+                    }
+
+                    // ---- create a new layout (preset) from the Quran page ----
+                    if (createLayoutOpen) {
+                        val editor = hiltViewModel<PresetEditorViewModel>()
+                        val editorState by editor.state.collectAsStateWithLifecycle()
+                        LaunchedEffect(editorState.finished) {
+                            if (editorState.finished) {
+                                createLayoutOpen = false
+                                editorState.createdClientId?.let { onSetLayout(it) }
+                            }
+                        }
+                        GlassSheet(
+                            onDismiss = { createLayoutOpen = false },
+                            title = stringResource(R.string.reader_layout_create_new),
+                            icon = "layout",
+                        ) {
+                            PresetEditorBody(
+                                state = editorState,
+                                onName = editor::onName,
+                                onAddStep = editor::addStep,
+                                onRemoveStep = editor::removeStep,
+                                onChangeRepeat = editor::changeRepeat,
+                                onChangeKey = editor::changeStepKey,
+                                onChangeReciter = editor::changeStepReciter,
+                                onChangeAudio = editor::changeStepAudio,
+                                onTogglePauseFromVerse = editor::togglePauseFromVerse,
+                                onChangeGap = editor::changeGap,
+                                onDownloadPack = editor::downloadPack,
+                                onRemovePack = editor::removePack,
+                                onSave = editor::save,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(
+                                        start = geometry.spacing.lg,
+                                        end = geometry.spacing.lg,
+                                        bottom = geometry.spacing.xxxl,
+                                    ),
+                            )
                         }
                     }
 
@@ -655,9 +713,20 @@ private fun VerseBlock(
                     },
                 ),
         ) {
-            // The Arabic pane and the shamsa share a row, so scripture never runs under the
-            // number. Everything below it gets the full width of the page.
-            Row(verticalAlignment = Alignment.Top) {
+            // Round 7 (D58 revised): the verse frame wraps the Arabic pane AND the verse-number
+            // marker; the marker is vertically centred against the Arabic. The number is no longer
+            // a bare sibling — scripture + its number are one framed unit. Translation layers are
+            // unframed; the rule above each names it.
+            val verseShape = RoundedCornerShape(geometry.radius.lg)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = geometry.spacing.xs)
+                    .clip(verseShape)
+                    .border(geometry.glass.borderWidth, quran.hairline, verseShape)
+                    .padding(horizontal = geometry.spacing.xxs, vertical = geometry.spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Pane(
                         selected = verseSelected,
@@ -680,7 +749,7 @@ private fun VerseBlock(
                     }
                 }
                 Spacer(Modifier.width(reader.ornamentGap))
-                AyahOrnament(
+                MahiMark(
                     number = verse.ayah,
                     size = reader.ornamentSize,
                     highlight = when {
@@ -688,6 +757,7 @@ private fun VerseBlock(
                         playing -> quran.accent
                         else -> null
                     },
+                    playing = playing,
                 )
             }
 
@@ -697,6 +767,7 @@ private fun VerseBlock(
                 } else {
                     VerseLayer.TRANSLATION
                 }
+                Spacer(Modifier.height(reader.layerSpacing))
                 VerseDivider(
                     modifier = Modifier.padding(
                         start = reader.translationIndent,
@@ -737,6 +808,7 @@ private fun VerseBlock(
                 // The rule names the layer only when the state actually knows it — a key the
                 // default arrangement does not carry gets the plain ornament, never a wrong name.
                 val layer = defaultLayer?.takeIf { it.key == translation.key }
+                Spacer(Modifier.height(reader.layerSpacing))
                 VerseDivider(
                     modifier = Modifier.padding(
                         start = reader.translationIndent,

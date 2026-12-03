@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
@@ -582,5 +583,109 @@ class ReaderScreenshotTest {
             )
         }
         capture("reader-recitation-dark.png")
+    }
+
+    /**
+     * Round 7, D56: the new drawn verse-number element [MahiMark], captured isolated at the numbers
+     * that used to spill (1 / 2-digit / 3-digit incl. max 286) and in its three states (resting /
+     * reader-marked / playing), light + dark. A screenshot a motif regression cannot hide behind
+     * verse text.
+     */
+    @Test
+    fun reader_mahi_mark_sheet() {
+        stage(theme = ThemeMode.LIGHT) { MahiMarkSheet(dark = false) }
+        capture("reader-mahi-mark-sheet.png")
+    }
+
+    @Test
+    fun reader_mahi_mark_sheet_dark() {
+        stage(theme = ThemeMode.DARK) { MahiMarkSheet(dark = true) }
+        capture("reader-mahi-mark-sheet-dark.png")
+    }
+
+    /**
+     * Round 7, D59: surah names follow the **app** language, not the device. Here the app is
+     * Persian on an English device; both the page header and the surah separator must read Persian
+     * (`nameFa`). The reverse (English app on Persian device) is covered by `reader-*-en`.
+     */
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun reader_surah_names_follow_app_language_persian_on_english_device() {
+        stage(language = AppLanguage.PERSIAN, theme = ThemeMode.LIGHT) {
+            ReaderContent(state = state(ReadingSettings()))
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("mushaf-scroll").performScrollToIndex(6)
+        capture("reader-surah-names-fa-on-en-device.png")
+    }
+
+    /** The inverse: English app on a Persian device shows English names + LTR chrome. */
+    @Test
+    @Config(qualifiers = "fa-rIR-w411dp-h891dp-xxhdpi")
+    fun reader_surah_names_follow_app_language_english_on_persian_device() {
+        stage(language = AppLanguage.ENGLISH, theme = ThemeMode.LIGHT) {
+            ReaderContent(state = state(ReadingSettings()))
+        }
+        capture("reader-surah-names-en-on-fa-device.png")
+    }
+
+    @Test
+    fun reader_mahi_mark_286_isolated() {
+        composeRule.setContent {
+            ir.hawraa.quran.ui.theme.HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.background(ir.hawraa.quran.ui.theme.LocalQuranColors.current.page).padding(24.dp),
+                ) {
+                    ir.hawraa.quran.ui.quran.MahiMark(number = 286)
+                }
+            }
+        }
+        capture("reader-mahi-286-isolated.png")
+    }
+
+    /** Round 7, D58: dual translation (Ansarian + Maleki) — two clearly separate framed panes, dark. */    /** Round 7, D58: dual translation (Ansarian + Maleki) — two clearly separate framed panes, dark. */
+    @Test
+    fun reader_dual_builtin_shows_both_translations_dark() {
+        val layers = ir.hawraa.quran.domain.preset.PageLayout.fromPreset(
+            ir.hawraa.quran.domain.preset.BuiltInPresets.dual,
+            content.layers,
+        )
+        stage(theme = ThemeMode.DARK) {
+            ReaderContent(
+                state = state(ReadingSettings()).copy(
+                    layoutLayers = layers,
+                    layoutPresetId = ir.hawraa.quran.domain.preset.BuiltInPresets.DUAL_CLIENT_ID,
+                    layoutPresetName = ir.hawraa.quran.domain.preset.BuiltInPresets.dual.name,
+                ),
+            )
+        }
+        capture("reader-dual-dark.png")
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun MahiMarkSheet(dark: Boolean) {
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxSize().background(ir.hawraa.quran.ui.theme.LocalQuranColors.current.page),
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
+            androidx.compose.foundation.layout.Row(
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+            ) {
+                ir.hawraa.quran.ui.quran.MahiMark(number = 1)
+                ir.hawraa.quran.ui.quran.MahiMark(number = 9)
+                ir.hawraa.quran.ui.quran.MahiMark(number = 12)
+                ir.hawraa.quran.ui.quran.MahiMark(number = 99)
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+            androidx.compose.foundation.layout.Row(
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+            ) {
+                ir.hawraa.quran.ui.quran.MahiMark(number = 100)
+                ir.hawraa.quran.ui.quran.MahiMark(number = 286)
+                ir.hawraa.quran.ui.quran.MahiMark(number = 17, highlight = ir.hawraa.quran.ui.theme.LocalQuranColors.current.mark)
+                ir.hawraa.quran.ui.quran.MahiMark(number = 3, highlight = ir.hawraa.quran.ui.theme.LocalQuranColors.current.accent, playing = true)
+            }
+        }
     }
 }

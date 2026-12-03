@@ -1,5 +1,7 @@
 package ir.hawraa.quran.ui.quran
 
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -9,6 +11,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import ir.hawraa.quran.ui.components.wavePath
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -179,6 +182,68 @@ internal fun DrawScope.pageTurn(
         color,
         style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
     )
+}
+
+/**
+ * The verse-number cradle for [MahiMark] (round 7, D56).
+ *
+ * A clear **rounded chamber** framed by a hairline, with **khatam corner ticks** — two overlaid
+ * squares' essence distilled to one knot at each corner — and a single **sine-wave rim** across the
+ * inner base: Iranian tilework meeting the app's wave vocabulary. The numeral (drawn separately by
+ * the caller) always sits inside the chamber, whose width the caller widens for multi-digit
+ * numbers, so nothing spills. [rimPhase] drifts the wave rim for the verse being recited; it is
+ * `0f` everywhere else and under reduced motion. [ink] colours frame + ticks + rim.
+ */
+internal fun DrawScope.mahiCradle(
+    rect: Rect,
+    ink: Color,
+    rimPhase: Float,
+    waveAmplitude: Float,
+    waveWavelength: Float,
+) {
+    val stroke = (rect.height * 0.045f).coerceAtLeast(0.8.dp.toPx())
+    val radius = rect.height * 0.18f
+    drawRoundRect(
+        color = ink,
+        topLeft = Offset(rect.left, rect.top),
+        size = Size(rect.width, rect.height),
+        cornerRadius = CornerRadius(radius),
+        style = Stroke(width = stroke),
+    )
+    val knot = (rect.height * 0.055f).coerceAtLeast(0.9.dp.toPx())
+    val inset = stroke * 1.5f + knot
+    val knotX0 = rect.left + inset
+    val knotX1 = rect.right - inset
+    val knotY0 = rect.top + inset
+    val knotY1 = rect.bottom - inset
+    val knotInk = ink.copy(alpha = ink.alpha * 0.85f)
+    diamond(knotX0, knotY0, knot, knotInk)
+    diamond(knotX1, knotY0, knot, knotInk)
+    diamond(knotX0, knotY1, knot, knotInk)
+    diamond(knotX1, knotY1, knot, knotInk)
+
+    // The wave rim: one hairline sine across the inner base, tapered at both ends so it never
+    // starts or stops with a vertical jump (reuses the app's wave language).
+    val pad = rect.height * 0.16f
+    val rimY = rect.bottom - pad - waveAmplitude
+    val from = rect.left + pad
+    val to = rect.right - pad
+    if (to > from) {
+        drawPath(
+            wavePath(
+                from = from,
+                to = to,
+                cy = rimY,
+                amplitude = waveAmplitude,
+                wavelength = waveWavelength.coerceAtLeast(1f),
+                phase = rimPhase,
+                taper = (to - from) * 0.22f,
+                variation = 0.18f,
+            ),
+            ink.copy(alpha = ink.alpha * 0.7f),
+            style = Stroke(width = stroke * 0.85f, cap = StrokeCap.Round),
+        )
+    }
 }
 
 /** One hairline, drawn as a filled rect so it stays crisp at any density. */

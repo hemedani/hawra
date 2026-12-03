@@ -383,18 +383,24 @@ data class ReaderGeometry(
     val basmalaTop: Dp = 12.dp,
     val basmalaBottom: Dp = 2.dp,
     val afterBanner: Dp = 8.dp,
-    /** The Rub el Hizb symbol box (physically left, plan 03 D34). */
+    /** The verse-number marker box (physically left; round 7 D56, formerly the Rub el Hizb shamsa). */
     val ornamentSize: Dp = 36.dp,
-    /** Between the content column and the shamsa's column. */
+    /** Extra chamber width per additional digit in a verse number, so a large number never spills (round 7 D56). */
+    val ornamentDigitExtra: Dp = 5.dp,
+    /** Between the content column and the verse-number marker's column. */
     val ornamentGap: Dp = 8.dp,
     val translationIndent: Dp = 30.dp,
     val panePaddingV: Dp = 6.dp,
     val selectionBar: Dp = 3.dp,
     /** The verse↔layer rule, now carrying the layer's name at its end (round 4, D49). */
     val dividerHeight: Dp = 28.dp,
+    /** Gap between stacked, framed translation/commentary layers (round 7, D58). */
+    val layerSpacing: Dp = 8.dp,
     val dividerGap: Dp = 6.dp,
     /** Between the rule's hairline and the label's marks. */
     val dividerLabelGap: Dp = 8.dp,
+    /** The translation/commentary layer-name label on the rule, in sp (round 7, D57; smaller than `bodySmall`). */
+    val dividerLabelSp: Float = 11f,
     /** The custom layer marks (round 4, D50). */
     val markSize: Dp = 15.dp,
     val markGap: Dp = 5.dp,

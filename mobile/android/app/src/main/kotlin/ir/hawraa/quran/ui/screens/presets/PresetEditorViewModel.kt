@@ -55,6 +55,8 @@ data class PresetEditorUiState(
     val audioKeys: Set<String> = emptySet(),
     /** The written pack being installed or removed right now, or null. */
     val busyPack: String? = null,
+    /** When a NEW preset was just created, its clientId (so a caller can activate it); null otherwise. */
+    val createdClientId: String? = null,
     /** A pack install/remove failed — the screen shows a generic, localized line, not the raw error. */
     val packFailed: Boolean = false,
 ) {
@@ -291,7 +293,8 @@ class PresetEditorViewModel @Inject constructor(
 
         viewModelScope.launch {
             if (clientId == null) {
-                repository.create(name = current.name.trim(), steps = current.steps)
+                val created = repository.create(name = current.name.trim(), steps = current.steps)
+                _state.update { it.copy(createdClientId = created.clientId) }
             } else {
                 // Read back and edit through the repository, which owns the revision bump and the
                 // last-write-wins stamp. Building the row here would risk a stale stamp — the

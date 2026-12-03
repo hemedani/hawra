@@ -105,6 +105,8 @@ fun VerseDivider(
                 text = label,
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontFamily = Estedad,
+                    fontSize = reader.dividerLabelSp.sp,
+                    lineHeight = (reader.dividerLabelSp * 1.4f).sp,
                     letterSpacing = 0.sp,
                 ),
                 color = colors.translation,
