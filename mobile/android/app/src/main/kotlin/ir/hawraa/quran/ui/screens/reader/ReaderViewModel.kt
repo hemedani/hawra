@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import ir.hawraa.quran.data.download.AudioAutoCache
+import ir.hawraa.quran.data.download.MediaAutoCache
 import ir.hawraa.quran.data.preset.PresetPlaybackListener
 import ir.hawraa.quran.data.preset.PresetPlaybackState
 import ir.hawraa.quran.data.preset.PresetPlayer
@@ -191,6 +192,7 @@ class ReaderViewModel @Inject constructor(
     private val presetProgress: PresetProgressRepository,
     private val audio: LocalAudioSource,
     private val autoCache: AudioAutoCache,
+    private val mediaAutoCache: MediaAutoCache,
     private val mediaCatalogue: MediaCatalogueRepository,
     savedStateHandle: SavedStateHandle,
     @ApplicationContext private val context: Context,
@@ -263,6 +265,9 @@ class ReaderViewModel @Inject constructor(
         savedStateHandle.get<Int>("page")?.coerceAtLeast(0) ?: 0
 
     init {
+        // Seed the built-in presets before anything reads the list (plan 10 MD2). The layout flow
+        // defaults to the dual, so a fresh reader opens on both translations as soon as the row lands.
+        viewModelScope.launch { presetRepository.ensureBuiltins() }
         viewModelScope.launch {
             try {
                 val content = contentRepository.content()
@@ -983,6 +988,21 @@ class ReaderViewModel @Inject constructor(
                     activeStep = playback.cue?.kind,
                 ),
             )
+        }
+        // A spoken cue is a guya verse: queue its narration so the next listen plays from disk
+        // (plan 10 MD7). Fire-and-forget and deduped in `MediaAutoCache`; it never gates playback —
+        // the cue already streams (or falls back to TTS) whether or not the cache lands.
+        val cue = playback.cue
+        if (playback.isPlaying && cue is PresetCue.Speak) {
+            val contentType = if (cue.tafsir) MediaContentType.TAFSIR else MediaContentType.TRANSLATION
+            viewModelScope.launch {
+                mediaAutoCache.ensure(
+                    contentType,
+                    cue.textKey,
+                    cue.audioEditionKey,
+                    DownloadScope.Ayah(cue.surah, cue.ayah),
+                )
+            }
         }
         // Listening is activity: each ayah the preset reaches feeds the open reading session
         // exactly as a plain recitation does, so both modes bill time the same way.
