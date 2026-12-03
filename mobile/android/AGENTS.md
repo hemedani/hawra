@@ -193,7 +193,13 @@ Goal: Uthman Taha mushaf look with **independently colorable letters and diacrit
 
 - Compose `Text` cannot color diacritics separately from base letters. Plan: custom rendering — either per-glyph `TextLayoutResult` painting (classify code points: base letter vs. combining mark U+064B–U+065F, U+0670, U+06D6–U+06ED, etc.) or a two-layer layout. Decide in Phase 1 with a spike; keep the renderer behind an interface so the font can change.
 - Font candidates: KFGQPC Uthman Taha Naskh (verify license), or per-page QCF fonts (qurancomplex). Bundle as assets; never fetch sacred text at runtime.
-- Content: the **whole mushaf** (604 pages / 6236 verses / 114 surahs) with **Ansarian** on every verse, bundled in `assets/quran/pages-v2.json`. Fooladvand, Khorramshahi and Muyassar are **downloaded, sha256-verified content packs** installed from the Downloads MEDIA tab (plan 09) — never fetched as text at runtime, never edited. Recitation: Shakernejad + the server catalogue.
+- Content: the **whole mushaf** (604 pages / 6236 verses / 114 surahs) with **Ansarian** and
+  **Maleki** (ترجمهٔ خواندنی ملکی) on every verse, bundled in `assets/quran/pages-v2.json`. (Plan 10:
+  Maleki is a second bundled translation sourced via the **drop-file contract** — `tools/content/fa.maleki.txt`
+  — because it is not on Tanzil; until that file is dropped the base bundles Ansarian only and the
+  dual preset degrades to it.) Fooladvand, Khorramshahi and Muyassar are **downloaded, sha256-verified
+  content packs** installed from the Downloads MEDIA tab (plan 09) — never fetched as text at runtime,
+  never edited. Recitation: Shakernejad + the server catalogue.
 
 ## Version pins (verified stable, Nov 2026)
 

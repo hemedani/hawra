@@ -22,7 +22,7 @@ Development is **incremental over weeks**, with frequent testing on the owner's 
 Cross-cutting infrastructure (i18n fa-RTL/en-LTR, light/dark theming, offline-first sync) is wired
 from the first scaffold, not retrofitted.
 
-## 2. Current status (Phases 1–9 complete)
+## 2. Current status (Phases 1–9 + plans 04–10 complete)
 
 **The whole mushaf (604 pages / 6236 verses / 114 surahs) is readable, recitable, tracked and synced.** Uthmani text with
 independently colorable letters and diacritics, **silent letters muted**, Ansarian translation,
@@ -64,10 +64,26 @@ Verified: `assembleDebug` green, **296/296 unit tests**, plus JVM screenshots of
 Settings, Downloads (incl. a juz-only edition), Presets, the auth gate in both themes and both
 locales, and the dock for a juz track (`app/build/screenshots/`).
 
-Not yet: multi-translation/commentary layout (needs more content, and a tafsir bundle — the editor
-therefore does not offer tafsir steps), server-side history restore (needs a backend read act),
-background playback (needs a foreground service), and **download-then-play for spoken translation**
-(still D27c — guya streams from the mirror, it is not cached to `filesDir`).
+**Plan 10 (2026-12-03) made multiple translations the default.** Two **built-in presets** — **تک‌ترجمه**
+(verse → Ansarian) and **دون‌ترجمه** (verse → Ansarian → Maleki) — are seeded with stable ids
+(`builtin.single`/`builtin.dual`) and the **dual is the default active layout**, so a fresh reader sees
+two translations at once; the reader, the layout sheet and the presets screen are all driven by the one
+stored layout-preset id (plan 03 D36), so they cannot drift. **Maleki** (ترجمهٔ خواندنی ملکی) is wired
+as a second **bundled** translation via the **drop-file contract** (`tools/content/fa.maleki.txt`) — it
+is not on Tanzil and the project never scrapes scripture, so the licensed text arrives by hand and the
+builder bakes it in; until then the base bundles Ansarian and the dual degrades to it (never an empty
+pane). The **Presets editor** now lists every translation (bundled, installed, and downloadable packs)
+and lets the reader **fetch a translation's text inline**. The **Downloads MEDIA tab** is regrouped into
+**one card per translation with separate text and audio actions**. Spoken-translation (**guya**) audio
+now **auto-caches on playback** (new `MediaAutoCache`, mirroring `AudioAutoCache`) and plays from disk,
+closing the D27c gap; manual download stays. Verified: `assembleDebug testDebugUnitTest --no-build-cache`
+green, **660/660**, zero Kotlin warnings; new `BuiltInPresetsTest`/`DownloadsGroupingTest`/`PresetSeedTest`
+and the re-rendered `downloads-media-*` captures. **Outstanding (owner):** drop `tools/content/fa.maleki.txt`
++ rebuild so Maleki is bundled on install, then the on-device pass.
+
+Not yet: a **Persian tafsir** bundle (the editor offers tafsir steps only once a tafsir layer exists),
+server-side history restore (needs a backend read act), and background playback (needs a foreground
+service).
 
 **Plan 04 (2026-11-30) moved all audio behind our own origin.** Ten verse-by-verse voices in the
 bundled catalogue (Shakernejad default, Parhizgar, Jafarpour, Motaz, Minshawi, Husary, Abdulbasit,
@@ -246,6 +262,7 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | **Phase 9 round 2:** header = layout bubble only; number inside the shamsa, both left; Phosphor duotone rails in a left gutter under the number; Iranian separators (centred khatam divider + full-width framed boundary) | ✅ done |
 | **Phase 9 round 3:** rails (20 dp, un-clipped vertical names) in the default arrangement too; Estedad full-detail boundary labels centred on the line in a diamond-knot cartouche; wide khatam↔boteh verse dividers | ✅ done |
 | **Phase 9 round 4:** rail retired — layer names horizontal on the rule above their pane (aligned, kind word stripped); custom drawn mark set replaces Phosphor; tazhib surah cartouche, pointed boundary cartouche, fixed double-jadval page frame | ✅ done |
+| **Plan 10:** two built-in presets (single/dual, stable ids) with the **dual default-active**; Maleki bundled via the drop-file contract; presets editor downloads a translation's text inline; Downloads MEDIA = one card per translation (text + audio separate); guya auto-cache on playback (closes D27c) | ✅ done (owner: drop `fa.maleki.txt` + on-device) |
 | Shakernejad per-ayah audio (no public source — see D13), background playback, Persian tafsir drop-file | ⬜ next |
 
 ## 3. Tech stack (pinned, verified stable Nov 2026)
@@ -388,6 +405,8 @@ mobile/android/
         │   │   │   ├── quran/              # QuranContentDto + QuranContentRepository (reads the asset)
         │   │   │   │                       #   RecitationCatalogDto + RecitationRepository (reciter catalogue)
         │   │   │   ├── download/           # DownloadManager (manifest → queue → filesDir), AudioAutoCache
+        │   │   │   │                       #   (auto-download on play, deduped per edition+scope),
+        │   │   │   │                       #   MediaAutoCache (guya auto-cache, plan 10 MD7)
         │   │   │   │                       #   (auto-download on play, deduped per edition+scope)
         │   │   │   ├── recitation/         # RecitationEngine (interface + PlaybackState), Media3RecitationEngine
         │   │   │   ├── remote/             # LesanClient (Ktor), LesanModels (wire DTOs), LesanException,
@@ -412,6 +431,8 @@ mobile/android/
         │   │   │   ├── auth/               # Account, AuthState (Restoring|SignedOut|SignedIn), AuthRules
         │   │   │   ├── session/            # SessionModels (+ SessionMode read|listen), ReadingSessionTracker,
         │   │   │   │                       #   SessionStats
+        │   │   │   ├── preset/             # Preset/PresetStep, PageLayout, PresetSequence, PresetCoverage,
+        │   │   │   │                       #   PresetSitting, BuiltInPresets (single/dual, stable ids — plan 10)
         │   │   │   └── settings/           # ReadingSettings + LetterInk/DiacriticInk, RecitationSettings
         │   │   ├── di/                     # AppModule (DataStore, HttpClient, LesanClient, Room, DAO)
         │   │   │   #   RecitationModule (SimpleCache + engine binding)
@@ -496,6 +517,9 @@ mobile/android/
             ├── DockNavigationTest.kt               # 6 cases: Home always reachable, whole stack asserted
             ├── MoveQueryTest.kt                    # 29 cases: the command line grammar + field/map sync
             ├── QuickMoveScreenshotTest.kt          # 7 quick-move PNGs (empty, ambiguous, resolved x2, error)
+            ├── BuiltInPresetsTest.kt               # plan 10: stable ids, single/dual step shape
+            ├── DownloadsGroupingTest.kt            # plan 10: per-translation text+audio grouping (pure)
+            ├── PresetSeedTest.kt                   # plan 10: ensureBuiltins against real Room (idempotent, guard)
             └── ../resources/robolectric.properties # sdk=34, graphicsMode=NATIVE
 ```
 

@@ -1,0 +1,167 @@
+# Plan 10 — Multiple translations by default (Ansarian + Maleki), built-in presets, downloads
+
+> Roadmap **and** record. Tick the box, append a log entry, after every small task.
+> Where this plan and the code disagree, **the code is a bug.**
+>
+> **Status (2026-12-03):** **implemented & verified on the JVM** — `assembleDebug testDebugUnitTest
+> --no-build-cache` green, **660/660**, zero Kotlin warnings. Two owner steps remain: drop the licensed
+> `tools/content/fa.maleki.txt` and rebuild (so Maleki is bundled on install — see MD1), and the
+> on-device pass (8c).
+>
+> **Sector:** `mobile/android/` (plus `back/` static hosting + `tools/`) · **Brief:**
+> [`../prompts/10-multi-translation-presets.md`](../prompts/10-multi-translation-presets.md)
+> **Companions:** [`03-estedad-layout-presets.md`](03-estedad-layout-presets.md) (layout presets),
+> [`09-full-quran-text-and-content-packs.md`](09-full-quran-text-and-content-packs.md) (content packs),
+> [`../DESIGN.md`](../DESIGN.md) §10.5, [`../summary.md`](../summary.md)
+>
+> **Gate:** `./gradlew assembleDebug testDebugUnitTest --no-build-cache` — zero Kotlin warnings, all
+> tests green; every visual change has a Robolectric capture in both themes (and both locales where
+> directional). Backend: `deno check mod.ts && deno lint && deno fmt --check`.
+
+---
+
+## 1. Goal
+
+Make the signature "verse + multiple translations together" layout real and the default:
+
+1. Two translations **bundled** — **Ansarian** (`fa.ansarian`, already) and **Maleki**
+   (`fa.maleki`, the ترجمهٔ خواندنی) — both present on a fresh install.
+2. Two **built-in presets**: **تک‌ترجمه** (single: verse → Ansarian) and **دون‌ترجمه** (dual:
+   verse → Ansarian → Maleki). The **dual** preset is the **default active layout**.
+3. The **Presets page** arranges them, is editable, and the **reader stays synced** (one source of
+   truth: the stored layout-preset id, already the mechanism from plan 03 D36).
+4. On the **Presets page**, a translation whose **text** is not on the device can be **downloaded
+   inline** (the content-pack path from plan 09), then it becomes selectable.
+5. The **Downloads page** offers a translation's **text** and **audio** as **separate** actions.
+6. Spoken-translation (**guya**) audio **auto-caches on playback** and plays from disk (closes the
+   D27c gap), in addition to manual download.
+
+## 2. Decisions (binding for this plan)
+
+| ID | Decision | Why | Cost if wrong |
+|----|----------|-----|---------------|
+| MD1 | **Maleki text ships via the drop-file contract**, not a scrape. `fa.maleki` is a second **bundled** translation; the builder reads it from `tools/content/fa.maleki.txt` (`sura\|aya\|text`). Absent file → the base bundles Ansarian only and logs a notice (exactly the `DROP_TAFSIRS` rule); nothing breaks. | Tanzil/Inoor/qurantr expose no licensed bulk text; the project never scrapes scripture and never edits it. The owner has the licensed file (it is their product). | Reversible: drop the file, rebuild. If the owner later prefers download-only, `fa.maleki` moves from `BUNDLED` to a pack with no app-code change. |
+| MD2 | **Built-in presets have fixed `clientId`s** (`builtin.single`, `builtin.dual`) and are **seeded idempotently** (`ensureBuiltins`) from the reader and the presets screen. They are ordinary presets: editable, archivable, synced — a fixed id only makes the seed idempotent and the "default active" pointer stable across devices. | The dual preset must be the default layout on every device; a random id cannot be referenced from DataStore before it exists. | If seeding is wrong, a duplicate row would appear; the `byClientId == null` guard prevents that. |
+| MD3 | **Dual is the default layout** through a DataStore sentinel: `reader_layout_preset` **absent** → `builtin.dual`; an explicit **plain** choice stores the sentinel `"default"` → resolves to the bare arrangement. | "Dual is the default active setting" must hold on first run without writing DataStore from the DB. A sentinel distinguishes "never chose" from "chose plain". | A user who explicitly picks "Default layout" gets verse+Ansarian (the bare arrangement), not dual — the intended meaning of that row. |
+| MD4 | **The reader is unchanged in mechanism**: `PageLayout.fromPreset` already projects ordered layers and drops keys the bundle lacks. Seeding + the dual default are all that is needed for multi-translation to "work". | Plan 03 D36 already made a preset a page layout. Re-deriving it would be a second source of truth. | None — the projection is tested (`PageLayoutTest`) and pack-degradation is tested (`QuranPackRailTest`). |
+| MD5 | **Presets editor lists every known translation** (bundled + every catalogue pack), marking each *available* (bundled/installed) or *downloadable*. A downloadable one shows an inline **⬇ متن** that installs the pack through `ContentPackRepository`, then the chip becomes selectable. A step is only ever created for an available key. | Brief: "download its text right there on the Presets page". Selecting a key with no text would make a dead pane. | The editor re-reads `content()` after an install so the new layer appears without leaving the screen. |
+| MD6 | **Downloads MEDIA tab groups by translation**: one card per translation with a **text** row (built-in / installed / install / remove) and an **audio** row (open the guya span sheet / held / download). Ansarian and Maleki read "built-in" for text; their audio downloads. | Brief: "download the text and the audio for a translation separately". The old tab listed all text packs and all spoken editions as two unrelated lists. | Reuses the existing `WrittenPackRow`/`MediaSheetContent` pieces; no new download machinery. |
+| MD7 | **Guya auto-cache** mirrors recitation: a new `MediaAutoCache` (dedupe per `editionKey\|scopeKey`, never throws) is called for each spoken edition a preset run touches, over the page's verse range; `MediaGuyaAudioSource` already prefers a disk file, so the next play is offline. Playback still streams if caching fails. | Brief: "download automatically when the Quran playback starts". Closes D27c without touching the player's streaming guarantee. | `AudioAutoCache` is the proven template; the media edition is its own "reciter" key in the downloads table (`reciterKey = media.key`). |
+| MD8 | **Ansarian stays the first/bundled default**; adding Maleki does not change ink, font, or the bare arrangement — it only changes which preset is *active by default*. | Plan 09 AD44 (install ≠ choose). The dual preset is a choice the app makes for the reader, surfaced and editable. | Reversible: pick "Default layout" or the single preset. |
+
+## 3. Tasks
+
+### Task 1 — Builder bundles Maleki (drop-file) — `tools/build-quran-assets.py`
+- [x] **1a** Add `fa.maleki` to `TRANSLATIONS` (names, license = owner drop-file, sourceUrl = qurantr);
+  add it to `BUNDLED_TRANSLATIONS` as an **optional** bundle (`OPTIONAL_BUNDLED`): bundled only when
+  `tools/content/fa.maleki.txt` exists.
+- [x] **1b** Per-verse `bundled` includes Maleki when present; the base assertion allows exactly
+  Ansarian (+ Maleki when present); registry `layers` lists Maleki after Ansarian.
+- [x] **1c** `TranslationKeys.MALEKI`; document the drop-file in the script header and in
+  `tools/content/` (a README naming the expected format — not sacred text).
+
+### Task 2 — Domain: keys + built-in presets
+- [x] **2a** `TranslationKeys.MALEKI = "fa.maleki"`.
+- [x] **2b** `domain/preset/BuiltInPresets.kt`: `SINGLE_CLIENT_ID`, `DUAL_CLIENT_ID`,
+  `single()`, `dual()`, `all`, `DEFAULT_LAYOUT_CLIENT_ID = DUAL_CLIENT_ID`. Pure.
+- [x] **2c** `BuiltInPresetsTest`: ids stable, single = verse+Ansarian, dual = verse+Ansarian+Maleki,
+  both playable.
+
+### Task 3 — Data: seeding + default layout
+- [x] **3a** `PresetRepository.ensureBuiltins()`: insert each built-in when absent; mark dual default
+  only when no default exists. Idempotent, no sync spam when nothing changes.
+- [x] **3b** `SettingsRepository`: `reader_layout_preset` absent → `DUAL_CLIENT_ID`; sentinel
+  `"default"` → `null`; `setLayoutPreset(null)` writes the sentinel.
+- [x] **3c** Tests: `PresetPersistenceTest` + seed idempotency; `SettingsRepositoryTest` layout default.
+
+### Task 4 — Reader default-active dual
+- [x] **4a** `ReaderViewModel` calls `ensureBuiltins()` and reads the (now dual-defaulted) layout id.
+- [x] **4b** Capture: dual layout renders verse + Ansarian + Maleki (or Ansarian-only while the Maleki
+  text is not yet bundled), both themes.
+
+### Task 5 — Presets page: inline text download
+- [x] **5a** `PresetEditorViewModel`: inject `ContentPackRepository`; `translations` = bundled layers
+  + catalogue packs with an `available` flag; `downloadPack(key)`/`removePack(key)` + busy/notice;
+  re-read `content()` after an install.
+- [x] **5b** `PresetEditorScreen`: a "available translations" row set where a not-installed pack shows
+  an inline download action; chips only for available keys.
+- [x] **5c** `PresetsViewModel` seeds built-ins on init; the list names each preset's translations.
+- [x] **5d** Strings + captures (editor with a downloadable pack, fa/en).
+
+### Task 6 — Downloads page: per-translation text + audio
+- [x] **6a** `DownloadsViewModel`: a `TranslationAsset` grouping (key, names, text status, audio
+  edition) from bundled layers + packs + media editions.
+- [x] **6b** `DownloadsScreen` MEDIA tab: one card per translation with separate text/audio actions.
+- [x] **6c** Strings + captures (fa/en × light/dark).
+
+### Task 7 — Guya auto-cache (close D27c)
+- [x] **7a** `data/download/MediaAutoCache.kt` (mirror `AudioAutoCache`, `requestMedia`, dedupe).
+- [x] **7b** `ReaderViewModel`: when a preset run starts, cache the spoken editions over the run's
+  verse range (per page), fire-and-forget.
+- [x] **7c** `MediaAutoCacheTest` (pure outcome/dedupe with a fake manager); no player regression.
+
+### Task 8 — Docs & final gate
+- [x] **8a** `summary.md`, root + mobile `AGENTS.md` content-scope (two bundled translations),
+  `DESIGN.md` §10.5 (per-translation card), this plan's boxes + log.
+- [x] **8b** `./gradlew assembleDebug testDebugUnitTest --no-build-cache` green; report APK path.
+- [ ] **8c** Owner on-device: dual by default, edit presets, download a pack inline, play a preset and
+  watch guya cache to disk.
+
+## 4. Verification gates
+
+```sh
+export JAVA_HOME=/usr/local/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+./gradlew assembleDebug testDebugUnitTest --no-build-cache
+# Only once the owner drops tools/content/fa.maleki.txt:
+python3 tools/build-quran-assets.py --offline   # asserts 604/6236/114, Ansarian(+Maleki) bundled
+```
+
+## 5. Progress log
+
+> Append one entry per small task. Newest at the bottom.
+
+- **2026-12-03 — recon & decisions.** Confirmed the reader already renders N layers from the active
+  layout preset (`VerseBlock`/`PageLayout`); the "one translation" symptom is the absence of seeded
+  presets + the bare default showing only the first layer. Confirmed Maleki = **ترجمهٔ خواندنی قرآن
+  (علی ملکی)**; its guya audio (`maleki-guya-ayah-mobin`, `textKey=fa.maleki`) is already verified in
+  the backend, its **text** is not. Probed sources: **Tanzil has no `fa.maleki`** ("File not found");
+  Inoor exposes no bulk-translation endpoint; qurantr.com is a WooCommerce site with no verse API.
+  Owner decisions recorded (bundle both, auto-cache guya, source via Inoor/CRCIS-or-recommendation).
+
+- **2026-12-03 — Tasks 1–3 (content + domain + data).** Builder (`tools/build-quran-assets.py`):
+  `fa.maleki` added to `TRANSLATIONS` as an **optional bundled** translation read from a drop file
+  (`"drop": "fa.maleki.txt"`); the fetch loop reads drop files from `tools/content/` and skips a
+  missing one with a notice; the per-verse `bundled` list, the `layers` registry and the base
+  assertion now allow Ansarian (+ Maleki when present). `tools/content/README.md` documents the
+  contract. Ran `python3 tools/build-quran-assets.py --offline` against the warm cache: prints
+  `fa.maleki: … not present — skipped`, regenerates `pages-v2.json` (604/6236/114, 1 layer) and the
+  unchanged 3-pack catalogue. Domain: `TranslationKeys.MALEKI`; `BuiltInPresets` (stable ids
+  `builtin.single`/`builtin.dual`, single = verse+Ansarian, dual = verse+Ansarian+Maleki, dual default).
+  Data: `PresetRepository.ensureBuiltins()` (seeds only when the device has no live preset, dual
+  default, idempotent); `PresetDao.countActive()`; `SettingsRepository.layoutPresetId` sentinel —
+  absent → `builtin.dual`, `"default"` → null, `setLayoutPreset(null)` writes the sentinel.
+
+- **2026-12-03 — Tasks 4–7 (reader default + presets + downloads + guya cache).** Reader:
+  `ReaderViewModel` seeds built-ins on init (the layout flow defaults to the dual, so a fresh reader
+  opens on both translations once the row lands). Presets: `PresetEditorViewModel` injects
+  `ContentPackRepository`; `translations`/`tafsirs` now list bundled+installed (available) and
+  catalogue packs (unavailable, inline `⬇ متن` via `downloadPack`/`removePack`, content re-read after);
+  `addStep` picks the first *available* key; `PresetEditorScreen` renders the download chip + a
+  localized failure line; `PresetsViewModel` seeds on init. Downloads: `DownloadsUiState` gained
+  `translationLayers`/`tafsirLayers` + a pure `translationAssets()`/`tafsirAssets()` grouping; the
+  MEDIA tab is now **one card per translation with separate text and audio rows** (`TranslationCard`,
+  replacing the two unrelated lists); `loadLayers()` runs on entry and after an install/remove. Guya
+  auto-cache (closes D27c): new `MediaAutoCache` (mirrors `AudioAutoCache`, `requestMedia`, dedupes,
+  never throws); `ReaderViewModel.onPresetPlaybackChanged` queues the spoken cue's verse as the run
+  reaches it; `MediaGuyaAudioSource` already prefers the disk file.
+
+- **2026-12-03 — Task 8 (tests + gate + docs).** New/updated tests: `BuiltInPresetsTest` (4),
+  `DownloadsGroupingTest` (5, pure grouping), `PresetSeedTest` (4, real Room + WorkManager test init),
+  `SettingsRepositoryTest` +layout-sentinel case, `PageLayoutTest` +dual/single/missing-Maleki cases.
+  `DownloadsScreenshotTest` fixtures + assertions moved to the per-translation cards (new tags
+  `download_translation_*`, `download_text_*`, `download_audio_open_*`); captures re-rendered and
+  inspected. Added `androidx.work:work-testing` (test-only, to drive `SyncScheduler` in `PresetSeedTest`).
+  **Gate:** `./gradlew assembleDebug testDebugUnitTest --no-build-cache` → **BUILD SUCCESSFUL,
+  660/660, zero Kotlin warnings.** APK: `app/build/outputs/apk/debug/app-debug.apk`. summary.md +
+  root/mobile `AGENTS.md` content-scope synced. **Outstanding (owner):** drop `tools/content/fa.maleki.txt`
+  + rebuild (8c bundle), on-device pass.
