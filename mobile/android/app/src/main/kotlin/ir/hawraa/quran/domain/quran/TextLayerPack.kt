@@ -45,9 +45,20 @@ data class ContentPackEntry(
     val sha256: String,
     val path: String,
     val verseCount: Int,
+    /**
+     * A single-file upstream origin for the raw `sura|aya|text` (plan 10 fallback). When the backend
+     * mirror is unreachable the app rebuilds the pack from here, verifying it against [sourceSha256].
+     * Blank for a pack with no one-file endpoint (e.g. the paginated tafsir) — backend-only.
+     */
+    val upstreamUrl: String = "",
+    /** sha256 of the raw upstream text, the trust anchor for the fallback rebuild. */
+    val sourceSha256: String = "",
 ) {
     fun displayName(persian: Boolean): String =
         if (persian) nameFa.ifBlank { nameEn } else nameEn.ifBlank { nameFa }
+
+    /** Whether a fallback fetch is possible: needs a single-file upstream and its checksum. */
+    val hasFallback: Boolean get() = upstreamUrl.isNotBlank() && sourceSha256.isNotBlank()
 }
 
 /**

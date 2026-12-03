@@ -64,8 +64,51 @@ object ContentPackCodec {
                 sha256 = entry.sha256,
                 path = entry.path,
                 verseCount = entry.verseCount,
+                upstreamUrl = entry.upstreamUrl,
+                sourceSha256 = entry.sourceSha256,
             )
         }
+    }
+
+    /**
+     * Parse a raw `sura|aya|text` file (the Tanzil shape) into a pack's verse map, keyed `s:a`.
+     * Comment (`#`) and blank lines are skipped; a line without a parseable verse key is dropped.
+     * The text after the second `|` is kept verbatim (it may itself contain `|`).
+     */
+    fun tanzilVerses(raw: String): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        raw.lineSequence().forEach { line ->
+            val t = line.trim()
+            if (t.isEmpty() || t.startsWith("#")) return@forEach
+            val parts = t.split('|', limit = 3)
+            if (parts.size < 3) return@forEach
+            val surah = parts[0].trim().toIntOrNull() ?: return@forEach
+            val ayah = parts[1].trim().toIntOrNull() ?: return@forEach
+            val text = parts[2].trim()
+            if (text.isNotEmpty()) out["$surah:$ayah"] = text
+        }
+        return out
+    }
+
+    /**
+     * Serialise a rebuilt pack to the same JSON the builder emits, so [pack] reads it back and the
+     * installed file is indistinguishable from a mirror-served one (plan 10 fallback).
+     */
+    fun encodePack(entry: ContentPackEntry, verses: Map<String, String>): String {
+        val dto = ContentPackDto(
+            schemaVersion = PACK_SCHEMA_VERSION,
+            key = entry.key,
+            kind = entry.kind.wire,
+            nameFa = entry.nameFa,
+            nameEn = entry.nameEn,
+            language = entry.language,
+            license = entry.license,
+            source = entry.source,
+            sourceUrl = entry.sourceUrl,
+            sha256OfSource = entry.sourceSha256,
+            verses = verses,
+        )
+        return json.encodeToString(ContentPackDto.serializer(), dto)
     }
 }
 
@@ -104,4 +147,6 @@ internal data class ContentCatalogueEntryDto(
     val sha256: String = "",
     val path: String = "",
     val verseCount: Int = 0,
+    val upstreamUrl: String = "",
+    val sourceSha256: String = "",
 )

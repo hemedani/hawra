@@ -50,13 +50,43 @@ class ContentPackRepository @Inject constructor(
     /** Re-verifies installed packs once (see [ContentPackStore.verifyInstalled]). */
     suspend fun verifyInstalled(catalogueKeys: Set<String>) = store.verifyInstalled(catalogueKeys)
 
-    /** Downloads one pack, verifies it, installs it, and invalidates the merged content. */
-    suspend fun download(entry: ContentPackEntry): Result<Unit> {
-        val bytes = runCatching { fetch(entry) }
-            .getOrElse { return Result.failure(it) }
-        val result = store.install(entry.key, bytes, entry.sha256)
-        if (result.isSuccess) content.invalidatePacks()
-        return result
+    /**
+     * Downloads one pack, verifies it, installs it, and invalidates the merged content.
+     *
+     * Two origins, mirroring the audio chain (plan 10): the backend's own mirror first (the pack
+     * bytes, verified against the catalogue sha256); if the server is unreachable and the pack names
+     * a single-file upstream, rebuild it from the raw source text, verified against the source
+     * sha256. A pack with no upstream (the paginated tafsir) stays backend-only.
+     */
+    suspend fun download(entry: ContentPackEntry): Result<Unit> =
+        runCatching { installFromMirror(entry) }
+            .recoverCatching { mirrorError ->
+                if (!entry.hasFallback) throw mirrorError
+                installFromUpstream(entry)
+            }
+            .onSuccess { content.invalidatePacks() }
+
+    private suspend fun installFromMirror(entry: ContentPackEntry) {
+        val bytes = fetch(entry)
+        store.install(entry.key, bytes, entry.sha256).getOrThrow()
+    }
+
+    private suspend fun installFromUpstream(entry: ContentPackEntry) {
+        val raw = withContext(Dispatchers.IO) {
+            val response = http.get(entry.upstreamUrl)
+            check(response.status.isSuccess()) { "content upstream failed: ${response.status}" }
+            response.bodyAsBytes()
+        }
+        // The trust anchor is the recorded source checksum, not the pack sha (the pack is rebuilt
+        // locally here, so its bytes differ from the mirror's serialisation).
+        val rawSha = sha256(raw)
+        if (!rawSha.equals(entry.sourceSha256, ignoreCase = true)) {
+            error("content upstream failed source sha256 for ${entry.key}")
+        }
+        val verses = ContentPackCodec.tanzilVerses(raw.toString(Charsets.UTF_8))
+        check(verses.isNotEmpty()) { "content upstream produced no verses for ${entry.key}" }
+        val pack = ContentPackCodec.encodePack(entry, verses).toByteArray(Charsets.UTF_8)
+        store.install(entry.key, pack, sha256(pack)).getOrThrow()
     }
 
     suspend fun remove(key: String) {

@@ -13,7 +13,9 @@
    "bytes": 1389118,
    "sha256": "fa82940fef1bf6e7e7ea9ed57e5e28577848298c8088251806758abd4de793dc",
    "path": "/uploads/content/fa.fooladvand.json",
-   "verseCount": 6236
+   "verseCount": 6236,
+   "upstreamUrl": "https://tanzil.net/trans/fa.fooladvand",
+   "sourceSha256": "4d8cead0c9c7397e59adc4e773dd56b2da4c5700cda82d9ed648660fb190aa45"
   },
   {
    "key": "fa.khorramshahi",
@@ -27,7 +29,9 @@
    "bytes": 1348018,
    "sha256": "48ae1fbc5e965bd657f0690aea54a5eda44950244ba1532c12b0fd9ecb35b616",
    "path": "/uploads/content/fa.khorramshahi.json",
-   "verseCount": 6236
+   "verseCount": 6236,
+   "upstreamUrl": "https://tanzil.net/trans/fa.khorramshahi",
+   "sourceSha256": "f9818fbfce6d639d1f5f2fdee8860e4314f87783880cf931ddf5516594b42b69"
   },
   {
    "key": "ar.muyassar",
@@ -41,7 +45,9 @@
    "bytes": 1937811,
    "sha256": "8cb79d6f61fe900379a16b5d1071b42645b73438aeee84b0617d82e803e1c0c8",
    "path": "/uploads/content/ar.muyassar.json",
-   "verseCount": 4739
+   "verseCount": 4739,
+   "upstreamUrl": "",
+   "sourceSha256": "1f1f7ac9bb28394bfe992cdf546ecd4ea71bf5c50870ca9c5fcbba61e373da57"
   }
  ]
 }
