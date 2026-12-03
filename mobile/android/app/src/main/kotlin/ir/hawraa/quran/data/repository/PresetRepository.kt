@@ -7,6 +7,7 @@ import ir.hawraa.quran.data.local.newClientId
 import ir.hawraa.quran.data.preset.PresetCodec
 import ir.hawraa.quran.data.sync.SyncScheduler
 import ir.hawraa.quran.domain.Clock
+import ir.hawraa.quran.domain.preset.BuiltInPresets
 import ir.hawraa.quran.domain.preset.Preset
 import ir.hawraa.quran.domain.preset.PresetStep
 import javax.inject.Inject
@@ -41,6 +42,25 @@ class PresetRepository @Inject constructor(
 
     /** The preset the reader should offer first, or null when none exists yet. */
     suspend fun defaultPreset(): Preset? = dao.defaultPreset()?.let(::toDomain)
+
+    /**
+     * Seeds the two built-in presets (plan 10 MD2) — **only when the reader has no live presets at
+     * all**, so a fresh install opens on the dual layout while a reader who has curated (or deleted)
+     * their list is never overwritten or resurrected under.
+     *
+     * Idempotent and cheap: the guard is one count, and a second call after seeding is a no-op. The
+     * fixed [BuiltInPresets] ids make the same rule hold across sync — a device that already received
+     * them from the server is non-empty and simply skips.
+     */
+    suspend fun ensureBuiltins() {
+        if (dao.countActive() > 0) return
+        val now = clock.nowMillis()
+        val rows = BuiltInPresets.all.map { preset ->
+            toEntity(preset.copy(updatedAtMs = now), now, SyncStatus.PENDING)
+        }
+        dao.upsertAll(rows)
+        syncScheduler.requestImmediate()
+    }
 
     /**
      * Creates a preset. The **first** one becomes the default, because a reader with exactly

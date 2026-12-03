@@ -45,6 +45,11 @@ class PresetsViewModel @Inject constructor(
     private val progress: PresetProgressRepository,
 ) : ViewModel() {
 
+    init {
+        // Seed the built-in presets so the list is never empty on a fresh device (plan 10 MD2).
+        viewModelScope.launch { repository.ensureBuiltins() }
+    }
+
     val state: StateFlow<PresetsUiState> = repository.observePresets()
         .flatMapLatest { presets ->
             if (presets.isEmpty()) {

@@ -1,5 +1,6 @@
 package ir.hawraa.quran
 
+import ir.hawraa.quran.domain.preset.BuiltInPresets
 import ir.hawraa.quran.domain.preset.PageLayerKind
 import ir.hawraa.quran.domain.preset.PageLayout
 import ir.hawraa.quran.domain.preset.Preset
@@ -77,9 +78,39 @@ class PageLayoutTest {
     fun a_step_naming_an_unbundled_key_gets_no_pane() {
         // The page must never show an empty pane for a key the bundle lacks; playback reports
         // the miss separately (PresetSequence.missingTextKeys).
-        val layers = PageLayout.fromPreset(preset(PresetStep.translation("fa.maleki")), registry)
+        val layers = PageLayout.fromPreset(preset(PresetStep.translation("fa.shirazi")), registry)
         assertEquals(1, layers.size)
         assertEquals(PageLayerKind.VERSE, layers.single().kind)
+    }
+
+    @Test
+    fun the_dual_builtin_projects_verse_plus_both_translations() {
+        // Plan 10: with Maleki bundled, the dual preset arranges verse → Ansarian → Maleki.
+        val withMaleki = registry + ContentLayer("fa.maleki", LayerKind.TRANSLATION, "ترجمهٔ خواندنی ملکی", "Maleki", "fa")
+        val layers = PageLayout.fromPreset(BuiltInPresets.dual, withMaleki)
+        assertEquals(
+            listOf(PageLayerKind.VERSE, PageLayerKind.TRANSLATION, PageLayerKind.TRANSLATION),
+            layers.map { it.kind },
+        )
+        assertEquals(listOf("fa.ansarian", "fa.maleki"), layers.drop(1).map { it.key })
+    }
+
+    @Test
+    fun the_dual_builtin_drops_maleki_until_its_text_is_bundled() {
+        // Before the owner drops the Maleki text, the registry lacks it — the pane is dropped, never
+        // shown empty, and the verse + Ansarian still render (plan 10 MD1).
+        val layers = PageLayout.fromPreset(BuiltInPresets.dual, registry)
+        assertEquals(listOf("fa.ansarian"), layers.drop(1).map { it.key })
+    }
+
+    @Test
+    fun the_single_builtin_projects_verse_plus_ansarian() {
+        val layers = PageLayout.fromPreset(BuiltInPresets.single, registry)
+        assertEquals(
+            listOf(PageLayerKind.VERSE, PageLayerKind.TRANSLATION),
+            layers.map { it.kind },
+        )
+        assertEquals("fa.ansarian", layers[1].key)
     }
 
     @Test

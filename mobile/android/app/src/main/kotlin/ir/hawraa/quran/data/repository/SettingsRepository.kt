@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.MotionSetting
 import ir.hawraa.quran.domain.ThemeMode
+import ir.hawraa.quran.domain.preset.BuiltInPresets
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import ir.hawraa.quran.domain.settings.DiacriticInk
 import ir.hawraa.quran.domain.settings.LetterInk
@@ -131,18 +132,29 @@ class SettingsRepository @Inject constructor(
     }
 
     /**
-     * The preset currently arranging the reader's page (plan 03 D36). `null` = the default
-     * arrangement (verse + first translation). The id refers to a local preset row; a preset
-     * deleted under an active layout degrades to the default at read time, never to a crash.
+     * The preset currently arranging the reader's page (plan 03 D36).
+     *
+     * Three states, distinguished by the stored value (plan 10 MD3):
+     *  - **absent** (never chose) → [BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID], the dual layout, so a
+     *    fresh reader sees both translations;
+     *  - the [BuiltInPresets.PLAIN_LAYOUT] sentinel → `null`, the bare verse + first-translation
+     *    arrangement the layout sheet's "Default" row selects;
+     *  - any other value → that preset's id.
+     *
+     * A preset id whose row no longer exists (deleted under an active layout) degrades to the default
+     * arrangement at read time in the reader, never to a crash.
      */
     val layoutPresetId: Flow<String?> = dataStore.data.map { prefs ->
-        prefs[layoutPresetKey]?.ifBlank { null }
+        when (val raw = prefs[layoutPresetKey]) {
+            null -> BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID
+            BuiltInPresets.PLAIN_LAYOUT -> null
+            else -> raw.ifBlank { null }
+        }
     }
 
     suspend fun setLayoutPreset(clientId: String?) {
         dataStore.edit { prefs ->
-            if (clientId.isNullOrBlank()) prefs.remove(layoutPresetKey)
-            else prefs[layoutPresetKey] = clientId
+            prefs[layoutPresetKey] = clientId?.takeIf { it.isNotBlank() } ?: BuiltInPresets.PLAIN_LAYOUT
         }
     }
 }

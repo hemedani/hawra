@@ -38,6 +38,10 @@ interface PresetDao {
     @Query("SELECT COUNT(*) FROM presets WHERE isArchived = 0")
     fun observeCount(): Flow<Int>
 
+    /** Live presets only — the seed guard: built-ins are added only when the reader has none. */
+    @Query("SELECT COUNT(*) FROM presets WHERE isArchived = 0")
+    suspend fun countActive(): Int
+
     /**
      * Exactly one default. Demoting everything first is not laziness — a partial update
      * would leave two defaults for as long as the two statements are apart, and a reader

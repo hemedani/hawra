@@ -70,9 +70,14 @@ class ReaderScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val content by lazy {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        runBlocking { QuranContentRepository(context).content() }
+    // Parsed ONCE for the whole class (the content is immutable). A per-instance `by lazy` re-decoded
+    // the full two-translation mushaf on every @Test method and blew the fork heap (plan 10 grew the
+    // asset); a companion loads it a single time.
+    private companion object {
+        val content: ir.hawraa.quran.domain.quran.QuranContent by lazy {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            runBlocking { QuranContentRepository(context).content() }
+        }
     }
 
     /**
@@ -274,6 +279,31 @@ class ReaderScreenshotTest {
             )
         }
         capture("reader-layout-labels-dark.png")
+    }
+
+    /**
+     * The headline of plan 10: the **dual built-in** over the real bundled content shows the verse
+     * then **both** Ansarian and Maleki panes. With Maleki now bundled, `layer-fa.maleki` is present
+     * and displayed — the "two translations at once" the app was meant to do.
+     */
+    @Test
+    fun reader_dual_builtin_shows_both_translations() {
+        val layers = ir.hawraa.quran.domain.preset.PageLayout.fromPreset(
+            ir.hawraa.quran.domain.preset.BuiltInPresets.dual,
+            content.layers,
+        )
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(
+                state = state(ReadingSettings()).copy(
+                    layoutLayers = layers,
+                    layoutPresetId = ir.hawraa.quran.domain.preset.BuiltInPresets.DUAL_CLIENT_ID,
+                    layoutPresetName = ir.hawraa.quran.domain.preset.BuiltInPresets.dual.name,
+                ),
+            )
+        }
+        composeRule.onAllNodesWithTag("layer-fa.ansarian").onFirst().assertIsDisplayed()
+        composeRule.onAllNodesWithTag("layer-fa.maleki").onFirst().assertIsDisplayed()
+        capture("reader-dual.png")
     }
 
     /**
