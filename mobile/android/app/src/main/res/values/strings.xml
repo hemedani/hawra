@@ -365,4 +365,11 @@
     <string name="downloads_text_none">متن در دسترس نیست</string>
     <string name="downloads_audio_action">دانلود صوت</string>
     <string name="downloads_audio_none">صوت موجود نیست</string>
+    <string name="reader_move_tab_map">نقشه</string>
+    <string name="reader_move_tab_pages">صفحه‌ها</string>
+    <string name="reader_move_page_of">صفحۀ %1$s از %2$s</string>
+    <string name="reader_move_page_prev">صفحۀ قبلی</string>
+    <string name="reader_move_page_next">صفحۀ بعدی</string>
+    <string name="reader_move_page_go">پرش به صفحه</string>
+    <string name="reader_layout_create_new">ساخت چیدمان جدید</string>
 </resources>
