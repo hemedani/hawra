@@ -80,12 +80,26 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            all {
+                // The full bundled mushaf (now two translations, ~6.6 MB) is parsed by Robolectric
+                // suites that also render native-graphics screenshots; AGP's default fork heap OOMs.
+                it.maxHeapSize = "2048m"
+            }
         }
     }
 }
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// The full bundled mushaf (now two translations, ~6.6 MB) is parsed by Robolectric suites that also
+// render native-graphics screenshots; AGP's default 512 MB fork heap OOMs. Set after AGP has
+// configured the tasks so the value is not overwritten.
+afterEvaluate {
+    tasks.withType<Test>().configureEach {
+        maxHeapSize = "1536m"
+    }
 }
 
 dependencies {
@@ -139,6 +153,7 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.work.testing)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
