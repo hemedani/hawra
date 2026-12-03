@@ -84,6 +84,8 @@ fun PresetEditorScreen(
         onChangeAudio = viewModel::changeStepAudio,
         onTogglePauseFromVerse = viewModel::togglePauseFromVerse,
         onChangeGap = viewModel::changeGap,
+        onDownloadPack = viewModel::downloadPack,
+        onRemovePack = viewModel::removePack,
         onSave = viewModel::save,
     )
 }
@@ -103,6 +105,8 @@ internal fun PresetEditorContent(
     onChangeAudio: (Int, String?) -> Unit = { _, _ -> },
     onTogglePauseFromVerse: (Int) -> Unit = {},
     onChangeGap: (Int, Int) -> Unit = { _, _ -> },
+    onDownloadPack: (String) -> Unit = {},
+    onRemovePack: (String) -> Unit = {},
     onSave: () -> Unit = {},
 ) {
     val geometry = LocalHawraaGeometry.current
@@ -176,6 +180,7 @@ internal fun PresetEditorContent(
                         onChangeAudio = { key -> onChangeAudio(index, key) },
                         onTogglePause = { onTogglePauseFromVerse(index) },
                         onChangeGap = { delta -> onChangeGap(index, delta) },
+                        onDownloadPack = onDownloadPack,
                         onRemove = { onRemoveStep(index) },
                     )
                     Spacer(Modifier.height(geometry.spacing.sm))
@@ -205,6 +210,17 @@ internal fun PresetEditorContent(
             }
 
             Spacer(Modifier.height(geometry.spacing.xl))
+            if (state.packFailed) {
+                Text(
+                    text = stringResource(R.string.editor_pack_failed),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = glass.danger,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = geometry.spacing.sm)
+                        .testTag("editor_pack_failed"),
+                )
+            }
             SaveAction(enabled = state.canSave, busy = state.saving, onClick = onSave)
         }
     }
@@ -222,6 +238,7 @@ private fun StepRow(
     onChangeAudio: (String?) -> Unit,
     onTogglePause: () -> Unit,
     onChangeGap: (Int) -> Unit,
+    onDownloadPack: (String) -> Unit,
     onRemove: () -> Unit,
 ) {
     val geometry = LocalHawraaGeometry.current
@@ -321,6 +338,8 @@ private fun StepRow(
                             choices = options,
                             selected = step.textKey ?: "",
                             onPick = onChangeKey,
+                            onDownload = onDownloadPack,
+                            busyKey = state.busyPack,
                             persian = persian,
                         )
                     }
@@ -356,7 +375,15 @@ private fun StepRow(
     }
 }
 
-/** A horizontal set of one-of-N chips for a step's content/voice choice. */
+/**
+ * A horizontal set of one-of-N chips for a step's content/voice choice.
+ *
+ * An available choice selects (one-of-N). A translation/tafsir whose **text is not on the device**
+ * is not selectable — picking it would make an empty pane — so it renders as a download affordance
+ * instead (plan 10 MD5): tapping it fetches the pack inline, and once installed it returns as a
+ * normal chip on the next content read. Reciter and audio chips are always available, so they never
+ * carry [onDownload].
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChoiceChips(
@@ -364,6 +391,8 @@ private fun ChoiceChips(
     selected: String,
     onPick: (String) -> Unit,
     persian: Boolean,
+    onDownload: ((String) -> Unit)? = null,
+    busyKey: String? = null,
 ) {
     val geometry = LocalHawraaGeometry.current
     FlowRow(
@@ -371,11 +400,27 @@ private fun ChoiceChips(
         verticalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
     ) {
         choices.forEach { choice ->
-            GlassChip(
-                label = if (persian) choice.labelFa.ifBlank { choice.labelEn } else choice.labelEn.ifBlank { choice.labelFa },
-                selected = choice.key == selected,
-                onClick = { onPick(choice.key) },
-            )
+            val name = if (persian) choice.labelFa.ifBlank { choice.labelEn } else choice.labelEn.ifBlank { choice.labelFa }
+            if (choice.available || onDownload == null) {
+                GlassChip(
+                    label = name,
+                    selected = choice.key == selected,
+                    onClick = { onPick(choice.key) },
+                )
+            } else {
+                val busy = busyKey == choice.key
+                val label = if (busy) {
+                    stringResource(R.string.editor_pack_downloading, name)
+                } else {
+                    stringResource(R.string.editor_pack_download, name)
+                }
+                GlassChip(
+                    label = label,
+                    selected = false,
+                    onClick = { if (!busy) onDownload(choice.key) },
+                    modifier = Modifier.testTag("editor_download_${choice.key}"),
+                )
+            }
         }
     }
 }

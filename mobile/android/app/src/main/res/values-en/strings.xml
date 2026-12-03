@@ -345,4 +345,16 @@
     <string name="marker_hizb_start">Hizb %1$s begins</string>
     <string name="marker_rub_start">Rub\' %1$s of the hizb</string>
     <string name="marker_sajdah">Verse of sajdah</string>
+
+    <!-- Plan 10: multiple translations, built-in presets, per-translation downloads. -->
+    <string name="editor_pack_download">%1$s · download text</string>
+    <string name="editor_pack_downloading">%1$s · downloading…</string>
+    <string name="editor_pack_failed">The text could not be fetched. Check your connection and try again.</string>
+    <string name="downloads_asset_text">Text</string>
+    <string name="downloads_asset_audio">Audio</string>
+    <string name="downloads_text_bundled">Built in</string>
+    <string name="downloads_text_installed">Installed</string>
+    <string name="downloads_text_none">Text not available</string>
+    <string name="downloads_audio_action">Download audio</string>
+    <string name="downloads_audio_none">No audio yet</string>
 </resources>

@@ -353,4 +353,16 @@
     <string name="marker_hizb_start">آغاز حزب %1$s</string>
     <string name="marker_rub_start">ربع حزب %1$s</string>
     <string name="marker_sajdah">آیۀ سجده</string>
+
+    <!-- Plan 10: multiple translations, built-in presets, per-translation downloads. -->
+    <string name="editor_pack_download">%1$s · دانلود متن</string>
+    <string name="editor_pack_downloading">%1$s · در حال دانلود…</string>
+    <string name="editor_pack_failed">دریافت متن انجام نشد. اتصال را بررسی کنید و دوباره بزنید.</string>
+    <string name="downloads_asset_text">متن</string>
+    <string name="downloads_asset_audio">صوت</string>
+    <string name="downloads_text_bundled">در برنامه</string>
+    <string name="downloads_text_installed">نصب‌شده</string>
+    <string name="downloads_text_none">متن در دسترس نیست</string>
+    <string name="downloads_audio_action">دانلود صوت</string>
+    <string name="downloads_audio_none">صوت موجود نیست</string>
 </resources>

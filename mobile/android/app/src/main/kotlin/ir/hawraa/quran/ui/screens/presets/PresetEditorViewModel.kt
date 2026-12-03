@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hawraa.quran.data.media.MediaCatalogueRepository
+import ir.hawraa.quran.data.quran.ContentPackRepository
 import ir.hawraa.quran.data.quran.QuranContentRepository
 import ir.hawraa.quran.data.quran.RecitationRepository
 import ir.hawraa.quran.data.repository.PresetRepository
@@ -13,6 +14,7 @@ import ir.hawraa.quran.domain.preset.Preset
 import ir.hawraa.quran.domain.preset.PresetStep
 import ir.hawraa.quran.domain.preset.PresetStepKind
 import ir.hawraa.quran.domain.quran.ContentLayer
+import ir.hawraa.quran.domain.quran.ContentPackEntry
 import ir.hawraa.quran.domain.quran.LayerKind
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,11 +23,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** A selectable choice in the editor: a layer key, a reciter key, an audio edition key. */
+/**
+ * A selectable choice in the editor: a layer key, a reciter key, an audio edition key.
+ *
+ * [available] is false for a written pack the device has not installed yet — the editor offers an
+ * inline download for it (plan 10 MD5), and a step is never created for it until it becomes available.
+ */
 data class EditorChoice(
     val key: String,
     val labelFa: String,
     val labelEn: String = "",
+    val available: Boolean = true,
 )
 
 data class PresetEditorUiState(
@@ -35,9 +43,9 @@ data class PresetEditorUiState(
     val loading: Boolean = true,
     val saving: Boolean = false,
     val finished: Boolean = false,
-    /** Translation keys the bundled content carries (plan 03 D38). */
+    /** Translations the reader can use or fetch: bundled/installed first, then downloadable packs. */
     val translations: List<EditorChoice> = emptyList(),
-    /** Tafsir keys the bundled content carries; empty until a tafsir is bundled. */
+    /** Tafsirs, same availability rule as [translations]. */
     val tafsirs: List<EditorChoice> = emptyList(),
     /** Per-ayah reciters an ayah step can pin (plan 03 D37). */
     val reciters: List<EditorChoice> = emptyList(),
@@ -45,6 +53,10 @@ data class PresetEditorUiState(
     val audioByTextureKey: Map<String, List<EditorChoice>> = emptyMap(),
     /** Text keys with *any* verified audio — drives the audio/text rail hint. */
     val audioKeys: Set<String> = emptySet(),
+    /** The written pack being installed or removed right now, or null. */
+    val busyPack: String? = null,
+    /** A pack install/remove failed — the screen shows a generic, localized line, not the raw error. */
+    val packFailed: Boolean = false,
 ) {
     /** A preset with no name or no playable step cannot recite anything, so saving is blocked. */
     val canSave: Boolean
@@ -78,9 +90,10 @@ enum class EditorStep(val kind: PresetStepKind) {
 @HiltViewModel
 class PresetEditorViewModel @Inject constructor(
     private val repository: PresetRepository,
-    contentRepository: QuranContentRepository,
-    recitationRepository: RecitationRepository,
-    mediaCatalogue: MediaCatalogueRepository,
+    private val contentRepository: QuranContentRepository,
+    private val packs: ContentPackRepository,
+    private val recitationRepository: RecitationRepository,
+    private val mediaCatalogue: MediaCatalogueRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -89,30 +102,13 @@ class PresetEditorViewModel @Inject constructor(
     private val _state = MutableStateFlow(PresetEditorUiState(isNew = clientId == null))
     val state: StateFlow<PresetEditorUiState> = _state.asStateFlow()
 
+    /** The catalogue's downloadable written packs, kept so an install can be retried without reload. */
+    private var packCatalogue: List<ContentPackEntry> = emptyList()
+
     init {
         viewModelScope.launch {
-            val content = contentRepository.content()
-            val catalog = recitationRepository.catalog()
-            val editions = mediaCatalogue.cached().filter { it.isVerified }
-            val translations = content.layers.filter { it.kind == LayerKind.TRANSLATION }.map(::choice)
-            val tafsirs = content.layers.filter { it.kind == LayerKind.TAFSIR }.map(::choice)
-            _state.update {
-                it.copy(
-                    translations = translations,
-                    tafsirs = tafsirs,
-                    reciters = catalog.reciters
-                        .filter { r -> r.servesPerAyahPlayback }
-                        .map { EditorChoice(key = it.key, labelFa = it.nameFa, labelEn = it.nameEn) },
-                    audioByTextureKey = editions
-                        .filter { it.contentType != MediaContentType.RECITATION }
-                        .groupBy(
-                            { it.textKey ?: "" },
-                            { EditorChoice(key = it.key, labelFa = it.labelFa, labelEn = it.labelEn) },
-                        )
-                        .filterKeys { it.isNotEmpty() },
-                    audioKeys = editions.mapNotNull { it.textKey }.filter { it.isNotBlank() }.toSet(),
-                )
-            }
+            packCatalogue = packs.catalogue()
+            loadContent(recitationRepository, mediaCatalogue)
         }
         if (clientId == null) {
             _state.update { it.copy(loading = false) }
@@ -135,8 +131,92 @@ class PresetEditorViewModel @Inject constructor(
         }
     }
 
-    private fun choice(layer: ContentLayer) =
-        EditorChoice(key = layer.key, labelFa = layer.nameFa, labelEn = layer.nameEn)
+    /**
+     * (Re)builds the editor's content-derived choices. Called once at start and again after a pack
+     * install/remove, so a freshly downloaded translation becomes selectable without leaving the
+     * screen — the merged content is the same source the reader and the rail use.
+     */
+    private suspend fun loadContent(
+        recitationRepository: RecitationRepository,
+        mediaCatalogue: MediaCatalogueRepository,
+    ) {
+        val content = contentRepository.content()
+        val catalog = recitationRepository.catalog()
+        val editions = mediaCatalogue.cached().filter { it.isVerified }
+        val installedKeys = packs.installedNow()
+        // Bundled + installed layers are available; a catalogue pack that is not installed is offered
+        // for inline download (plan 10 MD5), never as a step until it lands.
+        val availableKeys = content.layers.map { it.key }.toSet()
+        val translations = buildChoices(LayerKind.TRANSLATION, content, availableKeys, installedKeys)
+        val tafsirs = buildChoices(LayerKind.TAFSIR, content, availableKeys, installedKeys)
+        _state.update {
+            it.copy(
+                translations = translations,
+                tafsirs = tafsirs,
+                reciters = catalog.reciters
+                    .filter { r -> r.servesPerAyahPlayback }
+                    .map { EditorChoice(key = it.key, labelFa = it.nameFa, labelEn = it.nameEn) },
+                audioByTextureKey = editions
+                    .filter { it.contentType != MediaContentType.RECITATION }
+                    .groupBy(
+                        { it.textKey ?: "" },
+                        { EditorChoice(key = it.key, labelFa = it.labelFa, labelEn = it.labelEn) },
+                    )
+                    .filterKeys { it.isNotEmpty() },
+                audioKeys = editions.mapNotNull { it.textKey }.filter { it.isNotBlank() }.toSet(),
+            )
+        }
+    }
+
+    /**
+     * The choices for one layer kind: every bundled/installed layer (available) followed by the
+     * catalogue packs of that kind the device has not installed (unavailable, downloadable). A key
+     * already present as a bundled/installed layer is not repeated from the catalogue.
+     */
+    private fun buildChoices(
+        kind: LayerKind,
+        content: ir.hawraa.quran.domain.quran.QuranContent,
+        availableKeys: Set<String>,
+        installedKeys: Set<String>,
+    ): List<EditorChoice> {
+        val out = ArrayList<EditorChoice>()
+        content.layers.filter { it.kind == kind }.forEach { out += choice(it, available = true) }
+        packCatalogue.filter { it.kind == kind }.forEach { entry ->
+            if (entry.key in availableKeys || entry.key in installedKeys) return@forEach
+            out += EditorChoice(entry.key, entry.nameFa, entry.nameEn, available = false)
+        }
+        return out
+    }
+
+    private fun choice(layer: ContentLayer, available: Boolean = true) =
+        EditorChoice(key = layer.key, labelFa = layer.nameFa, labelEn = layer.nameEn, available = available)
+
+    /**
+     * Installs a written pack inline (plan 10 MD5). On success the merged content is re-read so the
+     * translation becomes a selectable chip; on failure a generic flag is raised — the raw io/HTTP
+     * text is English and must not leak into the Persian UI.
+     */
+    fun downloadPack(key: String) {
+        if (_state.value.busyPack != null) return
+        val entry = packCatalogue.firstOrNull { it.key == key } ?: return
+        _state.update { it.copy(busyPack = key, packFailed = false) }
+        viewModelScope.launch {
+            val result = packs.download(entry)
+            _state.update { it.copy(busyPack = null) }
+            if (result.isSuccess) loadContent(recitationRepository, mediaCatalogue)
+            else _state.update { it.copy(packFailed = true) }
+        }
+    }
+
+    fun removePack(key: String) {
+        if (_state.value.busyPack != null) return
+        _state.update { it.copy(busyPack = key, packFailed = false) }
+        viewModelScope.launch {
+            packs.remove(key)
+            _state.update { it.copy(busyPack = null) }
+            loadContent(recitationRepository, mediaCatalogue)
+        }
+    }
 
     fun onName(value: String) = _state.update { it.copy(name = value) }
 
@@ -149,9 +229,9 @@ class PresetEditorViewModel @Inject constructor(
         val current = _state.value
         val step = when (option) {
             EditorStep.AYAH -> PresetStep.ayah()
-            EditorStep.TRANSLATION -> current.translations.firstOrNull()
+            EditorStep.TRANSLATION -> current.translations.firstOrNull { it.available }
                 ?.let { PresetStep.translation(it.key) }
-            EditorStep.TAFSIR -> current.tafsirs.firstOrNull()
+            EditorStep.TAFSIR -> current.tafsirs.firstOrNull { it.available }
                 ?.let { PresetStep.tafsir(it.key) }
             EditorStep.SILENCE -> PresetStep.silence(DEFAULT_SILENCE_MS)
         } ?: return
