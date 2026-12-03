@@ -207,7 +207,7 @@ them**.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `page` | `#FDFDFE` | `#101720` | the reading pane — the most opaque surface in the app |
+| `page` | `#F3EEE0` | `#101720` | the reading pane — the most opaque surface; light is **straw/parchment** off-white, not pure white (round 7) |
 | `pageVariant` | `#F4F7F9` | `#16222C` | inset rows inside the pane |
 | `letter` | `#16202A` | `#EDE9E0` | Quranic letters (default ink) |
 | `diacritic` | `#8A6A28` | `#D9BB78` | the marks (default ink) |
@@ -256,7 +256,9 @@ has a light and a dark variant (`ui/theme/Color.kt`). Do not add a preset with o
 
 Estedad is bundled in `res/font/` (regular/medium/semibold/bold; sources in `tools/fonts/`,
 licence in `assets/licenses/Estedad-OFL.txt`) and wrapped as `Estedad` in `ui/theme/Fonts.kt`.
-It is applied where Persian is most visible; Latin body copy remains the system face.
+**Persian app: every Material text slot uses Estedad** (`HawraaTypographyPersian`, round 7); a call site
+may still `.copy(fontFamily = Estedad)`. **Latin app keeps system sans**; scripture uses `QuranFont`.
+The header overline + subtitle and chips carry Estedad too (e.g. «صفحه»).
 
 ### 4.2 Scale
 
@@ -578,15 +580,31 @@ geometry cannot disagree.
   `overlay` slot, **not** inside the scrolling body: a `backdropSource` descendant would composite a
   copy of the page that contains itself, so a frosted pane nested in the content can never match the
   header no matter how its fill is tuned.
-- **AyahOrnament** (`ui/quran/AyahOrnament.kt`): the drawn 8-lobe shamsa (`res/drawable/ayah_marker.xml`,
-  Delapouite's "Rub el Hizb", CC BY 3.0) **with the ayah number inside it**, set in Estedad
-  (round 2 D44). Unfilled = `ornamentRing`; selected = filled `mark`; playing = filled `accent`.
-  The pair sits at the block's **end — physically left — in both locales**.
+- **MahiMark** (`ui/quran/MahiMark.kt`, round 7 **D56**): the **verse-number element** — a completely
+  new, **drawn** marker replacing the licensed Rub-el-Hizb shamsa **on the reading surface**. A Persian
+  numeral (Estedad, `tnum`, `toPersianDigits`) in a clear **rounded chamber** framed by **khatam corner
+  ticks** with one **hairline sine-wave rim** across its base (`Ornament.mahiCradle`); Iranian-Islamic
+  tilework meeting the app's **wave/fish motion language**. The chamber can never be smaller than the
+  numeral and its **width adapts to digit count** (`mahiNumberScale` + `reader.ornamentDigitExtra`), so a
+  large verse number (up to 286) **never spills**. Unfilled = `ornamentRing`; selected = `mark`; playing =
+  `accent`; **selection outranks playback**; round 2 D44 placement kept — the pair sits at the block's
+  **end, physically left, in both locales**. **Motion** (`useMotionEnabled`, reduced-motion → resting
+  rim): static rim at rest; **only the verse being recited** drifts its rim phase (`rememberWavePhase`);
+  no numeral animation, no per-verse infinite animation. **No new colour, no new font.** **`AyahOrnament`**
+  (`ui/quran/AyahOrnament.kt`): retained for the **player's featured-verse card**; still the licensed
+  Rub-el-Hizb (`res/drawable/ayah_marker.xml`, Delapouite, CC BY 3.0, `assets/licenses/…`); **not** used
+  for verse numbers on the reading surface.
 - **VerseBlock / Pane** (`ui/screens/reader/ReaderScreen.kt`): one verse is a Column — the Arabic
-  pane and the shamsa share the first Row (so scripture never runs under the number), and every
-  translation/commentary pane below spans the **full width of the page**. The old 26 dp name column
-  is gone (round 4, D49): the layer's name rides the rule above its own pane. Each pane owns its
-  selection state and draws its own wash and 3 dp leading-edge bar.
+  pane and the verse-number marker share the first Row (so scripture never runs under the number), and
+  every translation/commentary pane below spans the **full width of the page**. The old 26 dp name
+  column is gone (round 4, D49): the layer's name rides the rule above its own pane. Each pane owns its
+  selection state and draws its own wash and `reader.selectionBar` (3 dp) leading-edge bar. **Round 7
+  (D58, revised):** the **verse frame wraps the Arabic pane AND the verse-number marker** as one
+  unit — 1 dp `hairline` + `radius.lg`, **verse number vertically centred**; `MahiMark` sits inside the
+  frame. **Translations are unframed** (the named `VerseDivider` rule separates layers); selection/playing
+  wash + edge bar drawn over; `reader.layerSpacing` separates stacked layers; `translationIndent` +
+  `VerseDivider` unchanged. **Round 7 (D57):** the layer-name label on `VerseDivider` is smaller
+  (`reader.dividerLabelSp`, Estedad).
 - **MushafBanner** (`ui/quran/MushafBanner.kt`): the surah heading as a **tazhib cartouche** (round
   4, D51) — the name in a pointed, tinted, double-ruled tablet, «سورۀ N» and «جزء N» in smaller
   tablets on the same axis, a double rule with a diamond knot between them, and a terminal knot at
@@ -595,7 +613,8 @@ geometry cannot disagree.
   `VerseDivider` is the rule above a layer's pane (round 4, D49): khatam star at the start, hairline,
   then at the **end** — set horizontally — the kind mark, the layer's name in Estedad, and the medium
   mark (gold voice, quiet qalam), closed by a boteh. It carries the **same horizontal padding as the
-  pane below it**, so the label and the rule line up with the text they name. With no label it is the
+  pane below it**, so the label and the rule line up with the text they name. The layer-name label is
+  **`reader.dividerLabelSp`** (≈11 sp, round 7 **D57**), smaller than `bodySmall`. With no label it is the
   plain ornament: khatam · hairline · three-diamond cluster · hairline · boteh.
   `BoundarySeparator`: a **double** hairline with the label centred on it inside a pointed
   **cartouche** (round 4, D51 — a rounded rectangle is an app chip, a cartouche is a heading). It
@@ -820,6 +839,14 @@ steps; each step row carries its explicit choices (D37):
 
 Save is the one accent action.
 
+**Round 7 — create a new layout from the Quran page.** The reader's layout sheet (header `layout`
+bubble) adds a **"create new layout"** row; it opens a `GlassSheet` hosting the **same editor body**
+(`PresetEditorBody`, extracted from `PresetEditorScreen`, backed by `PresetEditorViewModel`) —
+**every** configuration option the dedicated presets page offers (name, ordered add/remove steps,
+repeat, per-step reciter, translation/tafsir key + inline pack download, pinned audio, silence +
+pause-from-verse, save). On save it **activates** the new preset as the layout (`createdClientId` →
+`onSetLayout`). Nothing on the presets screen is hidden here.
+
 ### 10.7 Now Playing — the morph
 
 Owned by the shell (`ui/HawraaShell.kt` → `ui/screens/player/NowPlayingSheet.kt`): it is mounted
@@ -862,7 +889,11 @@ centred `GlassSurface(strong, Panel)` card at `radius.card`.
 ### 10.9 Quick move — the atlas (`ui/screens/reader/QuickMoveSheet.kt`)
 
 The reader's answer to "take me to al-Kahf 10" without a menu of four dropdowns (rounds 5–6,
-D54/D55). A `GlassSheet` in the shell palette: **a command line over a map of the book**.
+D54/D55). A `GlassSheet` in the shell palette. **Round 7:** a `GlassSegments` **tab** splits two
+modes — **`MAP`** (the atlas: **a command line over a map of the book**, below) and **`PAGES`**
+(`PageJumpPanel`, a dedicated, focused **page navigator**): one large target page, a prev/next
+stepper, a numeric field, `1…N`, clamped, jumping straight to that page's first verse via
+`MushafAtlas.indexOfPage` (the same index the map uses; can't disagree).
 
 ```
 ┌───────────────────────────────────────────┐

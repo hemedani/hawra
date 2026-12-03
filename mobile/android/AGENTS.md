@@ -37,7 +37,7 @@ app/src/main/kotlin/ir/hawraa/quran/
     ├── navigation/         # HawraaNavHost
     ├── components/         # shared composables — GlassSurface, GlassSheet, ScreenFrame, AppDock,
     │                       #   SelectionActionBox, EyeGlyph/PasswordReveal, *Icons.kt
-    ├── quran/              # mushaf rendering: QuranText, AyahOrnament, MushafBanner, QuranFont,
+    ├── quran/              # mushaf rendering: QuranText, AyahOrnament, MahiMark, MushafBanner, QuranFont,
     │                       #   MushafMarkers, Ornament, PageFrame, ReaderMarks
     └── screens/            # one package per screen (auth/, home/, reader/, history/, settings/,
                             #   downloads/, presets/); reader/ also holds MushafAtlas + QuickMoveSheet
@@ -183,7 +183,7 @@ Non-negotiables it encodes:
   answer "which surahs of this voice do I have" from `done` rows, so the grid cannot disagree with
   the queue and the schema stays at its current version.
 - **Session tracking**: pure state machine in `domain/` (no Android imports), driven by real UI/player events — never `Timer`/polling. Checkpoint every 10 s; recover orphaned sessions on launch as `interrupted`. Sessions append-only after finalize. Integer seconds for durations, epoch millis for timestamps.
-- **i18n/RTL**: every user-facing string in `res/values/strings.xml` (fa default) + `res/values-en/`. No hardcoded direction — use `LocalLayoutDirection`/start-end. **The whole verse block is always RTL** (plan 03 D34, amended by D44): Quran text and the Persian translation/commentary panes flow right-to-left even when the app locale is English; the ayah number sits **inside the shamsa**, and the pair lives on the **left in both locales**, with the layers' icon+name strips in the left gutter under it. Only chrome follows the locale. Per-app locales via `localeConfig` (fa, en).
+- **i18n/RTL**: every user-facing string in `res/values/strings.xml` (fa default) + `res/values-en/`. No hardcoded direction — use `LocalLayoutDirection`/start-end. **The whole verse block is always RTL** (plan 03 D34, amended by D44): Quran text and the Persian translation/commentary panes flow right-to-left even when the app locale is English; the ayah number sits **inside the verse-number marker** (`MahiMark`, round 7 D56; a drawn chamber that never spills), and the pair lives on the **left in both locales**, with the layers' icon+name strips in the left gutter under it. Surah names follow the app language (`SurahInfo.displayName`, round 7 D59). Only chrome follows the locale. Per-app locales via `localeConfig` (fa, en).
 - **Persian face = Estedad** (plan 03 D33, OFL): chrome, Persian content and the ayah numerals set in `Estedad` (`ui/theme/Fonts.kt`). Scripture never uses it — the mushaf face stays the split Scheherazade layers.
 - **Theming**: no color literals outside `ui/theme/`. Light + dark from day one; theme mode (light/dark/system) is a setting. The full token contract — palette, glass recipe, geometry, typography — is `docs/DESIGN.md`.
 

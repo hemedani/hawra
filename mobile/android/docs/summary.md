@@ -453,7 +453,7 @@ mobile/android/
         │   │       │                       #   SelectionActionBox, SegmentedPill, ChevronIcon/DiamondBullet
         │   │       │                       #   player/ (Transport, Scrubber, PlayerParts)
         │   │       ├── quran/              # QuranFont, QuranText (two ink layers + muted spans),
-        │   │       │                       #   QuranTypeScale, AyahOrnament (licensed icon),
+        │   │       │                       #   QuranTypeScale, AyahOrnament (licensed icon, player card), MahiMark (verse number, drawn),
         │   │       │                       #   MushafBanner, SurahName, MushafMarkers (dividers +
         │   │       │                       #   BoundarySeparator/BoundaryText), Ornament (every motif,
         │   │       │                       #   incl. pageTurn), PageFrame (jadval), ReaderMarks
@@ -713,10 +713,11 @@ shadda of the `uni0647.fina.allah` ligature).
   become `SpanStyle`s on the one shaped layout — splitting the string would break joining, which is
   the §9 trap again.
 - Readability reference: **Ketab Mobin** (cafebazaar.ir/app/com.ketabmobin.app).
-- **Ayah marker** = Delapouite's "Rub el Hizb" (game-icons.net, CC BY 3.0) as
-  `res/drawable/ayah_marker.xml`; the only edit is dropping its central ring so the number fits.
-  Attribution is shown in Settings (CC BY requires it) and recorded in
-  `assets/licenses/ayah-marker-game-icons.txt`.
+- **Verse-number marker** (round 7, D56) = `ui/quran/MahiMark.kt`, **drawn in code** — a Persian
+  numeral in a rounded chamber with khatam corner ticks + sine-wave rim; adaptive width + `mahiNumberScale`
+  so a large number never spills. **`AyahOrnament`** = Delapouite's "Rub el Hizb" (game-icons.net, CC BY 3.0)
+  `res/drawable/ayah_marker.xml` (central ring dropped) retained for the **player's featured-verse card**;
+  attribution shown in Settings + `assets/licenses/ayah-marker-game-icons.txt`.
 - **Recitation is per ayah, streamed, and disk-cached.** `assets/quran/recitations-v1.json` is the
   catalogue; each reciter carries a URL template filled by `domain/recitation/AyahUrl.kt` —
   `{ayah}` for the **global** ayah number (1…6236, Hafs order) and `{surah3}{ayah3}` for the padded
