@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 
@@ -43,7 +44,7 @@ fun GlassChip(
 
     Text(
         text = label,
-        style = MaterialTheme.typography.labelMedium,
+        style = MaterialTheme.typography.labelMedium.copy(fontFamily = Estedad),
         color = if (selected) glass.accent else glass.textSecondary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

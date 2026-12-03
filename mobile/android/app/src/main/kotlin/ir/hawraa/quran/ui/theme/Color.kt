@@ -99,7 +99,7 @@ val AuroraRamps = listOf(
 )
 
 // --- The mushaf surface (opaque by design — never mixed with translucent chrome) ---
-val PageLight = Color(0xFFFDFDFE)
+val PageLight = Color(0xFFF3EEE0)
 val PageVariantLight = Color(0xFFF4F7F9)
 val LetterInkLight = Color(0xFF16202A)
 val MarkInkLight = Color(0xFF8A6A28)

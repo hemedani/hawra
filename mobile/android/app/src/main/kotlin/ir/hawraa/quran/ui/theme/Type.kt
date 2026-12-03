@@ -24,6 +24,31 @@ val HawraaTypography = Typography(
 )
 
 /**
+ * Persian-app variant: the **Estedad** face on every slot, so Persian UI chrome + content is
+ * Estedad everywhere — not only where a call site explicitly opts in (round 7: no Persian text on
+ * system sans). Latin app uses [HawraaTypography]; scripture uses `QuranFont`, never this.
+ */
+val HawraaTypographyPersian = HawraaTypography.withFont(Estedad)
+
+private fun Typography.withFont(family: FontFamily): Typography = Typography(
+    displayLarge = displayLarge.copy(fontFamily = family),
+    displayMedium = displayMedium.copy(fontFamily = family),
+    displaySmall = displaySmall.copy(fontFamily = family),
+    headlineLarge = headlineLarge.copy(fontFamily = family),
+    headlineMedium = headlineMedium.copy(fontFamily = family),
+    headlineSmall = headlineSmall.copy(fontFamily = family),
+    titleLarge = titleLarge.copy(fontFamily = family),
+    titleMedium = titleMedium.copy(fontFamily = family),
+    titleSmall = titleSmall.copy(fontFamily = family),
+    bodyLarge = bodyLarge.copy(fontFamily = family),
+    bodyMedium = bodyMedium.copy(fontFamily = family),
+    bodySmall = bodySmall.copy(fontFamily = family),
+    labelLarge = labelLarge.copy(fontFamily = family),
+    labelMedium = labelMedium.copy(fontFamily = family),
+    labelSmall = labelSmall.copy(fontFamily = family),
+)
+
+/**
  * The design token `caption` (12 / 16, 400) from DESIGN.md §5.2 — metadata and the
  * scrubber's clocks. Material has no caption slot, so it rides on [Typography.bodySmall].
  */

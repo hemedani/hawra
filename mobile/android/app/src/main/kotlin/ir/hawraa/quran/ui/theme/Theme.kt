@@ -1,11 +1,14 @@
 package ir.hawraa.quran.ui.theme
 
+import ir.hawraa.quran.ui.appLocale
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -130,7 +133,13 @@ fun HawraaTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = HawraaTypography,
+            // Round 7 (D-Estedad): the Persian app uses Estedad on every text slot, not only where
+            // a call site opts in; Latin app keeps system sans. Scripture uses QuranFont, untouched.
+            typography = if (LocalConfiguration.current.appLocale().language == "fa") {
+                HawraaTypographyPersian
+            } else {
+                HawraaTypography
+            },
             content = content,
         )
     }

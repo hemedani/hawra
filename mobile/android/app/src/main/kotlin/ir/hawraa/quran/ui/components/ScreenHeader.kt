@@ -171,7 +171,7 @@ fun GlassHeader(
                                 ) {
                                     Text(
                                         text = overline.uppercase(),
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = Estedad),
                                         color = tokens.textSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -201,7 +201,7 @@ fun GlassHeader(
                                 ) {
                                     Text(
                                         text = subtitle,
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = Estedad),
                                         color = tokens.textSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
