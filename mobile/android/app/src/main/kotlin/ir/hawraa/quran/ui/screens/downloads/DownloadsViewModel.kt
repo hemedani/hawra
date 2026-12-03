@@ -22,8 +22,11 @@ import ir.hawraa.quran.domain.download.ReciterInfo
 import ir.hawraa.quran.domain.download.ResolvedRange
 import ir.hawraa.quran.domain.download.VerseCoverage
 import ir.hawraa.quran.domain.download.VerseSpan
+import ir.hawraa.quran.domain.media.MediaContentType
 import ir.hawraa.quran.domain.media.MediaEdition
+import ir.hawraa.quran.domain.quran.ContentLayer
 import ir.hawraa.quran.domain.quran.ContentPackEntry
+import ir.hawraa.quran.domain.quran.LayerKind
 import ir.hawraa.quran.domain.quran.MushafIndex
 import ir.hawraa.quran.domain.quran.QuranPage
 import javax.inject.Inject
@@ -73,6 +76,35 @@ data class EditionGroup(
 /** What the MEDIA tab can do with one written pack right now (plan 09 task 5). */
 enum class WrittenPackStatus { AVAILABLE, INSTALLING, REMOVING, INSTALLED }
 
+/**
+ * Where a **translation's written text** lives on this device (plan 10 MD6). The Downloads MEDIA tab
+ * groups text and audio per translation, so a row needs to know whether the text is already in the
+ * app, installed as a pack, or still to be fetched.
+ */
+enum class TranslationTextStatus { BUNDLED, INSTALLED, DOWNLOADABLE, NONE }
+
+/**
+ * One translation seen as the reader thinks about it: its **text** and its **audio**, separately
+ * (plan 10 MD6). Built by joining the bundled/installed content layers, the downloadable pack
+ * catalogue, and the verified spoken editions on the translation key.
+ */
+data class TranslationAsset(
+    val key: String,
+    val nameFa: String,
+    val nameEn: String,
+    val textStatus: TranslationTextStatus,
+    /** The pack to install/remove, when the text is a downloadable pack; null when bundled. */
+    val pack: ContentPackEntry? = null,
+    /** The verified guya edition that narrates this text, when one exists. */
+    val audio: MediaEdition? = null,
+) {
+    fun displayName(persian: Boolean): String =
+        if (persian) nameFa.ifBlank { nameEn } else nameEn.ifBlank { nameFa }
+
+    /** Whether the MEDIA row's text action can do anything (a bundled text has no action). */
+    val hasTextAction: Boolean get() = textStatus != TranslationTextStatus.BUNDLED && pack != null
+}
+
 /** One reciter's row in the browse list, with what this device already holds from it. */
 data class VoiceCard(
     val reciter: ReciterInfo,
@@ -105,6 +137,10 @@ data class DownloadsUiState(
     val textPacks: List<ContentPackEntry> = emptyList(),
     /** Keys of the written packs installed on this device (plan 09 AD41). */
     val installedPacks: Set<String> = emptySet(),
+    /** The content's translation layers (bundled + installed), in registry order (plan 10 MD6). */
+    val translationLayers: List<ContentLayer> = emptyList(),
+    /** The content's tafsir layers (bundled + installed), in registry order. */
+    val tafsirLayers: List<ContentLayer> = emptyList(),
     /** The written pack being installed or removed right now, or null. */
     val busyPack: String? = null,
     /** Whether [busyPack] is being removed rather than installed, so the row can say which. */
@@ -144,6 +180,50 @@ data class DownloadsUiState(
         busyPack == key -> if (busyPackRemoving) WrittenPackStatus.REMOVING else WrittenPackStatus.INSTALLING
         key in installedPacks -> WrittenPackStatus.INSTALLED
         else -> WrittenPackStatus.AVAILABLE
+    }
+
+    /**
+     * The translations grouped for the MEDIA tab (plan 10 MD6): bundled/installed layers first (in
+     * registry order), then the catalogue packs the device has not installed, each carrying its
+     * separate **text** status and **audio** edition. A spoken edition whose text is neither bundled
+     * nor a pack still gets a row (audio only), so nothing the reader can download disappears.
+     */
+    fun translationAssets(): List<TranslationAsset> =
+        assetsFor(LayerKind.TRANSLATION, MediaContentType.TRANSLATION, translationLayers)
+
+    /** The same grouping for commentaries/tafsirs. */
+    fun tafsirAssets(): List<TranslationAsset> =
+        assetsFor(LayerKind.TAFSIR, MediaContentType.TAFSIR, tafsirLayers)
+
+    private fun assetsFor(
+        kind: LayerKind,
+        contentType: MediaContentType,
+        layers: List<ContentLayer>,
+    ): List<TranslationAsset> {
+        val byKey = LinkedHashMap<String, TranslationAsset>()
+        for (layer in layers.filter { it.kind == kind }) {
+            val status = if (layer.key in installedPacks) {
+                TranslationTextStatus.INSTALLED
+            } else {
+                TranslationTextStatus.BUNDLED
+            }
+            byKey[layer.key] = TranslationAsset(layer.key, layer.nameFa, layer.nameEn, status)
+        }
+        for (pack in textPacks.filter { it.kind == kind }) {
+            val existing = byKey[pack.key]
+            byKey[pack.key] = if (existing != null) {
+                existing.copy(textStatus = TranslationTextStatus.INSTALLED, pack = pack)
+            } else {
+                TranslationAsset(pack.key, pack.nameFa, pack.nameEn, TranslationTextStatus.DOWNLOADABLE, pack = pack)
+            }
+        }
+        for (edition in mediaEditions.filter { it.contentType == contentType }) {
+            val key = edition.textKey?.takeIf { it.isNotBlank() } ?: continue
+            val existing = byKey[key]
+            byKey[key] = (existing ?: TranslationAsset(key, edition.labelFa, edition.labelEn, TranslationTextStatus.NONE))
+                .copy(audio = edition)
+        }
+        return byKey.values.toList()
     }
 
     /** The spoken edition the sheet is showing, or null. */
@@ -312,6 +392,24 @@ class DownloadsViewModel @Inject constructor(
         loadCatalogue()
         loadMedia()
         loadPacks()
+        loadLayers()
+    }
+
+    /**
+     * The content's translation/tafsir layers, for the per-translation grouping (plan 10 MD6).
+     * Re-read after an install/remove so a newly installed pack moves from "downloadable" to
+     * "installed" and a bundled layer (Ansarian, Maleki) is named from the registry, not the pack.
+     */
+    private fun loadLayers() {
+        viewModelScope.launch {
+            val layers = runCatching { content.content().layers }.getOrDefault(emptyList())
+            _state.update {
+                it.copy(
+                    translationLayers = layers.filter { l -> l.kind == LayerKind.TRANSLATION },
+                    tafsirLayers = layers.filter { l -> l.kind == LayerKind.TAFSIR },
+                )
+            }
+        }
     }
 
     /** The bundled written-pack catalogue, plus the live set the device has installed. */
@@ -584,7 +682,7 @@ class DownloadsViewModel @Inject constructor(
         viewModelScope.launch {
             val result = packs.download(entry)
             _state.update { it.copy(busyPack = null, busyPackRemoving = false) }
-            result.onFailure { error ->
+            result.onSuccess { loadLayers() }.onFailure { error ->
                 _state.update { it.copy(notice = DownloadNotice.Failed(error.message)) }
             }
         }
@@ -597,6 +695,7 @@ class DownloadsViewModel @Inject constructor(
         viewModelScope.launch {
             packs.remove(key)
             _state.update { it.copy(busyPack = null, busyPackRemoving = false) }
+            loadLayers()
         }
     }
 

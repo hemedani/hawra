@@ -36,6 +36,7 @@ import ir.hawraa.quran.domain.download.VerseCoverage
 import ir.hawraa.quran.domain.download.VerseSpan
 import ir.hawraa.quran.domain.media.MediaContentType
 import ir.hawraa.quran.domain.media.MediaEdition
+import ir.hawraa.quran.domain.quran.ContentLayer
 import ir.hawraa.quran.domain.quran.ContentPackEntry
 import ir.hawraa.quran.domain.quran.LayerKind
 import ir.hawraa.quran.ui.LocalizedApp
@@ -244,31 +245,52 @@ class DownloadsScreenshotTest {
         pageCount = 604,
     )
 
+    /** The bundled translation layers a fresh device carries (plan 10): Ansarian + Maleki. */
+    private fun textLayer(key: String, nameFa: String, nameEn: String, kind: LayerKind = LayerKind.TRANSLATION) =
+        ContentLayer(key, kind, nameFa, nameEn, if (kind == LayerKind.TAFSIR) "ar" else "fa")
+
+    private val bundledTextLayers = listOf(
+        textLayer("fa.ansarian", "ترجمه انصاریان", "Ansarian (Persian)"),
+        textLayer("fa.maleki", "ترجمهٔ خواندنی ملکی", "Maleki (Persian)"),
+    )
+
     /** The spoken-media tab: translations and tafsir, each its own card (plan 08 AD17). */
     private fun mediaState() = DownloadsUiState(
         loading = false,
         tab = DownloadsTab.MEDIA,
         tabChosen = true,
         mediaEditions = mediaEditions,
+        translationLayers = bundledTextLayers,
         freeBytes = 48L * 1024 * 1024 * 1024,
         pageCount = 604,
     )
 
-    /** The MEDIA tab with written packs: one installed, one still to fetch. */
+    /** The MEDIA tab with written packs: one installed, one still to fetch (plan 10 MD6). */
     private fun writtenState(
         installed: Set<String> = emptySet(),
         busy: String? = null,
-    ) = DownloadsUiState(
-        loading = false,
-        tab = DownloadsTab.MEDIA,
-        tabChosen = true,
-        mediaEditions = mediaEditions,
-        textPacks = textPacks,
-        installedPacks = installed,
-        busyPack = busy,
-        freeBytes = 48L * 1024 * 1024 * 1024,
-        pageCount = 604,
-    )
+    ): DownloadsUiState {
+        // An installed pack is already merged into the content layers; a downloadable one is not.
+        val installedTranslationLayers = textPacks
+            .filter { it.kind == LayerKind.TRANSLATION && it.key in installed }
+            .map { textLayer(it.key, it.nameFa, it.nameEn) }
+        val installedTafsirLayers = textPacks
+            .filter { it.kind == LayerKind.TAFSIR && it.key in installed }
+            .map { textLayer(it.key, it.nameFa, it.nameEn, LayerKind.TAFSIR) }
+        return DownloadsUiState(
+            loading = false,
+            tab = DownloadsTab.MEDIA,
+            tabChosen = true,
+            mediaEditions = mediaEditions,
+            textPacks = textPacks,
+            installedPacks = installed,
+            busyPack = busy,
+            translationLayers = bundledTextLayers + installedTranslationLayers,
+            tafsirLayers = installedTafsirLayers,
+            freeBytes = 48L * 1024 * 1024 * 1024,
+            pageCount = 604,
+        )
+    }
 
     /** One spoken edition's sheet, mid-pick: surahs 2–5 with al-Baqarah already narrated. */
     private fun mediaSheetState() = DownloadsUiState(
@@ -465,7 +487,8 @@ class DownloadsScreenshotTest {
     @Test
     fun media_light_fa() {
         stage(AppLanguage.PERSIAN, ThemeMode.LIGHT, mediaState())
-        composeRule.onNodeWithTag("download_media_ansarian-guya-ayah-mobin").assertIsDisplayed()
+        composeRule.onNodeWithTag("download_translation_fa.ansarian").assertIsDisplayed()
+        composeRule.onNodeWithTag("download_audio_open_fa.ansarian").assertIsDisplayed()
         composeRule.onNodeWithTag("download_media_tafsir-group").assertIsDisplayed()
         capture("downloads-media-light-fa.png")
     }
@@ -473,13 +496,13 @@ class DownloadsScreenshotTest {
     @Test
     fun media_dark_en() {
         stage(AppLanguage.ENGLISH, ThemeMode.DARK, mediaState())
-        composeRule.onNodeWithTag("download_media_ansarian-guya-ayah-mobin").assertIsDisplayed()
+        composeRule.onNodeWithTag("download_translation_fa.ansarian").assertIsDisplayed()
         capture("downloads-media-dark-en.png")
     }
 
     /**
-     * The written-text section above the spoken sections (plan 09 task 5b): one installed layer with
-     * its remove action, one still to fetch with its install action and size.
+     * The per-translation card (plan 10 MD6): a bundled text reads "built in", an installed pack
+     * offers remove, a still-to-fetch pack offers install with its size — text and audio separate.
      */
     @Test
     fun media_written_light_fa() {
@@ -488,9 +511,9 @@ class DownloadsScreenshotTest {
             ThemeMode.LIGHT,
             writtenState(installed = setOf("fa.fooladvand")),
         )
-        composeRule.onNodeWithTag("download_pack_fa.fooladvand").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("download_pack_remove_fa.fooladvand").assertIsDisplayed()
-        composeRule.onNodeWithTag("download_pack_install_ar.muyassar").assertIsDisplayed()
+        composeRule.onNodeWithTag("download_translation_fa.fooladvand").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("download_text_remove_fa.fooladvand").assertIsDisplayed()
+        composeRule.onNodeWithTag("download_text_install_ar.muyassar").performScrollTo().assertIsDisplayed()
         capture("downloads-media-written-light-fa.png")
     }
 
@@ -502,9 +525,9 @@ class DownloadsScreenshotTest {
             ThemeMode.DARK,
             writtenState(busy = "ar.muyassar"),
         )
-        composeRule.onNodeWithTag("download_pack_ar.muyassar").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("download_pack_busy_ar.muyassar").assertIsDisplayed()
-        composeRule.onAllNodesWithTag("download_pack_install_ar.muyassar").assertCountEquals(0)
+        composeRule.onNodeWithTag("download_translation_ar.muyassar").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("download_text_busy_ar.muyassar").assertIsDisplayed()
+        composeRule.onAllNodesWithTag("download_text_install_ar.muyassar").assertCountEquals(0)
         capture("downloads-media-written-dark-en.png")
     }
 

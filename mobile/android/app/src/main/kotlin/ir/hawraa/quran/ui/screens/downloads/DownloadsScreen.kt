@@ -60,8 +60,6 @@ import ir.hawraa.quran.domain.download.VerseCoverage
 import ir.hawraa.quran.domain.download.VerseSpan
 import ir.hawraa.quran.domain.media.MediaContentType
 import ir.hawraa.quran.domain.media.MediaEdition
-import ir.hawraa.quran.domain.quran.ContentPackEntry
-import ir.hawraa.quran.domain.quran.LayerKind
 import ir.hawraa.quran.domain.quran.toPersianDigits
 import ir.hawraa.quran.domain.recitation.AyahNumbering
 import ir.hawraa.quran.ui.appLocale
@@ -853,11 +851,14 @@ private fun regionLabel(countryCode: String, locale: Locale): String {
 // ---- spoken media -------------------------------------------------------------------
 
 /**
- * The spoken-media tab: verse-by-verse translations (ترجمه‌گویا) and tafsir (تفسیرگویا).
+ * The media tab: every translation and tafsir as **one card with two separate actions** — its
+ * written **text** and its spoken **audio** (plan 10 MD6, superseding the two unrelated lists of
+ * plan 09). The reader who wants to *read* Maleki and the one who wants to *hear* it act on the same
+ * card, independently: Ansarian/Maleki text reads "built in", a downloadable pack offers install, an
+ * installed pack offers remove, and the audio row opens the same verse-by-verse span sheet.
  *
- * They are a destination of their own rather than entries in the reciter list (plan 08 AD17): a reader
- * who wants Ansarian's narration is not scrolling 31 tilāwa voices, and the two are priced differently
- * anyway. Recitation still comes from the voices tab; this is the audio that *narrates the text*.
+ * A translation with no verified narration yet still shows its card with an honest "no audio" line
+ * (plan 08 AD37) rather than disappearing — the absence is a fact the reader is owed.
  */
 @Composable
 private fun MediaTab(
@@ -869,12 +870,12 @@ private fun MediaTab(
 ) {
     val geometry = LocalHawraaGeometry.current
     val glass = LocalGlassColors.current
-    val translations = state.mediaEditions.filter { it.contentType == MediaContentType.TRANSLATION }
-    val tafsirs = state.mediaEditions.filter { it.contentType == MediaContentType.TAFSIR }
+    val translations = state.translationAssets()
+    val tafsirs = state.tafsirAssets()
 
     Spacer(Modifier.height(geometry.spacing.xl))
 
-    if (state.loading && state.mediaEditions.isEmpty() && state.textPacks.isEmpty()) {
+    if (state.loading && translations.isEmpty() && tafsirs.isEmpty()) {
         SkeletonRows(
             count = 3,
             modifier = Modifier.oceanEntrance(0).testTag("download_media_loading"),
@@ -882,7 +883,13 @@ private fun MediaTab(
         return
     }
 
-    if (state.mediaEditions.isEmpty() && state.textPacks.isEmpty()) {
+    // Install/remove feedback is in place, not a snackbar (DESIGN.md §10.5).
+    state.notice?.let { notice ->
+        NoticeLine(notice = notice, persian = persian)
+        Spacer(Modifier.height(geometry.spacing.md))
+    }
+
+    if (translations.isEmpty() && tafsirs.isEmpty()) {
         EmptyState(
             icon = "translate",
             title = stringResource(R.string.downloads_media_empty),
@@ -891,61 +898,28 @@ private fun MediaTab(
         return
     }
 
-    // Install/remove feedback is in place, not a snackbar (DESIGN.md §10.5). The library tab shows
-    // this too, but a pack failure happens here and must not be silent.
-    state.notice?.let { notice ->
-        NoticeLine(notice = notice, persian = persian)
-        Spacer(Modifier.height(geometry.spacing.md))
-    }
-
-    var ordinal = 0
-
-    // Written text (plan 09 AD43) comes first: a reader who wants to *read* Fooladvand reaches the
-    // section without scrolling past the spoken editions, and the two are labelled so nobody mistakes
-    // a downloaded translation for a narration.
-    if (state.textPacks.isNotEmpty()) {
-        SectionTitle(stringResource(R.string.downloads_media_written))
-        state.textPacks.forEachIndexed { index, entry ->
-            WrittenPackRow(
-                entry = entry,
+    if (translations.isNotEmpty()) {
+        SectionTitle(stringResource(R.string.downloads_media_translation))
+        translations.forEachIndexed { index, asset ->
+            TranslationCard(
+                asset = asset,
                 persian = persian,
-                status = state.packStatus(entry.key),
-                onInstall = { onInstallPack(entry.key) },
-                onRemove = { onRemovePack(entry.key) },
+                packStatus = state.packStatus(asset.key),
+                held = asset.audio?.let { state.holdings.filter { h -> h.reciterKey == it.key } }.orEmpty(),
+                onInstall = { onInstallPack(asset.key) },
+                onRemove = { onRemovePack(asset.key) },
+                onOpenAudio = { asset.audio?.let { onOpenMedia(it.key) } },
                 modifier = Modifier.oceanEntrance(index + 1),
             )
             Spacer(Modifier.height(geometry.spacing.md))
         }
-        Spacer(Modifier.height(geometry.spacing.sm))
-    }
-
-    SectionTitle(stringResource(R.string.downloads_media_translation))
-    if (translations.isEmpty()) {
-        Text(
-            text = stringResource(R.string.downloads_media_empty),
-            style = MaterialTheme.typography.bodySmall,
-            color = glass.textSecondary,
-        )
-    }
-    translations.forEach { edition ->
-        val index = ordinal++
-        MediaCardRow(
-            edition = edition,
-            ordinal = index + 1,
-            persian = persian,
-            held = state.holdings.filter { it.reciterKey == edition.key },
-            onClick = { onOpenMedia(edition.key) },
-            modifier = Modifier.oceanEntrance(index + 2),
-        )
-        Spacer(Modifier.height(geometry.spacing.md))
     }
 
     Spacer(Modifier.height(geometry.spacing.sm))
     SectionTitle(stringResource(R.string.downloads_media_tafsir))
     if (tafsirs.isEmpty()) {
-        // No verified verse-by-verse tafsir exists yet (plan 08 AD37). The section is shown, not
-        // hidden, so the absence is an honest "not yet" instead of a missing feature the reader
-        // cannot tell apart from a bug.
+        // No verified verse-by-verse tafsir exists yet (plan 08 AD37). Shown, not hidden, so the
+        // absence is an honest "not yet" rather than a feature the reader cannot tell from a bug.
         GlassSurface(
             modifier = Modifier.fillMaxWidth().testTag("download_media_tafsir-group"),
             shape = RoundedCornerShape(geometry.radius.card),
@@ -959,138 +933,35 @@ private fun MediaTab(
             )
         }
     }
-    tafsirs.forEach { edition ->
-        val index = ordinal++
-        MediaCardRow(
-            edition = edition,
-            ordinal = index + 1,
+    tafsirs.forEachIndexed { index, asset ->
+        TranslationCard(
+            asset = asset,
             persian = persian,
-            held = state.holdings.filter { it.reciterKey == edition.key },
-            onClick = { onOpenMedia(edition.key) },
-            modifier = Modifier.oceanEntrance(index + 2),
+            packStatus = state.packStatus(asset.key),
+            held = asset.audio?.let { state.holdings.filter { h -> h.reciterKey == it.key } }.orEmpty(),
+            onInstall = { onInstallPack(asset.key) },
+            onRemove = { onRemovePack(asset.key) },
+            onOpenAudio = { asset.audio?.let { onOpenMedia(it.key) } },
+            modifier = Modifier.oceanEntrance(index + 1),
         )
         Spacer(Modifier.height(geometry.spacing.md))
     }
 }
 
 /**
- * One written layer: a translation or a tafsir the reader can install as a single file (plan 09).
- *
- * The row carries its own action rather than opening a sheet: a pack is one whole-Quran file with
- * nothing to pick, so an install is one tap. The kind icon, verse count and licence make clear that
- * this is *text*, distinct from the spoken cards below it.
+ * One translation/tafsir: a header, then a **text** line and an **audio** line, each with its own
+ * action (plan 10 MD6). The two are deliberately separate rows, not one button — "read it" and "hear
+ * it" are different downloads that cost different space.
  */
 @Composable
-private fun WrittenPackRow(
-    entry: ContentPackEntry,
+private fun TranslationCard(
+    asset: TranslationAsset,
     persian: Boolean,
-    status: WrittenPackStatus,
+    packStatus: WrittenPackStatus,
+    held: List<EditionHolding>,
     onInstall: () -> Unit,
     onRemove: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val geometry = LocalHawraaGeometry.current
-    val glass = LocalGlassColors.current
-    val isTafsir = entry.kind == LayerKind.TAFSIR
-    val kindLabel = stringResource(
-        if (isTafsir) R.string.downloads_pack_kind_tafsir else R.string.downloads_pack_kind_translation,
-    )
-
-    GlassSurface(
-        modifier = modifier.fillMaxWidth().testTag("download_pack_${entry.key}"),
-        shape = RoundedCornerShape(geometry.radius.card),
-        rimLight = false,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = geometry.spacing.lg, vertical = geometry.spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.md),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(geometry.tiles.lg)
-                    .clip(RoundedCornerShape(geometry.radius.tile))
-                    .background(glass.glassFill),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    name = if (isTafsir) "book" else "translate",
-                    contentDescription = kindLabel,
-                    tint = glass.accentTeal,
-                    size = geometry.icons.lg,
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = entry.displayName(persian),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = glass.text,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = listOfNotNull(
-                        kindLabel,
-                        sizeLabel(entry.bytes, persian),
-                        stringResource(
-                            R.string.downloads_pack_verses,
-                            digits(entry.verseCount, persian),
-                        ),
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = glass.textTertiary,
-                )
-                if (entry.license.isNotBlank()) {
-                    Text(
-                        text = stringResource(R.string.downloads_pack_license, entry.license),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = glass.textTertiary,
-                    )
-                }
-            }
-            when (status) {
-                WrittenPackStatus.INSTALLED -> TextAction(
-                    label = stringResource(R.string.downloads_pack_remove),
-                    onClick = onRemove,
-                    tint = glass.danger,
-                    tag = "download_pack_remove_${entry.key}",
-                )
-
-                WrittenPackStatus.INSTALLING -> Text(
-                    text = stringResource(R.string.downloads_pack_busy),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = glass.textSecondary,
-                    modifier = Modifier.testTag("download_pack_busy_${entry.key}"),
-                )
-
-                WrittenPackStatus.REMOVING -> Text(
-                    text = stringResource(R.string.downloads_pack_removing),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = glass.textSecondary,
-                    modifier = Modifier.testTag("download_pack_removing_${entry.key}"),
-                )
-
-                WrittenPackStatus.AVAILABLE -> TextAction(
-                    label = stringResource(R.string.downloads_pack_install),
-                    onClick = onInstall,
-                    tint = glass.accentTeal,
-                    tag = "download_pack_install_${entry.key}",
-                )
-            }
-        }
-    }
-}
-
-/** One spoken edition in the browse list — the row is the tap target, as for a voice. */
-@Composable
-private fun MediaCardRow(
-    edition: MediaEdition,
-    ordinal: Int,
-    persian: Boolean,
-    held: List<EditionHolding>,
-    onClick: () -> Unit,
+    onOpenAudio: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val geometry = LocalHawraaGeometry.current
@@ -1104,65 +975,168 @@ private fun MediaCardRow(
     }
 
     GlassSurface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(geometry.radius.card))
-            .clickable(onClick = onClick)
-            .testTag("download_media_${edition.key}")
-            .semantics { contentDescription = edition.displayLabel(persian) },
+        modifier = modifier.fillMaxWidth().testTag("download_translation_${asset.key}"),
         shape = RoundedCornerShape(geometry.radius.card),
         rimLight = false,
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = geometry.spacing.lg, vertical = geometry.spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.md),
         ) {
-            PaletteTile(
-                seedKey = edition.key,
-                number = digits(ordinal, persian),
-                size = geometry.tiles.lg,
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = edition.displayLabel(persian),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = glass.text,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = listOfNotNull(
-                        stringResource(R.string.downloads_verse_by_verse),
-                        edition.bitrateKbps.takeIf { it > 0 }?.let { bitrateLabel(it, persian) },
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = glass.textTertiary,
-                )
-                if (heldVerses > 0) {
-                    Spacer(Modifier.height(geometry.spacing.xs))
-                    Text(
-                        text = stringResource(
-                            R.string.downloads_held,
-                            digits(heldVerses, persian),
-                            sizeLabel(heldBytes, persian),
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = glass.accentTeal,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(geometry.spacing.md),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(geometry.tiles.lg)
+                        .clip(RoundedCornerShape(geometry.radius.tile))
+                        .background(glass.glassFill),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        name = "translate",
+                        contentDescription = null,
+                        tint = glass.accentTeal,
+                        size = geometry.icons.lg,
                     )
-                    Spacer(Modifier.height(geometry.spacing.sm))
-                    CoverageBar(fraction = coverage, color = glass.accentTeal)
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = asset.displayName(persian),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = glass.text,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                    if (asset.pack?.license?.isNotBlank() == true) {
+                        Text(
+                            text = stringResource(R.string.downloads_pack_license, asset.pack.license),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = glass.textTertiary,
+                        )
+                    }
                 }
             }
-            Icon(
-                name = "download",
-                contentDescription = null,
-                tint = if (heldVerses > 0) glass.accentTeal else glass.textTertiary,
-                size = geometry.icons.lg,
-            )
+
+            Spacer(Modifier.height(geometry.spacing.md))
+
+            // ---- text line ----
+            AssetLine(
+                label = stringResource(R.string.downloads_asset_text),
+                detail = when (asset.textStatus) {
+                    TranslationTextStatus.BUNDLED -> stringResource(R.string.downloads_text_bundled)
+                    TranslationTextStatus.INSTALLED ->
+                        asset.pack?.let { sizeLabel(it.bytes, persian) } ?: stringResource(R.string.downloads_text_installed)
+                    TranslationTextStatus.DOWNLOADABLE ->
+                        asset.pack?.let { sizeLabel(it.bytes, persian) }.orEmpty()
+                    TranslationTextStatus.NONE -> stringResource(R.string.downloads_text_none)
+                },
+            ) {
+                when {
+                    asset.textStatus == TranslationTextStatus.BUNDLED ||
+                        asset.textStatus == TranslationTextStatus.NONE -> Unit
+                    packStatus == WrittenPackStatus.INSTALLING ||
+                        packStatus == WrittenPackStatus.REMOVING -> Text(
+                        text = stringResource(
+                            if (packStatus == WrittenPackStatus.REMOVING) {
+                                R.string.downloads_pack_removing
+                            } else {
+                                R.string.downloads_pack_busy
+                            },
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = glass.textSecondary,
+                        modifier = Modifier.testTag("download_text_busy_${asset.key}"),
+                    )
+                    packStatus == WrittenPackStatus.INSTALLED -> TextAction(
+                        label = stringResource(R.string.downloads_pack_remove),
+                        onClick = onRemove,
+                        tint = glass.danger,
+                        tag = "download_text_remove_${asset.key}",
+                    )
+                    else -> TextAction(
+                        label = stringResource(R.string.downloads_pack_install),
+                        onClick = onInstall,
+                        tint = glass.accentTeal,
+                        tag = "download_text_install_${asset.key}",
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(geometry.spacing.sm))
+
+            // ---- audio line ----
+            AssetLine(
+                label = stringResource(R.string.downloads_asset_audio),
+                detail = if (asset.audio != null) {
+                    listOfNotNull(
+                        stringResource(R.string.downloads_verse_by_verse),
+                        asset.audio.bitrateKbps.takeIf { it > 0 }?.let { bitrateLabel(it, persian) },
+                    ).joinToString(" · ")
+                } else {
+                    stringResource(R.string.downloads_audio_none)
+                },
+            ) {
+                if (asset.audio != null) {
+                    TextAction(
+                        label = stringResource(R.string.downloads_audio_action),
+                        onClick = onOpenAudio,
+                        tint = glass.accent,
+                        tag = "download_audio_open_${asset.key}",
+                    )
+                }
+            }
+
+            if (heldVerses > 0) {
+                Spacer(Modifier.height(geometry.spacing.sm))
+                Text(
+                    text = stringResource(
+                        R.string.downloads_held,
+                        digits(heldVerses, persian),
+                        sizeLabel(heldBytes, persian),
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = glass.accentTeal,
+                )
+                Spacer(Modifier.height(geometry.spacing.sm))
+                CoverageBar(fraction = coverage, color = glass.accentTeal)
+            }
         }
+    }
+}
+
+/** One labelled line of a translation card: a word for the kind, a detail, and an optional action. */
+@Composable
+private fun AssetLine(
+    label: String,
+    detail: String,
+    action: @Composable () -> Unit = {},
+) {
+    val geometry = LocalHawraaGeometry.current
+    val glass = LocalGlassColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = glass.textTertiary,
+            )
+            if (detail.isNotBlank()) {
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = glass.textSecondary,
+                )
+            }
+        }
+        action()
     }
 }
 
