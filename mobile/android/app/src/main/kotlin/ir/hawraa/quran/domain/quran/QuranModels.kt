@@ -81,6 +81,7 @@ data class QuranVerse(
 /** Translation keys known to the bundled content. */
 object TranslationKeys {
     const val ANSARIAN = "fa.ansarian"
+    const val MALEKI = "fa.maleki"
     const val FOOLADVAND = "fa.fooladvand"
     const val KHORRAMSHAHI = "fa.khorramshahi"
 

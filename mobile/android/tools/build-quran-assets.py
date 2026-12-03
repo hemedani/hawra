@@ -60,16 +60,31 @@ SCHEMA_VERSION = 2
 PACK_SCHEMA_VERSION = 1
 CATALOGUE_SCHEMA_VERSION = 1
 
-# The one written translation bundled in the APK (plan 09 AD38). Everything else is a pack.
-BUNDLED_TRANSLATIONS = {"fa.ansarian"}
+# The written translations bundled in the APK (plan 09 AD38, extended by plan 10 MD1): the reader
+# reads text + Ansarian + Maleki with nothing downloaded. Everything else is a download-only pack.
+# A bundled key whose source is a **drop file** (`"drop"`) is *optional*: it is bundled only when the
+# owner has placed `tools/content/<file>` (the same contract as the Persian tafsirs). Absent file →
+# the base bundles Ansarian only and the build logs a notice; it never fails and never scrapes.
+BUNDLED_TRANSLATIONS = {"fa.ansarian", "fa.maleki"}
 
-# Persian translations. The bundled one ships inline; the rest are download-only packs.
+# Persian translations. The bundled ones ship inline; the rest are download-only packs. A `"drop"`
+# entry is read from tools/content/<file> (`sura|aya|text`) instead of being fetched from Tanzil.
 TRANSLATIONS = {
     "fa.ansarian": {
         "nameFa": "ترجمه انصاریان",
         "nameEn": "Ansarian (Persian)",
         "license": "Tanzil translation download terms",
         "sourceUrl": "https://tanzil.net/trans/fa.ansarian",
+    },
+    # ترجمهٔ خواندنی قرآن — علی ملکی (Ali Maleki). Not on Tanzil; the owner supplies the licensed
+    # text at tools/content/fa.maleki.txt. Its guya audio (fa.maleki) is already mirrored in the
+    # backend; the text is the only piece that arrives this way.
+    "fa.maleki": {
+        "nameFa": "ترجمهٔ خواندنی ملکی",
+        "nameEn": "Maleki (Persian)",
+        "license": "Owner-supplied — ترجمهٔ خواندنی قرآن (علی ملکی)",
+        "sourceUrl": "https://qurantr.com/",
+        "drop": "fa.maleki.txt",
     },
     "fa.fooladvand": {
         "nameFa": "ترجمه فولادوند",
@@ -294,14 +309,29 @@ def main() -> None:
     text_raw = fetch(SOURCES["text"]["url"], "tanzil-uthmani.txt", args.offline)
     uthmani = parse_tanzil(text_raw, columns=1)
 
+    content_dir = pathlib.Path(__file__).resolve().parent / "content"
     translations: dict[str, dict[tuple[int, int], str]] = {}
     raw_by_translation: dict[str, bytes] = {}
     for key, info in TRANSLATIONS.items():
-        raw = fetch(SOURCES["translations"]["url"].format(key=key), f"{key}.txt", args.offline)
+        drop = info.get("drop")
+        if drop:
+            # Owner-supplied text (drop-file contract): read locally, never fetched. An absent file
+            # simply omits the layer — an optional bundle must not fail the build.
+            path = content_dir / drop
+            if not path.exists():
+                print(f"  {key}: drop file {path} not present — skipped (optional bundle)")
+                continue
+            raw = path.read_bytes()
+        else:
+            raw = fetch(SOURCES["translations"]["url"].format(key=key), f"{key}.txt", args.offline)
         raw_by_translation[key] = raw
         parsed = parse_tanzil(raw, columns=3)
-        if len(parsed) != 6236:
-            sys.exit(f"{key}: expected 6236 verses, parsed {len(parsed)}")
+        # A Tanzil translation must be complete (6236). A drop-file readable translation may
+        # legitimately merge a few verses into one paragraph, so it is gap-tolerant — but refuse a
+        # grossly short file (a truncated or wrong drop file must never half-bundle the scripture).
+        min_verses = 6236 if not drop else int(6236 * 0.95)
+        if len(parsed) < min_verses:
+            sys.exit(f"{key}: expected at least {min_verses} verses, parsed {len(parsed)}")
         translations[key] = parsed
         print(f"  {key}: {len(parsed)} verses")
 
@@ -333,7 +363,6 @@ def main() -> None:
 
     # Drop-file tafsirs (owner-supplied). Missing files are skipped with a notice, never fatal:
     # the tafsir registry is what the app shows, and an unbundled key simply does not appear.
-    content_dir = pathlib.Path(__file__).resolve().parent / "content"
     drop_source_sha: dict[str, str] = {}
     for key, filename in DROP_TAFSIRS.items():
         path = content_dir / filename
@@ -374,11 +403,12 @@ def main() -> None:
                     sys.exit(f"expected the basmala prefix on {v['verse_key']}, found {text[:40]!r}")
                 text = stripped
                 basmala_stripped.append(v["verse_key"])
-            # The base carries only the one bundled translation (AD38). Everything else is a pack.
+            # The base carries only the bundled translations that are actually present (plan 10):
+            # Ansarian always, Maleki when its drop file landed. Everything else is a pack.
             bundled = [
                 {"key": t, "text": translations[t][key]}
                 for t in TRANSLATIONS
-                if t in BUNDLED_TRANSLATIONS and key in translations[t]
+                if t in BUNDLED_TRANSLATIONS and t in translations and key in translations[t]
             ]
             if not bundled:
                 sys.exit(f"bundled translation missing for {v['verse_key']}")
@@ -421,7 +451,8 @@ def main() -> None:
     ]
 
     # The layer registry: what the page-layout presets can arrange, in display order.
-    # It lists only what the base carries; installed packs add their layers at load time.
+    # It lists only the bundled translations that are present (Ansarian, + Maleki when its drop file
+    # landed); installed packs add their layers at load time.
     layers = [
         {
             "key": key,
@@ -432,7 +463,7 @@ def main() -> None:
             "license": info["license"],
         }
         for key, info in TRANSLATIONS.items()
-        if key in BUNDLED_TRANSLATIONS
+        if key in BUNDLED_TRANSLATIONS and key in translations
     ]
 
     payload = {
@@ -466,8 +497,12 @@ def main() -> None:
         sys.exit(f"expected 6236 verses, built {total_verses}")
     if len(surahs_out) != 114:
         sys.exit(f"expected 114 surahs, built {len(surahs_out)}")
-    if len(layers) != 1 or layers[0]["key"] != "fa.ansarian":
-        sys.exit(f"base must carry only Ansarian, got {[l['key'] for l in layers]}")
+    layer_keys = [l["key"] for l in layers]
+    if "fa.ansarian" not in layer_keys:
+        sys.exit(f"base must bundle Ansarian, got {layer_keys}")
+    for k in layer_keys:
+        if k not in BUNDLED_TRANSLATIONS:
+            sys.exit(f"base registry lists a non-bundled layer {k}: {layer_keys}")
 
     # Page tiling must match the committed mushaf index, page for page.
     index_path = ASSETS / "mushaf-index.json"
@@ -503,6 +538,7 @@ def main() -> None:
         source_url: str,
         source_sha: str,
         entries: dict[tuple[int, int], str],
+        upstream_url: str = "",
     ) -> None:
         pack = {
             "schemaVersion": PACK_SCHEMA_VERSION,
@@ -534,6 +570,11 @@ def main() -> None:
                 "sha256": hashlib.sha256(raw).hexdigest(),
                 "path": f"/uploads/content/{key}.json",
                 "verseCount": len(entries),
+                # Fallback origin (plan 10): when the backend mirror is unreachable, the app fetches
+                # the raw upstream text and rebuilds the pack locally, verifying it against this source
+                # checksum. Empty for sources with no single-file endpoint (e.g. the paginated tafsir).
+                "upstreamUrl": upstream_url,
+                "sourceSha256": source_sha,
             }
         )
         print(f"  pack {key}: {len(entries)} verses, {len(raw)} bytes")
@@ -552,6 +593,7 @@ def main() -> None:
             source_url=info["sourceUrl"],
             source_sha=hashlib.sha256(raw_by_translation[key]).hexdigest(),
             entries=translations[key],
+            upstream_url=info["sourceUrl"],  # tanzil.net/trans/<key> returns the raw sura|aya|text
         )
 
     for key, info in list(TAFSIRS.items()) + list(DROP_TAFSIRS.items()):
