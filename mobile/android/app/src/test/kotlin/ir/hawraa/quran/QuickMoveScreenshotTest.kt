@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -200,5 +201,31 @@ class QuickMoveScreenshotTest {
             name = "quick-move-error-fa.png",
             type = "کهف ۲۰۰",
         )
+    }
+
+    /** Round 7: the dedicated **Pages** tab — a focused page-navigator separate from the atlas. */
+    @Test
+    fun quick_move_page_tab() {
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.PERSIAN) {
+                HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                    val glass = LocalHawraaTokens.current
+                    Box(
+                        Modifier.fillMaxSize().background(glass.canvasBase).padding(24.dp),
+                    ) {
+                        ir.hawraa.quran.ui.screens.reader.PageJumpPanel(
+                            atlas = atlas(),
+                            persian = true,
+                            currentPage = 255,
+                            onGoToPage = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "quick-move-page-tab.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

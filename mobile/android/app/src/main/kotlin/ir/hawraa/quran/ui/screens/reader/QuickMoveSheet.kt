@@ -60,6 +60,7 @@ import ir.hawraa.quran.domain.quran.MoveQuery
 import ir.hawraa.quran.domain.quran.MoveTarget
 import ir.hawraa.quran.domain.quran.toPersianDigits
 import ir.hawraa.quran.ui.components.BubbleButton
+import ir.hawraa.quran.ui.components.GlassSegments
 import ir.hawraa.quran.ui.components.GlassSheet
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.components.Icon
@@ -131,12 +132,32 @@ fun QuickMoveSheet(
         title = stringResource(R.string.reader_move_title),
         icon = "quickMove",
     ) {
-        QuickMoveBody(
-            state = state,
-            atlas = atlas,
-            persian = persian,
-            onGo = { onGo(state.surah, state.ayah) },
+        val tab = remember { mutableStateOf(MoveTab.MAP) }
+        val geometry = LocalHawraaGeometry.current
+        GlassSegments(
+            options = MoveTab.entries,
+            selected = tab.value,
+            onSelect = { tab.value = it },
+            label = { stringResource(it.labelRes) },
+            modifier = Modifier.padding(bottom = geometry.spacing.md),
         )
+        when (tab.value) {
+            MoveTab.MAP -> QuickMoveBody(
+                state = state,
+                atlas = atlas,
+                persian = persian,
+                onGo = { onGo(state.surah, state.ayah) },
+            )
+            MoveTab.PAGES -> PageJumpPanel(
+                atlas = atlas,
+                persian = persian,
+                currentPage = state.page + 1,
+                onGoToPage = { page ->
+                    val stop = atlas.stop(atlas.indexOfPage(page))
+                    onGo(stop.surah, stop.ayah)
+                },
+            )
+        }
     }
 }
 
@@ -977,3 +998,85 @@ private fun Modifier.scrub(rtl: Boolean, onFraction: (Float) -> Unit): Modifier 
             }
         }
     }
+
+/** The two quick-move modes, as a dedicated tab choice (round 7). */
+enum class MoveTab(val labelRes: Int) {
+    /** The atlas map + command line. */
+    MAP(R.string.reader_move_tab_map),
+
+    /** A focused page-navigator: pick a page number and jump straight to it. */
+    PAGES(R.string.reader_move_tab_pages),
+}
+
+/**
+ * **Page mode** (round 7): a dedicated, focused navigator for pages, separate from the atlas map.
+ *
+ * One large target page number, a stepper to nudge it a page at a time, a numeric field to type a
+ * page directly, and a jump that lands on the page's first verse. The value is always clamped to
+ * `1…[MushafAtlas.pageCount]`; jumping resolves the page to its first `(surah, ayah)` via the same
+ * atlas index the map uses, so it can never disagree with the map mode.
+ */
+@Composable
+fun PageJumpPanel(
+    atlas: MushafAtlas,
+    persian: Boolean,
+    currentPage: Int,
+    onGoToPage: (page: Int) -> Unit,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    val pageCount = atlas.pageCount
+    var page by remember { mutableIntStateOf(currentPage.coerceIn(1, pageCount)) }
+    val digits: (Int) -> String = { if (persian) it.toPersianDigits() else it.toString() }
+
+    fun setPage(value: Int) { page = value.coerceIn(1, pageCount) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = geometry.spacing.sm),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.reader_move_page_of, digits(page), digits(pageCount)),
+            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Estedad),
+            color = tokens.text,
+        )
+        Spacer(Modifier.height(geometry.spacing.md))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.md),
+        ) {
+            BubbleButton(
+                icon = ICON_GLYPHS.getValue("chevronRight"),
+                contentDescription = stringResource(R.string.reader_move_page_prev),
+                onClick = { setPage(page - 1) },
+            )
+            BasicTextField(
+                value = page.toString(),
+                onValueChange = { raw -> setPage(raw.filter { it.isDigit() }.toIntOrNull() ?: page) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onGoToPage(page) }),
+                textStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = Estedad, color = tokens.text),
+                cursorBrush = SolidColor(tokens.accent),
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(geometry.radius.pill))
+                    .background(tokens.canvasBase.copy(alpha = 0.5f))
+                    .border(BorderStroke(geometry.glass.borderWidth, tokens.glassBorder), RoundedCornerShape(geometry.radius.pill))
+                    .padding(horizontal = geometry.spacing.lg, vertical = geometry.spacing.md),
+            )
+            BubbleButton(
+                icon = ICON_GLYPHS.getValue("chevronLeft"),
+                contentDescription = stringResource(R.string.reader_move_page_next),
+                onClick = { setPage(page + 1) },
+            )
+        }
+        Spacer(Modifier.height(geometry.spacing.xl))
+        BubbleButton(
+            icon = ICON_GLYPHS.getValue("quickMove"),
+            contentDescription = stringResource(R.string.reader_move_page_go),
+            onClick = { onGoToPage(page) },
+            size = geometry.controls.xl,
+        )
+    }
+}
