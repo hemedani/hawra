@@ -22,6 +22,9 @@ mobile/android/.kotlin/
 *.keystore
 !debug.keystore
 
+# Agent skills — installed dependencies, not sources
+mobile/android/.agents/skills/*/scripts/node_modules/
+
 # Scratch
 ignore-scripts/
 
