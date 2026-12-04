@@ -14,11 +14,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -44,6 +49,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -1009,12 +1015,13 @@ enum class MoveTab(val labelRes: Int) {
 }
 
 /**
- * **Page mode** (round 7): a dedicated, focused navigator for pages, separate from the atlas map.
+ * **Page mode** (round 7, revised round 8): the focused page navigator, separate from the atlas map.
  *
- * One large target page number, a stepper to nudge it a page at a time, a numeric field to type a
- * page directly, and a jump that lands on the page's first verse. The value is always clamped to
- * `1…[MushafAtlas.pageCount]`; jumping resolves the page to its first `(surah, ayah)` via the same
- * atlas index the map uses, so it can never disagree with the map mode.
+ * The reader who knows the page they want should not have to step there. A numeric field jumps to
+ * the typed page, and beneath it the whole book is laid out as a scrollable grid of **every page as
+ * its own button** — see it, tap it, land on it. The grid is the only scrollable part and is capped
+ * ([MushafAtlas.pageCount]-ceilings aside) so the field stays in place above it. Every page resolves
+ * through the same atlas index the map uses, so the two modes can never disagree.
  */
 @Composable
 fun PageJumpPanel(
@@ -1028,13 +1035,15 @@ fun PageJumpPanel(
     val pageCount = atlas.pageCount
     var page by remember { mutableIntStateOf(currentPage.coerceIn(1, pageCount)) }
     val digits: (Int) -> String = { if (persian) it.toPersianDigits() else it.toString() }
+    // Open the grid at the page the reader is on, not at page one: the whole point of the grid is
+    // to see where you are and what is nearby.
+    val gridState = rememberLazyGridState(
+        initialFirstVisibleItemIndex = (currentPage - 1).coerceAtLeast(0),
+    )
 
     fun setPage(value: Int) { page = value.coerceIn(1, pageCount) }
 
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = geometry.spacing.sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = geometry.spacing.sm)) {
         Text(
             text = stringResource(R.string.reader_move_page_of, digits(page), digits(pageCount)),
             style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Estedad),
@@ -1045,17 +1054,12 @@ fun PageJumpPanel(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(geometry.spacing.md),
         ) {
-            BubbleButton(
-                icon = ICON_GLYPHS.getValue("chevronRight"),
-                contentDescription = stringResource(R.string.reader_move_page_prev),
-                onClick = { setPage(page - 1) },
-            )
             BasicTextField(
                 value = page.toString(),
                 onValueChange = { raw -> setPage(raw.filter { it.isDigit() }.toIntOrNull() ?: page) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onGoToPage(page) }),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { onGoToPage(page) }),
                 textStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = Estedad, color = tokens.text),
                 cursorBrush = SolidColor(tokens.accent),
                 modifier = Modifier
@@ -1066,17 +1070,76 @@ fun PageJumpPanel(
                     .padding(horizontal = geometry.spacing.lg, vertical = geometry.spacing.md),
             )
             BubbleButton(
-                icon = ICON_GLYPHS.getValue("chevronLeft"),
-                contentDescription = stringResource(R.string.reader_move_page_next),
-                onClick = { setPage(page + 1) },
+                icon = ICON_GLYPHS.getValue("quickMove"),
+                contentDescription = stringResource(R.string.reader_move_page_go),
+                onClick = { onGoToPage(page) },
+                size = geometry.controls.lg,
             )
         }
-        Spacer(Modifier.height(geometry.spacing.xl))
-        BubbleButton(
-            icon = ICON_GLYPHS.getValue("quickMove"),
-            contentDescription = stringResource(R.string.reader_move_page_go),
-            onClick = { onGoToPage(page) },
-            size = geometry.controls.xl,
+        Spacer(Modifier.height(geometry.spacing.md))
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = geometry.atlas.pageCellMin),
+            state = gridState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = geometry.atlas.pagesGridMax),
+            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+            contentPadding = PaddingValues(bottom = geometry.spacing.md),
+        ) {
+            items(pageCount) { index ->
+                PageJumpButton(
+                    page = index + 1,
+                    current = index + 1 == page,
+                    persian = persian,
+                    onClick = { onGoToPage(index + 1) },
+                )
+            }
+        }
+    }
+}
+
+/** One page in the all-pages grid: a real button, filled with the accent when it is the pending page. */
+@Composable
+private fun PageJumpButton(
+    page: Int,
+    current: Boolean,
+    persian: Boolean,
+    onClick: () -> Unit,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    val shape = RoundedCornerShape(geometry.radius.sm)
+    val label = stringResource(
+        R.string.reader_move_page_only,
+        if (persian) page.toPersianDigits() else page.toString(),
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (current) tokens.accent else tokens.canvasBase.copy(alpha = 0.5f))
+            .border(
+                BorderStroke(
+                    geometry.glass.borderWidth,
+                    if (current) tokens.accent else tokens.glassBorder,
+                ),
+                shape,
+            )
+            .clickable(
+                onClickLabel = label,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = label }
+            .padding(vertical = geometry.spacing.sm),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = if (persian) page.toPersianDigits() else page.toString(),
+            style = MaterialTheme.typography.labelLarge.copy(fontFamily = Estedad),
+            color = if (current) tokens.onAccent else tokens.text,
+            maxLines = 1,
         )
     }
 }
