@@ -100,16 +100,21 @@ val AuroraRamps = listOf(
 
 // --- The mushaf surface (opaque by design — never mixed with translucent chrome) ---
 val PageLight = Color(0xFFF3EEE0)
-val PageVariantLight = Color(0xFFF4F7F9)
+// Round 3, D66: the inset is parchment-family straw, not the old cool blue-grey. A cool inset on
+// warm paper was the one remaining dissonance in the light reading surface.
+val PageVariantLight = Color(0xFFEDE5D2)
 val LetterInkLight = Color(0xFF16202A)
 val MarkInkLight = Color(0xFF8A6A28)
 val TranslationLight = Color(0xFF41505A)
+// The frame around a verse or an inset — stronger than `hairline`, still a quiet hairline.
+val FrameEdgeLight = Color(0x4D41505A)
 
 val PageDark = Color(0xFF101720)
 val PageVariantDark = Color(0xFF16222C)
 val LetterInkDark = Color(0xFFEDE9E0)
 val MarkInkDark = Color(0xFFD9BB78)
 val TranslationDark = Color(0xFFA8B4BE)
+val FrameEdgeDark = Color(0x4DB4C4CB)
 
 // --- Quran ink presets (reader choice, not theme) ---
 val QuranLetterInkLight = LetterInkLight

@@ -1,48 +1,63 @@
 package ir.hawraa.quran.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ir.hawraa.quran.R
-import ir.hawraa.quran.domain.quran.toPersianDigits
+import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 
 /**
- * One thing the reader can do with the current selection.
- *
- * A list, not a fixed row: today it is [SelectionActionBox]'s single primary, and the glossary /
- * terminology action, "note", "copy" and "share" are later entries that need no layout change.
+ * One thing the reader can do with the current selection besides playing it — today, download
+ * the page's audio. Rendered icon-only; the box is small and the label lives on the node.
  */
 data class SelectionAction(
     val key: String,
     val label: String,
     val icon: ImageVector,
-    /** The one filled accent bubble. At most one action is primary. */
-    val primary: Boolean = false,
     val onClick: () -> Unit,
 )
 
 /**
- * The floating action box that appears over the current selection (`docs/DESIGN.md` §10.6).
+ * One preset the floating box can start for the selected verse.
  *
- * This replaces the old full-width bottom transport bar. That bar took a permanent strip of the
- * screen and was never where the reader was looking; this box appears only when something is
- * selected, and it appears *near the thing it acts on*.
+ * Tapping plays **immediately** from the selected verse: the box only exists while something is
+ * selected, so the reader has already named the verse and does not need a second confirmation.
+ * The label is the preset's own name, so the pill says exactly which recipe will sound.
+ */
+data class SelectionPreset(
+    val key: String,
+    val label: String,
+    val onClick: () -> Unit,
+)
+
+/**
+ * The floating action box over the current selection (`docs/DESIGN.md` §9.5).
+ *
+ * Round 8 follow-up: the box no longer offers a bespoke "play this selection" run. A selection
+ * is a single verse (or one of its layers), and playing it means choosing a **preset** — so the
+ * presets themselves are the action row. Any saved preset can be started from here, and the
+ * preset's own recipe decides what sounds (recitation, translations, tafsir).
  *
  * It is a **[FrostedSurface]**, not a [GlassSurface] (round 5, D53): the header and the dock are
  * frosted, and a box that appears *over the page* while looking like flat plastic read as a piece
@@ -52,94 +67,95 @@ data class SelectionAction(
  *
  * Positioning is the caller's job: the box only draws, so the reader can anchor it above the
  * selected verse, flip it below when there is no room, and keep it clear of the dock.
- *
- * The primary action carries its **label** rather than a bare glyph. The box is transient and the
- * reader did not necessarily arrive at it by pressing play, so "پخش آیه ۳" says what will happen;
- * a lone triangle does not. Secondary actions are icon-only, with the label on the accessibility
- * node — the box is small and its job is to stay out of the way.
  */
 @Composable
 fun SelectionActionBox(
+    presets: List<SelectionPreset>,
     actions: List<SelectionAction>,
     modifier: Modifier = Modifier,
 ) {
-    if (actions.isEmpty()) return
-    val glass = LocalGlassColors.current
+    if (presets.isEmpty() && actions.isEmpty()) return
     val geometry = LocalHawraaGeometry.current
+    val shape = RoundedCornerShape(geometry.radius.panel)
+    val scroll = rememberScrollState()
 
     FrostedSurface(
+        // Float clear of the page edges and never wider than a comfortable reading measure; on a
+        // phone the preset row scrolls instead of overflowing.
         modifier = modifier
-            .height(56.dp)
+            .padding(horizontal = geometry.spacing.md)
+            .widthIn(max = geometry.maxContentWidth)
             .testTag("selection-actions"),
-        shape = RoundedCornerShape(geometry.radius.panel),
+        shape = shape,
         softElevation = geometry.spacing.sm,
     ) {
         Row(
             modifier = Modifier
-                .height(56.dp)
-                .padding(start = geometry.spacing.sm, end = geometry.spacing.md),
+                .horizontalScroll(scroll)
+                .padding(horizontal = geometry.spacing.sm, vertical = geometry.spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
         ) {
+            presets.forEach { preset ->
+                PresetPlayPill(
+                    label = preset.label,
+                    onClick = preset.onClick,
+                    modifier = Modifier.testTag("selection-preset-${preset.key}"),
+                )
+            }
             actions.forEach { action ->
-                if (action.primary) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
-                    ) {
-                        BubbleButton(
-                            icon = action.icon,
-                            contentDescription = action.label,
-                            onClick = action.onClick,
-                            size = geometry.controls.lg,
-                            iconSize = 18.dp,
-                            filled = true,
-                            modifier = Modifier.testTag("selection-${action.key}"),
-                        )
-                        Text(
-                            text = action.label,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = glass.text,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.width(geometry.spacing.xs))
-                    }
-                } else {
-                    BubbleButton(
-                        icon = action.icon,
-                        contentDescription = action.label,
-                        onClick = action.onClick,
-                        size = geometry.controls.md,
-                        iconSize = 17.dp,
-                        modifier = Modifier.testTag("selection-${action.key}"),
-                    )
-                }
+                BubbleButton(
+                    icon = action.icon,
+                    contentDescription = action.label,
+                    onClick = action.onClick,
+                    size = geometry.controls.md,
+                    iconSize = 17.dp,
+                    modifier = Modifier.testTag("selection-${action.key}"),
+                )
             }
         }
     }
 }
 
-/** Convenience for the reader's primary action, so its label stays in one place. */
-@Composable
-fun playAyahAction(ayah: Int, onClick: () -> Unit): SelectionAction = SelectionAction(
-    key = "play",
-    label = stringResource(R.string.selection_play_ayah, ayah.toPersianDigits()),
-    icon = TransportIcons.Play,
-    primary = true,
-    onClick = onClick,
-)
-
 /**
- * The primary action when the reader has selected a run worth narrowing to (D32): *play selection*
- * rather than *play ayah N*, because the two promise different scopes and one label must not blur
- * them into the other.
+ * A preset as a tappable pill: a play triangle, then the preset's name.
+ *
+ * Deliberately *not* a [GlassChip] — a chip is a filter, and this is an action ("play now with
+ * this recipe"). The play glyph and the label together say what a tap will do.
  */
 @Composable
-fun playSelectionAction(onClick: () -> Unit): SelectionAction = SelectionAction(
-    key = "play",
-    label = stringResource(R.string.selection_play_selection),
-    icon = TransportIcons.Play,
-    primary = true,
-    onClick = onClick,
-)
+private fun PresetPlayPill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val glass = LocalGlassColors.current
+    val geometry = LocalHawraaGeometry.current
+    val shape = RoundedCornerShape(geometry.radius.pill)
+
+    Row(
+        modifier = modifier
+            .height(geometry.controls.sm)
+            .clip(shape)
+            .background(glass.glassFill)
+            .border(geometry.glass.borderWidth, glass.glassBorder, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = geometry.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+    ) {
+        Icon(
+            imageVector = TransportIcons.Play,
+            contentDescription = null,
+            tint = glass.accent,
+            modifier = Modifier.size(geometry.icons.xs),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontFamily = Estedad),
+            color = glass.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}

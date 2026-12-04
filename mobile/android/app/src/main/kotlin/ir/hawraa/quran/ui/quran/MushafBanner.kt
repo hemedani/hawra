@@ -162,12 +162,13 @@ private fun SideCartouche(label: String, ink: Color, rule: Color) {
 /** The double rule between the tablets, tied by a diamond at its middle. */
 @Composable
 private fun RowScope.BannerRule(knot: Color, line: Color) {
-    val reader = LocalHawraaGeometry.current.reader
+    val geometry = LocalHawraaGeometry.current
+    val reader = geometry.reader
     Canvas(
         Modifier
             .weight(1f)
             .height(reader.bannerSideHeight)
-            .padding(horizontal = 2.dp),
+            .padding(horizontal = geometry.spacing.xxs),
     ) {
         val cy = size.height / 2f
         val gap = reader.bannerRuleGap.toPx()

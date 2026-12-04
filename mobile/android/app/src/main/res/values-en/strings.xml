@@ -22,7 +22,6 @@
 
     <!-- Selection action box -->
     <string name="selection_play_ayah">Play ayah %1$s</string>
-    <string name="selection_play_selection">Play selection</string>
 
     <!-- Dock -->
     <!-- Plan 06: the audio came from a backup archive rather than this project's own server. -->
@@ -192,6 +191,7 @@
     <string name="downloads_span_already">%1$s verses are already on this device</string>
     <string name="downloads_ayah_count">%1$s ayahs</string>
     <string name="downloads_action">Download · about %1$s</string>
+    <string name="downloads_action_done">Downloaded · no need to download again</string>
 
     <!-- Library -->
     <string name="downloads_saved">On this device</string>
@@ -302,8 +302,9 @@
     <string name="reader_layout_title">Page layout</string>
     <string name="reader_layout_subtitle">One preset arranges both the page and playback.</string>
     <string name="reader_layout_default">Default layout</string>
-    <string name="reader_layer_audio">Audio-based</string>
-    <string name="reader_layer_text">Text only</string>
+    <string name="reader_play_layer">Play %1$s</string>
+    <string name="reader_pause_layer">Pause %1$s</string>
+    <string name="reader_pause_ayah">Pause ayah %1$s</string>
 
     <!-- Quick move (round 5): the atlas sheet. -->
     <string name="reader_move_action">Go to a place in the mushaf</string>
@@ -330,7 +331,6 @@
     <string name="reader_move_hizb">Hizb</string>
     <string name="reader_move_page">Page</string>
     <string name="reader_move_go">Go to page %1$s</string>
-    <string name="selection_play_layout">Play with layout</string>
     <string name="editor_add_tafsir">Add tafsir</string>
     <string name="editor_step_reciter">Reciter for this step</string>
     <string name="editor_step_audio">Audio for this text</string>

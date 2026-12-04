@@ -1,12 +1,18 @@
 package ir.hawraa.quran.ui.screens.reader
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -56,6 +62,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -74,7 +81,6 @@ import ir.hawraa.quran.domain.quran.MarkerItem
 import ir.hawraa.quran.domain.quran.MarkerKind
 import ir.hawraa.quran.domain.quran.ReaderItem
 import ir.hawraa.quran.domain.quran.ReaderItems
-import ir.hawraa.quran.domain.quran.SelectionPlan
 import ir.hawraa.quran.domain.quran.SurahHeaderItem
 import ir.hawraa.quran.domain.quran.VerseElement
 import ir.hawraa.quran.domain.quran.VerseItem
@@ -82,8 +88,8 @@ import ir.hawraa.quran.domain.quran.VerseLayer
 import ir.hawraa.quran.domain.preset.PageLayer
 import ir.hawraa.quran.domain.preset.PageLayerKind
 import ir.hawraa.quran.domain.quran.VerseSelection
-import ir.hawraa.quran.domain.quran.playbackPlan
 import ir.hawraa.quran.domain.quran.toPersianDigits
+import ir.hawraa.quran.domain.preset.BuiltInPresets
 import ir.hawraa.quran.domain.settings.ReadingSettings
 import ir.hawraa.quran.ui.appLocale
 import ir.hawraa.quran.ui.components.BubbleButton
@@ -93,13 +99,11 @@ import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.components.LocalShellInsets
 import ir.hawraa.quran.ui.components.ScreenFrame
 import ir.hawraa.quran.ui.components.SelectionAction
+import ir.hawraa.quran.ui.components.SelectionPreset
 import ir.hawraa.quran.ui.components.SelectionActionBox
 import ir.hawraa.quran.ui.components.TransportIcons
-import ir.hawraa.quran.ui.components.playAyahAction
-import ir.hawraa.quran.ui.components.playSelectionAction
 import ir.hawraa.quran.ui.quran.BoundarySeparator
 import ir.hawraa.quran.ui.quran.BoundaryText
-import ir.hawraa.quran.ui.quran.LayerMark
 import ir.hawraa.quran.ui.quran.PageFrame
 import ir.hawraa.quran.ui.quran.VerseDivider
 import ir.hawraa.quran.ui.quran.MahiMark
@@ -107,8 +111,10 @@ import ir.hawraa.quran.ui.screens.presets.PresetEditorBody
 import ir.hawraa.quran.ui.screens.presets.PresetEditorViewModel
 import ir.hawraa.quran.ui.quran.MushafBanner
 import ir.hawraa.quran.ui.quran.QuranText
+import ir.hawraa.quran.ui.quran.ReaderPlayControl
 import ir.hawraa.quran.ui.quran.displayName
 import ir.hawraa.quran.ui.quran.quranLineHeight
+import ir.hawraa.quran.ui.quran.translationLineHeight
 import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaDarkTheme
@@ -161,13 +167,24 @@ fun ReaderScreen(
         onDispose { viewModel.onScreenLeft() }
     }
 
+    // The mushaf is read, not tapped: the screen must not dim or lock while it is open. Scoped to
+    // this composable, so leaving the reader releases the flag and every other screen behaves
+    // normally. `View.keepScreenOn` is the window's KEEP_SCREEN_ON without a manifest-wide claim.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+
     ReaderContent(
         state = state,
         onBack = onBack,
         onPageVisible = viewModel::onPageVisible,
         onReadingActivity = viewModel::onReadingActivity,
         onPlayPause = viewModel::onPlayPause,
-        onPlaySelection = viewModel::onPlaySelection,
+        onPlayElement = viewModel::onPlayElement,
+        onPlayPreset = viewModel::onPlayPreset,
+        progressFraction = viewModel::progressFraction,
         onDownloadPage = viewModel::downloadCurrentPage,
         onSetLayout = viewModel::setLayoutPreset,
     )
@@ -184,7 +201,9 @@ internal fun ReaderContent(
     onPageVisible: (Int) -> Unit = {},
     onReadingActivity: (Int) -> Unit = {},
     onPlayPause: (Pair<Int, Int>?, Int) -> Unit = { _, _ -> },
-    onPlaySelection: (SelectionPlan) -> Unit = {},
+    onPlayElement: (VerseElement) -> Unit = {},
+    onPlayPreset: (String, Pair<Int, Int>) -> Unit = { _, _ -> },
+    progressFraction: () -> Float = { -1f },
     onDownloadPage: () -> Unit = {},
     onSetLayout: (String?) -> Unit = {},
 ) {
@@ -343,7 +362,10 @@ internal fun ReaderContent(
                         BubbleButton(
                             icon = ICON_GLYPHS.getValue("layout"),
                             contentDescription = stringResource(R.string.reader_layout_action),
-                            onClick = { layoutSheetOpen = true },
+                            onClick = {
+                                createLayoutOpen = false
+                                layoutSheetOpen = true
+                            },
                         )
                     },
                 )
@@ -359,89 +381,106 @@ internal fun ReaderContent(
                     val dockInsetPx = with(density) { shellInsets.bottom.toPx() }
                     val topSafePx = with(density) { topInset.toPx() }
 
-                    // ---- the layout picker ----
+                    // ---- the layout picker (round 8: one sheet, morphed into the editor) ----
+                    // The "create new" row used to close this sheet and open a second one, so the
+                    // reader saw one modal vanish and another slide in. Now the same sheet stays
+                    // mounted and its content **morphs** into the editor — one surface, one motion,
+                    // and the close button/scrim dismisses whichever step is showing.
                     if (layoutSheetOpen) {
                         GlassSheet(
-                            onDismiss = { layoutSheetOpen = false },
-                            title = stringResource(R.string.reader_layout_title),
-                            subtitle = stringResource(R.string.reader_layout_subtitle),
-                            icon = "layout",
-                        ) {
-                            LayoutRow(
-                                label = stringResource(R.string.reader_layout_default),
-                                selected = state.layoutPresetId == null,
-                                onClick = {
-                                    onSetLayout(null)
-                                    layoutSheetOpen = false
-                                },
-                            )
-                            state.recitation.presets.forEach { preset ->
-                                LayoutRow(
-                                    label = preset.nameFa.ifBlank { preset.clientId },
-                                    caption = if (preset.stepCount > 0) {
-                                        preset.stepCount.toString().toPersianDigits()
-                                    } else {
-                                        ""
-                                    },
-                                    selected = state.layoutPresetId == preset.clientId,
-                                    onClick = {
-                                        onSetLayout(preset.clientId)
-                                        layoutSheetOpen = false
-                                    },
-                                )
-                            }
-                            // Round 7: create a new playback preset right here, with every option
-                            // the dedicated editor offers, then activate it as the layout.
-                            LayoutRow(
-                                label = stringResource(R.string.reader_layout_create_new),
-                                caption = "+",
-                                selected = false,
-                                onClick = {
-                                    layoutSheetOpen = false
-                                    createLayoutOpen = true
-                                },
-                            )
-                        }
-                    }
-
-                    // ---- create a new layout (preset) from the Quran page ----
-                    if (createLayoutOpen) {
-                        val editor = hiltViewModel<PresetEditorViewModel>()
-                        val editorState by editor.state.collectAsStateWithLifecycle()
-                        LaunchedEffect(editorState.finished) {
-                            if (editorState.finished) {
+                            onDismiss = {
+                                layoutSheetOpen = false
                                 createLayoutOpen = false
-                                editorState.createdClientId?.let { onSetLayout(it) }
-                            }
-                        }
-                        GlassSheet(
-                            onDismiss = { createLayoutOpen = false },
-                            title = stringResource(R.string.reader_layout_create_new),
+                            },
+                            title = stringResource(
+                                if (createLayoutOpen) {
+                                    R.string.reader_layout_create_new
+                                } else {
+                                    R.string.reader_layout_title
+                                },
+                            ),
+                            subtitle = if (createLayoutOpen) {
+                                null
+                            } else {
+                                stringResource(R.string.reader_layout_subtitle)
+                            },
                             icon = "layout",
                         ) {
-                            PresetEditorBody(
-                                state = editorState,
-                                onName = editor::onName,
-                                onAddStep = editor::addStep,
-                                onRemoveStep = editor::removeStep,
-                                onChangeRepeat = editor::changeRepeat,
-                                onChangeKey = editor::changeStepKey,
-                                onChangeReciter = editor::changeStepReciter,
-                                onChangeAudio = editor::changeStepAudio,
-                                onTogglePauseFromVerse = editor::togglePauseFromVerse,
-                                onChangeGap = editor::changeGap,
-                                onDownloadPack = editor::downloadPack,
-                                onRemovePack = editor::removePack,
-                                onSave = editor::save,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(
-                                        start = geometry.spacing.lg,
-                                        end = geometry.spacing.lg,
-                                        bottom = geometry.spacing.xxxl,
-                                    ),
-                            )
+                            AnimatedContent(
+                                targetState = createLayoutOpen,
+                                transitionSpec = { layoutMorphTransition(motion) },
+                                label = "layoutMorph",
+                            ) { creating ->
+                                if (creating) {
+                                    val editor = hiltViewModel<PresetEditorViewModel>()
+                                    val editorState by editor.state.collectAsStateWithLifecycle()
+                                    LaunchedEffect(editorState.finished) {
+                                        if (editorState.finished) {
+                                            layoutSheetOpen = false
+                                            createLayoutOpen = false
+                                            editorState.createdClientId?.let { onSetLayout(it) }
+                                        }
+                                    }
+                                    PresetEditorBody(
+                                        state = editorState,
+                                        onName = editor::onName,
+                                        onAddStep = editor::addStep,
+                                        onRemoveStep = editor::removeStep,
+                                        onChangeRepeat = editor::changeRepeat,
+                                        onChangeKey = editor::changeStepKey,
+                                        onChangeReciter = editor::changeStepReciter,
+                                        onChangeAudio = editor::changeStepAudio,
+                                        onTogglePauseFromVerse = editor::togglePauseFromVerse,
+                                        onChangeGap = editor::changeGap,
+                                        onDownloadPack = editor::downloadPack,
+                                        onRemovePack = editor::removePack,
+                                        onSave = editor::save,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .verticalScroll(rememberScrollState())
+                                            .padding(
+                                                start = geometry.spacing.lg,
+                                                end = geometry.spacing.lg,
+                                                bottom = geometry.spacing.xxxl,
+                                            ),
+                                    )
+                                } else {
+                                    Column {
+                                        LayoutRow(
+                                            label = stringResource(R.string.reader_layout_default),
+                                            selected = state.layoutPresetId == null,
+                                            onClick = {
+                                                onSetLayout(null)
+                                                layoutSheetOpen = false
+                                            },
+                                        )
+                                        state.recitation.presets.forEach { preset ->
+                                            LayoutRow(
+                                                label = preset.nameFa.ifBlank { preset.clientId },
+                                                caption = if (preset.stepCount > 0) {
+                                                    preset.stepCount.toString().toPersianDigits()
+                                                } else {
+                                                    ""
+                                                },
+                                                selected = state.layoutPresetId == preset.clientId,
+                                                onClick = {
+                                                    onSetLayout(preset.clientId)
+                                                    layoutSheetOpen = false
+                                                },
+                                            )
+                                        }
+                                        // Round 7: create a new playback preset right here, with
+                                        // every option the dedicated editor offers, then activate it
+                                        // as the layout. It now morphs in place instead of reopening.
+                                        LayoutRow(
+                                            label = stringResource(R.string.reader_layout_create_new),
+                                            caption = "+",
+                                            selected = false,
+                                            onClick = { createLayoutOpen = true },
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -499,49 +538,47 @@ internal fun ReaderContent(
                                 else -> containerHeightPx - dockInsetPx - boxHeight - gapPx
                             }
 
-                            // Only the actions that can actually do something. With no recitation
-                            // catalogue there is no play button, rather than a dead one. The play
-                            // action says what it will do: a plain single-verse pick plays from that
-                            // ayah to the end of the surah (D31) and is labelled "Play ayah N"; a
-                            // selection that narrows the scope — two or more verses, or any
-                            // translation/tafsir — becomes "Play selection" and plays only what was
-                            // picked (D32). Download is the explicit half of "keep this offline":
-                            // the same page scope the player and the silent auto-cache use, so the
-                            // three can never disagree.
-                            val plan = selection.playbackPlan()
-                            val actions = buildList {
-                                if (state.recitation.available) {
-                                    if (plan != null && plan.isSelectionRun) {
-                                        add(playSelectionAction { onPlaySelection(plan) })
-                                    } else if (state.layoutPresetId != null) {
-                                        // With a layout active, play runs the layout's recipe from
-                                        // the tapped verse (plan 03 D41) — the label says so.
-                                        add(
-                                            SelectionAction(
-                                                key = "play",
-                                                label = stringResource(
-                                                    R.string.selection_play_layout,
-                                                ),
-                                                icon = TransportIcons.Play,
-                                                primary = true,
-                                                onClick = {
-                                                    onPlayPause(
-                                                        active.surah to active.ayah,
-                                                        visiblePage?.page ?: visiblePageNumber,
-                                                    )
-                                                },
-                                            ),
-                                        )
-                                    } else {
-                                        add(
-                                            playAyahAction(active.ayah) {
-                                                onPlayPause(
+                            // Round 8 follow-up: a selection is one verse (or one of its layers),
+                            // and playing it means **choosing a preset**. The presets are the
+                            // actions — tapping one starts that recipe from the selected verse, and
+                            // switches the page layout to that preset so the reading surface and the
+                            // sound agree. The bare **default** (round 8, second pass) is offered
+                            // first, mirroring the layout sheet: it restores the default arrangement
+                            // and plays the built-in default recipe. Download is the explicit half
+                            // of "keep this offline": the same page scope the player and the silent
+                            // auto-cache use, so the three can never disagree.
+                            val presets = buildList {
+                                add(
+                                    SelectionPreset(
+                                        key = BuiltInPresets.PLAIN_LAYOUT,
+                                        label = stringResource(R.string.reader_layout_default),
+                                        onClick = {
+                                            onSetLayout(null)
+                                            onPlayPreset(
+                                                BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID,
+                                                active.surah to active.ayah,
+                                            )
+                                        },
+                                    ),
+                                )
+                                state.recitation.presets.forEach { preset ->
+                                    add(
+                                        SelectionPreset(
+                                            key = preset.clientId,
+                                            label = preset.nameFa.ifBlank { preset.clientId },
+                                            onClick = {
+                                                onSetLayout(preset.clientId)
+                                                onPlayPreset(
+                                                    preset.clientId,
                                                     active.surah to active.ayah,
-                                                    visiblePage?.page ?: visiblePageNumber,
                                                 )
                                             },
-                                        )
-                                    }
+                                        ),
+                                    )
+                                }
+                            }
+                            val actions = buildList {
+                                if (state.recitation.available) {
                                     add(
                                         SelectionAction(
                                             key = "download",
@@ -554,6 +591,7 @@ internal fun ReaderContent(
                             }
 
                             SelectionActionBox(
+                                presets = presets,
                                 actions = actions,
                                 modifier = Modifier
                                     .offset { IntOffset(0, y.roundToInt().coerceAtLeast(0)) }
@@ -618,19 +656,26 @@ internal fun ReaderContent(
 
                                 is MarkerItem -> BoundarySeparator(
                                     text = boundaryText(item, state, persian),
+                                    modifier = Modifier.padding(vertical = reader.boundarySpacing),
                                 )
 
                                 is VerseItem -> VerseBlock(
                                     verse = item.verse,
                                     settings = state.settings,
                                     selection = selection,
-                                    playing = state.recitation.playingVerse ==
-                                        (item.verse.surah to item.verse.ayah),
+                                    playingElement = state.recitation.playingElement,
+                                    isPlaying = state.recitation.isPlaying,
+                                    canPlayVerse = state.recitation.available,
                                     layoutLayers = state.layoutLayers,
                                     defaultLayer = state.defaultLayer,
                                     persian = persian,
+                                    progress = progressFraction,
                                     onToggle = { element ->
                                         selection = selection.toggle(element)
+                                    },
+                                    onPlayElement = onPlayElement,
+                                    onTogglePlayback = {
+                                        onPlayPause(null, visiblePageNumber)
                                     },
                                     onFocusBounds = { rect -> focusBounds = rect },
                                 )
@@ -651,6 +696,15 @@ private fun visibleRange(state: androidx.compose.foundation.lazy.LazyListState):
     return info.first().index..info.last().index
 }
 
+/** One translation/commentary row inside the verse's single layers frame (round 8, D72). */
+private data class ReaderLayerRow(
+    val element: VerseElement,
+    val label: String?,
+    val text: String,
+    val selected: Boolean,
+    val tag: String,
+)
+
 /**
  * One verse: the Arabic pane and one pane per arranged layer, each with its **own** tap state.
  *
@@ -665,17 +719,26 @@ private fun visibleRange(state: androidx.compose.foundation.lazy.LazyListState):
  * full width of the page instead of the width left over by a 26 dp column.
  *
  * Only chrome follows the locale.
+ *
+ * **Every element carries its own play seal** (round 8, D68): the recitation seal sits under the
+ * ayah's number marker, and each layer's seal closes its rule. A seal starts exactly its element
+ * and nothing else — the code is [onPlayElement], not the selection's run.
  */
 @Composable
 private fun VerseBlock(
     verse: QuranVerse,
     settings: ReadingSettings,
     selection: VerseSelection,
-    playing: Boolean,
+    playingElement: VerseElement?,
+    isPlaying: Boolean,
+    canPlayVerse: Boolean,
     layoutLayers: List<PageLayer>,
     defaultLayer: PageLayer?,
     persian: Boolean,
+    progress: () -> Float,
     onToggle: (VerseElement) -> Unit,
+    onPlayElement: (VerseElement) -> Unit,
+    onTogglePlayback: () -> Unit,
     onFocusBounds: (androidx.compose.ui.geometry.Rect?) -> Unit,
 ) {
     val quran = LocalQuranColors.current
@@ -702,7 +765,7 @@ private fun VerseBlock(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = geometry.spacing.xs)
+                .padding(vertical = reader.unitGap / 2)
                 // Only the focused verse reports its bounds, so there is one callback per selection
                 // rather than one per pane.
                 .then(
@@ -713,138 +776,191 @@ private fun VerseBlock(
                     },
                 ),
         ) {
-            // Round 7 (D58 revised): the verse frame wraps the Arabic pane AND the verse-number
-            // marker; the marker is vertically centred against the Arabic. The number is no longer
-            // a bare sibling — scripture + its number are one framed unit. Translation layers are
-            // unframed; the rule above each names it.
-            val verseShape = RoundedCornerShape(geometry.radius.lg)
-            Row(
+            val verseElement = VerseElement.verse(verse.surah, verse.ayah)
+            val verseActive = playingElement == verseElement
+            val versePlaying = verseActive && isPlaying
+            val rows = buildList {
+                arranged.forEach { (layer, text) ->
+                    val layerKind = if (layer.kind == PageLayerKind.TAFSIR) {
+                        VerseLayer.COMMENTARY
+                    } else {
+                        VerseLayer.TRANSLATION
+                    }
+                    val element = VerseElement(verse.surah, verse.ayah, layerKind, layer.key)
+                    add(
+                        ReaderLayerRow(
+                            element = element,
+                            label = layer.shortName(persian),
+                            text = text,
+                            selected = selection.isSelected(
+                                verse.surah, verse.ayah, layerKind, layer.key,
+                            ),
+                            tag = "layer-${layer.key}",
+                        ),
+                    )
+                }
+                defaultTranslation?.let { translation ->
+                    // The rule names the layer only when the state actually knows it — a key the
+                    // default arrangement does not carry gets the plain ornament, never a wrong name.
+                    val layer = defaultLayer?.takeIf { it.key == translation.key }
+                    add(
+                        ReaderLayerRow(
+                            element = VerseElement.translation(
+                                verse.surah, verse.ayah, translation.key,
+                            ),
+                            label = layer?.shortName(persian),
+                            text = translation.text,
+                            selected = selection.isSelected(
+                                verse.surah, verse.ayah, VerseLayer.TRANSLATION, translation.key,
+                            ),
+                            tag = "translation-${verse.key}-${translation.key}",
+                        ),
+                    )
+                }
+            }
+            // Round 8, D72: two frames per verse — the Arabic frame, and one frame around **all**
+            // translations/tafsirs. The layer rules are dividers inside that second frame, so the
+            // page no longer stacks one frame per layer. Both frames share `radius.lg` (round 8
+            // follow-up), so the verse and its layers read as one unit rather than two shapes.
+            // The live animation lives on the play seal's own border (D71), never on the frames.
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = geometry.spacing.xs)
-                    .clip(verseShape)
-                    .border(geometry.glass.borderWidth, quran.hairline, verseShape)
-                    .padding(horizontal = geometry.spacing.xxs, vertical = geometry.spacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = reader.layerInset)
+                    .clip(RoundedCornerShape(geometry.radius.lg))
+                    .border(
+                        reader.frameStroke,
+                        quran.frameEdge,
+                        RoundedCornerShape(geometry.radius.lg),
+                    ),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Pane(
-                        selected = verseSelected,
-                        playing = playing,
-                        tag = "verse-${verse.key}",
-                        onClick = { onToggle(VerseElement.verse(verse.surah, verse.ayah)) },
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = reader.verseFramePaddingH,
+                            vertical = reader.verseFramePaddingV,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Pane(
+                            selected = verseSelected,
+                            playing = verseActive,
+                            tag = "verse-${verse.key}",
+                            onClick = { onToggle(verseElement) },
                         ) {
-                            QuranText(
-                                text = verse.textUthmani,
-                                letterColor = quran.letter,
-                                diacriticColor = quran.diacritic,
-                                fontSize = settings.fontSizeSp.sp,
-                                lineHeight = quranLineHeight(settings.fontSizeSp),
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                QuranText(
+                                    text = verse.textUthmani,
+                                    letterColor = quran.letter,
+                                    diacriticColor = quran.diacritic,
+                                    fontSize = settings.fontSizeSp.sp,
+                                    lineHeight = quranLineHeight(settings.fontSizeSp),
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.width(reader.ornamentGap))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        MahiMark(
+                            number = verse.ayah,
+                            size = reader.ornamentSize,
+                            highlight = when {
+                                verseSelected -> quran.mark
+                                verseActive -> quran.accent
+                                else -> null
+                            },
+                            playing = versePlaying,
+                        )
+                        if (canPlayVerse) {
+                            Spacer(Modifier.height(reader.playSealGap))
+                            ReaderPlayControl(
+                                contentDescription = stringResource(
+                                    if (versePlaying) {
+                                        R.string.reader_pause_ayah
+                                    } else {
+                                        R.string.selection_play_ayah
+                                    },
+                                    if (persian) {
+                                        verse.ayah.toPersianDigits()
+                                    } else {
+                                        verse.ayah.toString()
+                                    },
+                                ),
+                                onClick = {
+                                    if (verseActive) {
+                                        onTogglePlayback()
+                                    } else {
+                                        onPlayElement(verseElement)
+                                    }
+                                },
+                                playing = versePlaying,
+                                progress = progress,
                             )
                         }
                     }
                 }
-                Spacer(Modifier.width(reader.ornamentGap))
-                MahiMark(
-                    number = verse.ayah,
-                    size = reader.ornamentSize,
-                    highlight = when {
-                        verseSelected -> quran.mark
-                        playing -> quran.accent
-                        else -> null
-                    },
-                    playing = playing,
-                )
             }
 
-            arranged.forEach { (layer, text) ->
-                val layerKind = if (layer.kind == PageLayerKind.TAFSIR) {
-                    VerseLayer.COMMENTARY
-                } else {
-                    VerseLayer.TRANSLATION
-                }
+            if (rows.isNotEmpty()) {
                 Spacer(Modifier.height(reader.layerSpacing))
-                VerseDivider(
-                    modifier = Modifier.padding(
-                        start = reader.translationIndent,
-                        end = geometry.spacing.xs,
-                    ),
-                    label = layer.shortName(persian),
-                    kind = if (layer.kind == PageLayerKind.TAFSIR) {
-                        LayerMark.TAFSIR
-                    } else {
-                        LayerMark.TRANSLATION
-                    },
-                    narrated = layer.hasAudio,
-                )
-                Pane(
-                    selected = selection.isSelected(verse.surah, verse.ayah, layerKind, layer.key),
-                    playing = false,
-                    tag = "layer-${layer.key}",
-                    modifier = Modifier.padding(
-                        start = reader.translationIndent,
-                        end = geometry.spacing.xs,
-                    ),
-                    onClick = {
-                        onToggle(VerseElement(verse.surah, verse.ayah, layerKind, layer.key))
-                    },
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = reader.layerInset)
+                        .clip(RoundedCornerShape(geometry.radius.lg))
+                        .background(quran.pageVariant)
+                        .border(
+                            reader.frameStroke,
+                            quran.frameEdge,
+                            RoundedCornerShape(geometry.radius.lg),
+                        ),
                 ) {
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Estedad),
-                        color = quran.translation,
-                        textAlign = TextAlign.Start,
-                        lineHeight = 22.sp,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-
-            defaultTranslation?.let { translation ->
-                // The rule names the layer only when the state actually knows it — a key the
-                // default arrangement does not carry gets the plain ornament, never a wrong name.
-                val layer = defaultLayer?.takeIf { it.key == translation.key }
-                Spacer(Modifier.height(reader.layerSpacing))
-                VerseDivider(
-                    modifier = Modifier.padding(
-                        start = reader.translationIndent,
-                        end = geometry.spacing.xs,
-                    ),
-                    label = layer?.shortName(persian),
-                    kind = LayerMark.TRANSLATION,
-                    narrated = layer?.hasAudio == true,
-                )
-                Pane(
-                    selected = selection.isSelected(
-                        verse.surah,
-                        verse.ayah,
-                        VerseLayer.TRANSLATION,
-                        translation.key,
-                    ),
-                    playing = false,
-                    tag = "translation-${verse.key}-${translation.key}",
-                    modifier = Modifier.padding(
-                        start = reader.translationIndent,
-                        end = geometry.spacing.xs,
-                    ),
-                    onClick = {
-                        onToggle(
-                            VerseElement.translation(verse.surah, verse.ayah, translation.key),
-                        )
-                    },
-                ) {
-                    Text(
-                        text = translation.text,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Estedad),
-                        color = quran.translation,
-                        textAlign = TextAlign.Start,
-                        lineHeight = 22.sp,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = reader.panePaddingV),
+                    ) {
+                        rows.forEach { row ->
+                            val rowActive = row.element == playingElement
+                            val rowPlaying = rowActive && isPlaying
+                            VerseDivider(
+                                modifier = Modifier.padding(horizontal = reader.panePaddingH),
+                                label = row.label,
+                                onPlay = {
+                                    if (rowActive) onTogglePlayback() else onPlayElement(row.element)
+                                },
+                                playing = rowPlaying,
+                                progress = progress,
+                            )
+                            Spacer(Modifier.height(reader.ruleToPane))
+                            Pane(
+                                selected = row.selected,
+                                playing = rowActive,
+                                tag = row.tag,
+                                // The group frame is the pane now; the row carries only its wash.
+                                framed = false,
+                                onClick = { onToggle(row.element) },
+                            ) {
+                                Text(
+                                    text = row.text,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = Estedad,
+                                    ),
+                                    color = quran.translation,
+                                    textAlign = TextAlign.Start,
+                                    lineHeight = translationLineHeight(
+                                        MaterialTheme.typography.bodyMedium.fontSize.value,
+                                    ).sp,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -863,6 +979,7 @@ private fun Pane(
     tag: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    framed: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val quran = LocalQuranColors.current
@@ -874,12 +991,23 @@ private fun Pane(
         else -> Color.Transparent
     }
     val edge = if (selected) quran.selectionEdge else quran.playingEdge
+    // A framed layer is content, not chrome: a quiet 8 dp corner keeps it a pane,
+    // never the capsule that `md` becomes at a one-line pane's height (D65).
+    val shape = RoundedCornerShape(geometry.radius.xs)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(geometry.radius.lg))
+            .clip(shape)
+            .background(if (framed) quran.pageVariant else Color.Transparent)
             .background(wash)
+            .then(
+                if (framed) {
+                    Modifier.border(geometry.reader.frameStroke, quran.frameEdge, shape)
+                } else {
+                    Modifier
+                },
+            )
             .clickable(onClick = onClick)
             .testTag(tag)
             .drawBehind {
@@ -894,7 +1022,10 @@ private fun Pane(
                     cornerRadius = CornerRadius(bar),
                 )
             }
-            .padding(horizontal = geometry.spacing.sm, vertical = geometry.reader.panePaddingV),
+            .padding(
+                horizontal = geometry.reader.panePaddingH,
+                vertical = geometry.reader.panePaddingV,
+            ),
         verticalAlignment = Alignment.Top,
         content = content,
     )
@@ -942,6 +1073,20 @@ private fun boundaryText(item: MarkerItem, state: ReaderUiState, persian: Boolea
             to = stringResource(R.string.marker_rub_start, digits(item.value)),
         )
     }
+}
+
+/**
+ * The layout sheet's in-place morph: the list glides up and out as the editor settles in from
+ * below, both on a short fade, so switching steps reads as **one surface changing** rather than one
+ * dialog vanishing and another appearing. Reduced motion substitutes an instant swap.
+ */
+private fun layoutMorphTransition(motion: Boolean): ContentTransform {
+    if (!motion) return EnterTransition.None togetherWith ExitTransition.None
+    val enter = fadeIn(tween(durationMillis = 220)) +
+        slideInVertically(tween(durationMillis = 260)) { height -> height / 14 }
+    val exit = fadeOut(tween(durationMillis = 150)) +
+        slideOutVertically(tween(durationMillis = 150)) { height -> -height / 14 }
+    return enter togetherWith exit
 }
 
 /** One row of the layout picker: a preset name, or the default. */

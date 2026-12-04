@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -32,12 +34,11 @@ import ir.hawraa.quran.domain.quran.mergedWith
 import ir.hawraa.quran.domain.settings.ReadingSettings
 import ir.hawraa.quran.ui.LocalizedApp
 import ir.hawraa.quran.ui.components.NowPlayingUi
+import ir.hawraa.quran.ui.screens.reader.PresetOption
 import ir.hawraa.quran.ui.screens.reader.RecitationUiState
 import ir.hawraa.quran.ui.screens.reader.ReaderContent
 import ir.hawraa.quran.ui.quran.BoundarySeparator
 import ir.hawraa.quran.ui.quran.BoundaryText
-import ir.hawraa.quran.ui.quran.LayerMark
-import ir.hawraa.quran.ui.quran.LayerMarkGlyph
 import ir.hawraa.quran.ui.quran.VerseDivider
 import ir.hawraa.quran.ui.screens.reader.ReaderUiState
 import ir.hawraa.quran.ui.theme.HawraaTheme
@@ -108,6 +109,22 @@ class ReaderScreenshotTest {
             available = true,
             reciterNameFa = "شهریار پرهیزگار",
             reciterNameEn = "Shahriar Parhizgar",
+            // The floating box is now the preset chooser; the real app seeds these before the
+            // reader opens, so the visual gate must carry them too.
+            presets = listOf(
+                PresetOption(
+                    clientId = "builtin.dual",
+                    nameFa = "دون‌ترجمه (انصاریان + ملکی)",
+                    isDefault = true,
+                    stepCount = 3,
+                ),
+                PresetOption(
+                    clientId = "builtin.single",
+                    nameFa = "تک‌ترجمه (انصاریان)",
+                    isDefault = false,
+                    stepCount = 2,
+                ),
+            ),
         ),
     )
 
@@ -163,7 +180,7 @@ class ReaderScreenshotTest {
             ) {
                 androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
                     VerseDivider()
-                    VerseDivider(label = "انصاریان", narrated = true)
+                    VerseDivider(label = "انصاریان", onPlay = {})
                     BoundarySeparator(
                         BoundaryText(
                             from = "صفحۀ ۱",
@@ -171,7 +188,7 @@ class ReaderScreenshotTest {
                             context = "جزء ۱ · حزب ۱",
                         ),
                     )
-                    VerseDivider(label = "المیزان", kind = LayerMark.TAFSIR)
+                    VerseDivider(label = "المیزان", onPlay = {})
                     BoundarySeparator(
                         BoundaryText(from = "پایان حزب ۱", to = "آغاز حزب ۲"),
                     )
@@ -189,7 +206,7 @@ class ReaderScreenshotTest {
             ) {
                 androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
                     VerseDivider()
-                    VerseDivider(label = "انصاریان", narrated = true)
+                    VerseDivider(label = "انصاریان", onPlay = {})
                     BoundarySeparator(
                         BoundaryText(
                             from = "صفحۀ ۱",
@@ -197,7 +214,7 @@ class ReaderScreenshotTest {
                             context = "جزء ۱ · حزب ۱",
                         ),
                     )
-                    VerseDivider(label = "المیزان", kind = LayerMark.TAFSIR)
+                    VerseDivider(label = "المیزان", onPlay = {})
                 }
             }
         }
@@ -210,7 +227,21 @@ class ReaderScreenshotTest {
             ReaderContent(state = state(ReadingSettings()))
         }
         composeRule.onNodeWithTag("verse-1:3").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("selection-actions").assertIsDisplayed()
         capture("reader-shell.png")
+    }
+
+    /** The preset chooser must read in the dark too: pills, play glyphs and the download bubble. */
+    @Test
+    fun reader_shell_with_dock_and_selection_dark() {
+        stage(theme = ThemeMode.DARK, nowPlaying = nowPlaying()) {
+            ReaderContent(state = state(ReadingSettings()))
+        }
+        composeRule.onNodeWithTag("verse-1:3").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("selection-actions").assertIsDisplayed()
+        capture("reader-shell-dark.png")
     }
 
     /**
@@ -531,40 +562,6 @@ class ReaderScreenshotTest {
         capture("reader-recitation.png")
     }
 
-    /**
-     * The custom mark set on its own stage (round 4, D50): translation, tafsir, narrated,
-     * written — drawn at review size so a stroke that collapses at 15 dp is caught here rather
-     * than on a device. This is the gate for "the icons do not display correctly".
-     */
-    @Test
-    fun reader_layer_marks() {
-        stage(theme = ThemeMode.LIGHT) {
-            androidx.compose.foundation.layout.Box(
-                Modifier.fillMaxSize().background(ir.hawraa.quran.ui.theme.LocalQuranColors.current.page),
-            ) {
-                androidx.compose.foundation.layout.Row(
-                    Modifier.padding(24.dp),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp),
-                ) {
-                    val ink = ir.hawraa.quran.ui.theme.LocalQuranColors.current.mark
-                    LayerMark.entries.forEach { mark ->
-                        androidx.compose.foundation.layout.Column(
-                            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                        ) {
-                            LayerMarkGlyph(mark = mark, size = 44.dp, tint = ink)
-                            androidx.compose.material3.Text(
-                                text = mark.name.lowercase(),
-                                style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-                                color = ir.hawraa.quran.ui.theme.LocalQuranColors.current.translation,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        capture("reader-layer-marks.png")
-    }
-
     /** The same state in the dark theme, paused mid-page. */
     @Test
     fun reader_dark_recitation_paused() {
@@ -643,7 +640,41 @@ class ReaderScreenshotTest {
         capture("reader-mahi-286-isolated.png")
     }
 
-    /** Round 7, D58: dual translation (Ansarian + Maleki) — two clearly separate framed panes, dark. */    /** Round 7, D58: dual translation (Ansarian + Maleki) — two clearly separate framed panes, dark. */
+    /**
+     * Round 3, D64: the vertical rhythm at the type extremes. A very large Quran size must not
+     * push the marker onto the frame edge or the rule onto its pane; a small one must not close
+     * the gaps into a single block.
+     */
+    @Test
+    fun reader_framing_large_type() {
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(state = state(ReadingSettings(fontSizeSp = 44)))
+        }
+        capture("reader-framing-large.png")
+    }
+
+    @Test
+    fun reader_framing_small_type_dark() {
+        stage(theme = ThemeMode.DARK) {
+            ReaderContent(state = state(ReadingSettings(fontSizeSp = 22)))
+        }
+        capture("reader-framing-small-dark.png")
+    }
+
+    /** Round 3, D64: the longest verse (2:282) alone, so wrapping inside the frame is checked. */
+    @Test
+    fun reader_framing_longest_verse() {
+        val base = state(ReadingSettings())
+        val only = base.copy(
+            pages = base.pages
+                .map { page -> page.copy(verses = page.verses.filter { it.key == "2:282" }) }
+                .filter { it.verses.isNotEmpty() },
+        )
+        stage(theme = ThemeMode.LIGHT) { ReaderContent(state = only) }
+        capture("reader-framing-282.png")
+    }
+
+    /** Round 7, D58: dual translation (Ansarian + Maleki) — two clearly separate framed panes, dark. */
     @Test
     fun reader_dual_builtin_shows_both_translations_dark() {
         val layers = ir.hawraa.quran.domain.preset.PageLayout.fromPreset(
@@ -660,6 +691,258 @@ class ReaderScreenshotTest {
             )
         }
         capture("reader-dual-dark.png")
+    }
+
+    /**
+     * Round 8, D68: the play seal on its own stage — resting and sounding, light and dark. The
+     * review-size pair is the gate for "the icon does not look tappable": the rim, the wash and
+     * the rounded triangle must survive both themes at the drawn 30 dp.
+     */
+    @Test
+    fun reader_play_seals_sheet() {
+        stage(theme = ThemeMode.LIGHT) { PlaySealSheet() }
+        capture("reader-play-seals.png")
+    }
+
+    @Test
+    fun reader_play_seals_sheet_dark() {
+        stage(theme = ThemeMode.DARK) { PlaySealSheet() }
+        capture("reader-play-seals-dark.png")
+    }
+
+    /**
+     * A verse's seal must start **that ayah alone** — not the highlighted set, not the arrangement.
+     */
+    @Test
+    fun verse_seal_plays_that_ayah_only() {
+        val elements = mutableListOf<ir.hawraa.quran.domain.quran.VerseElement>()
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(
+                state = state(ReadingSettings()),
+                onPlayElement = { elements += it },
+            )
+        }
+        composeRule.onAllNodesWithContentDescription("پخش آیه ۳").onFirst().performClick()
+        composeRule.waitForIdle()
+
+        org.junit.Assert.assertEquals(
+            listOf(ir.hawraa.quran.domain.quran.VerseElement.verse(1, 3)),
+            elements,
+        )
+    }
+
+    /**
+     * A layer's seal speaks **that layer alone** (guya audio where verified, TTS otherwise), and
+     * never silently broadens into the verse's recitation.
+     */
+    @Test
+    fun layer_seal_plays_that_layer_only() {
+        val elements = mutableListOf<ir.hawraa.quran.domain.quran.VerseElement>()
+        val expectedKey = state(ReadingSettings()).defaultLayer?.key
+            ?: error("the default arrangement must carry a translation")
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(
+                state = state(ReadingSettings()),
+                onPlayElement = { elements += it },
+            )
+        }
+        composeRule.onAllNodesWithContentDescription("پخش انصاریان").onFirst().performClick()
+        composeRule.waitForIdle()
+
+        org.junit.Assert.assertEquals(
+            listOf(
+                ir.hawraa.quran.domain.quran.VerseElement.translation(
+                    1,
+                    1,
+                    expectedKey,
+                ),
+            ),
+            elements,
+        )
+    }
+
+    /**
+     * Round 8, D71: a sounding verse's **seal border** becomes the playback rail — a sine ripple,
+     * the played portion solid and a dot at the true fraction (42% here) — while its glyph turns
+     * to pause. The verse frame stays a quiet jadval.
+     */
+    @Test
+    fun reader_live_seal_verse() {
+        val element = ir.hawraa.quran.domain.quran.VerseElement.verse(1, 3)
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(
+                state = playingState(element),
+                progressFraction = { 0.42f },
+            )
+        }
+        capture("reader-live-seal.png")
+    }
+
+    @Test
+    fun reader_live_seal_verse_dark() {
+        val element = ir.hawraa.quran.domain.quran.VerseElement.verse(1, 3)
+        stage(theme = ThemeMode.DARK) {
+            ReaderContent(
+                state = playingState(element),
+                progressFraction = { 0.42f },
+            )
+        }
+        capture("reader-live-seal-dark.png")
+    }
+
+    /**
+     * A sounding layer animates only its rule seal's border; the single layers frame stays a quiet
+     * jadval, and only that layer's seal shows pause.
+     */
+    @Test
+    fun reader_live_seal_layer() {
+        val key = state(ReadingSettings()).defaultLayer?.key
+            ?: error("the default arrangement must carry a translation")
+        val element = ir.hawraa.quran.domain.quran.VerseElement.translation(1, 1, key)
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(
+                state = playingState(element),
+                progressFraction = { -1f },
+            )
+        }
+        capture("reader-live-seal-layer.png")
+    }
+
+    /**
+     * Tap-to-pause: a seal whose element is already sounding must resume/pause, not restart a new
+     * one-verse run.
+     */
+    @Test
+    fun sounding_seal_toggles_playback() {
+        val element = ir.hawraa.quran.domain.quran.VerseElement.verse(1, 3)
+        var toggles = 0
+        val elements = mutableListOf<ir.hawraa.quran.domain.quran.VerseElement>()
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(
+                state = playingState(element),
+                onPlayElement = { elements += it },
+                onPlayPause = { _, _ -> toggles++ },
+            )
+        }
+        composeRule.onAllNodesWithContentDescription("توقف آیه ۳").onFirst().performClick()
+        composeRule.waitForIdle()
+
+        org.junit.Assert.assertEquals(1, toggles)
+        org.junit.Assert.assertTrue(elements.isEmpty())
+    }
+
+    /**
+     * Round 8 follow-up: selecting a single verse makes the floating box a **preset chooser**.
+     * Tapping a preset starts exactly that recipe from the selected verse.
+     */
+    @Test
+    fun selecting_a_verse_plays_the_chosen_preset_from_it() {
+        var played: Pair<String, Pair<Int, Int>>? = null
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(
+                state = state(ReadingSettings()),
+                onPlayPreset = { clientId, from -> played = clientId to from },
+            )
+        }
+        composeRule.onNodeWithTag("verse-1:3").performClick()
+        composeRule.onNodeWithTag("selection-preset-builtin.dual").performClick()
+        composeRule.waitForIdle()
+
+        org.junit.Assert.assertEquals("builtin.dual" to (1 to 3), played)
+    }
+
+    /**
+     * Round 8 second pass: starting a preset from the box also **switches the page layout** to it,
+     * so the reading surface and the sound are the same recipe. "unset" distinguishes "not called"
+     * from a real `null` (the bare default layout).
+     */
+    @Test
+    fun choosing_a_preset_also_applies_that_layout() {
+        var played: Pair<String, Pair<Int, Int>>? = null
+        var layout: String? = "unset"
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(
+                state = state(ReadingSettings()),
+                onPlayPreset = { clientId, from -> played = clientId to from },
+                onSetLayout = { layout = it },
+            )
+        }
+        composeRule.onNodeWithTag("verse-1:3").performClick()
+        composeRule.onNodeWithTag("selection-preset-builtin.dual").performClick()
+        composeRule.waitForIdle()
+
+        org.junit.Assert.assertEquals("builtin.dual", layout)
+        org.junit.Assert.assertEquals("builtin.dual" to (1 to 3), played)
+    }
+
+    /**
+     * Round 8 second pass: the box carries the **default** entry too (mirroring the layout sheet).
+     * It restores the bare default arrangement and plays the built-in default recipe from the verse.
+     */
+    @Test
+    fun the_default_preset_pill_restores_the_default_layout_and_plays_the_default_recipe() {
+        var played: Pair<String, Pair<Int, Int>>? = null
+        var layout: String? = "unset"
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(
+                state = state(ReadingSettings()),
+                onPlayPreset = { clientId, from -> played = clientId to from },
+                onSetLayout = { layout = it },
+            )
+        }
+        composeRule.onNodeWithTag("verse-1:3").performClick()
+        composeRule.onNodeWithTag("selection-preset-default").performClick()
+        composeRule.waitForIdle()
+
+        org.junit.Assert.assertNull(layout)
+        org.junit.Assert.assertEquals("builtin.dual" to (1 to 3), played)
+    }
+
+    private fun playingState(
+        element: ir.hawraa.quran.domain.quran.VerseElement,
+    ): ReaderUiState = state(ReadingSettings()).let {
+        it.copy(
+            recitation = it.recitation.copy(playingElement = element, isPlaying = true),
+        )
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun PlaySealSheet() {
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxSize().background(ir.hawraa.quran.ui.theme.LocalQuranColors.current.page),
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
+            androidx.compose.foundation.layout.Row(
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                ir.hawraa.quran.ui.quran.ReaderPlayControl("آیۀ ۳", onClick = {})
+                ir.hawraa.quran.ui.quran.ReaderPlayControl("آیۀ ۳", onClick = {}, playing = true)
+                ir.hawraa.quran.ui.quran.VerseDivider(
+                    modifier = Modifier.weight(1f),
+                    label = "انصاریان",
+                    onPlay = {},
+                )
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
+            androidx.compose.foundation.layout.Row(
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(88.dp),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) {
+                    ir.hawraa.quran.ui.quran.ReaderPlayControl("آیۀ ۳", onClick = {})
+                }
+                ir.hawraa.quran.ui.quran.ReaderPlayControl(
+                    contentDescription = "آیۀ ۳",
+                    onClick = {},
+                    playing = true,
+                )
+            }
+        }
     }
 }
 

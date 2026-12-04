@@ -379,22 +379,37 @@ data class SkeletonGeometry(
 data class ReaderGeometry(
     /** Wide enough to clear the page frame's inner rule (round 4, D51) with air to spare. */
     val pageGutter: Dp = 18.dp,
+    /** Bleed above/below Quran text so stacked marks are never clipped (was a 6 dp literal). */
+    val quranTextBleed: Dp = 6.dp,
     val bannerGap: Dp = 12.dp,
     val basmalaTop: Dp = 12.dp,
-    val basmalaBottom: Dp = 2.dp,
+    val basmalaBottom: Dp = 8.dp,
     val afterBanner: Dp = 8.dp,
+    /** Between complete verse units: half above + half below each block (round 3, D64). */
+    val unitGap: Dp = 12.dp,
     /** The verse-number marker box (physically left; round 7 D56, formerly the Rub el Hizb shamsa). */
     val ornamentSize: Dp = 36.dp,
     /** Extra chamber width per additional digit in a verse number, so a large number never spills (round 7 D56). */
     val ornamentDigitExtra: Dp = 5.dp,
     /** Between the content column and the verse-number marker's column. */
     val ornamentGap: Dp = 8.dp,
-    val translationIndent: Dp = 30.dp,
+    /** The frame around the Arabic pane + verse number: inner air and stroke (round 3, D64). */
+    val verseFramePaddingH: Dp = 8.dp,
+    val verseFramePaddingV: Dp = 4.dp,
+    val frameStroke: Dp = 1.dp,
+    /** A pane's own inset, one step inside the verse frame (round 3, D64). */
+    val panePaddingH: Dp = 8.dp,
     val panePaddingV: Dp = 6.dp,
+    /** Layers share the verse frame's outer margins (round 3, D67 Option A). */
+    val layerInset: Dp = 4.dp,
+    /** Explicit air between a layer's rule and its pane (round 3, D64). */
+    val ruleToPane: Dp = 4.dp,
     val selectionBar: Dp = 3.dp,
     /** The verse↔layer rule, now carrying the layer's name at its end (round 4, D49). */
-    val dividerHeight: Dp = 28.dp,
-    /** Gap between stacked, framed translation/commentary layers (round 7, D58). */
+    val dividerHeight: Dp = 22.dp,
+    /** The rule's own motif size, decoupled from the band height (round 3, D64). */
+    val dividerMotif: Dp = 15.dp,
+    /** Gap between stacked translation/commentary layers (round 7, D58). */
     val layerSpacing: Dp = 8.dp,
     val dividerGap: Dp = 6.dp,
     /** Between the rule's hairline and the label's marks. */
@@ -404,6 +419,30 @@ data class ReaderGeometry(
     /** The custom layer marks (round 4, D50). */
     val markSize: Dp = 15.dp,
     val markGap: Dp = 5.dp,
+    /**
+     * The per-element play seal (round 8, D68): its drawn disc, its rim, and the invisible
+     * square that makes every seal a real touch target.
+     */
+    val playSealSize: Dp = 30.dp,
+    val playSealRing: Dp = 1.dp,
+    val playSealTouch: Dp = 44.dp,
+    /** Air between the ayah's number marker and the recitation seal beneath it. */
+    val playSealGap: Dp = 6.dp,
+    /**
+     * The sounding seal's live border (round 8, D71): a wavy ring drawn just inside the disc,
+     * the progress arc and the moving dot. The wave is a slow sine around the circumference.
+     */
+    val playSealLiveRing: Dp = 1.4.dp,
+    val playSealWaveAmplitude: Dp = 0.6.dp,
+    val playSealWaveLength: Dp = 9.dp,
+    val playSealDot: Dp = 2.4.dp,
+    /**
+     * A labelled layer rule grows to hold the play seal's touch target (round 8, D68). The seal
+     * is why the band is taller; an unlabelled rule keeps [dividerHeight] and stays slim.
+     */
+    val layerRuleHeight: Dp = 44.dp,
+    /** External air around a boundary rule, so it reads as its own event (round 3, D64). */
+    val boundarySpacing: Dp = 8.dp,
     /** The full-width boundary separator: band, cartouche and its double rule. */
     val boundaryHeight: Dp = 44.dp,
     val boundaryCartoucheHeight: Dp = 30.dp,
@@ -502,6 +541,10 @@ data class AtlasGeometry(
     val searchHeight: Dp = 46.dp,
     /** One interpretation pill — «صفحۀ ۵» · «جزء ۵» · «حزب ۵» · «سورۀ مائده». */
     val optionHeight: Dp = 32.dp,
+    /** The all-pages grid in the page navigator: its own scroll area, capped so the input stays put. */
+    val pagesGridMax: Dp = 300.dp,
+    /** Smallest width one page button may take; the grid picks as many columns as fit. */
+    val pageCellMin: Dp = 52.dp,
 )
 
 @Immutable

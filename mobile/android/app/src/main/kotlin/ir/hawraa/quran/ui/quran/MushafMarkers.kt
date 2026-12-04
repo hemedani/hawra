@@ -37,8 +37,9 @@ import ir.hawraa.quran.ui.theme.LocalQuranColors
  *
  * - [VerseDivider] — the rule between a verse and one of its layers. It carries the **layer's own
  *   name at its end**, set horizontally, so the label sits exactly over the text it names instead
- *   of floating in a rotated strip beside it (round 4, D49). Kind and medium are drawn as marks
- *   from [LayerMarkGlyph], not borrowed icons.
+ *   of floating in a rotated strip beside it (round 4, D49), followed by that layer's play seal
+ *   (round 8, D68). The old kind/medium marks are retired: the name says what it is, and the seal
+ *   is the action.
  * - [BoundarySeparator] — the page/juz/hizb/rub' rule: the label centred **on** a double hairline
  *   inside a pointed **cartouche**, the form a Persian manuscript sets a heading in.
  *
@@ -50,28 +51,33 @@ import ir.hawraa.quran.ui.theme.LocalQuranColors
  * The rule above a spoken layer.
  *
  * With a [label] the line runs from a khatam at the start to a boteh at the end, and the last
- * stretch carries the layer's marks and name — the label is the line's own caption, aligned with
- * the pane below it because the caller gives both the same padding. Without a label it is the
- * plain ornament: khatam · hairline · diamond cluster · hairline · boteh.
+ * stretch carries the layer's name and its [play] seal — the label is the line's own caption,
+ * aligned with the pane below it because the caller gives both the same padding. Without a label
+ * it is the plain ornament: khatam · hairline · diamond cluster · hairline · boteh.
  *
- * [narrated] only picks the medium mark's hue and glyph: a voice can be heard, a nib is read.
+ * The layer's play seal replaces the two medium glyphs that used to close this rule (round 8,
+ * D68): the name already says what the layer is, so the space is better spent on the one action
+ * the reader can take here — hearing **that layer alone**. A labelled rule grows to
+ * [ReaderGeometry.layerRuleHeight] so the seal keeps its full touch target; a plain rule keeps
+ * the slim [ReaderGeometry.dividerHeight].
  */
 @Composable
 fun VerseDivider(
     modifier: Modifier = Modifier,
     label: String? = null,
-    kind: LayerMark = LayerMark.TRANSLATION,
-    narrated: Boolean = false,
+    onPlay: (() -> Unit)? = null,
+    playing: Boolean = false,
+    progress: () -> Float = { -1f },
 ) {
     val colors = LocalQuranColors.current
     val reader = LocalHawraaGeometry.current.reader
     val line = colors.mark.copy(alpha = 0.45f)
-    val motif = reader.dividerHeight
+    val motif = reader.dividerMotif
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(reader.dividerHeight),
+            .height(if (label == null) reader.dividerHeight else reader.layerRuleHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Start (right in RTL): the khatam.
@@ -95,12 +101,6 @@ fun VerseDivider(
             }
         } else {
             Spacer(Modifier.width(reader.dividerLabelGap))
-            LayerMarkGlyph(
-                mark = kind,
-                size = reader.markSize,
-                tint = colors.mark.copy(alpha = 0.9f),
-            )
-            Spacer(Modifier.width(reader.markGap))
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodySmall.copy(
@@ -112,16 +112,18 @@ fun VerseDivider(
                 color = colors.translation,
                 maxLines = 1,
             )
-            Spacer(Modifier.width(reader.markGap))
-            LayerMarkGlyph(
-                mark = if (narrated) LayerMark.NARRATED else LayerMark.WRITTEN,
-                size = reader.markSize,
-                tint = if (narrated) colors.mark else colors.translation.copy(alpha = 0.72f),
-                // The one fact the label cannot state: whether this layer can be heard.
-                contentDescription = stringResource(
-                    if (narrated) R.string.reader_layer_audio else R.string.reader_layer_text,
-                ),
-            )
+            if (onPlay != null) {
+                Spacer(Modifier.width(reader.markGap))
+                ReaderPlayControl(
+                    contentDescription = stringResource(
+                        if (playing) R.string.reader_pause_layer else R.string.reader_play_layer,
+                        label,
+                    ),
+                    onClick = onPlay,
+                    playing = playing,
+                    progress = progress,
+                )
+            }
             Spacer(Modifier.width(reader.dividerLabelGap))
         }
         // End (left in RTL): the boteh.

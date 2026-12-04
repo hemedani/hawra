@@ -134,8 +134,9 @@ fun GlassSheet(
         }
     }
 
-    // Ebb before leaving: the surface sinks and the crest runs out, then the sheet's
-    // owner removes it. Guards against a double tap (close + scrim) firing twice.
+    // Ebb before leaving: the surface sinks and the crest runs out, then the whole sheet slides
+    // down (its own window included) before the owner removes it — otherwise the content faded but
+    // the dialog still vanished in one frame. Guards against a double tap (close + scrim).
     fun requestDismiss() {
         if (closing) return
         closing = true
@@ -145,6 +146,13 @@ fun GlassSheet(
         }
         scope.launch {
             swell.animateTo(0f, tween(durationMillis = 190, easing = OceanSwellEasing))
+            // `hide()` drives Material's sheet-down animation; the composable is removed only
+            // after it settles, so the exit matches the enter instead of cutting to black.
+            try {
+                sheetState.hide()
+            } catch (_: Exception) {
+                // Interrupted (the owner removed us first): nothing left to animate.
+            }
             onDismiss()
         }
     }

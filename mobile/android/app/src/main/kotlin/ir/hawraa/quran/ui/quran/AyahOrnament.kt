@@ -18,10 +18,10 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import ir.hawraa.quran.R
 import ir.hawraa.quran.domain.quran.toPersianDigits
 import ir.hawraa.quran.ui.theme.Estedad
+import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalQuranColors
 
 /** Share of the marker's width taken by the digit's em. */
@@ -54,7 +54,7 @@ private const val NUMBER_EM_RATIO = 0.42f
 @Composable
 fun AyahOrnament(
     modifier: Modifier = Modifier,
-    size: Dp = 36.dp,
+    size: Dp = LocalHawraaGeometry.current.reader.ornamentSize,
     highlight: Color? = null,
     number: Int? = null,
 ) {

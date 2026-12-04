@@ -39,9 +39,10 @@ import ir.hawraa.quran.domain.preset.PresetStep
 import ir.hawraa.quran.domain.preset.PresetStepKind
 import ir.hawraa.quran.domain.quran.ContentLayer
 import ir.hawraa.quran.domain.quran.QuranPage
-import ir.hawraa.quran.domain.quran.SelectionPlan
 import ir.hawraa.quran.domain.quran.SurahInfo
+import ir.hawraa.quran.domain.quran.VerseElement
 import ir.hawraa.quran.domain.quran.VerseItem
+import ir.hawraa.quran.domain.quran.VerseLayer
 import ir.hawraa.quran.domain.quran.toRef
 import ir.hawraa.quran.domain.recitation.AyahNumbering
 import ir.hawraa.quran.domain.recitation.AudioOrigin
@@ -82,6 +83,14 @@ data class RecitationUiState(
     val repeatAyah: Boolean = false,
     /** `surah to ayah` currently sounding, or null when nothing is queued. */
     val playingVerse: Pair<Int, Int>? = null,
+    /**
+     * The exact element the reader started, kept while it is paused so its seal can resume it.
+     *
+     * A verse run publishes the verse; a layer seal publishes the translation or tafsir cue
+     * instead, which is what lets the page show a pause seal on the one row that is sounding
+     * rather than on the whole verse.
+     */
+    val playingElement: VerseElement? = null,
     /**
      * The juz currently sounding, when the reciter publishes juz files.
      *
@@ -229,16 +238,26 @@ class ReaderViewModel @Inject constructor(
     /**
      * The queue the engine is holding (D31/D32).
      *
-     * [queueSurah] is the surah a plain queue runs to the end of, or null for a selection run —
-     * which is also how the resume logic tells the two apart, so a paused selection is resumed as
-     * a selection and not quietly widened into a surah.
+     * [queueSurah] is the surah a plain queue runs to the end of, or null for an exact (seal)
+     * queue — which is also how the resume logic tells the two apart, so a paused one-verse listen
+     * is resumed as exactly that and not quietly widened into a surah.
      */
     private var queue: List<RecitationTrack> = emptyList()
     private var queueSurah: Int? = null
-    private var queueIsSelection: Boolean = false
+    private var queueIsExact: Boolean = false
 
-    /** True while the preset player runs an ad-hoc selection recipe (D32): no sittings, no coverage. */
-    private var selectionRun = false
+    /** True while the preset player runs an ad-hoc seal recipe: no sittings, no coverage. */
+    private var adHocRun = false
+
+    /**
+     * True while an ad-hoc seal listen owns the engine.
+     *
+     * It is a one-shot listen, not a preset run, so the dock's now-playing half stays out of the
+     * way: the reader hears the element and the seal is its only transport. A preset (including
+     * one started from the selection box) or a normal surah queue clears this and the mini-player
+     * returns.
+     */
+    private var suppressMini = false
 
     /** Page whose audio was last handed to the auto-cache, so a transition caches each page once. */
     private var lastCachedPage: Int? = null
@@ -353,13 +372,13 @@ class ReaderViewModel @Inject constructor(
                 _state.update { it.copy(selectedReciterKey = next.key) }
                 // A different voice: rebuild the queue for the same run in the new voice, so the
                 // next ayah is already the new reciter's instead of finishing in the old one.
-                // Speed/repeat are untouched — they are not the voice. A selection run keeps its
-                // own verses; a plain run keeps its surah-to-end scope (D31).
+                // Speed/repeat are untouched — they are not the voice. An exact (seal) queue
+                // keeps its own verse; a plain run keeps its surah-to-end scope (D31).
                 if (next.key == previousKey || queue.isEmpty()) return@collect
                 val playback = engine.state.value
                 val at = queue.getOrNull(playback.index) ?: queue.firstOrNull() ?: return@collect
-                if (queueIsSelection) {
-                    startSelectionQueue(queue.map { it.surah to it.ayah }, play = playback.isPlaying)
+                if (queueIsExact) {
+                    startExactQueue(queue.map { it.surah to it.ayah }, play = playback.isPlaying)
                 } else {
                     startSurahQueue(at.surah, at.ayah, play = playback.isPlaying)
                 }
@@ -467,7 +486,7 @@ class ReaderViewModel @Inject constructor(
                 sessions.finish(completed = true)
             }
             // D31: a scroll no longer re-queues the audio. The running queue is a *run* — to the
-            // end of the surah, or the reader's selection — and following the page would cut it
+            // end of the surah, or a single sealed verse — and following the page would cut it
             // short at every boundary. Follow-along scrolling keeps the reciting ayah in view.
             if (sessions.activePage == null) {
                 sessions.open(
@@ -550,15 +569,15 @@ class ReaderViewModel @Inject constructor(
         }
         // The surah the play belongs to: a focused verse names it; the dock starts from the page
         // on screen. A queue of the same surah is *resumed* rather than rebuilt, so a pause keeps
-        // the reader's place to the verse (D31). A paused selection run is resumed as a selection
-        // — only a fresh verse tap replaces it.
+        // the reader's place to the verse (D31). A paused exact (seal) queue is resumed as that
+        // one-verse listen — only a fresh verse tap replaces it.
         val visibleFirst = _state.value.pages.firstOrNull { it.page == visiblePage }?.verses
             ?.firstOrNull()
             ?: _state.value.pages.firstOrNull()?.verses?.firstOrNull()
         val targetSurah = focused?.first ?: visibleFirst?.surah
         if (playback.hasQueue && (
-                (!queueIsSelection && queueSurah == targetSurah) ||
-                    (queueIsSelection && focused == null)
+                (!queueIsExact && queueSurah == targetSurah) ||
+                    (queueIsExact && focused == null)
                 )
         ) {
             engine.play()
@@ -622,6 +641,22 @@ class ReaderViewModel @Inject constructor(
     fun currentDurationMs(): Long = engine.currentDurationMs()
 
     /**
+     * The sounding element's position as 0…1, or **-1** when the source has no duration (TTS).
+     *
+     * The page's wave border reads this while it plays; -1 means "sweep, do not claim a fraction".
+     */
+    fun progressFraction(): Float {
+        // A preset cue's audio (a recitation or a guya narration) still runs through the shared
+        // engine, so its clock is the truth while the cue sounds; a declared gap has no position to
+        // report, and a text-only (TTS) cue leaves the engine cleared — both sweep. The seal must
+        // read a real fraction as soon as the cue is loaded, not sweep like a stuck loader.
+        if (activePreset != null && presetPlayer.state.value.waiting) return -1f
+        val duration = currentDurationMs()
+        if (duration <= 0L) return -1f
+        return (currentPositionMs().toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+    }
+
+    /**
      * Seeks within the sounding track. A preset run interleaves recitation with spoken cues, so a
      * raw millisecond seek has no single meaning there; it is ignored until plain recitation is
      * back in charge. The sheet's scrubber reads the same position source either way.
@@ -667,64 +702,74 @@ class ReaderViewModel @Inject constructor(
      */
     private fun startSurahQueue(surah: Int, ayah: Int, play: Boolean) {
         val current = reciter ?: return
+        suppressMini = false
         val items = surahVerseItems(surah)
         val tracks = buildTracks(current, items)
         if (tracks.isEmpty()) return
         val start = RecitationQueue.startIndex(tracks, surah to ayah)
         queue = tracks
         queueSurah = surah
-        queueIsSelection = false
+        queueIsExact = false
         engine.setQueue(tracks, start, play)
         cachePage(tracks.getOrNull(start)?.page)
     }
 
     /**
-     * Plays exactly the verses in [verses], in order (D32, recitation-only selection).
+     * Plays exactly [verses] and stops (round 8: a verse seal's one-verse listen).
      *
-     * A juz voice cannot honour a two-verse pick faithfully — its unit is the whole juz — so it
-     * gets the juzes containing the selection, which is the most honest narrowing available.
+     * The same path rebuilds a running one-verse queue when the voice changes. A juz voice cannot
+     * honour a single verse faithfully — its unit is the whole juz — so it gets the juz containing
+     * it, which is the most honest narrowing available.
      */
-    private fun startSelectionQueue(verses: List<Pair<Int, Int>>, play: Boolean) {
+    private fun startExactQueue(verses: List<Pair<Int, Int>>, play: Boolean) {
         val current = reciter ?: return
         val items = verses.mapNotNull(::verseItemFor)
         val tracks = buildTracks(current, items)
         if (tracks.isEmpty()) return
         queue = tracks
         queueSurah = null
-        queueIsSelection = true
+        queueIsExact = true
         engine.setQueue(tracks, startIndex = 0, playWhenReady = play)
         cachePage(items.firstOrNull()?.page)
     }
 
     /**
-     * The reader asked to hear **just what they selected** (D32).
+     * A play seal asked to hear **exactly that element** and nothing else (round 8, D68).
      *
-     * Two shapes. Recitation only → a plain queue of exactly those verses. Any spoken layer →
-     * an ad-hoc recipe (verse, then each selected translation, then each selected tafsir) run by
-     * the preset player, because that is the machinery that already interleaves recitation with
-     * spoken text. The run is deliberately *not* a preset: nothing is persisted, no sitting is
-     * opened and no coverage is billed — it is a one-shot listening, not a saved recipe.
+     * A verse seal recites that one ayah (a one-verse queue, not the surah). A translation or
+     * tafsir seal speaks that one layer through the preset player, because that is the machinery
+     * that already interleaves recitation with spoken text. The run is deliberately *not* a saved
+     * preset: nothing is persisted, no sitting is opened and no coverage is billed — it is a
+     * one-shot listening.
+     *
+     * The floating selection box does **not** route through here: selecting a verse and choosing
+     * a preset calls [onPlayPreset] with that verse as the start (round 8 follow-up).
      */
-    fun onPlaySelection(plan: SelectionPlan) {
-        if (plan.verses.isEmpty()) return
-        val spoken = plan.translationKeys.isNotEmpty() || plan.commentaryKeys.isNotEmpty()
-        if (!spoken) {
-            startSelectionQueue(plan.verses, play = true)
+    fun onPlayElement(element: VerseElement) {
+        // A seal tap leaves a running preset: the reader asked for something else. The preset
+        // must not keep the engine, or the one-shot's state would never be mirrored.
+        if (activePreset != null) onExitPreset()
+        // A seal tap is a one-shot listen, not a preset: keep the dock's mini-player out of it
+        // (D71-rev).
+        suppressMini = true
+        val verse = element.surah to element.ayah
+        if (element.layer == VerseLayer.VERSE) {
+            startExactQueue(listOf(verse), play = true)
             viewModelScope.launch { markListening() }
             return
         }
+        // A layer with no key has nothing to speak; a dead seal is better than the wrong audio.
+        if (element.key.isBlank()) return
         viewModelScope.launch {
-            val items = plan.verses.mapNotNull(::verseItemFor)
-            if (items.isEmpty()) return@launch
-            val steps = buildList {
-                if (plan.reciteVerses) add(PresetStep.ayah())
-                plan.translationKeys.forEach { add(PresetStep.translation(it)) }
-                plan.commentaryKeys.forEach { add(PresetStep.tafsir(it)) }
+            val item = verseItemFor(element.surah, element.ayah) ?: return@launch
+            val step = when (element.layer) {
+                VerseLayer.TRANSLATION -> PresetStep.translation(element.key)
+                VerseLayer.COMMENTARY -> PresetStep.tafsir(element.key)
+                VerseLayer.VERSE -> return@launch
             }
-            if (steps.isEmpty()) return@launch
-            val recipe = Preset(clientId = SELECTION_CLIENT_ID, name = "", steps = steps)
+            val recipe = Preset(clientId = AD_HOC_CLIENT_ID, name = "", steps = listOf(step))
             val speed = engine.state.value.speed
-            val sequence = PresetSequenceBuilder.build(recipe, items, speed.value)
+            val sequence = PresetSequenceBuilder.build(recipe, listOf(item), speed.value)
             if (sequence.isEmpty) return@launch
 
             // The voice: the reader's current one if it can recite verse-by-verse, else the
@@ -735,7 +780,7 @@ class ReaderViewModel @Inject constructor(
             engine.pause()
             activePreset = recipe
             activeSequence = sequence
-            selectionRun = true
+            adHocRun = true
             presetPlayer.load(
                 sequence = sequence,
                 presetName = recipe.name,
@@ -824,6 +869,7 @@ class ReaderViewModel @Inject constructor(
      */
     fun onPlayPreset(clientId: String, from: Pair<Int, Int>? = null) {
         val preset = _state.value.recitation.presets.firstOrNull { it.clientId == clientId } ?: return
+        suppressMini = false
         viewModelScope.launch {
             val full = presetRepository.preset(clientId) ?: return@launch
             val pages = _state.value.pages
@@ -845,7 +891,7 @@ class ReaderViewModel @Inject constructor(
             engine.pause()
             activePreset = full
             activeSequence = sequence
-            selectionRun = false
+            adHocRun = false
 
             val startIndex = sequence.indexOfAyah(start.first, start.second) ?: 0
             val page = verses.firstOrNull { it.verse.surah == start.first && it.verse.ayah == start.second }?.page
@@ -891,13 +937,14 @@ class ReaderViewModel @Inject constructor(
         presetPlayer.stop()
         activePreset = null
         activeSequence = null
-        val wasSelectionRun = selectionRun
-        selectionRun = false
+        val wasAdHocRun = adHocRun
+        adHocRun = false
         _state.update {
             it.copy(
                 recitation = it.recitation.copy(
                     activePresetName = null,
                     activeStep = null,
+                    playingElement = null,
                     missingTextKeys = emptySet(),
                     // Back to the reader's standing voice now that the preset's is no longer sounding.
                     reciterNameFa = reciter?.nameFa.orEmpty(),
@@ -905,8 +952,8 @@ class ReaderViewModel @Inject constructor(
                 ),
             )
         }
-        // A selection run never opened a sitting (D32), so there is nothing to close.
-        if (!wasSelectionRun) viewModelScope.launch { presetSittings.finish(completed = false) }
+        // An ad-hoc seal run never opened a sitting, so there is nothing to close.
+        if (!wasAdHocRun) viewModelScope.launch { presetSittings.finish(completed = false) }
     }
 
     /**
@@ -916,10 +963,10 @@ class ReaderViewModel @Inject constructor(
      */
     private val presetListener = object : PresetPlaybackListener {
         override fun onCueFinished(cue: PresetCue, elapsedMs: Long) {
-            // A selection run is a one-shot listening (D32): no sitting events, no coverage —
-            // the ledger answers "how much of this *preset* have I covered", and an ad-hoc
-            // pick of three verses is not a preset.
-            if (selectionRun) return
+            // An ad-hoc seal run is a one-shot listening: no sitting events, no coverage — the
+            // ledger answers "how much of this *preset* have I covered", and a sealed element is
+            // not a preset.
+            if (adHocRun) return
             val sequence = activeSequence ?: return
             val index = sequence.cues.indexOf(cue)
             val next = sequence.cues.getOrNull(index + 1)
@@ -945,12 +992,13 @@ class ReaderViewModel @Inject constructor(
         }
 
         override fun onFinished() {
-            if (!selectionRun) viewModelScope.launch { presetSittings.finish(completed = true) }
+            if (!adHocRun) viewModelScope.launch { presetSittings.finish(completed = true) }
             _state.update {
                 it.copy(
                     recitation = it.recitation.copy(
                         activePresetName = null,
                         activeStep = null,
+                        playingElement = null,
                         reciterNameFa = reciter?.nameFa.orEmpty(),
                         reciterNameEn = reciter?.nameEn.orEmpty(),
                     ),
@@ -958,7 +1006,7 @@ class ReaderViewModel @Inject constructor(
             }
             activePreset = null
             activeSequence = null
-            selectionRun = false
+            adHocRun = false
         }
     }
 
@@ -977,6 +1025,17 @@ class ReaderViewModel @Inject constructor(
     /** Mirrors the preset player into the UI, which is what the highlight and dock read. */
     private fun onPresetPlaybackChanged(playback: PresetPlaybackState) {
         if (activePreset == null) return
+        val element = playback.cue?.let { cue ->
+            when (cue) {
+                is PresetCue.Recite -> VerseElement.verse(cue.surah, cue.ayah)
+                is PresetCue.Speak -> VerseElement(
+                    surah = cue.surah,
+                    ayah = cue.ayah,
+                    layer = if (cue.tafsir) VerseLayer.COMMENTARY else VerseLayer.TRANSLATION,
+                    key = cue.textKey,
+                )
+            }
+        }
         _state.update {
             it.copy(
                 recitation = it.recitation.copy(
@@ -984,6 +1043,7 @@ class ReaderViewModel @Inject constructor(
                     failed = playback.failed,
                     buffering = playback.waiting,
                     playingVerse = playback.currentAyah,
+                    playingElement = element,
                     hasQueue = playback.size > 0,
                     activeStep = playback.cue?.kind,
                 ),
@@ -1040,6 +1100,8 @@ class ReaderViewModel @Inject constructor(
                     // verse empty rather than pointing the highlight at the juz's first ayah.
                     playingVerse = verse?.takeIf { track -> track.servesOneVerse }
                         ?.let { track -> track.surah to track.ayah },
+                    playingElement = verse?.takeIf { track -> track.servesOneVerse }
+                        ?.let { VerseElement.verse(it.surah, it.ayah) },
                     playingJuz = verse?.juz,
                     origin = playback.origin,
                 ),
@@ -1087,6 +1149,11 @@ class ReaderViewModel @Inject constructor(
      * carried (script pairs, numbers, the verse) and the view chooses a language.
      */
     private fun publishNowPlaying(state: ReaderUiState) {
+        // Ad-hoc single-element playback keeps the dock quiet (see [suppressMini]).
+        if (suppressMini) {
+            nowPlaying.publish(null)
+            return
+        }
         val recitation = state.recitation
         val juz = recitation.playingJuz
         val verse = recitation.playingVerse
@@ -1191,8 +1258,8 @@ class ReaderViewModel @Inject constructor(
     }
 
     private companion object {
-        /** Identity for the ad-hoc selection recipe (D32). It is never persisted. */
-        const val SELECTION_CLIENT_ID = "selection"
+        /** Identity for a seal's ad-hoc recipe (round 8). It is never persisted. */
+        const val AD_HOC_CLIENT_ID = "seal"
     }
 }
 

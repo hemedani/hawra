@@ -344,6 +344,9 @@ class PresetPlayer @Inject constructor(
         )
         val url = origins.firstOrNull()
         if (url == null) {
+            // A text-only cue has no audio to report: clear the engine so the page's wave reads
+            // "no duration" (sweep) instead of the previous cue's stale position, then speak.
+            withContext(main) { engine.clear() }
             speech.speak(cue.text, cue.languageCode, cue.speed)
             return true
         }

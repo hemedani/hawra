@@ -22,8 +22,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import ir.hawraa.quran.domain.quran.SilentLetters
+import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.MUTED_LETTER_ALPHA
 import kotlin.math.max
 
@@ -67,9 +67,10 @@ fun QuranText(
     }
     val silentColor = letterColor.copy(alpha = MUTED_LETTER_ALPHA)
     val density = LocalDensity.current
+    val bleed = LocalHawraaGeometry.current.reader.quranTextBleed
     // Quranic marks sit outside a normal ascent/descent box; give the canvas room
     // so the top of a fatha or a small high letter is never clipped.
-    val verticalBleed = with(density) { 6.dp.roundToPx() }
+    val verticalBleed = with(density) { bleed.roundToPx() }
 
     val baseStyle = remember(fontSize, lineHeight, textAlign) {
         TextStyle(

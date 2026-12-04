@@ -26,7 +26,6 @@
 
     <!-- Selection action box -->
     <string name="selection_play_ayah">پخش آیه %1$s</string>
-    <string name="selection_play_selection">پخش انتخاب‌شده‌ها</string>
 
     <!-- Dock -->
     <!-- Plan 06: the audio came from a backup archive rather than this project's own server.
@@ -197,6 +196,7 @@
     <string name="downloads_span_already">%1$s آیه از قبل روی این دستگاه است</string>
     <string name="downloads_ayah_count">%1$s آیه</string>
     <string name="downloads_action">دانلود · حدود %1$s</string>
+    <string name="downloads_action_done">دریافت شد · نیازی به دانلود دوباره نیست</string>
 
     <!-- Library -->
     <string name="downloads_saved">روی این دستگاه</string>
@@ -310,8 +310,9 @@
     <string name="reader_layout_title">چیدمان صفحه</string>
     <string name="reader_layout_subtitle">یک الگو، هم صفحه را می‌چیند هم پخش را.</string>
     <string name="reader_layout_default">چیدمان پیش‌فرض</string>
-    <string name="reader_layer_audio">بر پایهٔ صوت</string>
-    <string name="reader_layer_text">فقط متن</string>
+    <string name="reader_play_layer">پخش %1$s</string>
+    <string name="reader_pause_layer">توقف %1$s</string>
+    <string name="reader_pause_ayah">توقف آیه %1$s</string>
 
     <!-- Quick move (round 5): the atlas sheet. -->
     <string name="reader_move_action">رفتن به جای مصحف</string>
@@ -338,7 +339,6 @@
     <string name="reader_move_hizb">حزب</string>
     <string name="reader_move_page">صفحه</string>
     <string name="reader_move_go">رفتن به صفحۀ %1$s</string>
-    <string name="selection_play_layout">پخش با چیدمان</string>
     <string name="editor_add_tafsir">افزودن تفسیر</string>
     <string name="editor_step_reciter">قاری این گام</string>
     <string name="editor_step_audio">صوت این متن</string>
