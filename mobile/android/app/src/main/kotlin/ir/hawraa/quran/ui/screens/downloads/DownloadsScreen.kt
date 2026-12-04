@@ -1365,12 +1365,19 @@ private fun SheetSpanSection(
         }
 
         Spacer(Modifier.height(geometry.spacing.lg))
+        // Everything in the pick is already on the device: the action admits it instead of
+        // offering a download that would queue nothing (AD23).
+        val allDone = state.spanDone > 0 && state.spanRemaining == 0
         PrimaryAction(
-            label = stringResource(
-                R.string.downloads_action,
-                sizeLabel(state.estimatedBytes, persian),
-            ),
-            enabled = state.canDownload,
+            label = if (allDone) {
+                stringResource(R.string.downloads_action_done)
+            } else {
+                stringResource(
+                    R.string.downloads_action,
+                    sizeLabel(state.estimatedBytes, persian),
+                )
+            },
+            enabled = state.canDownload && !allDone,
             busy = state.busy,
             onClick = onDownload,
         )

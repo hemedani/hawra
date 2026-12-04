@@ -406,6 +406,46 @@ class DownloadsScreenshotTest {
         composeRule.onNodeWithTag("download_action").assertIsDisplayed()
     }
 
+    /**
+     * A fully-held pick is a finished pick: the one action admits it ("no need to download again")
+     * and is disabled instead of queueing an empty request (AD23 follow-up).
+     */
+    @Test
+    fun voice_sheet_all_downloaded_admits_it() {
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.PERSIAN) {
+                HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                    val glass = LocalGlassColors.current
+                    val geometry = LocalHawraaGeometry.current
+                    val state = sheetState().copy(
+                        range = DownloadRange(RangeUnit.SURAH, from = 2, to = 2),
+                        resolved = ResolvedRange(
+                            scope = DownloadScope.Range(2, 1, 2, 286),
+                            span = VerseSpan(2, 1, 2, 286),
+                            ayahs = 286,
+                        ),
+                    )
+                    Box(Modifier.fillMaxSize().background(glass.frostFallback)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(geometry.screenPadding),
+                        ) {
+                            VoiceSheetContent(
+                                state = state,
+                                reciter = state.reciters.first { it.key == "minshawi" },
+                                persian = true,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithTag("download_action").assertIsDisplayed()
+        composeRule.onNodeWithText("دریافت شد · نیازی به دانلود دوباره نیست").assertIsDisplayed()
+        capture("downloads-sheet-done-fa.png")
+    }
+
     private fun sheetStage(language: AppLanguage, theme: ThemeMode, name: String) {
         composeRule.setContent {
             LocalizedApp(language) {
