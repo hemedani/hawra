@@ -164,7 +164,7 @@ destination page. Verified: `assembleDebug testDebugUnitTest` green (including `
 **Phase 9 round 4 (owner review)** removed the rail altogether: a layer's name now sits **on the
 rule above its own pane**, horizontal, at the rule's end, in the pane's own padding — so it lines up
 with the text it names — and loses its kind word («ترجمه انصاریان» → «انصاریان»). The Phosphor pack
-was deleted for four **drawn** marks (`ReaderMarks.kt`: book, book-and-lamp, voice, qalam), and the
+was deleted for four **drawn** marks (`ReaderMarks.kt`: book, book-and-lamp, voice, qalam; retired in round 8 with the glyphs, D68), and the
 page's ornament was recast in the Iranian idiom: the surah heading is a **tazhib cartouche** with
 the tint filling the cartouche path (not a band), the boundary rule a **pointed cartouche** on a
 double hairline, and a fixed double **jadval** `PageFrame` frames the scroll, fading into the header
@@ -212,10 +212,11 @@ the downloads catalogue asked `reciter/gets` with no `get` projection so the ser
 (`ERROR_CODE_IO_UNSPECIFIED`) until a `SchemeRoutingDataSourceFactory` sent them to `FileDataSource`.
 With playback real, **D31** made a plain play a *run* — the starting ayah through the **end of its
 surah**, across pages; the scroll no longer re-queues the audio and the auto-cache extends a page at a
-time as the run crosses into it. **D32** made a selection mean something: two or more verses, or any
-translation/tafsir layer, swaps the action box's play button to **"Play selection"**, which plays
-*only* what was picked — recitation-only as a plain queue, or, with spoken layers, as an ad-hoc
-preset recipe run by `PresetPlayer` that persists nothing (no preset row, no sitting, no coverage).
+time as the run crosses into it. **D32** made a selection mean something — but the owner retired that
+multi-select model in round 8 (**D73**): a selection is now **single** (one verse or one layer), and
+the floating box lists every saved **preset**; tapping one plays *that preset's recipe from the
+selected verse* (recitation and/or spoken layers, with the preset's own sitting/coverage rules). The
+ad-hoc "Play selection" recipe, `SelectionPlan` and its actions are gone.
 Verified: `clean assembleDebug` zero warnings, **322/322 unit tests**, and on the API-35 emulator —
 36 ayahs downloaded and `file://`-played, plain play crossing the page-3/4 boundary, and a two-verse
 selection playing exactly those two then stopping. (The spoken-layer selection path is unit-tested;
@@ -253,7 +254,7 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | Juz-granular playback: `buildJuz`, `playingJuz`, juz dock row, no verse progress writes | ✅ done |
 | Playback fix: explicit `prepare()`, `get` projection on `reciter/gets`, `file://` scheme routing | ✅ done |
 | Surah-wide plain play (D31): queue to end of surah across pages, no scroll re-queue, cache-on-cross | ✅ done |
-| Play selection (D32): multi-verse / spoken-layer → "Play selection", ad-hoc non-persisted preset | ✅ done |
+| Single selection + preset chooser (D73): one verse/layer, floating box plays a saved preset from it | ✅ done |
 | Dead-transport fix: engine re-arms after `release()`, preset `isPlaying` follows the real player | ✅ done |
 | Accounts: register / sign in screen, forced gate, offline-first session cache | ✅ done |
 | Gate UI: drawn khatam, `GlassField`, confirm password + eye reveal, tinted error strip | ✅ done |
@@ -456,7 +457,7 @@ mobile/android/
         │   │       │                       #   QuranTypeScale, AyahOrnament (licensed icon, player card), MahiMark (verse number, drawn),
         │   │       │                       #   MushafBanner, SurahName, MushafMarkers (dividers +
         │   │       │                       #   BoundarySeparator/BoundaryText), Ornament (every motif,
-        │   │       │                       #   incl. pageTurn), PageFrame (jadval), ReaderMarks
+        │   │       │                       #   incl. pageTurn), PageFrame (jadval), ReaderPlay (play seal; live wavy rim while sounding)
         │   │       ├── recitation/         # NowPlayingStore (app-scoped PlayerUi + transport binding)
         │   │       └── screens/            # home/, reader/ (+ReaderViewModel, MushafAtlas,
         │   │                               #   QuickMoveSheet), history/, settings/,
@@ -581,11 +582,12 @@ mobile/android/
   stays owned by the reader while the player UI never leaves the shell. `openControls` is a
   `SharedFlow` (one-shot), not state — otherwise recomposition would reopen the sheet. Screens owe the
   dock `LocalShellInsets.current.bottom` of bottom padding and nothing else.
-- **Selection actions (D17):** tapping a pane selects it and `SelectionActionBox` appears **over the
-  selection**, anchored by the focused verse's `boundsInRoot()`: above it when there is room, below it
-  otherwise, pinned above the dock as a last resort, and hidden entirely when the verse scrolls out of
-  the viewport. Actions are a `List<SelectionAction>` built per selection, so the glossary/terminology
-  action is a new entry rather than a layout change. Play is only added when `recitation.available` —
+- **Selection actions (D17, revised by D73):** tapping a pane selects **one** element (tap another to
+  replace it, tap it again to clear) and `SelectionActionBox` appears **over the selection**, anchored
+  by the selected verse's `boundsInRoot()`: above it when there is room, below it otherwise, pinned
+  above the dock as a last resort, and hidden entirely when the verse scrolls out of the viewport.
+  The box lists every saved preset as a labelled pill (play triangle + name); tapping one starts that
+  preset from the selected verse. Download is icon-only and only added when `recitation.available` —
   no dead buttons.
 - **Design tokens:** five `CompositionLocal`s, provided by `HawraaTheme`: `LocalHawraaDarkTheme`
   (dark/light flag), `LocalHawraaTokens` (raw palette), `LocalGlassColors` (chrome),
@@ -750,10 +752,10 @@ shadda of the `uni0647.fina.allah` ligature).
 - **Motifs drawn at a canvas's local origin do not mirror with RTL** — in an always-RTL row,
   put the end ornaments in their own Row members; a canvas `weight(1f)` reverses position but not
   internal geometry (the verse divider, round 3).
-- **A small glyph set is cheaper drawn than imported.** Four marks (book, book-and-lamp, voice,
-  qalam) are ~120 lines of `Path` in `ui/quran/ReaderMarks.kt`; the imported duotone pack they
-  replaced smudged at 15 dp and cost a licence file (round 4, D50). The exception is a glyph that
-  must match an OS idiom (chrome) — that stays in `ICON_GLYPHS`.
+- **A small glyph set is cheaper drawn than imported.** The page's play seal is `Path` geometry in
+  `ui/quran/ReaderPlay.kt`; the imported duotone pack it replaces on that surface smudged at 15 dp and
+  cost a licence file (rounds 4/8, D50/D68). The exception is a glyph that must match an OS idiom
+  (chrome) — that stays in `ICON_GLYPHS`.
 - **A fixed-height Row clips its children**: `height(16.dp) + padding(vertical = 6.dp)` leaves
   4 dp of content, and a label inside it renders *nothing* — the divider looked broken and the
   code looked right. Size the band from the content, not the other way round (round 4).

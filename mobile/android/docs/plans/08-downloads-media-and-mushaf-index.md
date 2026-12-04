@@ -229,3 +229,20 @@ On-device use in both themes and both locales remains the owner's check.
   hizb present via the Tanzil index, media batches resolve their title through `mediaEditions`),
   and `DESIGN.md` §10.5 updated (three tabs, spoken media section, hizb unit, sheet locale
   re-provision). Final gate `./gradlew assembleDebug testDebugUnitTest --no-build-cache` is green.
+
+- **2026-12-03** — Task 9 (follow-up). The span sheet now admits a finished pick: when every verse in
+  the span is already `done`, the one action reads «دریافت شد · نیازی به دانلود دوباره نیست» / en
+  "Downloaded · no need to download again" and is disabled, instead of offering a download that
+  would queue nothing. Playback caching was already in place (`AudioAutoCache` for recitation,
+  `MediaAutoCache` for guya), so a played verse/translation lands in the same `done` rows the
+  Downloads coverage reads. `assembleDebug` + `DownloadsScreenshotTest` + `DownloadDomainTest`
+  green.
+
+- **2026-12-04** — Task 10 (follow-up, D27b refinement). A named spoken layer must never play a
+  *different* text's audio: `chooseMediaEdition(verified, textKey)` now returns an edition only when
+  the named `textKey` matches (its own verified guya, else `null` → TTS reads the right text);
+  falling back to the content-type default happens **only** for an unnamed request. The owner hit the
+  old behaviour as "Khorramshahi plays Ansarian" — the backend ships no `fa.khorramshahi` guya, so
+  the old fallback substituted Ansarian. `MediaCatalogueTest` rewritten (named-no-match → null,
+  unnamed → default, unnamed-no-default → any verified, empty → null); `assembleDebug` + the test
+  green. No wire/catalogue change: the fix is client-side selection.

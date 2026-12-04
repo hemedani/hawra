@@ -208,11 +208,12 @@ them**.
 | Token | Light | Dark | Role |
 |---|---|---|---|
 | `page` | `#F3EEE0` | `#101720` | the reading pane — the most opaque surface; light is **straw/parchment** off-white, not pure white (round 7) |
-| `pageVariant` | `#F4F7F9` | `#16222C` | inset rows inside the pane |
+| `pageVariant` | `#EDE5D2` | `#16222C` | inset rows inside the pane (round 3: parchment-family, not cool grey) |
 | `letter` | `#16202A` | `#EDE9E0` | Quranic letters (default ink) |
 | `diacritic` | `#8A6A28` | `#D9BB78` | the marks (default ink) |
 | `translation` | `#41505A` | `#A8B4BE` | translation line |
-| `hairline` | `#41505A` 18 % | `#B4C4CB` 20 % | rule between verse and translation |
+| `hairline` | `#41505A` 18 % | `#B4C4CB` 20 % | fine rules (boundary wings) |
+| `frameEdge` | `#41505A` 30 % | `#B4C4CB` 30 % | the deliberate edge of the verse frame and the layers frame (round 3 D66; round 8 D72) |
 | `mark` (paper gold) | `#A98436` | `#D9BB78` | marked verse |
 | `markSoft` | `#A98436` 14 % | `#D9BB78` 18 % | marked wash |
 | `accent` | `#0A635C` | `#5FD9C6` | playing / current |
@@ -252,7 +253,7 @@ has a light and a dark variant (`ui/theme/Color.kt`). Do not add a preset with o
 | Quran text | **Scheherazade New** (OFL), split into `quran_letters.ttf` + `quran_marks.ttf` | Two derived ink layers with identical metrics (`ui/quran/QuranFont.kt`). See `summary.md` — do not "simplify" this to one font. |
 | UI body | system sans (`Roboto` for Latin; the platform Naskh face for Persian) | the `HawraaTypography` default |
 | UI chrome + Persian content (Estedad) | bundled **Estedad** (OFL 1.1) | header titles, sheet titles, primary buttons, identity numerals, shared empty/error states, **translation/commentary panes and the ayah numerals** (plan 03 D33 — supersedes Vazirmatn by owner request). |
-| Layer marks | **drawn in code** (`ui/quran/ReaderMarks.kt`) | the reading surface's own four glyphs — translation, tafsir, narrated, written (round 4, D50). No icon pack, no drawable. |
+| Reading-surface control | **drawn in code** (`ui/quran/ReaderPlay.kt`) | the per-element play seal (round 8, D68); the round-4 layer marks it replaced are retired. No icon pack, no drawable. |
 
 Estedad is bundled in `res/font/` (regular/medium/semibold/bold; sources in `tools/fonts/`,
 licence in `assets/licenses/Estedad-OFL.txt`) and wrapped as `Estedad` in `ui/theme/Fonts.kt`.
@@ -376,6 +377,36 @@ off the sheet. `spanAreaMax` caps the grid's height so it scrolls on its own whi
 it stays put — 114 surahs is fifteen rows, and the download button must never be scrolled away from
 the span being picked.
 
+### 5.6 Reader geometry (`ReaderGeometry`)
+
+One contract for the verse unit's frame, its layer insets and the page rhythm (round 3, D64–D67):
+
+```
+verseFramePaddingH 8   verseFramePaddingV 4   frameStroke 1
+panePaddingH 8         panePaddingV 6         layerInset 4
+ruleToPane 4           layerSpacing 8         unitGap 12
+dividerHeight 22       dividerMotif 15        basmalaBottom 8
+boundarySpacing 8      quranTextBleed 6
+playSealSize 30        playSealRing 1         playSealTouch 44
+playSealGap 6          layerRuleHeight 44
+playSealLiveRing 1.4   playSealWaveAmplitude 0.6
+playSealWaveLength 9   playSealDot 2.4
+```
+
+The verse frame (`radius.lg`) and the single layers frame (`radius.xs`, because a one-line row is
+only about 32 dp tall) sit on the **same 4 dp outer margins** — the layers are not indented under the
+verse, they are the second rank of one grid. Round 8 (D72) collapses all translations/tafsirs into
+that one frame; the numbered rules are dividers inside it. The numbered rule is 22 dp; its motif is
+15 dp and no longer equals the band height. `translationIndent` is retired. Translation leading is
+`translationLineHeight = 1.55 × body` (`ui/quran/QuranTypeScale.kt`), never a literal.
+
+The **play seal** (round 8, D68) is drawn at 30 dp inside a 44 dp touch square:
+`playSealSize` is the visible disc, `playSealTouch` the hit area. A labelled layer rule grows from
+`dividerHeight` 22 to `layerRuleHeight` 44 to hold that square; a plain rule keeps 22. The verse
+seal sits `playSealGap` 6 below `MahiMark`, and the two share one centred column in the frame's
+left gutter. While sounding, the seal's own rim becomes a sine wave of `playSealWaveAmplitude`
+around a `playSealWaveLength` wavelength, with a `playSealDot` at the progress head (D71); the
+`playSealLiveRing` is that live stroke.
 
 ---
 
@@ -438,12 +469,13 @@ depends on blur.
 - The password eye (`ui/components/EyeGlyph.kt`) is drawn from two quadratics and a disc rather than
   imported, because the core icon set has no `Visibility`/`VisibilityOff`. Before adding an icon
   dependency, check whether the glyph is two shapes in a `Canvas` — it usually is.
-- **The reading surface has its own mark set, and it is drawn, not imported** (round 4, D50):
-  `ui/quran/ReaderMarks.kt` — `TRANSLATION` (an open book), `TAFSIR` (the book under a lamp),
-  `NARRATED` (a voice leaving a dot), `WRITTEN` (a qalam). Round-capped strokes on one hand, sized by
-  `reader.markSize`, gold or quiet `translation` ink, never interactive. A borrowed duotone pack is
-  forbidden here: at 15 dp a two-tone glyph collapses into a smudge, and an "Aa" glyph is two
-  letters, not an icon. Chrome — header, dock, sheets — still uses `ICON_GLYPHS` and nothing else.
+- **The reading surface's controls are drawn, not imported.** Round 4 (D50) gave layers four drawn
+  marks (book, book-and-lamp, voice, qalam); round 8 (D68) retired them from the rule in favour of
+  the layer's **name + play seal**, so `ReaderMarks.kt` is gone. The page's one control,
+  `ReaderPlayControl` (`ui/quran/ReaderPlay.kt`), keeps that hand: a drawn accent disc, rim and
+  rounded triangle, never a Material play glyph. A borrowed duotone pack is still forbidden on the
+  reading surface: at 15 dp a two-tone glyph collapses into a smudge. Chrome — header, dock, sheets
+  — still uses `ICON_GLYPHS` and nothing else.
 - **`quickMove` is the one drawn glyph in the chrome catalog** (round 5, D54): three horizontal
   rules crossed by a needle with a diamond knot at its crossing — a map with a pin, not a compass and
   not an arrow (both read as "navigate away"). It is built as an `ImageVector` in `Icon.kt` beside the
@@ -507,6 +539,9 @@ to `app/src/main/kotlin/ir/hawraa/quran/`.
 - **GlassSheet** (`ui/components/GlassSheet.kt`): modal bottom sheet on `canvasBase`, `radius.xl`,
   hairline border, 36 × 4 drag handle, scrim. It raises `SheetPresence` so the shell frosts the
   content behind it. Title + optional subtitle + icon bubble + close bubble + `HairlineWave`.
+  Round 8: on dismiss it ebbs *and* **slides its own window down** (`sheetState.hide()`) so the exit
+  matches the enter instead of cutting out in one frame; and the reader's layout sheet **morphs in
+  place** into the preset editor (`AnimatedContent`) instead of closing one sheet to open another.
 
 ### 9.2 Header & frame
 
@@ -572,13 +607,20 @@ geometry cannot disagree.
 ### 9.5 Reader parts
 
 - **SelectionActionBox** (`ui/components/SelectionActionBox.kt`): the floating action box over the
-  current selection, driven by a `List<SelectionAction>`. One primary (filled accent bubble + label);
-  the rest are icon-only. It appears when something is selected and disappears when cleared; the
-  reader anchors it above the verse, flips it below when there is no room, and keeps it clear of the
-  dock. It replaces the old permanent bottom bar. It is a **`FrostedSurface`** — real blur, the same
-  glass as the header and the dock (round 5, D53) — and the reader mounts it in `ScreenFrame`'s
-  `overlay` slot, **not** inside the scrolling body: a `backdropSource` descendant would composite a
-  copy of the page that contains itself, so a frosted pane nested in the content can never match the
+  current selection. **A selection is single** (round 8 follow-up): one verse, or one of its
+  translations/tafsirs, and the box is a **preset chooser** — each saved preset is a labelled pill
+   with a play triangle, and tapping one starts *that preset's recipe* from the selected verse
+   **and switches the page layout to it**, so the reading surface and the sound agree (round 8
+   follow-up, superseding D32's ad-hoc "play selection"). A **default** pill leads the row (round 8
+   second pass), mirroring the layout sheet: it restores the bare default arrangement and plays the
+   built-in default recipe. The download action stays
+   icon-only at the end. The preset row scrolls horizontally inside the box and never overflows the
+  page. It appears when something is selected and disappears when cleared; the reader anchors it
+  above the verse, flips it below when there is no room, and keeps it clear of the dock. It
+  replaces the old permanent bottom bar. It is a **`FrostedSurface`** — real blur, the same glass
+  as the header and the dock (round 5, D53) — and the reader mounts it in `ScreenFrame`'s `overlay`
+  slot, **not** inside the scrolling body: a `backdropSource` descendant would composite a copy of
+  the page that contains itself, so a frosted pane nested in the content can never match the
   header no matter how its fill is tuned.
 - **MahiMark** (`ui/quran/MahiMark.kt`, round 7 **D56**): the **verse-number element** — a completely
   new, **drawn** marker replacing the licensed Rub-el-Hizb shamsa **on the reading surface**. A Persian
@@ -601,21 +643,30 @@ geometry cannot disagree.
   selection state and draws its own wash and `reader.selectionBar` (3 dp) leading-edge bar. **Round 7
   (D58, revised):** the **verse frame wraps the Arabic pane AND the verse-number marker** as one
   unit — 1 dp `hairline` + `radius.lg`, **verse number vertically centred**; `MahiMark` sits inside the
-  frame. **Translations are unframed** (the named `VerseDivider` rule separates layers); selection/playing
-  wash + edge bar drawn over; `reader.layerSpacing` separates stacked layers; `translationIndent` +
-  `VerseDivider` unchanged. **Round 7 (D57):** the layer-name label on `VerseDivider` is smaller
-  (`reader.dividerLabelSp`, Estedad).
+  frame. **Round 3 (D64–D67, supersedes D58-rev's "translations are unframed"):** the verse frame is
+  1 dp `frameEdge` + `radius.lg`, inner **8 dp H / 4 dp V**; the verse's translations/commentaries
+  share **one** quiet framed inset — `pageVariant` fill + 1 dp `frameEdge` + **`radius.lg`**, inner
+  **8 dp H / 6 dp V** — on the **same 4 dp outer margins as the verse frame** (one full grid).
+  **Round 8 (D72):** that inset is a single frame around **all** layers, with the `VerseDivider`
+  rules as dividers inside it (no per-layer frame). **Round 8 follow-up:** both frames share
+  `radius.lg`, so the verse and its layers read as one unit rather than two differently-rounded
+  shapes. `ruleToPane` 4 dp between rule and pane, `layerSpacing` 8 dp between layers,
+  `unitGap` 12 dp between verse units. Selection/playing wash and the 3 dp bar draw over the inset.
+  Translation line height is `translationLineHeight` (**1.55 × body**), not a literal. **Round 7 (D57):** the layer-name label
+  on `VerseDivider` is smaller (`reader.dividerLabelSp`, Estedad).
 - **MushafBanner** (`ui/quran/MushafBanner.kt`): the surah heading as a **tazhib cartouche** (round
   4, D51) — the name in a pointed, tinted, double-ruled tablet, «سورۀ N» and «جزء N» in smaller
   tablets on the same axis, a double rule with a diamond knot between them, and a terminal knot at
   each margin. The full-width tinted band is retired: the tint marks the *title*, not the page.
 - **MushafMarkers** (`ui/quran/MushafMarkers.kt`): the Iranian-Islamic rules.
-  `VerseDivider` is the rule above a layer's pane (round 4, D49): khatam star at the start, hairline,
-  then at the **end** — set horizontally — the kind mark, the layer's name in Estedad, and the medium
-  mark (gold voice, quiet qalam), closed by a boteh. It carries the **same horizontal padding as the
-  pane below it**, so the label and the rule line up with the text they name. The layer-name label is
-  **`reader.dividerLabelSp`** (≈11 sp, round 7 **D57**), smaller than `bodySmall`. With no label it is the
-  plain ornament: khatam · hairline · three-diamond cluster · hairline · boteh.
+  `VerseDivider` is the rule above a layer's pane (round 4, D49; play seal round 8, D68): khatam
+  star at the start, hairline, then at the **end** — set horizontally — the layer's name in Estedad
+  and its **play seal**, closed by a boteh. It carries the **same horizontal padding as the pane
+  below it**, so the label and the rule line up with the text they name. The layer-name label is
+  **`reader.dividerLabelSp`** (≈11 sp, round 7 **D57**), smaller than `bodySmall`. The old kind and
+  medium glyphs are retired: the name already says what the layer is, and the play seal is the one
+  action the rule offers. With no label it is the plain ornament: khatam · hairline · three-diamond
+  cluster · hairline · boteh (no seal — there is no layer to play).
   `BoundarySeparator`: a **double** hairline with the label centred on it inside a pointed
   **cartouche** (round 4, D51 — a rounded rectangle is an app chip, a cartouche is a heading). It
   takes a `BoundaryText(from, to, context)` rather than a finished string (round 5, D52): a boundary
@@ -626,6 +677,28 @@ geometry cannot disagree.
   the reader reads, so following the locale would flip the ends and point the arrow backwards. Juz and
   hizb boundaries are one separator reading end ⟨←⟩ start. Ornament hues only: `hairline`, `mark`,
   `translation` — never the accent.
+- **ReaderPlayControl** (`ui/quran/ReaderPlay.kt`): the page's per-element **play seal** (round 8,
+  D68) — a soft `accentSoft` disc, a 1 dp `accent` rim and one rounded right-pointing triangle,
+  drawn on the page's own hand, never a Material glyph. This is the one control the
+  reading surface carries, so it is the one place the accent is interactive. Idle: wash + rim +
+  accent triangle. Sounding: the disc fills `accent`, the glyph becomes **two rounded pause bars**
+  on the lighter live ink, and the whole seal fades to **0.92** — a gentle "this is the live one"
+  without competing with the page (D71). Tap while sounding to pause; tap again to resume. The
+  invisible touch square is `playSealTouch` (44); the visible disc is `playSealSize` (30). One seal
+  per element — under `MahiMark` for the ayah, at the end of each layer rule — and each seal plays
+  **only** its element (D69).
+- **Seal border = the player** (round 8, D71). While an element sounds, **only its play seal's
+  border** animates — never the verse or layer frame, which stay quiet 1 dp `frameEdge` jadval. The
+  seal's rim becomes a slow **sine wave**, the played portion of that ring is stroked solid, and a
+  **dot** rides the head. The disc's **fill is drawn from the same wavy path as the border**, so the
+  background can never spill past the animated edge. Fill and ink are chosen so the ink is always
+  the **lighter** of the pair — teal fill + white wave in light, dark fill + mint wave in dark — so
+  the border and progress read clearly in both themes. `progress()` is read ~60 times a second —
+  0…1 is a true fraction, **negative** means the source has no duration (TTS or a preset run, which
+  drives its own player) and the head **sweeps** instead of claiming a percentage. Motion is gated
+  by `useMotionEnabled()`; with it off the ring is flat and the dot sits still at the true fraction.
+  A verse still uses two frames and no more (D72): the Arabic frame, and one frame around **all**
+  translations/tafsirs — never a frame per layer.
 - **QuickMoveSheet** (`ui/screens/reader/QuickMoveSheet.kt`): the header's `quickMove` bubble opens
   the **atlas** (round 5, D54) — see §10.9. Its inks come from `LocalHawraaTokens`, not
   `LocalQuranColors`: the sheet is shell, not paper, and `hairline` is a dark ink meant for a light
@@ -677,14 +750,14 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
 │ ┌───────────────────────────────────────┐│  opaque page, edge-to-edge (D35)
 │ ┆ ─── ◆ ⟨صفحۀ ۱ ← صفحۀ ۲ · جزء ۱⟩ ◆ ─── ┆│  │  boundary rule, drawn arrow (D52)
 │ ┆ ╭ سورۀ ۲ ╮──◆──⟨ بقره ⟩──◆──╭ جزء ۱ ╮ ┆│  │  surah heading: tazhib cartouche (D51)
-│ ┆   بِسْمِ ٱللَّهِ…              ❉      ┆│  │  text right · shamsa+number LEFT (D44)
-│ ┆ ✳ ───── ⌐ ▣ انصاریان ╮               ┆│  │  named rule, aligned with its pane (D49)
+│ ┆   بِسْمِ ٱللَّهِ…            ❉ ▶     ┆│  │  verse frame · text right, number+play LEFT
+│ ┆ ╭ ✳ ─── انصاریان ◉ ╮                 ┆│  │  ONE layers frame (D72) · rule+seal inside
 │ ┆   به نام خدا…                         ┆│  │  full-width pane, no name column (D49)
-│ ┆   ٱلْحَمْدُ لِلَّهِ…              ❉    ┆│
+│ ┆   ٱلْحَمْدُ لِلَّهِ…              ❉    ┆│  │  sounding seal border = wave + dot (D71)
 │ ┆        ⋮  (scrolls under the header)  ┆│
 │ └───────────────────────────────────────┘│  ← double jadval frame, fixed (D51)
 │         ╭─────────────────────╮         │
-│         │ ▶  پخش با چیدمان     │         │  ← SelectionActionBox (floating)
+│         │ ▶ پیش‌تنظیم ۱  ▶ پیش‌تنظیم ۲  ⤓ │         │  ← SelectionActionBox (floating)
 │         ╰─────────────────────╯         │
 │  ╭───────────────────────────────────╮  │  ← AppDock
 │  │ ▢ بقره · آیۀ ۳         (▶)  (⏭)  │  │
@@ -711,6 +784,21 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
   flowing right-to-left. Each layer is named on the rule above its own pane — horizontally, at the
   rule's end, aligned with the text (round 4 D49). Chrome — header, dock, action box — follows the
   locale.
+- **Every element can be heard on its own** (round 8 D68–D70): a play seal sits under the ayah
+  number and at the end of every layer rule, and each seal plays **only** its element — the ayah's
+  recitation, or that translation/tafsir (guya audio when verified, TTS otherwise). It never widens
+  to the highlighted set or the layout run. The verse seal appears only when a recitation catalogue
+  is available; a layer seal always does. This does not replace the selection actions — it removes
+  the need to select before listening. Selecting a verse (or one of its layers) is still useful:
+  the floating box then offers every saved preset to play *from that verse* (round 8 follow-up).
+- **Framing & rhythm** (round 3 D64–D67; regrouped round 8 D72, radius synced by the round-8
+  follow-up): the Arabic pane and its marker share one `radius.lg` frame (1 dp `frameEdge`, 8/4
+  inner air). **All** translations/commentaries of a verse now share **one** `radius.lg` inset
+  (`pageVariant`, 1 dp `frameEdge`, 8/6);
+  the layer rules are **dividers inside that frame**, so there are exactly two frames per verse and
+  two translations read as one annotated block rather than a stack of cards. A numbered rule is
+  22 dp with a 15 dp motif; 4 dp between rule and pane, 8 dp between layers, 12 dp between verse
+  units. Nothing in the layer stack is a permanent bar or a capsule.
 - The page carries a **double jadval frame** fixed to the viewport (`PageFrame`), and the surah
   heading is a **tazhib cartouche** rather than a tinted band (round 4 D51). Both are ornament: gold
   and hairline only, never the accent.
@@ -792,7 +880,10 @@ no hizb scope either, `RangeUnit.HIZB` resolves to a verse range on the client (
   edge fades (`DstOut`) rather than slicing a row in half, which reads as a bug rather than as
   "more below".
 - **The estimate is on the button**, and the already-held verse count sits above it — a large
-  download started by accident, or re-downloading al-Baqarah, is a bad afternoon.
+  download started by accident, or re-downloading al-Baqarah, is a bad afternoon. When the whole
+  span is already done the button says so («دریافت شد · نیازی به دانلود دوباره نیست» / en
+  "Downloaded · no need to download again") and is disabled, so a finished pick is never offered
+  again (plan 08 follow-up).
 - **The technical line is prose, not a token.** It is `۱۲۸ کیلوبیت · آیه‌به‌آیه` in Persian and
   `128 kbps · Verse by verse` in English, so it follows the locale; forcing LTR was wrong for the
   Persian half.
@@ -889,11 +980,13 @@ centred `GlassSurface(strong, Panel)` card at `radius.card`.
 ### 10.9 Quick move — the atlas (`ui/screens/reader/QuickMoveSheet.kt`)
 
 The reader's answer to "take me to al-Kahf 10" without a menu of four dropdowns (rounds 5–6,
-D54/D55). A `GlassSheet` in the shell palette. **Round 7:** a `GlassSegments` **tab** splits two
-modes — **`MAP`** (the atlas: **a command line over a map of the book**, below) and **`PAGES`**
-(`PageJumpPanel`, a dedicated, focused **page navigator**): one large target page, a prev/next
-stepper, a numeric field, `1…N`, clamped, jumping straight to that page's first verse via
-`MushafAtlas.indexOfPage` (the same index the map uses; can't disagree).
+D54/D55). A `GlassSheet` in the shell palette. A `GlassSegments` **tab** splits two modes —
+**`MAP`** (the atlas: **a command line over a map of the book**, below) and **`PAGES`**
+(`PageJumpPanel`, a dedicated, focused **page navigator**). Round 8 replaced that panel's one-page
+stepper with what a reader holding a number actually wants: a numeric field on top and, beneath it,
+**every page as its own button** in a capped, scrolling grid that opens on the page in front of the
+reader (the current page filled with the accent). Tapping a page jumps straight to its first verse
+via `MushafAtlas.indexOfPage` (the same index the map uses; can't disagree).
 
 ```
 ┌───────────────────────────────────────────┐
@@ -934,8 +1027,10 @@ and for a bare number that could mean several things:
 - **Why an atlas and not a picker.** Every other way to move through a 604-page book makes the
   reader name their destination before they can see it: a wheel of 114 names, a grid of 30 juz, four
   dropdowns that each hide the other three. The atlas inverts that — the *whole book* is one
-  picture, always the same picture, and the reader points at where they want to be. It needs no
-  legend because it has no controls to learn: bands, a needle, a button.
+   picture, always the same picture, and the reader points at where they want to be. It needs no
+   legend because it has no controls to learn: bands, a needle, a button. The round-8 `PAGES` grid
+   does not reopen that question: it is the reader who already knows the number, given the one
+   honest shortcut, while the map remains the way to *find* an unknown place.
 - **The bands are true-scale, not even.** Surah band widths come from each `SurahSpan`'s real page
   extent, juz and hizb from `MushafAtlas.juzBoundaries()` / `hizbBoundaries()`. Even divisions would
   be a bar chart of nothing: al-Baqarah is 48 pages and al-Kawthar is a third of one, and that
@@ -986,8 +1081,9 @@ and for a bare number that could mean several things:
 - **Geometry is a contract** (`AtlasGeometry`): `height` 62, `surahBand` 18, `juzBand` 13,
   `hizbBand` 10, `bandGap` 4, `ruler` 7, `needle` 2, `knot` 9, `halo` 14, `ayahHeight` 26,
   `ayahTick` 5 / `ayahTickActive` 14, `readoutGap` 18, `goHeight` 50, `searchHeight` 46,
-  `optionHeight` 32. The bands are sized so a thumb can hit any of them and so a 10 dp hizb
-  band still reads as a band and not a hairline.
+  `optionHeight` 32, `pagesGridMax` 300, `pageCellMin` 52. The bands are sized so a thumb can hit
+  any of them and so a 10 dp hizb band still reads as a band and not a hairline. The pages grid caps
+  its own scroll so the field above it never leaves the sheet.
   scrolls the reader's `LazyColumn` to `ReaderItems.indexOfVerse(...)`, so the sheet and the reader
   agree on one index rather than each computing a page.
 
@@ -1072,10 +1168,10 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
   by the owner's request (plan 03 D33).
 - **Ayah marker / shamsa:** `res/drawable/ayah_marker.xml` (Delapouite's "Rub el Hizb", CC BY 3.0).
   Attribution in `assets/licenses/ayah-marker-game-icons.txt`.
-- **Layer marks:** drawn in `ui/quran/ReaderMarks.kt` — no drawable, no licence, no pack (round 4,
-  D50). The round-2 Phosphor duotone vectors (`res/drawable/ph_*.xml`) and their MIT notice were
-  deleted with the rail they served: at 15 dp the duotone pair smudged, and the "text-aa" glyph was
-  two letters.
+- **Reading-surface control:** the play seal is drawn in `ui/quran/ReaderPlay.kt` — no drawable, no
+  licence, no pack (round 8, D68). The round-4 layer marks (`ReaderMarks.kt`, D50) and the round-2
+  Phosphor duotone vectors (`res/drawable/ph_*.xml`, with their MIT notice) are gone: the rule now
+  carries the layer's name and its seal, so nothing on the page needs a kind/medium glyph.
 - **Ornament:** `ui/quran/Ornament.kt` holds every motif the page draws — khatam, diamond, boteh,
   cartouche — so the plate, the rules and the frame come from one hand.
 - Canvas blooms and the auth medallion are drawn in code — no image assets.

@@ -38,7 +38,7 @@ app/src/main/kotlin/ir/hawraa/quran/
     ├── components/         # shared composables — GlassSurface, GlassSheet, ScreenFrame, AppDock,
     │                       #   SelectionActionBox, EyeGlyph/PasswordReveal, *Icons.kt
     ├── quran/              # mushaf rendering: QuranText, AyahOrnament, MahiMark, MushafBanner, QuranFont,
-    │                       #   MushafMarkers, Ornament, PageFrame, ReaderMarks
+    │                       #   MushafMarkers, Ornament, PageFrame, ReaderPlay (play seal; live wavy rim while sounding)
     └── screens/            # one package per screen (auth/, home/, reader/, history/, settings/,
                             #   downloads/, presets/); reader/ also holds MushafAtlas + QuickMoveSheet
 ```
@@ -81,16 +81,22 @@ Non-negotiables it encodes:
   dropdowns. The field (round 6 D55) parses `115`, «نجم ۱۲», `53:12`, «کهف», «جزء ۵», «آیه ۵» and
   anything in between; a **bare number is a page that offers its other readings** as pills, never a
   silent guess. Field and map are one position seen twice (`QuickMoveState`): a keystroke moves the
-  needle, a drag clears the text. Keep the parser pure and in `domain/quran/MoveQuery.kt`. The reading surface's marks are
-  **drawn, not imported** (`ui/quran/ReaderMarks.kt`, round 4 D50: translation / tafsir / narrated /
-  written); chrome stays Material Rounded. A layer's
+  needle, a drag clears the text. Keep the parser pure and in `domain/quran/MoveQuery.kt`. The reading surface's one
+  control is **drawn, not imported** (`ui/quran/ReaderPlay.kt`, round 8 D68: the per-element play seal),
+  while it sounds **only its own rim** becomes the playback rail — a wavy ring with progress and a
+  moving dot (D71) — the verse/layer frames stay quiet jadval;
+  chrome stays Material Rounded. A layer's
   name is never rotated up a margin column and never repeats its kind word — «ترجمه انصاریان» is
   «انصاریان» on the page (D49).
-- **Selection actions float over the selection** (`SelectionActionBox`), driven by a
-  `List<SelectionAction>` — never a permanent bottom bar. Playback + navigation live in the dock.
-  The box is a **`FrostedSurface`** (round 5 D53) and the reader mounts it in `ScreenFrame`'s
-  `overlay` slot, never inside the scrolling body: a frosted pane that descends from the backdrop
-  source samples a copy of the page containing itself and shows a halo, not glass.
+- **A selection is single, and its floating box is a preset chooser** (round 8 follow-up). Tapping
+  a verse (or one of its translations) selects **only that one**; tapping another replaces it, and
+  tapping it again clears it. `SelectionActionBox` then lists every saved preset as a labelled pill
+  (play triangle + name); tapping one starts **that preset's recipe from the selected verse**
+  (`onPlayPreset(clientId, from)`), so presets are the action and there is no ad-hoc "play
+  selection" run (D32 retired). Download stays icon-only. The box is a **`FrostedSurface`**
+  (round 5 D53), mounted in `ScreenFrame`'s `overlay` slot — never inside the scrolling body: a
+  frosted pane that descends from the backdrop source samples a copy of the page containing itself
+  and shows a halo, not glass. Playback + navigation still live in the dock.
 - **The dock is one glass panel with two halves** (mini-player + nav), owned by the app shell
   (`ui/HawraaShell.kt`). Screens owe it `LocalShellInsets.current.bottom` of bottom padding and
   nothing else; no screen draws its own bottom bar.
@@ -114,7 +120,9 @@ Non-negotiables it encodes:
 - **Playback UI is shell-owned.** The shell store (`ui/recitation/NowPlayingStore.kt`, `PlayerUi`)
   and the shell (`ui/HawraaShell.kt`, `NowPlayingSheet` / `PlayerContent`) own the player; the reader
   keeps its own engine and session (`ReaderViewModel`) and publishes into the store. Screens never
-  mount the player.
+  mount the player. An **ad-hoc seal** listen is one-shot, so the reader publishes nothing and the
+  dock mini-player stays closed; a preset (including one started from the selection box) or a
+  normal surah queue brings it back.
 - **A UI change is not done until a screenshot proves it.** `ReaderScreenshotTest` renders the real
   composables through Robolectric native graphics into `app/build/screenshots/`; add or update a
   capture for anything visual, in both themes.
@@ -176,9 +184,10 @@ Non-negotiables it encodes:
   and `ReciterInfo.editionForStyle` resolves it. A media batch is **not** a reciter: its rows carry
   `reciterKey = media.key`, so the library resolves its title through `mediaEditions`.
 - **The downloads sheet's span grid is capped and scrolls on its own** (`DownloadsGeometry.spanAreaMax`).
-  The estimate and the one action must never leave the screen while a span is being picked. Progress
-  bars use `CoverageBar`, not `LinearProgressIndicator`, because Material's bar fills from the left in
-  every layout direction and reads as a divider in Persian.
+  The estimate and the one action must never leave the screen while a span is being picked. When the
+  whole span is already downloaded the action says so and is disabled, so a finished pick is never
+  offered again. Progress bars use `CoverageBar`, not `LinearProgressIndicator`, because Material's
+  bar fills from the left in every layout direction and reads as a divider in Persian.
 - **Coverage is derived, never stored** (AD23): `DownloadDao.observeDoneVerses` + `VerseCoverage`
   answer "which surahs of this voice do I have" from `done` rows, so the grid cannot disagree with
   the queue and the schema stays at its current version.

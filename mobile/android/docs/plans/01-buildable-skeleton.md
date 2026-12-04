@@ -454,7 +454,9 @@ ayah or tarjomeh or tafsir, I want to play just those I selected."
   the same code covers a whole surah when the full mushaf lands). The old "audio follows the page
   on screen" re-queue is retired: the queue runs on, and follow-along scrolling keeps the reciting
   ayah visible. Auto-cache extends a page ahead as the queue crosses pages.
-- **D32 — A selection plays only the selection.** When the selection covers two or more verses,
+- **D32 — A selection plays only the selection.** *(Superseded by plan 13 D73, round 8: the
+  selection is single and the floating box plays a **chosen preset** from the selected verse; this
+  entry is kept as history.)* When the selection covers two or more verses,
   or any translation/tafsir layer, the action box offers **Play selection**:
   recitation-only → a plain queue of exactly those verses (juz reciters: the juzes containing
   them); with spoken layers → an **ad-hoc preset run** (verse → each selected tarjomeh → each
@@ -474,7 +476,7 @@ ayah or tarjomeh or tafsir, I want to play just those I selected."
       2:20, crossing the page-3/page-4 boundary (2:16|2:17) with the highlight following —
       impossible under the old page-scoped queue.
 - [x] **Play selection (D32)** — pure `selectedPlaybackPlan()` on `VerseSelection` (ordered
-      verses + union of layers), `ReaderViewModel.onPlaySelection` (plain queue or ad-hoc preset
+      verses + union of layers), `ReaderViewModel.onPlaySelection` (retired by plan 13 D73; plain queue or ad-hoc preset
       sequence), the action box swaps Play→Play selection when the plan is a selection, strings
       fa/en.
       **Verified:** `assembleDebug` green; `VerseSelectionTest` +5 (empty / single-verse not a run
