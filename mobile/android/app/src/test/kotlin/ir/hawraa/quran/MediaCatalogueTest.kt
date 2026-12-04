@@ -56,24 +56,35 @@ class MediaCatalogueTest {
     }
 
     @Test
-    fun with_no_text_match_the_content_default_is_used() {
+    fun a_named_text_with_no_matching_edition_is_null_not_another_texts_audio() {
+        // The Khorramshahi bug: the catalogue had only Ansarian audio, and the old policy played it
+        // for a Khorramshahi step — the wrong translation out loud. A named text is an identity, so
+        // no match means no audio (the caller falls back to TTS reading the right text).
         val default = edition("default", textKey = "fa.maleki", isDefault = true)
         val other = edition("other", textKey = "fa.other")
-        val pick = chooseMediaEdition(listOf(other, default), textKey = "fa.ansarian")
+        assertNull(chooseMediaEdition(listOf(other, default), textKey = "fa.khorramshahi"))
+    }
+
+    @Test
+    fun without_a_named_text_the_content_default_is_used() {
+        val default = edition("default", textKey = "fa.maleki", isDefault = true)
+        val other = edition("other", textKey = "fa.other")
+        val pick = chooseMediaEdition(listOf(other, default), textKey = null)
         assertEquals("default", pick?.key)
     }
 
     @Test
-    fun with_no_default_any_verified_is_used() {
+    fun without_a_named_text_or_a_default_any_verified_is_used() {
         val a = edition("a", textKey = "fa.maleki")
         val b = edition("b", textKey = "fa.other")
-        val pick = chooseMediaEdition(listOf(a, b), textKey = "fa.ansarian")
+        val pick = chooseMediaEdition(listOf(a, b), textKey = null)
         assertEquals("a", pick?.key)
     }
 
     @Test
     fun an_empty_verified_set_is_null() {
         assertNull(chooseMediaEdition(emptyList(), textKey = "fa.ansarian"))
+        assertNull(chooseMediaEdition(emptyList(), textKey = null))
     }
 
     @Test

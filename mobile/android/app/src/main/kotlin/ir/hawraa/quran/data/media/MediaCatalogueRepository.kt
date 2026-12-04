@@ -62,10 +62,11 @@ class MediaCatalogueRepository @Inject constructor(
     /**
      * The verified media edition to use for a step asking for [contentType] + [textKey].
      *
-     * Preference order, so a step that names a text still plays *some* narration when the exact
-     * text has no edition: default-with-matching-text, then any-with-matching-text, then the
-     * content type's default, then any verified of that type. Returns `null` when nothing is
-     * verified — which is the normal state until the owner drops the guya audio.
+     * A step that names a text only ever gets an edition of **that same text** — default-with-
+     * matching-text, then any-with-matching-text; if none exists it gets `null` and the caller
+     * speaks the bundled text aloud (TTS). Substituting another text's narration (e.g. the
+     * content-type default) would sound the *wrong* translation, which is worse than no narration.
+     * With no [textKey] the content type's default is used, then any verified of that type.
      */
     suspend fun editionFor(contentType: MediaContentType, textKey: String?): MediaEdition? {
         val verified = cached().filter { it.contentType == contentType && it.isVerified }
@@ -114,15 +115,19 @@ internal fun mediaForDownload(editions: List<MediaEdition>): List<MediaEdition> 
  * The selection policy, extracted pure so it is testable without a client or a coroutine.
  *
  * [verified] is already filtered to one content type and to verified rows; this only ranks them.
+ *
+ * A named text is an identity, not a hint: if the caller asked for `fa.khorramshahi` and only
+ * `fa.ansarian` audio is verified, the answer is `null` (speak the Khorramshahi text) — never the
+ * Ansarian narration. Only an unnamed request may fall back to the content type's default.
  */
 internal fun chooseMediaEdition(
     verified: List<MediaEdition>,
     textKey: String?,
 ): MediaEdition? {
     if (verified.isEmpty()) return null
-    val matching = textKey?.let { key -> verified.filter { it.textKey == key } }.orEmpty()
-    return matching.firstOrNull { it.isDefault }
-        ?: matching.firstOrNull()
-        ?: verified.firstOrNull { it.isDefault }
-        ?: verified.firstOrNull()
+    if (textKey != null) {
+        val matching = verified.filter { it.textKey == textKey }
+        return matching.firstOrNull { it.isDefault } ?: matching.firstOrNull()
+    }
+    return verified.firstOrNull { it.isDefault } ?: verified.firstOrNull()
 }
