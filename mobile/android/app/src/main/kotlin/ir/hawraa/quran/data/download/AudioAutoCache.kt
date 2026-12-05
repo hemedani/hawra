@@ -1,8 +1,11 @@
 package ir.hawraa.quran.data.download
 
+import ir.hawraa.quran.data.quran.RecitationRepository
 import ir.hawraa.quran.domain.download.DownloadScope
+import ir.hawraa.quran.domain.download.EditionGranularity
 import ir.hawraa.quran.domain.download.EditionInfo
 import ir.hawraa.quran.domain.download.ReciterInfo
+import ir.hawraa.quran.domain.recitation.ReciterGranularity
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.sync.Mutex
@@ -55,6 +58,7 @@ sealed interface AutoCacheOutcome {
 class AudioAutoCache @Inject constructor(
     private val manager: DownloadManager,
     private val catalogue: RecitationCatalogueRepository,
+    private val bundled: RecitationRepository,
 ) {
     private val mutex = Mutex()
 
@@ -101,12 +105,54 @@ class AudioAutoCache @Inject constructor(
      * (`tartil` vs `murattal`) — better a correct-voice download than none.
      */
     suspend fun editionFor(reciterKey: String, style: String): EditionInfo? {
-        val reciters = catalogueForAutoCache()
-        val reciter = reciters.firstOrNull { it.key == reciterKey } ?: return null
-        val downloadable = reciter.downloadable
-        return downloadable.firstOrNull { it.style == style }
-            ?: downloadable.firstOrNull()
-            ?: reciter.preferredEdition()
+        val reciter = catalogueForAutoCache().firstOrNull { it.key == reciterKey }
+        if (reciter != null) {
+            val downloadable = reciter.downloadable
+            val chosen = downloadable.firstOrNull { it.style == style }
+                ?: downloadable.firstOrNull()
+                ?: reciter.preferredEdition()
+            return chosen?.let { enrich(it) }
+        }
+        // No server catalogue — the app must still be able to keep what it plays. The bundled
+        // voices carry their edition key and templates, which is all a download needs.
+        return bundledEditionFor(reciterKey)
+    }
+
+    /** The shipped voice as an edition, for a device whose server catalogue has never been filled. */
+    private suspend fun bundledEditionFor(reciterKey: String): EditionInfo? {
+        val reciter = bundled.catalog().reciters.firstOrNull { it.key == reciterKey } ?: return null
+        return EditionInfo(
+            key = reciter.editionKey.ifBlank { reciter.key },
+            reciterKey = reciter.key,
+            labelFa = reciter.nameFa,
+            labelEn = reciter.nameEn,
+            style = reciter.style,
+            granularity = when (reciter.granularity) {
+                ReciterGranularity.AYAH -> EditionGranularity.AYAH
+                ReciterGranularity.JUZ -> EditionGranularity.JUZ
+            },
+            bitrateKbps = reciter.bitrate,
+            totalFiles = if (reciter.granularity == ReciterGranularity.AYAH) TOTAL_AYAHS else TOTAL_JUZ,
+            availability = EditionInfo.VERIFIED,
+            sourceName = reciter.nameEn.ifBlank { reciter.nameFa },
+            urlTemplate = reciter.urlTemplate,
+            fallbackTemplates = reciter.fallbackTemplates,
+        )
+    }
+
+    /**
+     * Fills an edition's templates from the bundled voice when the cached catalogue predates plan
+     * 06 (or was written before the templates were persisted). Without this a restart offline
+     * leaves a known edition that cannot say where its bytes live, so no download can be planned.
+     */
+    private suspend fun enrich(edition: EditionInfo): EditionInfo {
+        if (edition.originTemplates().isNotEmpty()) return edition
+        val reciter = bundled.catalog().reciters.firstOrNull { it.key == edition.reciterKey }
+            ?: return edition
+        return edition.copy(
+            urlTemplate = reciter.urlTemplate,
+            fallbackTemplates = reciter.fallbackTemplates,
+        )
     }
 
     /**
@@ -132,4 +178,10 @@ class AudioAutoCache @Inject constructor(
 
     private fun outcomeOf(request: DownloadRequest): AutoCacheOutcome =
         if (request.queued == 0) AutoCacheOutcome.NothingToDo else AutoCacheOutcome.Queued(request.queued)
+
+    private companion object {
+        /** The bundled catalogue is the full mushaf; these only size a synthetic edition. */
+        const val TOTAL_AYAHS = 6236
+        const val TOTAL_JUZ = 30
+    }
 }

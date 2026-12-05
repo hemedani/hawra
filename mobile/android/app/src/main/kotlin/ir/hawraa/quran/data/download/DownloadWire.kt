@@ -104,6 +104,39 @@ object DownloadCodec {
         editions = dto.editions.map { editionOf(it, dto.key) },
     )
 
+    /**
+     * The inverse of [reciterOf], used to persist the catalogue.
+     *
+     * Kept next to the decoder so a field added to one side is added to the other in the same
+     * place — the previous hand-rolled copy silently dropped `urlTemplate`/`fallbackTemplates`,
+     * which made an offline download impossible after a restart.
+     */
+    fun dtoOf(reciter: ReciterInfo): ReciterDto = ReciterDto(
+        key = reciter.key,
+        nameFa = reciter.nameFa,
+        nameEn = reciter.nameEn,
+        countryCode = reciter.countryCode,
+        sortOrder = reciter.sortOrder,
+        editions = reciter.editions.map { edition ->
+            EditionDto(
+                key = edition.key,
+                labelFa = edition.labelFa,
+                labelEn = edition.labelEn,
+                style = edition.style,
+                granularity = edition.granularity.wire,
+                bitrateKbps = edition.bitrateKbps,
+                totalFiles = edition.totalFiles,
+                availability = edition.availability,
+                sourceName = edition.sourceName,
+                licenseNote = edition.licenseNote,
+                verifiedAt = edition.verifiedAt,
+                isDefault = edition.isDefault,
+                urlTemplate = edition.urlTemplate,
+                fallbackTemplates = edition.fallbackTemplates,
+            )
+        },
+    )
+
     fun editionOf(dto: EditionDto, reciterKey: String): EditionInfo = EditionInfo(
         key = dto.key,
         reciterKey = reciterKey,

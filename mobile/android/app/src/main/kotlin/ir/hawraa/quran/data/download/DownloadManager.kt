@@ -7,10 +7,13 @@ import ir.hawraa.quran.data.local.DownloadEntity
 import ir.hawraa.quran.data.local.DownloadState
 import ir.hawraa.quran.data.local.EditionHolding
 import ir.hawraa.quran.data.media.MediaCatalogueClient
+import ir.hawraa.quran.data.media.MediaCatalogueRepository
+import ir.hawraa.quran.data.quran.RecitationRepository
 import ir.hawraa.quran.di.AudioRoot
 import ir.hawraa.quran.di.ServerUrl
 import ir.hawraa.quran.domain.Clock
 import ir.hawraa.quran.domain.download.DownloadManifest
+import ir.hawraa.quran.domain.download.AyahOrigin
 import ir.hawraa.quran.domain.download.DownloadScope
 import ir.hawraa.quran.domain.download.EditionGranularity
 import ir.hawraa.quran.domain.download.EditionInfo
@@ -76,6 +79,8 @@ class DownloadManager @Inject constructor(
     private val catalogueClient: DownloadCatalogueClient,
     private val mediaClient: MediaCatalogueClient,
     private val catalogue: RecitationCatalogueRepository,
+    private val bundled: RecitationRepository,
+    private val mediaCatalogue: MediaCatalogueRepository,
     private val fetcher: FileFetcher,
     @AudioRoot private val audioRoot: File,
     @ServerUrl private val serverUrl: String,
@@ -331,15 +336,50 @@ class DownloadManager @Inject constructor(
      * exactly the pre-plan-06 behaviour — no invented fallback, no silent failure.
      */
     private suspend fun originChain(row: DownloadEntity): List<String> {
+        val mirror = row.relativePath
+            .takeIf { it.isNotBlank() }
+            ?.let { AyahOrigin.mirrorUrl(it, serverUrl) }
         val primary = row.url
         val surah = row.surah
         val ayah = row.ayah
-        if (surah == null || ayah == null) return listOf(primary)
-        val global = AyahNumbering.globalAyah(surah, ayah) ?: return listOf(primary)
-        val edition = catalogue.edition(row.editionKey) ?: return listOf(primary)
-        val upstream = AyahUrl.fillAll(edition.originTemplates(), surah, ayah, global)
-        return (listOf(primary) + upstream).filter { it.isNotBlank() }.distinct()
+        if (surah == null || ayah == null) {
+            return listOfNotNull(mirror, primary).filter { it.isNotBlank() }.distinct()
+        }
+        val global = AyahNumbering.globalAyah(surah, ayah)
+            ?: return listOfNotNull(mirror, primary).filter { it.isNotBlank() }.distinct()
+        val upstream = AyahUrl.fillAll(upstreamTemplates(row.editionKey), surah, ayah, global)
+        return (listOfNotNull(mirror, primary) + upstream).filter { it.isNotBlank() }.distinct()
     }
+
+    /**
+     * Upstream templates for an edition, from whichever catalogue knows it.
+     *
+     * Recitation and spoken media share one download engine but live in two catalogues, and the
+     * bundled catalogue covers a cold start where the server catalogue has never been filled. The
+     * mirror is tried separately (derived from `relativePath`), so this only answers "where else
+     * can these bytes come from?" — which is what keeps a file the mirror does not hold from
+     * failing forever.
+     */
+    private suspend fun upstreamTemplates(editionKey: String): List<String> {
+        catalogue.edition(editionKey)?.originTemplates()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { return it }
+        bundled.catalog().reciters.firstOrNull { it.editionKey == editionKey }?.let {
+            val templates = (listOf(it.urlTemplate) + it.fallbackTemplates)
+                .filter { template -> template.isNotBlank() }
+            if (templates.isNotEmpty()) return templates
+        }
+        mediaCatalogue.editionByKey(editionKey)?.let {
+            return (listOf(it.urlTemplate) + it.fallbackTemplates)
+                .filter { template -> template.isNotBlank() }
+                .map(::absolute)
+        }
+        return emptyList()
+    }
+
+    /** A server-relative template (`/uploads/…`) resolves against the origin the app already knows. */
+    private fun absolute(template: String): String =
+        if (template.startsWith("/")) serverUrl.trimEnd('/') + template else template
 
     /**
      * Rebuilds the playback index from `done` rows.

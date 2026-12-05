@@ -74,31 +74,7 @@ class RecitationCatalogueRepository @Inject constructor(
     }
 
     private suspend fun write(list: List<ReciterInfo>) {
-        val dto = list.map { reciter ->
-            ReciterDto(
-                key = reciter.key,
-                nameFa = reciter.nameFa,
-                nameEn = reciter.nameEn,
-                countryCode = reciter.countryCode,
-                sortOrder = reciter.sortOrder,
-                editions = reciter.editions.map { edition ->
-                    EditionDto(
-                        key = edition.key,
-                        labelFa = edition.labelFa,
-                        labelEn = edition.labelEn,
-                        style = edition.style,
-                        granularity = edition.granularity.wire,
-                        bitrateKbps = edition.bitrateKbps,
-                        totalFiles = edition.totalFiles,
-                        availability = edition.availability,
-                        sourceName = edition.sourceName,
-                        licenseNote = edition.licenseNote,
-                        verifiedAt = edition.verifiedAt,
-                        isDefault = edition.isDefault,
-                    )
-                },
-            )
-        }
+        val dto = list.map(DownloadCodec::dtoOf)
         val encoded = DownloadCodec.json.encodeToString(ListSerializer(ReciterDto.serializer()), dto)
         dataStore.edit { prefs -> prefs[cacheKey] = encoded }
     }
