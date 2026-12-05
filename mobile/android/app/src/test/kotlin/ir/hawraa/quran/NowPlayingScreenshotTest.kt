@@ -3,8 +3,10 @@ package ir.hawraa.quran
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -12,10 +14,12 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import ir.hawraa.quran.data.quran.QuranContentRepository
 import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.ThemeMode
+import ir.hawraa.quran.domain.audio.AudioEnhancerSettings
 import ir.hawraa.quran.domain.preset.PresetStepKind
 import ir.hawraa.quran.domain.recitation.AudioOrigin
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
@@ -26,10 +30,12 @@ import ir.hawraa.quran.ui.recitation.PlayerPreset
 import ir.hawraa.quran.ui.recitation.PlayerReciter
 import ir.hawraa.quran.ui.recitation.PlayerUi
 import ir.hawraa.quran.ui.recitation.PlayerVerse
+import ir.hawraa.quran.ui.screens.player.AudioEnhancerBody
 import ir.hawraa.quran.ui.screens.player.NowPlayingSheet
 import ir.hawraa.quran.ui.screens.player.PlayerContent
 import ir.hawraa.quran.ui.theme.HawraaGeometry
 import ir.hawraa.quran.ui.theme.HawraaTheme
+import ir.hawraa.quran.ui.theme.LocalHawraaTokens
 import ir.hawraa.quran.ui.theme.LocalMotionPreference
 import ir.hawraa.quran.ui.theme.MotionPreference
 import java.io.File
@@ -320,4 +326,50 @@ class NowPlayingScreenshotTest {
     @Test
     @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
     fun sheet_full_dark_en() = sheet(1f, "full", ThemeMode.DARK, AppLanguage.ENGLISH)
+
+    /** The enhancer body is composed directly: its `ModalBottomSheet` never reaches `captureToImage()`. */
+    private fun renderEnhancer(mode: ThemeMode, language: AppLanguage) {
+        composeRule.setContent {
+            LocalizedApp(language) {
+                HawraaTheme(themeMode = mode) {
+                    val tokens = LocalHawraaTokens.current
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(tokens.canvasBase)
+                            .padding(24.dp),
+                    ) {
+                        CompositionLocalProvider(
+                            LocalMotionPreference provides MotionPreference.Reduced,
+                        ) {
+                            AudioEnhancerBody(
+                                settings = AudioEnhancerSettings(
+                                    enabled = true,
+                                    boostDb = 4.0,
+                                    bassDb = 5.5,
+                                    trebleDb = -3.0,
+                                ),
+                                available = true,
+                                unavailableReason = null,
+                                onUpdate = { _, _, _, _ -> },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun enhancer_light_fa() {
+        renderEnhancer(ThemeMode.LIGHT, AppLanguage.PERSIAN)
+        capture("player-enhancer-light-fa.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun enhancer_dark_en() {
+        renderEnhancer(ThemeMode.DARK, AppLanguage.ENGLISH)
+        capture("player-enhancer-dark-en.png")
+    }
 }

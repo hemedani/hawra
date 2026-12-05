@@ -1,11 +1,5 @@
 package ir.hawraa.quran.ui.screens.player
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
@@ -16,15 +10,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -33,16 +24,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -57,7 +45,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.sp
 import ir.hawraa.quran.R
-import ir.hawraa.quran.domain.preset.PresetStepKind
+import ir.hawraa.quran.domain.audio.TONES
+import ir.hawraa.quran.domain.audio.isEnhancerActive
+import ir.hawraa.quran.domain.audio.parseToneId
+import ir.hawraa.quran.domain.quran.PlayUntilScope
 import ir.hawraa.quran.domain.quran.toPersianDigits
 import ir.hawraa.quran.ui.appLocale
 import ir.hawraa.quran.ui.components.BubbleButton
@@ -65,7 +56,7 @@ import ir.hawraa.quran.ui.components.GlassChip
 import ir.hawraa.quran.ui.components.GlassElevation
 import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
-import ir.hawraa.quran.ui.components.player.HeroArtwork
+import ir.hawraa.quran.ui.components.player.LevelSliderRow
 import ir.hawraa.quran.ui.components.player.PlaybackStatusLine
 import ir.hawraa.quran.ui.components.player.PlayerChipRow
 import ir.hawraa.quran.ui.components.player.Scrubber
@@ -76,23 +67,20 @@ import ir.hawraa.quran.ui.quran.quranLineHeight
 import ir.hawraa.quran.ui.recitation.NowPlayingStore
 import ir.hawraa.quran.ui.recitation.PlayerUi
 import ir.hawraa.quran.ui.recitation.PlayerVerse
-import ir.hawraa.quran.ui.theme.HawraaDuration
-import ir.hawraa.quran.ui.theme.HawraaSpring
+import ir.hawraa.quran.ui.recitation.labelRes
 import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalQuranColors
-import ir.hawraa.quran.ui.theme.useMotionEnabled
-import ir.hawraa.quran.ui.recitation.labelRes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 
 /**
  * The full-screen player's content (`docs/DESIGN.md` §10.12).
  *
- * This is Pejvak's fixed-viewport player body, reduced to what Hawraa can actually do (D9):
- * a header, the identity tile, the sounding surah/juz, the featured verse on the reading
- * surface, the scrubber, the transport and the option chips. There is no queue, sleep timer,
- * jump, enhancer, tone or notes sheet, and no control is drawn that cannot act.
+ * The header names only the surah (or juz); the reading surface below it carries the
+ * sounding verse and its translation. Everything that changes the sound — volume, the
+ * ambient bed, the tone curve, the recitation pattern and where the run stops — lives
+ * below the transport, so the eye reaches the verse first and the controls after.
  *
  * The two colour families stay separated: the verse sits on the opaque reading surface
  * ([LocalQuranColors]), never on glass. The chrome around it is glass.
@@ -101,15 +89,16 @@ import kotlinx.coroutines.delay
  * through [store]. Position is pulled by a leaf ticker, so a tick recomposes only the
  * scrubber and never the title, the chips or the sheet around it.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun PlayerContent(
     ui: PlayerUi,
     store: NowPlayingStore,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Hides the hero tile while the sheet flies its own copy between the dock and the hero. */
+    /** Retained for the dock↔player morph; the player no longer draws a hero tile. */
     heroTileAlpha: Float = 1f,
-    /** Publishes the hero tile's coordinates so the sheet can land the flight exactly on it. */
+    /** Retained for the dock↔player morph; the player no longer draws a hero tile. */
     onHeroTilePositioned: ((LayoutCoordinates) -> Unit)? = null,
     /** Downward delta the body could not scroll, in px. */
     onPullDown: (Float) -> Unit = {},
@@ -121,7 +110,7 @@ fun PlayerContent(
     val glass = LocalGlassColors.current
     val geometry = LocalHawraaGeometry.current
     val persian = LocalConfiguration.current.appLocale().language == "fa"
-    val motion = useMotionEnabled()
+    var showEnhancer by remember { mutableStateOf(false) }
 
     val identity = if (persian) ui.identityNumber.toPersianDigits() else ui.identityNumber.toString()
     val reciter = if (persian) ui.reciterNameFa else ui.reciterNameEn
@@ -130,34 +119,10 @@ fun PlayerContent(
     } else {
         if (persian) ui.titleFa else ui.titleEn
     }
-    val baseSubtitle = if (ui.juzNumber != null) {
-        stringResource(R.string.dock_juz_subtitle, reciter)
-    } else {
-        reciter
-    }
     // Plan 06: name the archive only when the audio is NOT coming from this project's own server or the
-    // device. A fallback is worth saying out loud — it credits a third party for what the reader hears —
-    // and naming the normal origin would put a permanent suffix on every verse for no information.
-    val subtitle = ui.origin?.takeIf { it.isFallback }
-        ?.let { stringResource(it.labelRes(), baseSubtitle) } ?: baseSubtitle
-    val stepLabel = ui.stepKind?.let { stringResource(it.labelRes()) }
-    val activity = listOfNotNull(ui.presetNameFa, stepLabel).joinToString(" · ")
-
-    // Pejvak scales its hero on a track change; Hawraa does the same on the identity tile, but
-    // only when motion is allowed. With motion off the tile is simply at rest.
-    var heroScale by remember { mutableFloatStateOf(1f) }
-    LaunchedEffect(ui.identityNumber, ui.juzNumber, motion) {
-        if (!motion) {
-            heroScale = 1f
-            return@LaunchedEffect
-        }
-        heroScale = geometry.playerMorph.heroEntranceScale
-        animate(
-            initialValue = geometry.playerMorph.heroEntranceScale,
-            targetValue = 1f,
-            animationSpec = HawraaSpring.bouncy,
-        ) { value, _ -> heroScale = value }
-    }
+    // device. A fallback is worth saying out loud — it credits a third party for what the reader hears.
+    val originNote = ui.origin?.takeIf { it.isFallback }
+        ?.let { stringResource(it.labelRes(), reciter) }
 
     // The pull has to end even when the finger leaves without a fling. Watching the pointer
     // stream in the initial pass — before any child can consume it — gives a slow lift a home
@@ -226,9 +191,7 @@ fun PlayerContent(
             .testTag("player"),
     ) {
         PlayerHeader(
-            title = stringResource(R.string.player_now_playing),
-            activity = activity,
-            isPlaying = ui.isPlaying && !ui.busy,
+            title = title,
             onClose = onClose,
             dragState = headerDragState,
             onDragStopped = { velocity -> if (pulled()) pullEnd(velocity) },
@@ -242,47 +205,10 @@ fun PlayerContent(
                 .padding(horizontal = geometry.spacing.xl)
                 .padding(bottom = geometry.spacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(geometry.spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(geometry.spacing.lg),
         ) {
-            HeroArtwork(
-                size = geometry.player.heroSize,
-                seedKey = identity,
-                number = identity,
-                tileAlpha = heroTileAlpha,
-                onTilePositioned = onHeroTilePositioned,
-                modifier = Modifier
-                    .graphicsLayer {
-                        scaleX = heroScale
-                        scaleY = heroScale
-                    }
-                    .testTag("player-hero"),
-            )
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = glass.text,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = glass.textSecondary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            // A juz track has no verse to feature: the identity tile and the juz title already say
-            // what is sounding, and a verse card would be a claim the file cannot make.
+            // The verse and its translation come first: this is a reading surface, not a
+            // control panel. A juz track has no verse, so the card is simply absent.
             ui.featuredVerse?.let { verse ->
                 FeaturedVerseCard(verse = verse, fontSizeSp = ui.fontSizeSp)
             }
@@ -299,6 +225,16 @@ fun PlayerContent(
                 error = if (ui.failed) stringResource(R.string.recitation_failed) else null,
             )
 
+            if (originNote != null) {
+                Text(
+                    text = originNote,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = glass.textTertiary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
             TransportControls(
                 isPlaying = ui.isPlaying,
                 waiting = ui.busy,
@@ -307,24 +243,72 @@ fun PlayerContent(
                 onPrevious = store::previous,
             )
 
-            PlayerOptions(ui = ui, store = store, persian = persian)
+            // The sound controls: volume, then the ambient bed under the recitation.
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+            ) {
+                LevelSliderRow(
+                    label = stringResource(R.string.player_volume),
+                    value = ui.volume,
+                    onChange = store::setVolume,
+                    icon = "volume",
+                )
+                LevelSliderRow(
+                    label = stringResource(R.string.player_ambient),
+                    value = ui.ambientLevel,
+                    onChange = store::setAmbientLevel,
+                    icon = "music",
+                    valueLabel = if (ui.ambientLevel == 0) {
+                        stringResource(R.string.audio_off)
+                    } else {
+                        "${ui.ambientLevel}%"
+                    },
+                )
+                PlayerChipRow {
+                    TONES.forEach { tone ->
+                        GlassChip(
+                            label = toneLabel(tone),
+                            selected = parseToneId(ui.ambientToneId) == tone,
+                            onClick = { store.setAmbientTone(tone) },
+                            modifier = Modifier.testTag("player-tone-$tone"),
+                        )
+                    }
+                }
+            }
+
+            PlayerOptions(
+                ui = ui,
+                store = store,
+                persian = persian,
+                onEnhance = { showEnhancer = true },
+            )
         }
+    }
+
+    if (showEnhancer) {
+        AudioEnhancerSheet(
+            settings = ui.enhancer,
+            available = ui.enhancerAvailable,
+            unavailableReason = ui.enhancerReason,
+            onUpdate = { enabled, boost, bass, treble ->
+                store.setEnhancer(enabled, boost, bass, treble)
+            },
+            onDismiss = { showEnhancer = false },
+        )
     }
 }
 
 /**
- * The header: close on the start edge, a centred title with the running preset/step under it,
- * and a non-interactive playing indicator on the end edge.
+ * The header: close on the start edge and the surah (or juz) name centred.
  *
- * Pejvak puts a queue button on the end. Hawraa has no queue (D9), and a button that opens
- * nothing is worse than no button, so the end carries state instead: the same equaliser the
- * dock and the old player used.
+ * The player names one thing at the top. The reciter, preset and origin already appear
+ * where they matter — beside the transport and the reading surface — so repeating them
+ * here would push the name off-centre for no information.
  */
 @Composable
 private fun PlayerHeader(
     title: String,
-    activity: String,
-    isPlaying: Boolean,
     onClose: () -> Unit,
     dragState: DraggableState,
     onDragStopped: suspend CoroutineScope.(Float) -> Unit,
@@ -352,32 +336,17 @@ private fun PlayerHeader(
                 modifier = Modifier.testTag("player-close"),
             )
         }
-        Column(
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = glass.text,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(2f),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = glass.text,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (activity.isNotEmpty()) {
-                Text(
-                    text = activity,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = glass.accent,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            PlayingPulse(active = isPlaying)
-        }
+        )
+        // An empty counterweight keeps the name truly centred against the close bubble.
+        Box(Modifier.weight(1f))
     }
 }
 
@@ -436,7 +405,7 @@ private fun FeaturedVerseCard(verse: PlayerVerse, fontSizeSp: Int) {
  * The scrubber and its position ticker.
  *
  * This is its own composable so the once-a-second position read recomposes only this leaf, never
- * the title, the hero or the chips. The initial read happens during composition, exactly as the
+ * the title or the controls. The initial read happens during composition, exactly as the
  * reader's old player did, so the first frame already shows the real position.
  */
 @Composable
@@ -465,12 +434,13 @@ private fun ScrubberSection(
     )
 }
 
-/** The chips that can act: speed, repeat, download (when a page exists), reciters and presets. */
+/** The chips that can act: speed, repeat, download, the tone curve, reciters, patterns and stop-at. */
 @Composable
 private fun PlayerOptions(
     ui: PlayerUi,
     store: NowPlayingStore,
     persian: Boolean,
+    onEnhance: () -> Unit,
 ) {
     val glass = LocalGlassColors.current
     val geometry = LocalHawraaGeometry.current
@@ -492,6 +462,16 @@ private fun PlayerOptions(
                 onClick = store::toggleRepeat,
                 modifier = Modifier.testTag("player-repeat"),
             )
+        }
+        // Two short rows, not one long one: the action pills stay legible at large text sizes.
+        PlayerChipRow {
+            GlassChip(
+                label = stringResource(R.string.player_enhancer_short),
+                selected = isEnhancerActive(ui.enhancer),
+                onClick = onEnhance,
+                icon = "enhancer",
+                modifier = Modifier.testTag("player-enhance"),
+            )
             if (ui.downloadablePage != null) {
                 GlassChip(
                     label = stringResource(R.string.player_download_page),
@@ -503,12 +483,7 @@ private fun PlayerOptions(
         }
 
         if (ui.reciters.size > 1) {
-            Text(
-                text = stringResource(R.string.player_reciters),
-                style = MaterialTheme.typography.labelSmall,
-                color = glass.textTertiary,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            SectionLabel(stringResource(R.string.player_reciters))
             PlayerChipRow {
                 ui.reciters.forEach { reciter ->
                     GlassChip(
@@ -524,12 +499,7 @@ private fun PlayerOptions(
         // "Plain" is only meaningful when there is a preset to leave; an empty preset list would
         // leave one chip that does nothing, which the player must never show.
         if (ui.presets.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.preset_section),
-                style = MaterialTheme.typography.labelSmall,
-                color = glass.textTertiary,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            SectionLabel(stringResource(R.string.preset_section))
             PlayerChipRow {
                 GlassChip(
                     label = stringResource(R.string.preset_plain),
@@ -547,66 +517,50 @@ private fun PlayerOptions(
                 }
             }
         }
-    }
-}
 
-/**
- * The playing equaliser. A leaf: it animates on its own and recomposes nothing around it. Under
- * reduced motion the bars are static at a mid-wave shape, so the state is still legible.
- */
-@Composable
-private fun PlayingPulse(active: Boolean, modifier: Modifier = Modifier) {
-    val glass = LocalGlassColors.current
-    val geometry = LocalHawraaGeometry.current
-    val morph = geometry.playerMorph
-    val motion = useMotionEnabled()
-    val phase = if (motion) {
-        val transition = rememberInfiniteTransition(label = "playerPulse")
-        val value by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = HawraaDuration.PULSE),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "playerPulsePhase",
-        )
-        value
-    } else {
-        morph.pulseStaticPhase
-    }
-    val bars = morph.pulseBars
-    Row(
-        modifier = modifier
-            .size(width = geometry.spacing.huge, height = geometry.controls.md)
-            .padding(geometry.spacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(bars) { index ->
-            val local = if (active) {
-                val offset = index.toFloat() / bars
-                val t = (phase + offset) % 1f
-                morph.pulseMin + (1f - morph.pulseMin) * kotlin.math.abs(0.5f - t) * 2f
-            } else {
-                morph.pulseIdle
+        // A whole-juz file cannot be trimmed to a verse boundary, so the control is absent
+        // rather than disabled: an offered action that cannot act is worse than none.
+        if (ui.juzNumber == null) {
+            SectionLabel(stringResource(R.string.dock_play_until))
+            PlayerChipRow {
+                PlayUntilScope.entries.forEach { scope ->
+                    GlassChip(
+                        label = playUntilLabel(scope),
+                        selected = false,
+                        onClick = { store.playUntil(scope) },
+                        modifier = Modifier.testTag("player-until-${scope.name.lowercase()}"),
+                    )
+                }
             }
-            Box(
-                modifier = Modifier
-                    .width(geometry.spacing.xs)
-                    .fillMaxHeight(local)
-                    .clip(RoundedCornerShape(geometry.radius.pill))
-                    .background(if (active) glass.accent else glass.track),
-            )
         }
     }
 }
 
-private fun PresetStepKind.labelRes(): Int = when (this) {
-    PresetStepKind.AYAH -> R.string.preset_step_ayah
-    PresetStepKind.TRANSLATION -> R.string.preset_step_translation
-    PresetStepKind.TAFSIR -> R.string.preset_step_tafsir
-    PresetStepKind.SILENCE -> R.string.preset_step_silence
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = LocalGlassColors.current.textTertiary,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun playUntilLabel(scope: PlayUntilScope): String = when (scope) {
+    PlayUntilScope.PAGE -> stringResource(R.string.dock_play_until_page)
+    PlayUntilScope.SURAH -> stringResource(R.string.dock_play_until_surah)
+    PlayUntilScope.RUB -> stringResource(R.string.dock_play_until_rub)
+    PlayUntilScope.HIZB -> stringResource(R.string.dock_play_until_hizb)
+    PlayUntilScope.JUZ -> stringResource(R.string.dock_play_until_juz)
+}
+
+@Composable
+private fun toneLabel(id: String): String = when (parseToneId(id)) {
+    "rain" -> stringResource(R.string.tone_rain)
+    "wind" -> stringResource(R.string.tone_wind)
+    "ocean" -> stringResource(R.string.tone_ocean)
+    else -> stringResource(R.string.tone_room)
 }
 
 private const val POSITION_TICK_MS = 500L

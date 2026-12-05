@@ -7,6 +7,8 @@ import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.test.core.app.ApplicationProvider
+import androidx.media3.exoplayer.ExoPlayer
+import ir.hawraa.quran.data.audio.PlaybackEffects
 import ir.hawraa.quran.data.recitation.Media3RecitationEngine
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import ir.hawraa.quran.domain.recitation.RecitationTrack
@@ -47,7 +49,15 @@ class RecitationEngineTest {
             LeastRecentlyUsedCacheEvictor(8L * 1024 * 1024),
             StandaloneDatabaseProvider(context),
         )
-        engine = Media3RecitationEngine(context, cache)
+        engine = Media3RecitationEngine(context, cache, NoOpPlaybackEffects)
+    }
+
+    /** The engine's audio treatments are Android-only; the queue logic needs none of them. */
+    private object NoOpPlaybackEffects : PlaybackEffects {
+        override fun bind(player: ExoPlayer, sessionId: Int) = Unit
+        override fun unbind() = Unit
+        override fun syncPlayback(playing: Boolean) = Unit
+        override fun releaseTransport() = Unit
     }
 
     @After

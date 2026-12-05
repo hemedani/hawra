@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -16,8 +17,14 @@ import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.ui.LocalizedApp
 import ir.hawraa.quran.ui.components.AmbientCanvas
 import ir.hawraa.quran.ui.components.AppDock
+import ir.hawraa.quran.ui.components.DockPopoverKind
+import ir.hawraa.quran.ui.components.DockPopoverLayer
 import ir.hawraa.quran.ui.components.NowPlayingUi
+import ir.hawraa.quran.ui.components.PresetChoice
 import ir.hawraa.quran.ui.theme.HawraaTheme
+import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
+import ir.hawraa.quran.ui.theme.LocalMotionPreference
+import ir.hawraa.quran.ui.theme.MotionPreference
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,6 +67,14 @@ class DockScreenshotTest {
 
     private fun busy(persian: Boolean) = playing(persian).copy(waiting = true)
 
+    private fun withPresets(persian: Boolean) = playing(persian).copy(
+        presets = listOf(
+            PresetChoice("p1", if (persian) "آیه، ترجمه، آیه" else "Verse, translation, verse"),
+            PresetChoice("p2", if (persian) "ترجمهٔ خواندنی" else "Reading translation"),
+        ),
+        activePresetId = "p1",
+    )
+
     private val progress: StateFlow<Float> = MutableStateFlow(0.42f)
 
     @Composable
@@ -93,6 +108,58 @@ class DockScreenshotTest {
         miniProgress: StateFlow<Float>? = null,
     ) {
         composeRule.setContent { Stage(language, theme, nowPlaying, miniProgress) }
+        composeRule.waitForIdle()
+        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, name).outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Composable
+    private fun PopoverStage(
+        language: AppLanguage,
+        theme: ThemeMode,
+        kind: DockPopoverKind,
+        nowPlaying: NowPlayingUi,
+    ) {
+        LocalizedApp(language) {
+            HawraaTheme(themeMode = theme) {
+                CompositionLocalProvider(
+                    LocalMotionPreference provides MotionPreference.Reduced,
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        AmbientCanvas()
+                        AppDock(
+                            selectedRoute = "reader",
+                            onSelect = {},
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            nowPlaying = nowPlaying,
+                            miniProgress = progress,
+                        )
+                        DockPopoverLayer(
+                            kind = kind,
+                            nowPlaying = nowPlaying,
+                            bottomInset = LocalHawraaGeometry.current.dock.dockInset,
+                            onDismiss = {},
+                            onPlayUntil = {},
+                            onPlayPreset = {},
+                            onExitPreset = {},
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun capturePopover(
+        name: String,
+        language: AppLanguage,
+        theme: ThemeMode,
+        kind: DockPopoverKind,
+        nowPlaying: NowPlayingUi,
+    ) {
+        composeRule.setContent { PopoverStage(language, theme, kind, nowPlaying) }
         composeRule.waitForIdle()
         val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         val dir = File("build/screenshots").apply { mkdirs() }
@@ -160,4 +227,40 @@ class DockScreenshotTest {
 
     @Test
     fun busy_en_dark() = busy(AppLanguage.ENGLISH, ThemeMode.DARK, "dark-en")
+
+    @Test
+    fun until_popover_fa_dark() = capturePopover(
+        "dock-until-dark-fa.png",
+        AppLanguage.PERSIAN,
+        ThemeMode.DARK,
+        DockPopoverKind.UNTIL,
+        playing(persian = true),
+    )
+
+    @Test
+    fun until_popover_en_light() = capturePopover(
+        "dock-until-light-en.png",
+        AppLanguage.ENGLISH,
+        ThemeMode.LIGHT,
+        DockPopoverKind.UNTIL,
+        playing(persian = false),
+    )
+
+    @Test
+    fun preset_popover_fa_dark() = capturePopover(
+        "dock-preset-dark-fa.png",
+        AppLanguage.PERSIAN,
+        ThemeMode.DARK,
+        DockPopoverKind.PRESET,
+        withPresets(persian = true),
+    )
+
+    @Test
+    fun preset_popover_en_light() = capturePopover(
+        "dock-preset-light-en.png",
+        AppLanguage.ENGLISH,
+        ThemeMode.LIGHT,
+        DockPopoverKind.PRESET,
+        withPresets(persian = false),
+    )
 }

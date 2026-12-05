@@ -10,6 +10,15 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.MotionSetting
 import ir.hawraa.quran.domain.ThemeMode
+import ir.hawraa.quran.domain.audio.AudioEffectsState
+import ir.hawraa.quran.domain.audio.DEFAULT_TONE_ID
+import ir.hawraa.quran.domain.audio.DEFAULT_VOLUME
+import ir.hawraa.quran.domain.audio.normalizeTone
+import ir.hawraa.quran.domain.audio.normalizeVolume
+import ir.hawraa.quran.domain.audio.parseStoredEnhancer
+import ir.hawraa.quran.domain.audio.parseToneId
+import ir.hawraa.quran.domain.audio.patchEnhancer
+import ir.hawraa.quran.domain.audio.serializeEnhancer
 import ir.hawraa.quran.domain.preset.BuiltInPresets
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import ir.hawraa.quran.domain.settings.DiacriticInk
@@ -44,6 +53,10 @@ class SettingsRepository @Inject constructor(
     private val motionKey = stringPreferencesKey("motion_preference")
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
     private val layoutPresetKey = stringPreferencesKey("reader_layout_preset")
+    private val volumeKey = intPreferencesKey("playback_volume")
+    private val ambientToneKey = stringPreferencesKey("ambient_tone_id")
+    private val ambientLevelKey = intPreferencesKey("ambient_tone_level")
+    private val enhancerKey = stringPreferencesKey("audio_enhancer")
 
     val themeMode: Flow<ThemeMode> = dataStore.data.map { prefs ->
         ThemeMode.fromKey(prefs[themeKey])
@@ -155,6 +168,51 @@ class SettingsRepository @Inject constructor(
     suspend fun setLayoutPreset(clientId: String?) {
         dataStore.edit { prefs ->
             prefs[layoutPresetKey] = clientId?.takeIf { it.isNotBlank() } ?: BuiltInPresets.PLAIN_LAYOUT
+        }
+    }
+
+    /**
+     * The device-only audio treatments. Absent keys fall back to full recitation volume,
+     * no ambient bed, the default tone and a flat (off) enhancer — a fresh install must
+     * not play into silence.
+     */
+    val audioEffects: Flow<AudioEffectsState> = dataStore.data.map { prefs ->
+        AudioEffectsState(
+            enhancer = parseStoredEnhancer(prefs[enhancerKey]),
+            toneId = parseToneId(prefs[ambientToneKey] ?: DEFAULT_TONE_ID),
+            toneLevel = normalizeTone((prefs[ambientLevelKey] ?: 0).toString()),
+            volume = normalizeVolume((prefs[volumeKey] ?: DEFAULT_VOLUME).toString()),
+            loaded = true,
+        )
+    }
+
+    suspend fun setVolume(percent: Int) {
+        dataStore.edit { prefs -> prefs[volumeKey] = percent.coerceIn(0, 100) }
+    }
+
+    suspend fun setAmbientTone(id: String) {
+        dataStore.edit { prefs -> prefs[ambientToneKey] = parseToneId(id) }
+    }
+
+    suspend fun setAmbientLevel(level: Int) {
+        dataStore.edit { prefs -> prefs[ambientLevelKey] = normalizeTone(level) }
+    }
+
+    suspend fun setEnhancer(
+        enabled: Boolean? = null,
+        boostDb: Double? = null,
+        bassDb: Double? = null,
+        trebleDb: Double? = null,
+    ) {
+        dataStore.edit { prefs ->
+            val next = patchEnhancer(
+                parseStoredEnhancer(prefs[enhancerKey]),
+                enabled = enabled,
+                boostDb = boostDb,
+                bassDb = bassDb,
+                trebleDb = trebleDb,
+            )
+            prefs[enhancerKey] = serializeEnhancer(next)
         }
     }
 }

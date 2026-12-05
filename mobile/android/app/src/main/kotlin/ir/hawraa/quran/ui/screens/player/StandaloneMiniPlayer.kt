@@ -24,7 +24,9 @@ fun StandaloneMiniPlayer(
     miniProgress: StateFlow<Float>? = null,
     onExpand: () -> Unit,
     onPlayPause: () -> Unit,
-    onNext: () -> Unit,
+    onClose: () -> Unit = {},
+    onPlayUntilClick: () -> Unit = {},
+    onPresetClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (nowPlaying == null) return
@@ -38,8 +40,10 @@ fun StandaloneMiniPlayer(
             nowPlaying = nowPlaying,
             miniProgress = miniProgress,
             onPlayPause = onPlayPause,
-            onNext = onNext,
             onExpand = onExpand,
+            onClose = onClose,
+            onPlayUntilClick = onPlayUntilClick,
+            onPresetClick = onPresetClick,
             modifier = Modifier.height(geometry.dock.playerHeight),
         )
     }

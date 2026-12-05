@@ -119,9 +119,96 @@ private val QuickMoveMark: ImageVector = ImageVector.Builder(
     }
 }.build()
 
+/**
+ * The mini-player's "play until" mark: the run held inside the passage it stops at.
+ *
+ * A soft, open-footed arch is the division the reader chose (page, surah, rub', hizb, juz);
+ * the play sits within it. An arch rather than a wall because "until" is a *place the sound
+ * reaches*, not a stop sign — and a curved boundary stays legible at 16 dp where a straight
+ * bar reads as `skip_next`. Drawn here, like `quickMove`, because no stock glyph carries it.
+ */
+private val PlayUntilMark: ImageVector = ImageVector.Builder(
+    name = "playUntil",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).apply {
+    val ink = SolidColor(Color.Black)
+    // The boundary: a mihrab arch, open at the foot so it reads as a passage, not a cage.
+    path(
+        stroke = ink,
+        strokeLineWidth = 1.7f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ) {
+        moveTo(5.8f, 19.8f)
+        verticalLineTo(10.8f)
+        quadTo(5.8f, 4.8f, 12f, 4.8f)
+        quadTo(18.2f, 4.8f, 18.2f, 10.8f)
+        verticalLineTo(19.8f)
+    }
+    // The run, resting inside the boundary.
+    path(fill = ink) {
+        moveTo(9f, 8.6f)
+        quadTo(9f, 8f, 9.6f, 8.3f)
+        lineTo(15.4f, 11.5f)
+        quadTo(16f, 11.9f, 16f, 12.6f)
+        quadTo(16f, 13.3f, 15.4f, 13.7f)
+        lineTo(9.6f, 16.9f)
+        quadTo(9f, 17.2f, 9f, 16.6f)
+        close()
+    }
+}.build()
+
+/**
+ * The mini-player's preset mark: a saved page, carrying the run it will play.
+ *
+ * A bookmark ribbon says "saved" without the sharp playlist rules of `playlist_play`, and the
+ * play inside makes it a saved *recitation*, not a reading place. It is the same rounded
+ * geometry as the arch beside it, so the two read as one family.
+ */
+private val PresetMark: ImageVector = ImageVector.Builder(
+    name = "preset",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).apply {
+    val ink = SolidColor(Color.Black)
+    path(
+        stroke = ink,
+        strokeLineWidth = 1.7f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ) {
+        moveTo(6.6f, 4.6f)
+        horizontalLineTo(17.4f)
+        quadTo(18f, 4.6f, 18f, 5.2f)
+        verticalLineTo(20.2f)
+        lineTo(12f, 15.8f)
+        lineTo(6f, 20.2f)
+        verticalLineTo(5.2f)
+        quadTo(6f, 4.6f, 6.6f, 4.6f)
+        close()
+    }
+    path(fill = ink) {
+        moveTo(9.4f, 8.4f)
+        quadTo(9.4f, 7.8f, 10f, 8.1f)
+        lineTo(14.4f, 10.8f)
+        quadTo(15f, 11.2f, 15f, 11.9f)
+        quadTo(15f, 12.6f, 14.4f, 13f)
+        lineTo(10f, 15.7f)
+        quadTo(9.4f, 16f, 9.4f, 15.4f)
+        close()
+    }
+}.build()
+
 val ICON_GLYPHS: Map<String, ImageVector> = mapOf(
     "play" to Icons.Rounded.PlayArrow,
     "pause" to Icons.Rounded.Pause,
+    "playUntil" to PlayUntilMark,
+    "preset" to PresetMark,
     "next" to Icons.Rounded.SkipNext,
     "previous" to Icons.Rounded.SkipPrevious,
     "forward30" to Icons.Rounded.Forward30,

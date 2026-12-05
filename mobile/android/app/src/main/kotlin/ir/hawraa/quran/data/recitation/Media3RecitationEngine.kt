@@ -13,6 +13,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
+import ir.hawraa.quran.data.audio.PlaybackEffects
 import ir.hawraa.quran.domain.recitation.AudioOrigin
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import ir.hawraa.quran.domain.recitation.RecitationTrack
@@ -45,6 +46,7 @@ import kotlinx.coroutines.flow.update
 class Media3RecitationEngine @Inject constructor(
     @ApplicationContext private val context: Context,
     private val cache: SimpleCache,
+    private val effects: PlaybackEffects,
 ) : RecitationEngine {
 
     private val _state = MutableStateFlow(PlaybackState())
@@ -89,12 +91,14 @@ class Media3RecitationEngine @Inject constructor(
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _state.update { it.copy(isPlaying = isPlaying) }
+            syncEffects()
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val index = player?.currentMediaItemIndex ?: -1
             if (index < 0) return
             _state.update { it.copy(index = index, ended = false, failed = false) }
+            syncEffects()
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -107,6 +111,7 @@ class Media3RecitationEngine @Inject constructor(
 
                 else -> Unit
             }
+            syncEffects()
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -118,6 +123,7 @@ class Media3RecitationEngine @Inject constructor(
             // Exhausted (or never had a chain): surfaced as state, not thrown. A dropped connection
             // must not crash the reader, and pressing play again is a legitimate retry.
             _state.update { it.copy(failed = true, buffering = false, isPlaying = false) }
+            syncEffects()
         }
     }
 
@@ -171,6 +177,7 @@ class Media3RecitationEngine @Inject constructor(
             player = created
             applyRepeat(created)
             created.setPlaybackSpeed(_state.value.speed.value)
+            effects.bind(created, created.audioSessionId)
         }
 
     /** Drops every fail-over decision: a new queue is a new set of chances. */
@@ -228,6 +235,9 @@ class Media3RecitationEngine @Inject constructor(
         armedTracks = tracks
         armedIndex = target
         armedPositionMs = startPositionMs
+        // The audio session is only allocated once the player is prepared; bind again now so the
+        // enhancer can attach to the real session rather than the unset id of a fresh player.
+        effects.bind(exo, exo.audioSessionId)
         _state.update {
             it.copy(
                 queueSize = tracks.size,
@@ -238,6 +248,7 @@ class Media3RecitationEngine @Inject constructor(
                 origin = AudioOrigin.of(urlFor(tracks[target])),
             )
         }
+        syncEffects()
     }
 
     override fun play() {
@@ -314,6 +325,7 @@ class Media3RecitationEngine @Inject constructor(
         _state.update {
             PlaybackState(speed = it.speed, repeatAyah = it.repeatAyah)
         }
+        effects.releaseTransport()
     }
 
     override fun release() {
@@ -323,6 +335,7 @@ class Media3RecitationEngine @Inject constructor(
             exo.release()
         }
         player = null
+        effects.unbind()
         // The armed queue survives on purpose — this frees the player, not the reader's place in
         // the recitation. Speed and repeat survive for the same reason: a re-arm must not silently
         // drop a listener back to 1×.
@@ -370,6 +383,11 @@ class Media3RecitationEngine @Inject constructor(
             )
         }
         return true
+    }
+
+    /** Keeps the enhancer and the ambient bed following the transport, including buffering. */
+    private fun syncEffects() {
+        effects.syncPlayback(_state.value.sounding)
     }
 
     /** Keeps the current item position for a later [arm], which is what a resume restores from. */

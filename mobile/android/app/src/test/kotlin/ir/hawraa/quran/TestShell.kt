@@ -14,6 +14,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import ir.hawraa.quran.ui.components.AmbientCanvas
 import ir.hawraa.quran.ui.components.AppDock
+import ir.hawraa.quran.ui.components.DockPopoverKind
+import ir.hawraa.quran.ui.components.DockPopoverLayer
 import ir.hawraa.quran.ui.components.LocalBackdrop
 import ir.hawraa.quran.ui.components.LocalShellInsets
 import ir.hawraa.quran.ui.components.NowPlayingUi
@@ -49,6 +51,7 @@ internal fun TestShell(
     val density = LocalDensity.current
     val backdrop = rememberBackdrop()
     var dockClearance by remember { mutableStateOf(geometry.dock.dockInset) }
+    var dockPopover by remember { mutableStateOf<DockPopoverKind?>(null) }
 
     CompositionLocalProvider(
         LocalBackdrop provides backdrop,
@@ -68,7 +71,20 @@ internal fun TestShell(
                         }
                     },
                 nowPlaying = nowPlaying,
+                onOpenPlayUntil = { dockPopover = DockPopoverKind.UNTIL },
+                onOpenPreset = { dockPopover = DockPopoverKind.PRESET },
             )
+            if (dockPopover != null) {
+                DockPopoverLayer(
+                    kind = dockPopover,
+                    nowPlaying = nowPlaying,
+                    bottomInset = dockClearance,
+                    onDismiss = { dockPopover = null },
+                    onPlayUntil = { dockPopover = null },
+                    onPlayPreset = { dockPopover = null },
+                    onExitPreset = { dockPopover = null },
+                )
+            }
         }
     }
 }

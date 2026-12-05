@@ -3,24 +3,36 @@ package ir.hawraa.quran.ui.components.player
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
+import ir.hawraa.quran.domain.audio.GainRange
+import ir.hawraa.quran.domain.audio.describeGainDb
 import ir.hawraa.quran.domain.paletteIndexFor
+import ir.hawraa.quran.ui.components.Icon
 import ir.hawraa.quran.ui.components.PaletteTile
+import ir.hawraa.quran.ui.components.WaveSlider
 import ir.hawraa.quran.ui.theme.AuroraRamps
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
+import kotlin.math.roundToInt
 
 /**
  * The player's hero identity tile (`docs/DESIGN.md` §10.5 / D5).
@@ -81,4 +93,97 @@ fun PlayerChipRow(
         verticalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
         content = content,
     )
+}
+
+/**
+ * A labelled 0…[max] slider: recitation volume, the ambient bed.
+ *
+ * The value reads out on the header row, and the track is the same wave the scrubber
+ * draws ([WaveSlider]), so the player's controls belong to the reading surface.
+ */
+@Composable
+fun LevelSliderRow(
+    label: String,
+    value: Int,
+    onChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    icon: String? = null,
+    max: Int = 100,
+    valueLabel: String = "$value%",
+) {
+    val tokens = LocalHawraaTokens.current
+    val geometry = LocalHawraaGeometry.current
+    Column(modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(
+                    name = icon,
+                    contentDescription = null,
+                    tint = tokens.textSecondary,
+                    size = geometry.icons.sm,
+                )
+                Spacer(Modifier.width(geometry.spacing.xs))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = tokens.text,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = valueLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = tokens.textSecondary,
+            )
+        }
+        WaveSlider(
+            value = value.coerceIn(0, max).toFloat(),
+            onValueChange = { onChange(it.roundToInt()) },
+            range = 0f..max.toFloat(),
+            contentDescription = label,
+        )
+    }
+}
+
+/** A labelled decibel slider: the enhancer's boost, bass and treble bands. */
+@Composable
+fun GainSliderRow(
+    label: String,
+    value: Double,
+    range: GainRange,
+    onChange: (Double) -> Unit,
+    modifier: Modifier = Modifier,
+    icon: String? = null,
+) {
+    val tokens = LocalHawraaTokens.current
+    val geometry = LocalHawraaGeometry.current
+    Column(modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(
+                    name = icon,
+                    contentDescription = null,
+                    tint = tokens.textSecondary,
+                    size = geometry.icons.sm,
+                )
+                Spacer(Modifier.width(geometry.spacing.xs))
+            }
+            Text(label, style = MaterialTheme.typography.labelLarge, color = tokens.text)
+            Spacer(Modifier.weight(1f))
+            Text(
+                // LTR isolate: a signed measurement ("+4.0 dB") in an RTL row would otherwise
+                // render its unit first and its sign last ("dB 4.0+").
+                text = "\u2066${describeGainDb(value)}\u2069",
+                style = MaterialTheme.typography.labelSmall,
+                color = tokens.textSecondary,
+            )
+        }
+        WaveSlider(
+            value = value.coerceIn(range.min, range.max).toFloat(),
+            onValueChange = { onChange(it.toDouble()) },
+            range = range.min.toFloat()..range.max.toFloat(),
+            step = range.step.toFloat(),
+            contentDescription = label,
+        )
+    }
 }

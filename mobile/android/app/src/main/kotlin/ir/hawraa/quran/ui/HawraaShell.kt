@@ -33,12 +33,15 @@ import ir.hawraa.quran.domain.auth.AuthState
 import ir.hawraa.quran.domain.quran.toPersianDigits
 import ir.hawraa.quran.ui.components.AmbientCanvas
 import ir.hawraa.quran.ui.components.AppDock
+import ir.hawraa.quran.ui.components.DockPopoverKind
+import ir.hawraa.quran.ui.components.DockPopoverLayer
 import ir.hawraa.quran.ui.components.DockTab
 import ir.hawraa.quran.ui.components.LocalBackdrop
 import ir.hawraa.quran.ui.components.LocalSheetPresence
 import ir.hawraa.quran.ui.components.LocalShellInsets
 import ir.hawraa.quran.ui.components.NavWaveKind
 import ir.hawraa.quran.ui.components.NowPlayingUi
+import ir.hawraa.quran.ui.components.PresetChoice
 import ir.hawraa.quran.ui.components.SheetPresence
 import ir.hawraa.quran.ui.components.ShellInsets
 import ir.hawraa.quran.ui.components.WaveSweep
@@ -123,6 +126,13 @@ fun HawraaShell(
     val backdrop = rememberBackdrop()
     // The dock reports its real height; the token is only the first-frame seed.
     var dockClearance by remember { mutableStateOf(geometry.dock.dockInset) }
+    // Which floating chooser the dock is showing, if any. The card is a sibling of the
+    // blurred shell, not a modal sheet, so it can float over the page.
+    var dockPopover by remember { mutableStateOf<DockPopoverKind?>(null) }
+    // Nothing is playing: there is nothing to choose a division or preset for.
+    LaunchedEffect(player == null) {
+        if (player == null) dockPopover = null
+    }
     val shellInsets = ShellInsets(bottom = dockClearance)
     val playerRadius: Dp = geometry.frost.backdrop * morphProgress.coerceIn(0f, 1f)
     val backdropRadius: Dp = when {
@@ -192,8 +202,10 @@ fun HawraaShell(
                                     nowPlaying = player?.mini()?.let { it.toUi() },
                                     miniProgress = viewModel.miniProgress,
                                     onPlayPause = viewModel::togglePlayPause,
-                                    onNext = viewModel::nextAyah,
                                     onExpand = viewModel::openControls,
+                                    onClose = viewModel::stop,
+                                    onOpenPlayUntil = { dockPopover = DockPopoverKind.UNTIL },
+                                    onOpenPreset = { dockPopover = DockPopoverKind.PRESET },
                                     onMiniPlayerRect = viewModel::onMiniPlayerRect,
                                 )
                             }
@@ -203,6 +215,29 @@ fun HawraaShell(
                                 trigger = navTrigger,
                                 kind = navKind,
                                 modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        // The chooser floats just above the dock, over the page, and samples
+                        // the same backdrop the dock does. It is not a modal sheet: the page
+                        // stays where it is behind it.
+                        if (dockPopover != null) {
+                            DockPopoverLayer(
+                                kind = dockPopover,
+                                nowPlaying = player?.mini()?.let { it.toUi() },
+                                bottomInset = dockClearance,
+                                onDismiss = { dockPopover = null },
+                                onPlayUntil = { scope ->
+                                    viewModel.playUntil(scope)
+                                    dockPopover = null
+                                },
+                                onPlayPreset = { clientId ->
+                                    viewModel.playPreset(clientId)
+                                    dockPopover = null
+                                },
+                                onExitPreset = {
+                                    viewModel.exitPreset()
+                                    dockPopover = null
+                                },
                             )
                         }
                         // The sheet is a sibling of the blurred shell, drawn above it, so it
@@ -250,6 +285,9 @@ private fun ir.hawraa.quran.ui.recitation.NowPlaying.toUi(): NowPlayingUi {
             number = number,
             isPlaying = isPlaying,
             waiting = busy,
+            juzNumber = juz,
+            presets = presets.map { PresetChoice(it.clientId, it.nameFa) },
+            activePresetId = activePresetId,
         )
     }
     val base = stringResource(
@@ -267,5 +305,7 @@ private fun ir.hawraa.quran.ui.recitation.NowPlaying.toUi(): NowPlayingUi {
         number = if (persian) surahNumber.toPersianDigits() else surahNumber.toString(),
         isPlaying = isPlaying,
         waiting = busy,
+        presets = presets.map { PresetChoice(it.clientId, it.nameFa) },
+        activePresetId = activePresetId,
     )
 }

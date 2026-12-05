@@ -52,9 +52,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hawraa.quran.R
 import ir.hawraa.quran.domain.quran.toPersianDigits
 import ir.hawraa.quran.ui.appLocale
+import ir.hawraa.quran.ui.components.DockPopoverKind
+import ir.hawraa.quran.ui.components.DockPopoverLayer
 import ir.hawraa.quran.ui.components.MiniPlayerRow
 import ir.hawraa.quran.ui.components.NowPlayingUi
 import ir.hawraa.quran.ui.components.PaletteTile
+import ir.hawraa.quran.ui.components.PresetChoice
 import ir.hawraa.quran.ui.recitation.NowPlaying
 import ir.hawraa.quran.ui.recitation.NowPlayingStore
 import ir.hawraa.quran.ui.theme.HawraaSpring
@@ -129,6 +132,12 @@ fun NowPlayingSheet(
     var isDismissing by remember { mutableStateOf(false) }
     var pullSettled by remember { mutableStateOf(false) }
     var settleJob by remember { mutableStateOf<Job?>(null) }
+    // The transient capsule can still open the two choosers while it is the live row.
+    var dockPopover by remember { mutableStateOf<DockPopoverKind?>(null) }
+    // Once the sheet is the full player, the choosers belong to the dock again.
+    LaunchedEffect(expanded) {
+        if (expanded) dockPopover = null
+    }
 
     val openSpring = HawraaSpring.playerOpen
     val closeSpring = HawraaSpring.playerClose
@@ -455,7 +464,9 @@ fun NowPlayingSheet(
                     nowPlaying = ui.mini().toMiniUi(),
                     miniProgress = miniProgress,
                     onPlayPause = store::toggle,
-                    onNext = store::next,
+                    onClose = store::stop,
+                    onPlayUntilClick = { dockPopover = DockPopoverKind.UNTIL },
+                    onPresetClick = { dockPopover = DockPopoverKind.PRESET },
                     // There is no truthful reopen action in this transient copy; the dock owns
                     // the real one. A null target keeps the leading region non-clickable.
                     onExpand = null,
@@ -526,6 +537,28 @@ fun NowPlayingSheet(
                 },
             )
         }
+
+        // The capsule's own chooser, floating above the row while it is still the live surface.
+        if (dockPopover != null) {
+            DockPopoverLayer(
+                kind = dockPopover,
+                nowPlaying = ui.mini().toMiniUi(),
+                bottomInset = with(density) { (maxH - miniRect.top).toDp() },
+                onDismiss = { dockPopover = null },
+                onPlayUntil = { scope ->
+                    store.playUntil(scope)
+                    dockPopover = null
+                },
+                onPlayPreset = { clientId ->
+                    store.playPreset(clientId)
+                    dockPopover = null
+                },
+                onExitPreset = {
+                    store.exitPreset()
+                    dockPopover = null
+                },
+            )
+        }
     }
 }
 
@@ -577,6 +610,9 @@ private fun NowPlaying.toMiniUi(): NowPlayingUi {
             number = number,
             isPlaying = isPlaying,
             waiting = busy,
+            juzNumber = juz,
+            presets = presets.map { PresetChoice(it.clientId, it.nameFa) },
+            activePresetId = activePresetId,
         )
     }
     val base = stringResource(
@@ -591,5 +627,7 @@ private fun NowPlaying.toMiniUi(): NowPlayingUi {
         number = if (persian) surahNumber.toPersianDigits() else surahNumber.toString(),
         isPlaying = isPlaying,
         waiting = busy,
+        presets = presets.map { PresetChoice(it.clientId, it.nameFa) },
+        activePresetId = activePresetId,
     )
 }

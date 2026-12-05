@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +61,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
+ * A preset the mini-player can switch to: identity plus the name it shows.
+ *
+ * Both scripts are not carried here because preset names are the reader's own (Persian) labels and
+ * are not localised; the full-screen player uses the same `nameFa`.
+ */
+data class PresetChoice(
+    val clientId: String,
+    val name: String,
+)
+
+/**
  * The dock's now-playing half — only the fields the mini row draws.
  *
  * This is deliberately a **dock-local** model, not the player store's. A once-a-second
@@ -79,6 +91,12 @@ data class NowPlayingUi(
     val isPlaying: Boolean,
     /** Fetching/buffering with nothing to report yet. Keeps its press and shows a spinner. */
     val waiting: Boolean = false,
+    /** Set for a whole-juz file; "play until" has no verse boundary to honour there. */
+    val juzNumber: Int? = null,
+    /** The presets the switcher offers, in catalogue order. */
+    val presets: List<PresetChoice> = emptyList(),
+    /** The running preset's id, so the switcher marks it; null in plain recitation. */
+    val activePresetId: String? = null,
 )
 
 /**
@@ -140,8 +158,10 @@ fun AppDock(
     nowPlaying: NowPlayingUi? = null,
     miniProgress: StateFlow<Float>? = null,
     onPlayPause: () -> Unit = {},
-    onNext: () -> Unit = {},
     onExpand: () -> Unit = {},
+    onClose: () -> Unit = {},
+    onOpenPlayUntil: () -> Unit = {},
+    onOpenPreset: () -> Unit = {},
     onMiniPlayerRect: (Rect) -> Unit = {},
 ) {
     val tokens = LocalHawraaTokens.current
@@ -213,8 +233,10 @@ fun AppDock(
                                 nowPlaying = playing,
                                 miniProgress = miniProgress,
                                 onPlayPause = onPlayPause,
-                                onNext = onNext,
                                 onExpand = onExpand,
+                                onClose = onClose,
+                                onPlayUntilClick = onOpenPlayUntil,
+                                onPresetClick = onOpenPreset,
                                 modifier = Modifier.height(dock.playerHeight),
                             )
                             HairlineWave(
@@ -314,12 +336,18 @@ private fun DockDestination(tab: DockTab, selected: Boolean, onClick: () -> Unit
 }
 
 /**
- * The dock's player half — identity tile, title and subtitle, wave, play/pause and next.
+ * The dock's player half — identity tile, title and subtitle, wave, and exactly four actions:
+ * play/pause, play-until, preset and close.
  *
  * A plain row with **no surface of its own**: the dock owns the panel. The whole leading
  * region (tile, text and wave) is one tap target that opens the full player; the trailing
  * bubbles sit outside it so they never steal that tap. [StandaloneMiniPlayer] draws the
  * same row on routes without the dock, so the two cannot drift apart.
+ *
+ * The two choosers are **not** drawn here. The row only reports a tap through
+ * [onPlayUntilClick] / [onPresetClick]; the host mounts the floating [DockPopoverLayer] above
+ * the row, so the card can sit over the page instead of in a modal sheet. "Play until" is
+ * disabled for a whole-juz file, which has no verse boundary to honour.
  *
  * A null [onExpand] makes the leading region non-clickable. The morphing sheet uses that while
  * it is a transient copy of the row: there is nothing truthful for the tap to do there, so it
@@ -330,8 +358,10 @@ internal fun MiniPlayerRow(
     nowPlaying: NowPlayingUi,
     miniProgress: StateFlow<Float>?,
     onPlayPause: () -> Unit,
-    onNext: () -> Unit,
     onExpand: (() -> Unit)?,
+    onClose: () -> Unit,
+    onPlayUntilClick: () -> Unit,
+    onPresetClick: () -> Unit,
     modifier: Modifier = Modifier,
     /** Hides the tile while the full player flies its own copy between the dock and hero. */
     tileAlpha: Float = 1f,
@@ -343,6 +373,7 @@ internal fun MiniPlayerRow(
     } else {
         Modifier
     }
+    val canPlayUntil = nowPlaying.juzNumber == null
 
     Row(
         modifier = modifier
@@ -395,7 +426,7 @@ internal fun MiniPlayerRow(
             }
         }
 
-        Spacer(Modifier.width(geometry.spacing.sm))
+        Spacer(Modifier.width(geometry.spacing.xs))
         BubbleButton(
             icon = ICON_GLYPHS.getValue(if (nowPlaying.isPlaying) "pause" else "play"),
             contentDescription = stringResource(
@@ -407,14 +438,30 @@ internal fun MiniPlayerRow(
             busy = nowPlaying.waiting,
             modifier = Modifier.testTag("dock-play"),
         )
-        Spacer(Modifier.width(geometry.spacing.xs))
+        Spacer(Modifier.width(geometry.spacing.xxs))
         BubbleButton(
-            icon = ICON_GLYPHS.getValue("next"),
-            contentDescription = stringResource(R.string.recitation_next_ayah),
-            onClick = onNext,
+            icon = ICON_GLYPHS.getValue("playUntil"),
+            contentDescription = stringResource(R.string.dock_play_until),
+            onClick = onPlayUntilClick,
             size = geometry.controls.sm,
-            mirrorInRtl = true,
-            modifier = Modifier.testTag("dock-next"),
+            enabled = canPlayUntil,
+            modifier = Modifier.testTag("dock-until"),
+        )
+        Spacer(Modifier.width(geometry.spacing.xxs))
+        BubbleButton(
+            icon = ICON_GLYPHS.getValue("preset"),
+            contentDescription = stringResource(R.string.dock_change_preset),
+            onClick = onPresetClick,
+            size = geometry.controls.sm,
+            modifier = Modifier.testTag("dock-preset"),
+        )
+        Spacer(Modifier.width(geometry.spacing.xxs))
+        BubbleButton(
+            icon = ICON_GLYPHS.getValue("close"),
+            contentDescription = stringResource(R.string.dock_close),
+            onClick = onClose,
+            size = geometry.controls.sm,
+            modifier = Modifier.testTag("dock-close"),
         )
     }
 }

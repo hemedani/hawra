@@ -36,6 +36,17 @@
     <string name="dock_now_playing">آیۀ %1$s · %2$s</string>
     <string name="dock_juz_title">جزء %1$s</string>
     <string name="dock_juz_subtitle">جزء‌به‌جزء · %1$s</string>
+    <string name="dock_play_until">پخش تا</string>
+    <string name="dock_play_until_title">پخش تا</string>
+    <string name="dock_play_until_subtitle">تلاوت در پایان این بخش می‌ایستد</string>
+    <string name="dock_play_until_page">پایان صفحه</string>
+    <string name="dock_play_until_surah">پایان سوره</string>
+    <string name="dock_play_until_rub">پایان ربع</string>
+    <string name="dock_play_until_hizb">پایان حزب</string>
+    <string name="dock_play_until_juz">پایان جزء</string>
+    <string name="dock_change_preset">تغییر الگوی تلاوت</string>
+    <string name="dock_preset_title">الگوی تلاوت</string>
+    <string name="dock_close">بستن و توقف</string>
 
     <!-- Settings -->
     <string name="settings_theme">پوسته</string>
@@ -121,6 +132,23 @@
     <string name="player_failed">پخش ناموفق بود</string>
     <string name="player_stop_waiting">توقف انتظار</string>
     <string name="player_scrubber">نوار پیشرفت پخش</string>
+    <string name="player_volume">صدا</string>
+    <string name="player_ambient">صدای محیط</string>
+    <string name="audio_off">خاموش</string>
+    <string name="tone_room">اتاق</string>
+    <string name="tone_rain">باران</string>
+    <string name="tone_wind">باد</string>
+    <string name="tone_ocean">دریا</string>
+    <string name="player_enhancer_title">بهبود صدا</string>
+    <string name="player_enhancer_short">بهبود</string>
+    <string name="player_enhancer_enabled">بهبود صدا</string>
+    <string name="player_enhancer_body">تقویت بلندی و تنظیم باس و زیر</string>
+    <string name="player_enhancer_boost">تقویت بلندی</string>
+    <string name="player_enhancer_bass">باس</string>
+    <string name="player_enhancer_treble">زیر</string>
+    <string name="player_enhancer_reset">بازنشانی</string>
+    <string name="player_enhancer_hint">روی این دستگاه در دسترس است.</string>
+    <string name="player_enhancer_unavailable">این دستگاه افکت صدا را نمی‌پذیرد؛ پخش بدون تغییر ادامه می‌یابد.</string>
     <!-- Presets -->
     <string name="preset_section">الگوی تلاوت</string>
     <string name="preset_plain">تلاوت ساده</string>

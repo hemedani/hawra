@@ -4,11 +4,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
@@ -37,17 +40,14 @@ fun GlassChip(
     modifier: Modifier = Modifier,
     /** Spoken description when the label alone is ambiguous ("۱٫۲۵×" means nothing read aloud). */
     description: String? = null,
+    /** An optional leading glyph, from the semantic [ICON_GLYPHS] catalogue. */
+    icon: String? = null,
 ) {
     val glass = LocalGlassColors.current
     val geometry = LocalHawraaGeometry.current
     val shape = RoundedCornerShape(geometry.radius.pill)
 
-    Text(
-        text = label,
-        style = MaterialTheme.typography.labelMedium.copy(fontFamily = Estedad),
-        color = if (selected) glass.accent else glass.textSecondary,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+    Row(
         modifier = modifier
             .clip(shape)
             .background(if (selected) glass.accentSoft else glass.glassFill)
@@ -64,5 +64,23 @@ fun GlassChip(
                     Modifier
                 },
             ),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+    ) {
+        if (icon != null) {
+            Icon(
+                name = icon,
+                contentDescription = null,
+                tint = if (selected) glass.accent else glass.textSecondary,
+                size = geometry.icons.sm,
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontFamily = Estedad),
+            color = if (selected) glass.accent else glass.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }

@@ -3,7 +3,11 @@ package ir.hawraa.quran.ui.recitation
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Rect
+import ir.hawraa.quran.domain.audio.AudioEnhancerSettings
+import ir.hawraa.quran.domain.audio.DEFAULT_TONE_ID
+import ir.hawraa.quran.domain.audio.DEFAULT_VOLUME
 import ir.hawraa.quran.domain.preset.PresetStepKind
+import ir.hawraa.quran.domain.quran.PlayUntilScope
 import ir.hawraa.quran.domain.recitation.AudioOrigin
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import javax.inject.Inject
@@ -57,6 +61,10 @@ data class NowPlaying(
      * it is coming from (plan 06).
      */
     val origin: AudioOrigin? = null,
+    /** The presets the mini-player's switcher offers, in catalogue order. */
+    val presets: List<PlayerPreset> = emptyList(),
+    /** The running preset's id, so the switcher can mark it; null in plain recitation. */
+    val activePresetId: String? = null,
 )
 
 /** A reciter the full-screen player can switch to: identity plus both scripts. */
@@ -116,6 +124,8 @@ data class PlayerUi(
     val reciterNameEn: String,
     /** The running preset's name, or null in plain recitation. */
     val presetNameFa: String? = null,
+    /** The running preset's id, or null in plain recitation. */
+    val activePresetId: String? = null,
     val stepKind: PresetStepKind? = null,
     val isPlaying: Boolean,
     val busy: Boolean,
@@ -133,6 +143,16 @@ data class PlayerUi(
     val fontSizeSp: Int = 0,
     /** See [NowPlaying.origin] — the store's copy of the same fact. */
     val origin: AudioOrigin? = null,
+    /** Recitation volume, 0–100. */
+    val volume: Int = DEFAULT_VOLUME,
+    /** The ambient bed under the recitation. */
+    val ambientToneId: String = DEFAULT_TONE_ID,
+    val ambientLevel: Int = 0,
+    /** The device tone curve (loudness + bass + treble). */
+    val enhancer: AudioEnhancerSettings = AudioEnhancerSettings(),
+    /** Whether this device will let the tone curve attach, and why not when it won't. */
+    val enhancerAvailable: Boolean = false,
+    val enhancerReason: String? = null,
 ) {
     /** The numeral on the identity tile: the juz's for a juz file, else the surah's. */
     val identityNumber: Int get() = juzNumber ?: surahNumber
@@ -162,6 +182,8 @@ data class PlayerUi(
         stepKind = stepKind?.wire,
         juzNumber = juzNumber,
         origin = origin,
+        presets = presets,
+        activePresetId = activePresetId,
     )
 }
 
@@ -224,6 +246,13 @@ class NowPlayingStore @Inject constructor() {
     private var onExitPreset: (() -> Unit)? = null
     private var onOpenControls: (() -> Unit)? = null
     private var onClose: (() -> Unit)? = null
+    private var onStop: (() -> Unit)? = null
+    private var onPlayUntil: ((PlayUntilScope) -> Unit)? = null
+    private var onSetVolume: ((Int) -> Unit)? = null
+    private var onSetAmbientLevel: ((Int) -> Unit)? = null
+    private var onSetAmbientTone: ((String) -> Unit)? = null
+    private var onSetEnhancer: ((Boolean?, Double?, Double?, Double?) -> Unit)? = null
+    private var onProbeEnhancer: (() -> Unit)? = null
 
     /**
      * Position/duration in milliseconds, pulled on demand.
@@ -255,6 +284,13 @@ class NowPlayingStore @Inject constructor() {
         onExitPreset: () -> Unit,
         onOpenControls: () -> Unit,
         onClose: () -> Unit,
+        onStop: () -> Unit,
+        onPlayUntil: (PlayUntilScope) -> Unit,
+        onSetVolume: (Int) -> Unit,
+        onSetAmbientLevel: (Int) -> Unit,
+        onSetAmbientTone: (String) -> Unit,
+        onSetEnhancer: (Boolean?, Double?, Double?, Double?) -> Unit,
+        onProbeEnhancer: () -> Unit,
     ) {
         this.onToggle = onToggle
         this.onNext = onNext
@@ -268,6 +304,13 @@ class NowPlayingStore @Inject constructor() {
         this.onExitPreset = onExitPreset
         this.onOpenControls = onOpenControls
         this.onClose = onClose
+        this.onStop = onStop
+        this.onPlayUntil = onPlayUntil
+        this.onSetVolume = onSetVolume
+        this.onSetAmbientLevel = onSetAmbientLevel
+        this.onSetAmbientTone = onSetAmbientTone
+        this.onSetEnhancer = onSetEnhancer
+        this.onProbeEnhancer = onProbeEnhancer
     }
 
     fun bindPositionProvider(provider: (() -> Pair<Int, Int>)?) {
@@ -288,6 +331,13 @@ class NowPlayingStore @Inject constructor() {
         onExitPreset = null
         onOpenControls = null
         onClose = null
+        onStop = null
+        onPlayUntil = null
+        onSetVolume = null
+        onSetAmbientLevel = null
+        onSetAmbientTone = null
+        onSetEnhancer = null
+        onProbeEnhancer = null
         positionSource = null
     }
 
@@ -340,5 +390,41 @@ class NowPlayingStore @Inject constructor() {
 
     fun close() {
         onClose?.invoke()
+    }
+
+    /** The mini-player's close: stop the sound and dismiss the player, not just collapse it. */
+    fun stop() {
+        onStop?.invoke()
+    }
+
+    /** Stop once the sounding division (page/surah/rub'/hizb/juz) ends. */
+    fun playUntil(scope: PlayUntilScope) {
+        onPlayUntil?.invoke(scope)
+    }
+
+    fun setVolume(percent: Int) {
+        onSetVolume?.invoke(percent)
+    }
+
+    fun setAmbientLevel(level: Int) {
+        onSetAmbientLevel?.invoke(level)
+    }
+
+    fun setAmbientTone(id: String) {
+        onSetAmbientTone?.invoke(id)
+    }
+
+    fun setEnhancer(
+        enabled: Boolean? = null,
+        boostDb: Double? = null,
+        bassDb: Double? = null,
+        trebleDb: Double? = null,
+    ) {
+        onSetEnhancer?.invoke(enabled, boostDb, bassDb, trebleDb)
+    }
+
+    /** Asks the device whether the tone curve is usable, without switching it on. */
+    fun probeEnhancer() {
+        onProbeEnhancer?.invoke()
     }
 }

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hawraa.quran.data.repository.AuthRepository
 import ir.hawraa.quran.domain.auth.AuthState
+import ir.hawraa.quran.domain.quran.PlayUntilScope
 import ir.hawraa.quran.ui.recitation.NowPlayingStore
 import ir.hawraa.quran.ui.recitation.PlayerUi
 import javax.inject.Inject
@@ -70,6 +71,15 @@ class ShellViewModel @Inject constructor(
     fun togglePlayPause() = store.toggle()
 
     fun nextAyah() = store.next()
+
+    /** The mini-player's close: stop the sound, not just collapse the sheet. */
+    fun stop() = store.stop()
+
+    fun playUntil(scope: PlayUntilScope) = store.playUntil(scope)
+
+    fun playPreset(clientId: String) = store.playPreset(clientId)
+
+    fun exitPreset() = store.exitPreset()
 
     /** Tapping the mini-player asks the reader to show its full controls. */
     fun openControls() = store.openControls()

@@ -6,11 +6,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import ir.hawraa.quran.data.audio.AudioEffectsController
+import ir.hawraa.quran.data.audio.AudioEffectsRepository
 import ir.hawraa.quran.data.download.AudioAutoCache
 import ir.hawraa.quran.data.download.MediaAutoCache
 import ir.hawraa.quran.data.preset.PresetPlaybackListener
 import ir.hawraa.quran.data.preset.PresetPlaybackState
 import ir.hawraa.quran.data.preset.PresetPlayer
+import ir.hawraa.quran.data.quran.MushafIndexRepository
 import ir.hawraa.quran.data.quran.QuranContentRepository
 import ir.hawraa.quran.data.quran.RecitationCatalog
 import ir.hawraa.quran.data.quran.RecitationRepository
@@ -24,6 +27,7 @@ import ir.hawraa.quran.data.media.MediaCatalogueRepository
 import ir.hawraa.quran.data.repository.SettingsRepository
 import ir.hawraa.quran.di.ApplicationScope
 import ir.hawraa.quran.domain.ThemeMode
+import ir.hawraa.quran.domain.audio.AudioEffectsState
 import ir.hawraa.quran.domain.download.DownloadScope
 import ir.hawraa.quran.domain.download.LocalAudioSource
 import ir.hawraa.quran.domain.media.MediaContentType
@@ -38,11 +42,14 @@ import ir.hawraa.quran.domain.preset.PresetSequenceBuilder
 import ir.hawraa.quran.domain.preset.PresetStep
 import ir.hawraa.quran.domain.preset.PresetStepKind
 import ir.hawraa.quran.domain.quran.ContentLayer
+import ir.hawraa.quran.domain.quran.PlayUntilScope
 import ir.hawraa.quran.domain.quran.QuranPage
 import ir.hawraa.quran.domain.quran.SurahInfo
+import ir.hawraa.quran.domain.quran.TranslationKeys
 import ir.hawraa.quran.domain.quran.VerseElement
 import ir.hawraa.quran.domain.quran.VerseItem
 import ir.hawraa.quran.domain.quran.VerseLayer
+import ir.hawraa.quran.domain.quran.playUntilBoundary
 import ir.hawraa.quran.domain.quran.toRef
 import ir.hawraa.quran.domain.recitation.AyahNumbering
 import ir.hawraa.quran.domain.recitation.AudioOrigin
@@ -106,6 +113,14 @@ data class RecitationUiState(
     val activePresetName: String? = null,
     /** What the running preset is doing right now, for the mini-player subtitle. */
     val activeStep: PresetStepKind? = null,
+    /**
+     * The text key the running preset is speaking right now, or null in plain recitation.
+     *
+     * The full-screen player shows the verse's translation; this is what keeps that translation
+     * the same one the reader is *hearing* — a preset that narrates Fooladvand shows Fooladvand,
+     * and a plain recitation (or a recitation cue) falls back to the bundled default, Ansarian.
+     */
+    val activeTextKey: String? = null,
     /**
      * Text keys the running preset asked for that the bundle does not carry. Surfaced rather
      * than swallowed: a preset that sounds shorter than it was built to must say why.
@@ -172,6 +187,11 @@ data class ReaderUiState(
      * (round 4, D49). Null when the registry is empty.
      */
     val defaultLayer: PageLayer? = null,
+    /** Device-only audio treatments: recitation volume, ambient bed and tone curve. */
+    val audio: AudioEffectsState = AudioEffectsState(),
+    /** Whether this device will let the tone curve attach, and why not when it won't. */
+    val enhancerAvailable: Boolean = false,
+    val enhancerReason: String? = null,
 ) {
     fun surahOf(page: QuranPage?): SurahInfo? =
         page?.verses?.firstOrNull()?.let { surahs[it.surah] }
@@ -203,6 +223,9 @@ class ReaderViewModel @Inject constructor(
     private val autoCache: AudioAutoCache,
     private val mediaAutoCache: MediaAutoCache,
     private val mediaCatalogue: MediaCatalogueRepository,
+    private val mushafIndex: MushafIndexRepository,
+    private val audioEffects: AudioEffectsRepository,
+    private val effectsController: AudioEffectsController,
     savedStateHandle: SavedStateHandle,
     @ApplicationContext private val context: Context,
     @ApplicationScope private val appScope: CoroutineScope,
@@ -227,7 +250,7 @@ class ReaderViewModel @Inject constructor(
      */
     val playerStore: NowPlayingStore get() = nowPlaying
 
-    private var themeMode = ThemeMode.SYSTEM
+    private var themeMode = ThemeMode.DEFAULT
     private var recitationSettings = RecitationSettings()
 
     private var catalog: RecitationCatalog? = null
@@ -355,6 +378,15 @@ class ReaderViewModel @Inject constructor(
             onExitPreset = { onExitPreset() },
             onOpenControls = { openPlayer() },
             onClose = { closePlayer() },
+            onStop = { stopPlayback() },
+            onPlayUntil = { scope -> playUntil(scope) },
+            onSetVolume = { percent -> effectsController.setVolume(percent) },
+            onSetAmbientLevel = { level -> effectsController.setToneLevel(level) },
+            onSetAmbientTone = { id -> effectsController.setTone(id) },
+            onSetEnhancer = { enabled, boost, bass, treble ->
+                effectsController.setEnhancer(enabled, boost, bass, treble)
+            },
+            onProbeEnhancer = { effectsController.probe() },
         )
         nowPlaying.bindPositionProvider {
             currentPositionMs().toPositionInt() to currentDurationMs().toPositionInt()
@@ -427,6 +459,20 @@ class ReaderViewModel @Inject constructor(
                 .mapNotNull { it.textKey }
                 .toSet()
             refreshLayout()
+        }
+        // The audio treatments live outside the reader (they describe the phone's output), so
+        // their state is mirrored in rather than owned here; the player reads one snapshot.
+        viewModelScope.launch {
+            audioEffects.state.collect { audio ->
+                _state.update { it.copy(audio = audio) }
+            }
+        }
+        viewModelScope.launch {
+            effectsController.enhancerStatus.collect { status ->
+                _state.update {
+                    it.copy(enhancerAvailable = status.available, enhancerReason = status.reason)
+                }
+            }
         }
     }
 
@@ -635,6 +681,94 @@ class ReaderViewModel @Inject constructor(
         nowPlaying.setExpanded(false)
     }
 
+    /**
+     * The mini-player's close button: stop the sound and dismiss the player.
+     *
+     * Distinct from [closePlayer], which only collapses the full-screen sheet and keeps playing.
+     * A preset run is ended through its own path so the sitting is closed and the reader's speed is
+     * restored; a plain run clears the queue. Either way the store publishes nothing, which hides
+     * the mini-player.
+     */
+    fun stopPlayback() {
+        if (activePreset != null) {
+            presetPlayer.stop()
+            val wasAdHoc = adHocRun
+            activePreset = null
+            activeSequence = null
+            adHocRun = false
+            _state.update {
+                it.copy(
+                    recitation = it.recitation.copy(
+                        activePresetName = null,
+                        activeStep = null,
+                        playingElement = null,
+                        playingVerse = null,
+                        playingJuz = null,
+                        isPlaying = false,
+                        buffering = false,
+                        hasQueue = false,
+                        missingTextKeys = emptySet(),
+                        reciterNameFa = reciter?.nameFa.orEmpty(),
+                        reciterNameEn = reciter?.nameEn.orEmpty(),
+                    ),
+                )
+            }
+            if (!wasAdHoc) viewModelScope.launch { presetSittings.finish(completed = false) }
+        } else {
+            engine.clear()
+            queue = emptyList()
+            queueSurah = null
+            queueIsExact = false
+        }
+        nowPlaying.publish(null)
+        closePlayer()
+        viewModelScope.launch { sessions.finish(completed = false) }
+    }
+
+    /**
+     * Stops the current run at the end of the chosen division (page/surah/rub'/hizb/juz).
+     *
+     * A plain queue is trimmed to the boundary verse and keeps its place, so the sounding verse is
+     * not restarted. A preset interleaves cues and has no single queue, so the boundary is handed to
+     * [PresetPlayer], which ends the run before the first later-verse cue. A boundary in a later
+     * surah than the plain run cannot be honoured by this app's surah-scoped queue (D31); the run
+     * already stops at the surah end, so there is nothing to trim.
+     */
+    fun playUntil(scope: PlayUntilScope) {
+        val current = if (activePreset != null) {
+            presetPlayer.state.value.currentAyah
+        } else {
+            queue.getOrNull(engine.state.value.index)?.let { it.surah to it.ayah }
+        } ?: return
+        viewModelScope.launch {
+            val boundary = mushafIndex.index()
+                .playUntilBoundary(scope, current.first, current.second)
+                ?: return@launch
+            if (activePreset != null) {
+                presetPlayer.setStopAt(boundary.global)
+                return@launch
+            }
+            val boundaryIndex = queue.indexOfFirst {
+                it.surah == boundary.surah && it.ayah == boundary.ayah
+            }
+            val playback = engine.state.value
+            if (boundaryIndex <= playback.index) return@launch
+            val trimmed = queue.subList(0, boundaryIndex + 1).toList()
+            val position = engine.currentPositionMs()
+            val playing = playback.sounding
+            queue = trimmed
+            queueSurah = current.first
+            queueIsExact = false
+            engine.setQueue(
+                tracks = trimmed,
+                startIndex = playback.index.coerceIn(0, trimmed.lastIndex),
+                playWhenReady = playing,
+            )
+            if (position > 0) engine.seekToPosition(position)
+            cacheVerse(current.first, current.second)
+        }
+    }
+
     /** Position/duration for the player's progress bar, read straight from the engine. */
     fun currentPositionMs(): Long = engine.currentPositionMs()
 
@@ -711,7 +845,7 @@ class ReaderViewModel @Inject constructor(
         queueSurah = surah
         queueIsExact = false
         engine.setQueue(tracks, start, play)
-        cachePage(tracks.getOrNull(start)?.page)
+        cacheVerse(surah, ayah)
     }
 
     /**
@@ -730,7 +864,7 @@ class ReaderViewModel @Inject constructor(
         queueSurah = null
         queueIsExact = true
         engine.setQueue(tracks, startIndex = 0, playWhenReady = play)
-        cachePage(items.firstOrNull()?.page)
+        items.firstOrNull()?.verse?.let { cacheVerse(it.surah, it.ayah) }
     }
 
     /**
@@ -829,12 +963,13 @@ class ReaderViewModel @Inject constructor(
         verseItemFor(surahAyah.first, surahAyah.second)
 
     /**
-     * Asks the background cache for the audio of one page (D31: a run caches each page as it
-     * reaches it, not the whole surah up front — the queue streams regardless).
+     * Queues one whole page for the current reciter — the explicit "download this page" action.
      *
-     * Deliberately fire-and-forget: the outcome never changes what the reader hears, because the
-     * queue already streams. A juz reciter's scope is the whole juz — 12 MB for Shakernejad — and
-     * that is the honest unit, since it is the only file the source publishes.
+     * Playback itself keeps the **exact** verse it reaches ([cacheVerse]); this wider scope is for
+     * the deliberate gesture, where "the page I am reading" is the unit the reader meant.
+     * Fire-and-forget: the outcome never changes what is heard, because the queue streams too. A
+     * juz reciter's scope is the whole juz — 12 MB for Shakernejad — the only file the source
+     * publishes.
      */
     private fun cachePage(page: Int?) {
         val current = reciter ?: return
@@ -855,6 +990,25 @@ class ReaderViewModel @Inject constructor(
         viewModelScope.launch {
             scopes.forEach { scope -> autoCache.ensure(current.key, current.style, scope) }
         }
+    }
+
+    /**
+     * Queues **exactly the verse the reader is hearing**, so the next listen is local.
+     *
+     * Narrower than [cachePage]: a single ayah (or the covering juz for a juz-granularity voice)
+     * rather than the whole page. The page range could put the heard verse behind its neighbours
+     * in the queue, which is why a replay could still stream; the exact verse lands first. Called
+     * for every verse the queue reaches, because any played item must be kept — that is the promise,
+     * and it is also what makes the Downloads screen an honest picture of what is on the device.
+     */
+    private fun cacheVerse(surah: Int, ayah: Int) {
+        val current = reciter ?: return
+        val scope = if (current.servesPerAyahPlayback) {
+            DownloadScope.Ayah(surah, ayah)
+        } else {
+            AyahNumbering.juzOf(surah, ayah)?.let { DownloadScope.Juz(it) } ?: return
+        }
+        viewModelScope.launch { autoCache.ensure(current.key, current.style, scope) }
     }
 
     // ---- presets -----------------------------------------------------------------
@@ -1046,6 +1200,7 @@ class ReaderViewModel @Inject constructor(
                     playingElement = element,
                     hasQueue = playback.size > 0,
                     activeStep = playback.cue?.kind,
+                    activeTextKey = (playback.cue as? PresetCue.Speak)?.textKey,
                 ),
             )
         }
@@ -1084,9 +1239,9 @@ class ReaderViewModel @Inject constructor(
         // wins while it is active.
         if (activePreset != null) return
         val verse = queue.getOrNull(playback.index)
-        // D31: a surah-wide run crosses pages; each one is handed to the auto-cache the first
-        // time the audio reaches it, so listening ahead also downloads ahead.
-        verse?.let { cachePage(it.page) }
+        // Every verse the queue actually reaches is kept — exactly that ayah, not the page — so a
+        // replay is local even if the page's other files have not landed yet.
+        verse?.takeIf { it.servesOneVerse }?.let { cacheVerse(it.surah, it.ayah) }
         _state.update {
             it.copy(
                 recitation = it.recitation.copy(
@@ -1104,6 +1259,7 @@ class ReaderViewModel @Inject constructor(
                         ?.let { VerseElement.verse(it.surah, it.ayah) },
                     playingJuz = verse?.juz,
                     origin = playback.origin,
+                    activeTextKey = null,
                 ),
             )
         }
@@ -1188,6 +1344,7 @@ class ReaderViewModel @Inject constructor(
                 reciterNameFa = recitation.reciterNameFa,
                 reciterNameEn = recitation.reciterNameEn,
                 presetNameFa = recitation.activePresetName,
+                activePresetId = activePreset?.clientId,
                 stepKind = recitation.activeStep,
                 isPlaying = recitation.isPlaying,
                 busy = recitation.buffering,
@@ -1212,17 +1369,29 @@ class ReaderViewModel @Inject constructor(
                     )
                 },
                 featuredVerse = featured?.let { item ->
+                    // Show the translation the reader is *hearing*: a spoken preset names its text
+                    // key; plain recitation (and a recitation cue) falls back to Ansarian, then to
+                    // whatever the bundle actually carries.
+                    val translationKey = recitation.activeTextKey ?: TranslationKeys.ANSARIAN
                     PlayerVerse(
                         surah = item.verse.surah,
                         ayah = item.verse.ayah,
                         page = item.page,
                         arabic = item.verse.textUthmani,
-                        translation = item.verse.translations.firstOrNull()?.text,
+                        translation = item.verse.layerText(translationKey)
+                            ?: item.verse.layerText(TranslationKeys.ANSARIAN)
+                            ?: item.verse.translations.firstOrNull()?.text,
                     )
                 },
                 downloadablePage = lastVisiblePage.takeIf { it > 0 } ?: featured?.page,
                 fontSizeSp = state.settings.fontSizeSp,
                 origin = recitation.origin,
+                volume = state.audio.volume,
+                ambientToneId = state.audio.toneId,
+                ambientLevel = state.audio.toneLevel,
+                enhancer = state.audio.enhancer,
+                enhancerAvailable = state.enhancerAvailable,
+                enhancerReason = state.enhancerReason,
             ),
         )
     }

@@ -11,6 +11,8 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import ir.hawraa.quran.data.audio.AudioEffectsController
+import ir.hawraa.quran.data.audio.PlaybackEffects
 import ir.hawraa.quran.data.recitation.AndroidSpeechEngine
 import ir.hawraa.quran.data.recitation.Media3RecitationEngine
 import ir.hawraa.quran.data.recitation.RecitationEngine
@@ -25,6 +27,11 @@ abstract class RecitationModule {
     @Binds
     @Singleton
     abstract fun bindRecitationEngine(engine: Media3RecitationEngine): RecitationEngine
+
+    /** The engine sees only the four transport-facing calls, never the Android audio stack. */
+    @Binds
+    @Singleton
+    abstract fun bindPlaybackEffects(controller: AudioEffectsController): PlaybackEffects
 
     /**
      * TTS for a preset's translation and tafsir steps. Bound here rather than created inside

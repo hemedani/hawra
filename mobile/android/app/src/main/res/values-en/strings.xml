@@ -31,6 +31,17 @@
     <string name="dock_now_playing">Ayah %1$s · %2$s</string>
     <string name="dock_juz_title">Juz %1$s</string>
     <string name="dock_juz_subtitle">Juz by juz · %1$s</string>
+    <string name="dock_play_until">Play until</string>
+    <string name="dock_play_until_title">Play until</string>
+    <string name="dock_play_until_subtitle">Playback stops at the end of this division</string>
+    <string name="dock_play_until_page">End of page</string>
+    <string name="dock_play_until_surah">End of surah</string>
+    <string name="dock_play_until_rub">End of rub\'</string>
+    <string name="dock_play_until_hizb">End of hizb</string>
+    <string name="dock_play_until_juz">End of juz</string>
+    <string name="dock_change_preset">Change recitation preset</string>
+    <string name="dock_preset_title">Recitation preset</string>
+    <string name="dock_close">Close and stop</string>
 
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_light">Light</string>
@@ -116,6 +127,23 @@
     <string name="player_failed">Playback failed</string>
     <string name="player_stop_waiting">Stop waiting</string>
     <string name="player_scrubber">Playback progress</string>
+    <string name="player_volume">Volume</string>
+    <string name="player_ambient">Ambient sound</string>
+    <string name="audio_off">Off</string>
+    <string name="tone_room">Room</string>
+    <string name="tone_rain">Rain</string>
+    <string name="tone_wind">Wind</string>
+    <string name="tone_ocean">Ocean</string>
+    <string name="player_enhancer_title">Sound enhancement</string>
+    <string name="player_enhancer_short">Enhance</string>
+    <string name="player_enhancer_enabled">Sound enhancement</string>
+    <string name="player_enhancer_body">Boost loudness and shape bass and treble</string>
+    <string name="player_enhancer_boost">Loudness boost</string>
+    <string name="player_enhancer_bass">Bass</string>
+    <string name="player_enhancer_treble">Treble</string>
+    <string name="player_enhancer_reset">Reset</string>
+    <string name="player_enhancer_hint">Available on this device.</string>
+    <string name="player_enhancer_unavailable">This device does not offer the audio effect; playback continues unchanged.</string>
     <!-- Presets -->
     <string name="preset_section">Recitation preset</string>
     <string name="preset_plain">Plain recitation</string>
