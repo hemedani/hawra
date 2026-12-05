@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the bundled mushaf index (604 pages, 60 hizbs) for the Hawraa Android app.
+"""Build the bundled mushaf index (604 pages, 60 hizbs, 240 rub' quarters) for Hawraa.
 
 Provenance (do not change without recording it in docs/plans/*.md):
 
@@ -13,11 +13,12 @@ Provenance (do not change without recording it in docs/plans/*.md):
   The app must never fetch this at runtime; this script is the only place that talks
   to the network, and its output is committed under app/src/main/assets/quran.
 
-Why 604 + 60 from one file:
+Why 604 + 60 + 240 from one file:
   `pages` lists the first verse of each of the 604 Madani pages.
   `hizbs` lists 240 quarters; a hizb is every fourth quarter, so hizb h starts at
-  quarter (h-1)*4 + 1. This keeps page/hizb boundaries on the same provenance and in
-  one artefact instead of two tables that could drift.
+  quarter (h-1)*4 + 1. This keeps page/hizb/rub' boundaries on the same provenance and
+  in one artefact instead of tables that could drift. The rub' (quarter) spans are
+  emitted too, because the mini-player's "play until" offers a quarter-Hizb stop.
 
 Usage:
     python3 tools/build-mushaf-index.py            # uses ./ignore-scripts/cache
@@ -142,10 +143,11 @@ def main() -> None:
         raise SystemExit(f"expected 240 quarters, got {len(quarter_rows)}")
 
     page_starts = [(int(p.get("sura")), int(p.get("aya"))) for p in page_rows]
-    quarters = [(int(q.get("sura")), int(q.get("aya"))) for q in quarter_rows]
-    hizb_starts = [quarters[(h - 1) * 4] for h in range(1, 61)]
+    quarter_starts = [(int(q.get("sura")), int(q.get("aya"))) for q in quarter_rows]
+    hizb_starts = [quarter_starts[(h - 1) * 4] for h in range(1, 61)]
 
     pages = build_spans(page_starts, 604)
+    quarters = build_spans(quarter_starts, 240)
     hizbs = build_spans(hizb_starts, 60)
 
     payload = {
@@ -159,18 +161,22 @@ def main() -> None:
         },
         "pageCount": 604,
         "hizbCount": 60,
+        "quarterCount": 240,
         "pages": pages,
         "hizbs": hizbs,
+        "quarters": quarters,
     }
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(
         f"wrote {OUT.relative_to(REPO)} — {len(pages)} pages, {len(hizbs)} hizbs, "
-        f"{OUT.stat().st_size} bytes · page 1 = {pages[0]['fromSurah']}:{pages[0]['fromAyah']}"
+        f"{len(quarters)} quarters, {OUT.stat().st_size} bytes · page 1 = "
+        f"{pages[0]['fromSurah']}:{pages[0]['fromAyah']}"
         f"–{pages[0]['toSurah']}:{pages[0]['toAyah']} · page 604 = "
         f"{pages[-1]['fromSurah']}:{pages[-1]['fromAyah']}–{pages[-1]['toSurah']}:{pages[-1]['toAyah']}"
         f" · hizb 60 starts {hizbs[-1]['fromSurah']}:{hizbs[-1]['fromAyah']}"
+        f" · rub' 1 = {quarters[0]['fromSurah']}:{quarters[0]['fromAyah']}"
     )
 
 

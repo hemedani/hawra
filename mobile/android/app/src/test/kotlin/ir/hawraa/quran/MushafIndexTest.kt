@@ -28,6 +28,8 @@ class MushafIndexTest {
         assertEquals(604, index.pages.size)
         assertEquals(60, index.hizbCount)
         assertEquals(60, index.hizbs.size)
+        assertEquals(240, index.quarterCount)
+        assertEquals(240, index.quarters.size)
     }
 
     @Test
@@ -81,11 +83,51 @@ class MushafIndexTest {
     }
 
     @Test
+    fun quarters_tile_the_mushaf_exactly_once() {
+        assertContiguous(index.quarters)
+        assertEquals(
+            AyahNumbering.TOTAL_AYAHS,
+            index.quarters.sumOf { it.ayahCount },
+        )
+    }
+
+    @Test
+    fun the_first_and_last_quarters_are_the_mushaf_edges() {
+        val first = requireNotNull(index.quarterSpan(1))
+        assertEquals(1, first.fromSurah)
+        assertEquals(1, first.fromAyah)
+        // Rub' 2 starts at 2:26, so rub' 1 ends at 2:25.
+        assertEquals(2, first.toSurah)
+        assertEquals(25, first.toAyah)
+
+        val last = requireNotNull(index.quarterSpan(240))
+        assertEquals(100, last.fromSurah)
+        assertEquals(9, last.fromAyah)
+        assertEquals(114, last.toSurah)
+        assertEquals(6, last.toAyah)
+    }
+
+    @Test
+    fun a_verse_resolves_to_the_page_hizb_and_rub_that_contain_it() {
+        assertEquals(1, index.pageContaining(1, 1)?.index)
+        assertEquals(2, index.pageContaining(2, 1)?.index)
+        assertEquals(1, index.hizbContaining(2, 74)?.index)
+        assertEquals(2, index.hizbContaining(2, 75)?.index)
+        assertEquals(1, index.quarterContaining(2, 25)?.index)
+        assertEquals(2, index.quarterContaining(2, 26)?.index)
+        assertNull(index.pageContaining(115, 1))
+        assertNull(index.hizbContaining(0, 0))
+        assertNull(index.quarterContaining(1, 8))
+    }
+
+    @Test
     fun out_of_range_divisions_have_no_span() {
         assertNull(index.pageSpan(0))
         assertNull(index.pageSpan(605))
         assertNull(index.hizbSpan(0))
         assertNull(index.hizbSpan(61))
+        assertNull(index.quarterSpan(0))
+        assertNull(index.quarterSpan(241))
     }
 
     @Test

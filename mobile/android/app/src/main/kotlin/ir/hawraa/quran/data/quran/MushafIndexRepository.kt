@@ -31,6 +31,8 @@ object MushafIndexCodec {
             pages = dto.pages.map { it.toSpan() },
             hizbCount = dto.hizbCount,
             hizbs = dto.hizbs.map { it.toSpan() },
+            quarterCount = dto.quarterCount,
+            quarters = dto.quarters.map { it.toSpan() },
         )
     }
 
@@ -38,8 +40,10 @@ object MushafIndexCodec {
     private data class MushafIndexDto(
         val pageCount: Int = 0,
         val hizbCount: Int = 0,
+        val quarterCount: Int = 0,
         val pages: List<DivisionSpanDto> = emptyList(),
         val hizbs: List<DivisionSpanDto> = emptyList(),
+        val quarters: List<DivisionSpanDto> = emptyList(),
     )
 
     @Serializable
