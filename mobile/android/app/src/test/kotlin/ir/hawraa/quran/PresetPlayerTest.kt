@@ -8,6 +8,7 @@ import ir.hawraa.quran.data.recitation.SpeechEngine
 import ir.hawraa.quran.domain.Clock
 import ir.hawraa.quran.domain.download.LocalAudioIndex
 import ir.hawraa.quran.domain.download.LocalAudioSource
+import ir.hawraa.quran.domain.download.MediaAudioProvisioner
 import ir.hawraa.quran.domain.download.VerseAudioProvisioner
 import ir.hawraa.quran.domain.media.GuyaAudioSource
 import ir.hawraa.quran.domain.preset.Preset
@@ -374,6 +375,58 @@ class PresetPlayerTest {
     }
 
     @Test
+    fun a_stop_point_ends_the_run_after_the_requested_verse() = runTest {
+        // The mini-player's "play until" sets an inclusive global ayah. A preset interleaves cues,
+        // so the player must end the run before queueing the first cue of a later verse.
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val listener = RecordingListener()
+        val single = Preset(
+            clientId = "stop",
+            name = "آیه",
+            steps = listOf(PresetStep.ayah()),
+        )
+        val player = PresetPlayer(
+            engine = engine,
+            speech = speech,
+            clock = Clock { now },
+            audio = LocalAudioSource { LocalAudioIndex.EMPTY },
+            provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
+            guya = GuyaAudioSource { _, _, _, _, _ -> emptyList() },
+            main = mainDispatcher(),
+            scope = playerScope(),
+        )
+        player.load(
+            sequence = PresetSequenceBuilder.build(
+                single,
+                listOf(verse(1, 1), verse(1, 2), verse(1, 3)),
+            ),
+            presetName = single.name,
+            reciter = reciter,
+            speed = PlaybackSpeed.NORMAL,
+            listener = listener,
+        )
+        advanceUntilIdle()
+
+        player.setStopAt(requireNotNull(ir.hawraa.quran.domain.recitation.AyahNumbering.globalAyah(1, 2)))
+        player.play()
+        advanceUntilIdle()
+        assertEquals(listOf("https://cdn.test/1.mp3"), engine.played)
+
+        engine.finishCue()
+        advanceUntilIdle()
+        assertEquals(listOf("https://cdn.test/1.mp3", "https://cdn.test/2.mp3"), engine.played)
+
+        engine.finishCue()
+        advanceUntilIdle()
+
+        assertEquals("must not start the verse after the stop", 2, engine.played.size)
+        assertTrue(player.state.value.finished)
+        assertFalse(player.state.value.isPlaying)
+        assertEquals(1, listener.runFinished)
+    }
+
+    @Test
     fun elapsed_time_is_reported_per_cue() = runTest {
         val engine = FakeEngine()
         val listener = RecordingListener()
@@ -653,6 +706,7 @@ class PresetPlayerTest {
         engine: FakeEngine,
         speech: FakeSpeech,
         guyaUrl: String?,
+        mediaProvisioner: MediaAudioProvisioner = MediaAudioProvisioner { _, _, _, _, _ -> null },
     ): PresetPlayer {
         val player = PresetPlayer(
             engine = engine,
@@ -663,6 +717,7 @@ class PresetPlayerTest {
             guya = GuyaAudioSource { _, _, _, _, _ -> listOfNotNull(guyaUrl) },
             main = mainDispatcher(),
             scope = playerScope(),
+            mediaProvisioner = mediaProvisioner,
         )
         player.load(
             sequence = PresetSequenceBuilder.build(translationRecipe, listOf(verse(1, 1))),
@@ -688,6 +743,36 @@ class PresetPlayerTest {
         advanceUntilIdle()
 
         assertEquals(listOf("https://srv/guya/1.mp3"), engine.played)
+        assertTrue(speech.spoken.isEmpty())
+    }
+
+    /**
+     * A spoken layer that is not on disk yet is **provisioned** (downloaded and awaited) and then
+     * played from that file, exactly like a recited verse (D26). This is what makes the second
+     * listen local instead of another stream from the server.
+     */
+    @Test
+    fun a_translation_step_that_is_not_on_disk_is_provisioned_and_played_from_the_file() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        var askedFor: Pair<Int, Int>? = null
+        val provisioner = MediaAudioProvisioner { _, _, _, surah, ayah ->
+            askedFor = surah to ayah
+            "/data/media/ansarian-guya/ayah/001/001.mp3"
+        }
+        val player = translationPlayer(
+            engine,
+            speech,
+            guyaUrl = "https://srv/guya/1.mp3",
+            mediaProvisioner = provisioner,
+        )
+        advanceUntilIdle()
+
+        player.play()
+        advanceUntilIdle()
+
+        assertEquals(1 to 1, askedFor)
+        assertEquals(listOf("file:///data/media/ansarian-guya/ayah/001/001.mp3"), engine.played)
         assertTrue(speech.spoken.isEmpty())
     }
 

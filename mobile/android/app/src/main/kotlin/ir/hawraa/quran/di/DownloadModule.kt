@@ -4,10 +4,12 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import ir.hawraa.quran.data.download.AutoCacheMediaProvisioner
 import ir.hawraa.quran.data.download.AutoCacheVerseProvisioner
 import ir.hawraa.quran.data.download.DownloadManager
 import ir.hawraa.quran.data.media.MediaGuyaAudioSource
 import ir.hawraa.quran.domain.download.LocalAudioSource
+import ir.hawraa.quran.domain.download.MediaAudioProvisioner
 import ir.hawraa.quran.domain.download.VerseAudioProvisioner
 import ir.hawraa.quran.domain.media.GuyaAudioSource
 import javax.inject.Singleton
@@ -48,4 +50,14 @@ abstract class DownloadModule {
     abstract fun bindGuyaAudioSource(
         source: MediaGuyaAudioSource,
     ): GuyaAudioSource
+
+    /**
+     * The write-side capability a preset's translation/tafsir step uses to download-then-play a
+     * spoken verse, mirroring [VerseAudioProvisioner] for recitation.
+     */
+    @Binds
+    @Singleton
+    abstract fun bindMediaAudioProvisioner(
+        provisioner: AutoCacheMediaProvisioner,
+    ): MediaAudioProvisioner
 }

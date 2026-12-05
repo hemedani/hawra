@@ -3,6 +3,7 @@ package ir.hawraa.quran.data.download
 import ir.hawraa.quran.data.media.MediaCatalogueRepository
 import ir.hawraa.quran.domain.download.DownloadScope
 import ir.hawraa.quran.domain.media.MediaContentType
+import ir.hawraa.quran.domain.media.MediaEdition
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.sync.Mutex
@@ -43,10 +44,7 @@ class MediaAutoCache @Inject constructor(
         editionKey: String?,
         scope: DownloadScope,
     ): AutoCacheOutcome {
-        val edition = editionKey?.ifBlank { null }
-            ?.let { media.editionByKey(it) }
-            ?: media.editionFor(contentType, textKey)
-            ?: return AutoCacheOutcome.NoEdition
+        val edition = resolveEdition(contentType, textKey, editionKey) ?: return AutoCacheOutcome.NoEdition
 
         val token = "${edition.key}|${scope.scopeKey}"
         mutex.withLock {
@@ -63,4 +61,18 @@ class MediaAutoCache @Inject constructor(
             },
         )
     }
+
+    /**
+     * The verified edition a step means: its pinned key when it has one, else the verified edition
+     * for [textKey] (or the content-type default when [textKey] is null). Shared with the playback
+     * provisioner so the file it waits for is the one [ensure] actually queues.
+     */
+    suspend fun resolveEdition(
+        contentType: MediaContentType,
+        textKey: String?,
+        editionKey: String?,
+    ): MediaEdition? =
+        editionKey?.ifBlank { null }
+            ?.let { media.editionByKey(it) }
+            ?: media.editionFor(contentType, textKey)
 }

@@ -7,6 +7,7 @@ import ir.hawraa.quran.di.ApplicationScope
 import ir.hawraa.quran.di.Main
 import ir.hawraa.quran.domain.Clock
 import ir.hawraa.quran.domain.download.LocalAudioSource
+import ir.hawraa.quran.domain.download.MediaAudioProvisioner
 import ir.hawraa.quran.domain.download.VerseAudioProvisioner
 import ir.hawraa.quran.domain.media.GuyaAudioSource
 import ir.hawraa.quran.domain.media.MediaContentType
@@ -94,6 +95,7 @@ class PresetPlayer @Inject constructor(
     private val guya: GuyaAudioSource,
     @Main private val main: CoroutineDispatcher,
     @ApplicationScope private val scope: CoroutineScope,
+    private val mediaProvisioner: MediaAudioProvisioner = MediaAudioProvisioner { _, _, _, _, _ -> null },
 ) {
     private val _state = MutableStateFlow(PresetPlaybackState())
     val state: StateFlow<PresetPlaybackState> = _state.asStateFlow()
@@ -113,6 +115,15 @@ class PresetPlayer @Inject constructor(
     private var restoreSpeed: PlaybackSpeed = PlaybackSpeed.NORMAL
 
     private var job: Job? = null
+
+    /**
+     * The inclusive global ayah a "play until" run must not pass, or `null` for a normal run.
+     *
+     * The mini-player offers page/surah/rub'/hizb/juz stops. A preset interleaves cues rather than
+     * holding one queue, so the boundary is checked before each cue instead of truncating a list.
+     * Cleared by [load] and [stop]: a stop point belongs to one run, not to every later one.
+     */
+    private var stopAtGlobal: Int? = null
 
     /**
      * Wall-clock length of the last recited verse (plan 03 D37). A `pauseFromVerse` silence
@@ -148,6 +159,7 @@ class PresetPlayer @Inject constructor(
         this.listener = listener
         this.voiceResolver = voiceResolver
         restoreSpeed = speed
+        stopAtGlobal = null
         val start = startIndex.coerceIn(0, (sequence.size - 1).coerceAtLeast(0))
         _state.value = PresetPlaybackState(
             active = !sequence.isEmpty,
@@ -218,7 +230,17 @@ class PresetPlayer @Inject constructor(
         voiceResolver = { null }
         sequence = PresetSequence()
         listener = null
+        stopAtGlobal = null
         _state.value = PresetPlaybackState()
+    }
+
+    /**
+     * Stops the current run once it has sounded [globalAyah] (inclusive), or clears the stop with
+     * `null`. The next cue for a later verse ends the run through the normal [PresetPlaybackListener]
+     * path, so the sitting closes exactly as a preset that reached its last cue.
+     */
+    fun setStopAt(globalAyah: Int?) {
+        stopAtGlobal = globalAyah
     }
 
     // ---- the run ----------------------------------------------------------------
@@ -248,6 +270,20 @@ class PresetPlayer @Inject constructor(
             var index = from
             while (index in sequence.cues.indices) {
                 val cue = sequence.cues[index]
+                val stop = stopAtGlobal
+                val cueGlobal = AyahNumbering.globalAyah(cue.surah, cue.ayah)
+                if (stop != null && cueGlobal != null && cueGlobal > stop) {
+                    stopAtGlobal = null
+                    _state.update {
+                        it.copy(
+                            isPlaying = false,
+                            finished = true,
+                            index = (index - 1).coerceAtLeast(0),
+                        )
+                    }
+                    listener?.onFinished()
+                    return@launch
+                }
                 _state.update {
                     it.copy(index = index, cue = cue, isPlaying = true, finished = false, failed = false)
                 }
@@ -299,6 +335,7 @@ class PresetPlayer @Inject constructor(
             _state.update {
                 it.copy(isPlaying = false, finished = true, index = sequence.size - 1)
             }
+            stopAtGlobal = null
             listener?.onFinished()
         }
     }
@@ -339,9 +376,17 @@ class PresetPlayer @Inject constructor(
      */
     private suspend fun playSpeak(cue: PresetCue.Speak, index: Int): Boolean {
         val contentType = if (cue.tafsir) MediaContentType.TAFSIR else MediaContentType.TRANSLATION
-        val origins = guya.resolveOrigins(
-            contentType, cue.textKey, cue.surah, cue.ayah, cue.audioEditionKey,
+        // Disk first, then download-and-wait, then stream — the same promise the recited step
+        // gets. Without this a spoken layer streamed from the server on every run, which is the
+        // repeat delay the reader felt on each translation.
+        val provisioned = mediaProvisioner.provision(
+            contentType, cue.textKey, cue.audioEditionKey, cue.surah, cue.ayah,
         )
+        val origins = if (provisioned != null) {
+            listOf(FILE_SCHEME + provisioned)
+        } else {
+            guya.resolveOrigins(contentType, cue.textKey, cue.surah, cue.ayah, cue.audioEditionKey)
+        }
         val url = origins.firstOrNull()
         if (url == null) {
             // A text-only cue has no audio to report: clear the engine so the page's wave reads
@@ -359,7 +404,7 @@ class PresetPlayer @Inject constructor(
             page = cue.page,
             speed = cue.speed,
             index = index,
-            alternates = origins.drop(1),
+            alternates = if (provisioned != null) emptyList() else origins.drop(1),
         )
     }
 
