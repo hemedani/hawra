@@ -142,7 +142,10 @@ enum class PlaybackSpeed(val value: Float, val key: String) {
      */
     fun label(persian: Boolean): String {
         val number = if (persian) key.replace(".", DECIMAL_SEPARATOR_FA) else key
-        return (if (persian) number.toPersianDigits() else number) + MULTIPLICATION_SIGN
+        val text = (if (persian) number.toPersianDigits() else number) + MULTIPLICATION_SIGN
+        // Isolate the number+sign as LTR so a trailing neutral multiplication sign is not
+        // re-ordered to the visual start in an RTL paragraph (which also broke its measurement).
+        return if (persian) "\u2066$text\u2069" else text
     }
 
     companion object {

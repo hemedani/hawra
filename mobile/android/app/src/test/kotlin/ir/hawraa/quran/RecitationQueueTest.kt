@@ -196,8 +196,12 @@ class RecitationQueueTest {
         assertEquals(PlaybackSpeed.HALF, PlaybackSpeed.ONE_AND_HALF.next())
         assertEquals("1×", PlaybackSpeed.NORMAL.label(persian = false))
         assertEquals("1.25×", PlaybackSpeed.ONE_AND_QUARTER.label(persian = false))
-        // Persian digits with the Arabic decimal separator (U+066B).
-        assertEquals("\u06F1\u066B\u06F2\u06F5\u00D7", PlaybackSpeed.ONE_AND_QUARTER.label(persian = true))
+        // Persian digits with the Arabic decimal separator (U+066B), wrapped in an LTR isolate
+        // (U+2066…U+2069) so the trailing × is not re-ordered or mis-measured in an RTL paragraph.
+        assertEquals(
+            "\u2066\u06F1\u066B\u06F2\u06F5\u00D7\u2069",
+            PlaybackSpeed.ONE_AND_QUARTER.label(persian = true),
+        )
         assertEquals(PlaybackSpeed.NORMAL, PlaybackSpeed.fromKey(null))
         assertEquals(PlaybackSpeed.NORMAL, PlaybackSpeed.fromValue(0.98f))
         assertEquals(PlaybackSpeed.ONE_AND_HALF, PlaybackSpeed.fromValue(1.6f))
