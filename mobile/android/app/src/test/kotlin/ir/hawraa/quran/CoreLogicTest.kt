@@ -16,9 +16,9 @@ class CoreLogicTest {
     }
 
     @Test
-    fun themeMode_unknownKeyFallsBackToSystem() {
-        assertEquals(ThemeMode.SYSTEM, ThemeMode.fromKey(null))
-        assertEquals(ThemeMode.SYSTEM, ThemeMode.fromKey("bogus"))
+    fun themeMode_unknownKeyFallsBackToDark() {
+        assertEquals(ThemeMode.DARK, ThemeMode.fromKey(null))
+        assertEquals(ThemeMode.DARK, ThemeMode.fromKey("bogus"))
     }
 
     @Test

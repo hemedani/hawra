@@ -37,11 +37,11 @@ class SettingsRepositoryTest {
     @Test
     fun app_language_round_trips() = runBlocking {
         val repository = repository()
-        assertEquals(AppLanguage.SYSTEM, repository.appLanguage.first())
-        repository.setAppLanguage(AppLanguage.PERSIAN)
         assertEquals(AppLanguage.PERSIAN, repository.appLanguage.first())
         repository.setAppLanguage(AppLanguage.ENGLISH)
         assertEquals(AppLanguage.ENGLISH, repository.appLanguage.first())
+        repository.setAppLanguage(AppLanguage.SYSTEM)
+        assertEquals(AppLanguage.SYSTEM, repository.appLanguage.first())
     }
 
     /**

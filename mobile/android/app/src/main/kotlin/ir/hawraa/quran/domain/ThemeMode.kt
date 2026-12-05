@@ -8,10 +8,14 @@ enum class ThemeMode {
     ;
 
     companion object {
+        /** The install default: the reading surface is dark until the reader chooses otherwise. */
+        val DEFAULT = DARK
+
         fun fromKey(key: String?): ThemeMode = when (key) {
             "light" -> LIGHT
             "dark" -> DARK
-            else -> SYSTEM
+            "system" -> SYSTEM
+            else -> DEFAULT
         }
     }
 

@@ -21,7 +21,8 @@ enum class AppLanguage(val key: String, val tag: String?) {
     }
 
     companion object {
-        val DEFAULT = SYSTEM
+        /** Persian is the install default; [SYSTEM] stays selectable but is not the initial value. */
+        val DEFAULT = PERSIAN
 
         fun fromKey(key: String?): AppLanguage =
             entries.firstOrNull { it.key == key } ?: DEFAULT

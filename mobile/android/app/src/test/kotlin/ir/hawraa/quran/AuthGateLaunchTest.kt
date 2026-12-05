@@ -27,7 +27,10 @@ import org.robolectric.annotation.GraphicsMode
  * `LocalizedAppTest`, which drives the same recomposition without needing a signed-in app.
  *
  * The device locale is pinned per test rather than persisted, so the launch is deterministic and
- * needs no server: with no session, the gate is the only thing that can appear.
+ * needs no server: with no session, the gate is the only thing that can appear. Because the install
+ * default language is now Persian, an English device still launches the gate in Persian — the first
+ * test pins that (the app's language, not the phone's, decides), the second confirms the same on a
+ * Persian device.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -38,16 +41,17 @@ class AuthGateLaunchTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun the_gate_opens_in_english_and_the_app_does_not_crash() {
+    fun the_gate_opens_in_the_default_persian_on_an_english_device_and_does_not_crash() {
         val errors = collectUncaught()
         try {
             composeRule.waitForIdle()
-            composeRule.onNodeWithText("Welcome back").assertIsDisplayed()
+            // The install default is Persian, so the phone's English locale does not decide.
+            composeRule.onNodeWithText("خوش آمدید").assertIsDisplayed()
             composeRule.onNodeWithTag("auth-email").assertIsDisplayed()
             // No dock: there is nowhere to go until the gate is answered.
             assertTrue(
                 "the gate must not show navigation",
-                composeRule.onAllNodesWithText("History").fetchSemanticsNodes().isEmpty(),
+                composeRule.onAllNodesWithText("تاریخ").fetchSemanticsNodes().isEmpty(),
             )
         } finally {
             restoreHandler()

@@ -19,7 +19,7 @@ class MainViewModel @Inject constructor(
     val themeMode: StateFlow<ThemeMode> = settingsRepository.themeMode.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = ThemeMode.SYSTEM,
+        initialValue = ThemeMode.DEFAULT,
     )
 
     val appLanguage: StateFlow<AppLanguage> = settingsRepository.appLanguage.stateIn(
