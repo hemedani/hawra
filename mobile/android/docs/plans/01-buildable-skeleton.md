@@ -1296,3 +1296,16 @@ no hardcoded direction; pure logic in `domain/`; single-owner repositories. Full
   Media3's audio-focus re-grant behaves as the fake does — owner's phone check. **Not done:** the mini
   row still has no close/stop affordance (`NowPlayingStore.close()` only collapses the full-screen sheet),
   and there is still no foreground service, so playback stops when the app leaves the foreground.
+
+- **2026-12-04 — fresh-install defaults: dark theme, Persian, dual (Ansarian + Maleki) layout.**
+  Owner request: a newly installed app should already be dark, already be Persian, and already have
+  both bundled translations active. The preset half needed no code — `BuiltInPresets.dual`
+  (`verse → Ansarian → Maleki`) is already `DEFAULT_LAYOUT_CLIENT_ID`, seeded by `ensureBuiltins`
+  and resolved from an absent `reader_layout_preset` — but theme and language did: `ThemeMode.fromKey`
+  fell back to `SYSTEM` and `AppLanguage.DEFAULT` was `SYSTEM`. Now `ThemeMode.DEFAULT = DARK` (used
+  by the fallback and the ViewModel `initialValue`s) and `AppLanguage.DEFAULT = PERSIAN`; both `SYSTEM`
+  choices stay selectable, so the reader can still follow the device. Updated the two tests that pinned
+  the old fallbacks (`CoreLogicTest`, `SettingsRepositoryTest`). **Verified:** targeted unit tests green;
+  `assembleDebug` + full suite as before (only the two pre-existing `QuranContentPacksTest` Maleki
+  failures). Docs: DESIGN.md §12/§13 now state the install defaults. **Next (owner's side):** auto-pick
+  the language from IP or system locale.

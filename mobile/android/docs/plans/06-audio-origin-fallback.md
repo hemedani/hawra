@@ -109,3 +109,24 @@ diff, not by looking.)
   waved through — the same lesson the RTL work recorded, applied here.
   **Verified:** `assembleDebug testDebugUnitTest --no-build-cache` → **zero Kotlin warnings, 503/503**;
   71/71 origin URLs live; backend `deno check`/`lint`/`fmt --check` clean, **74/74** tests.
+
+- **2026-12-04** — Fixed "playback streams from the mirrors every time and never saves." The
+  app-side chain was sound, but **nothing was ever queued when the backend was unreachable**, so
+  every play streamed. Three linked causes, all on the download path:
+  (1) `RecitationCatalogueRepository.write` re-encoded the catalogue by hand and silently dropped
+  `urlTemplate`/`fallbackTemplates`, so after a restart the app knew an edition existed but not
+  where its bytes lived (`LocalManifestFactory.build` returned `null`).
+  (2) `DownloadManager.originChain` started at `row.url` — which the offline factory sets to the
+  **mirror** — and added upstream templates only when the **recitation** catalogue knew the key;
+  a media/guya row (its key is not a reciter edition) therefore had a one-URL chain that 404s on a
+  non-bootstrapped server.
+  (3) `AudioAutoCache.editionFor` returned `null` whenever the server catalogue was empty, so a
+  cold start with no backend queued nothing at all.
+  Fix: `DownloadCodec.dtoOf` is now the single inverse of `reciterOf` (templates included);
+  `originChain` always tries the derived mirror first, then `row.url`, then upstream from the
+  server catalogue, the **bundled** catalogue, or the media catalogue; `AudioAutoCache` falls back
+  to the bundled voice as an edition and enriches a cached edition whose templates were dropped.
+  A new `DownloadCatalogueCodecTest` pins the round-trip. **Note:** the "first five pages play
+  instantly" observation is the backend's `deno task bootstrap --profile=dev` mirror (36 files per
+  edition), not app code; the full book needs `--profile=full`. **Verified:** `assembleDebug` green;
+  `testDebugUnitTest` → 705 tests, only the 2 known pre-existing Maleki-bundling failures.

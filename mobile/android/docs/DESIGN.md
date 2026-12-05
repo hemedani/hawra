@@ -279,7 +279,7 @@ sp.
 | `labelLarge` | 14 / 20 | 500 | buttons, dock mini title |
 | `labelSmall` | 11 / 15 | 600, +1.3 tracking | overlines, dock mini subtitle |
 | `caption` | 12 / 16 | 400 | scrubber clocks, metadata |
-| `heroNumeral` | 56 / 64 | 700 | the full-screen player's identity numeral |
+| `heroNumeral` | 56 / 64 | 700 | large identity tiles (retired from the player header; retained in `PaletteTile`) |
 
 **Rules:** anything that counts (durations, counters, ayah spans) sets
 `fontFeatureSettings = "tnum"` so digits do not jitter (`HistoryScreen`, `Scrubber`). Persian
@@ -583,7 +583,7 @@ geometry cannot disagree.
 
 ```
 ╭─────────────────────────────────────────╮  FrostedSurface, radius.xl (pill when nav-only)
-│  ▢  فاتحه · آیۀ ۳            (▶)  (⏭)  │  playerHeight 58   ← only while playing
+│  ▢  فاتحه · آیۀ ۳      (▶) (⌒▶) (▮▶) (✕) │  playerHeight 58   ← only while playing
 ├─────────────────────────────────────────┤  seam: HairlineWave, inset 12
 │    ⌂        ▤         ◷        ⚙        │  navHeight 58
 ╰─────────────────────────────────────────╯
@@ -599,9 +599,32 @@ geometry cannot disagree.
 - **The nav current explains the switch** (§8); under reduced motion it is instant and the crest is
   absent.
 - **MiniPlayerRow** (same file): identity tile 40 dp, title (`labelLarge`) over subtitle
-  (`labelSmall`, `textSecondary`), a `WavyProgress` leaf, then play/pause (filled accent, 40) and next
+  (`labelSmall`, `textSecondary`), a `WavyProgress` leaf, then exactly four actions: play/pause
+  (filled accent, 40), **play until** (outlined, 36), **change preset** (outlined, 36) and **close**
   (outlined, 36). The whole leading region is one tap target that opens the full player; the trailing
   bubbles sit outside it. No surface of its own — the dock owns the panel.
+- **The two choosers are drawn glyphs, not stock icons** (`Icon.kt`): **play until** is a soft
+  open-footed **mihrab arch** (the division boundary) with a play triangle resting inside;
+  **change preset** is a **bookmark ribbon** with a play triangle in its body. Both are hand-built
+  `ImageVector`s in the Rounded family and registered as `playUntil` / `preset`.
+- **Play until** stops the current run at the end of the chosen division — `page · surah · rub' ·
+  hizb · juz` — using the bundled `MushafIndex` (pages, hizbs and 240 rub' quarters) and the pinned
+  `AyahNumbering` table. It opens the **floating popover** (`DockPopover.kt`), not a modal sheet or
+  a stock dropdown. A plain queue is trimmed to the boundary and keeps its place; a preset hands the
+  boundary to `PresetPlayer`, which ends before the first later-verse cue. A whole-juz file disables
+  the action (there is no verse boundary inside a single juz track).
+- **Change preset** opens the same popover listing `تلاوت ساده` and every saved preset; the running
+  one is selected. **Close** stops the sound (and closes the preset sitting) before hiding the row —
+  it is not the full-screen sheet's collapse, which keeps playing.
+- **The popover is a floating card, not a sheet** (`ui/components/DockPopover.kt`,
+  `DockPopoverKind` / `DockPopoverLayer`): a `FrostedSurface` card that rises just above the
+  mini-player (`bottomInset` = the measured dock height), pinned BottomCenter inside the dock's own
+  margins, with a full-bleed transparent scrim that dismisses on an outside tap. Header = accent
+  icon disc + title/subtitle + close bubble; body = a `FlowRow` of `GlassChip`s (`dock-until-<scope>`,
+  `dock-preset-plain`, `dock-preset-<id>`). It is a **sibling of the dock and the blurred shell**, so
+  it samples the same backdrop and never reflows the page. The full-screen player's capsule row
+  mounts the same layer above itself. Enter/exit (fade + rise + 0.94→1 scale) is gated by
+  `useMotionEnabled()`.
 - The dock is a **sibling** of the scrolling content, never inside it.
 
 ### 9.5 Reader parts
@@ -719,12 +742,16 @@ geometry cannot disagree.
 - **PlaybackStatusLine**: waiting/error state under the scrubber; never a bare caption.
 - **PaletteTile** (`ui/components/PaletteTile.kt`): the identity tile. Hawraa ships no bundled cover
   imagery and fetches none, so identity is a deterministic aurora gradient from the number, with the
-  numeral in the UI face. The dock tile is 40 dp; the full player's is 180 dp with `heroNumeral`
-  (56 sp). It is **not** a filled accent disc and **not** set in the mushaf face — three filled
-  accent objects in one row, or a calligraphic «۱» at 19 sp, both read as mistakes.
+  numeral in the UI face. It is 40 dp on the dock row; the full player names the surah instead of
+  enlarging the tile (the 180 dp `heroNumeral` tile was retired with the header rework). It is
+  **not** a filled accent disc and **not** set in the mushaf face — three filled accent objects in
+  one row, or a calligraphic «۱» at 19 sp, both read as mistakes.
 - **FeaturedVerseCard** (`ui/screens/player/PlayerContent.kt`): the verse on an opaque `quran.page`
   inside a glass frame; the translation is separated by the mushaf hairline. A juz track has no
   featured verse.
+- **LevelSliderRow / GainSliderRow** (`ui/components/player/PlayerParts.kt`): the sound controls.
+  Both draw the `WaveSlider` track; the level row is a 0…100 percentage (volume, ambient bed), the
+  gain row a signed dB band for the enhancer. Values read out on the header row.
 
 ### 9.7 States
 
@@ -945,12 +972,23 @@ Owned by the shell (`ui/HawraaShell.kt` → `ui/screens/player/NowPlayingSheet.k
 sweep) and reads `NowPlayingStore`. The player is the dock's mini half **unfolding**, not a second
 surface appearing over it.
 
-- **Header:** close bubble (start), centred "در حال پخش" with the running preset/step beneath,
-  non-interactive playing equaliser (end).
-- **Hero:** the 180 dp identity tile with its numeral; it flies from the dock tile's measured rect to
-  the player's.
-- **Body:** title/subtitle, optional featured verse card (opaque page inside glass), the wave
-  scrubber, status line, transport, then options (reciter, presets, speed, repeat, download).
+- **Header:** close bubble (start) and one name centred — the surah (a juz track says «جزء N»).
+  There is no hero tile, numeral or playing equaliser: the reciter, preset and audio origin already
+  appear where they act, so repeating them here only pushed the name off-centre.
+- **Body:** optional featured verse card (opaque page inside glass, the translation under the mushaf
+  hairline), the wave scrubber with its clocks, status line, transport, then the sound controls:
+  volume and ambient-bed `WaveSlider`s, the four ambient tone chips, and two short rows of action
+  chips (speed + repeat; enhancer + download). Reciters, presets and "پخش تا" follow; "پخش تا" is
+  absent on a juz track, which has no verse to stop at.
+- **The card follows the voice.** The featured translation is the layer currently sounding
+  (`activeTextKey`), defaulting to Ansarian; text and audio never disagree.
+- **Audio enhancement** is cross-cutting (`data/audio/AudioEffectsController`, the `PlaybackEffects`
+  the engine binds to). Volume rides the player's own session; the enhancer is a native
+  `Equalizer` + `LoudnessEnhancer` (a device that refuses it still plays, and the sheet says so);
+  the ambient bed is a second looping player that keeps a Bluetooth route awake. The
+  `AudioEnhancerSheet` edits loudness boost, bass and treble in dB. A signed gain label is
+  LTR-isolated so `+4.0 dB` never renders as `dB 4.0+` in a Persian row, and the speed pill's
+  number+`×` is LTR-isolated for the same reason (`PlaybackSpeed.label`).
 - **Morph channels:** bounds interpolate from `NowPlayingStore.miniPlayerRect` to the viewport; the
   corner releases as `mini × (1 − t^1.6)`; the dock row fades over `t 0.12 → 0.52` while
   `PlayerContent` fades in over `0.34 → 0.90` (scale 0.84 → 1); glass fades through to the opaque
@@ -1114,7 +1152,9 @@ The shipped gate is the screenshot suite plus review; a dedicated contrast test 
 ## 12. Light & dark themes
 
 Both are first-class, switched by `themeMode` (`System` / `Light` / `Dark`, resolved in
-`ui/theme/Theme.kt`). The difference is **canvas base and glass/frost opacity**, not structure:
+`ui/theme/Theme.kt`). **A fresh install opens on `Dark`** (`ThemeMode.DEFAULT`); `System` remains
+selectable but is not the initial value. The difference is **canvas base and glass/frost opacity**,
+not structure:
 
 - **Light** — deep slate-teal canvas (`#33505F`) with the brighter cool blooms, white glass at
   16 % / 26 %, white text. Reads as frosted panes over a coloured sky.
@@ -1130,7 +1170,8 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
 ## 13. RTL & Persian content
 
 - Persian (`fa`) is the **default locale** and the only RTL one shipped; English (`en`) is LTR. Both
-  are declared in `res/xml/locales_config.xml`.
+  are declared in `res/xml/locales_config.xml`. **A fresh install opens in Persian**
+  (`AppLanguage.DEFAULT`); `System` remains selectable but is not the initial value.
 - All layout uses `start`/`end`; `LocalLayoutDirection` decides the leading edge for bars, indents
   and icon mirroring. Directional icons are auto-mirrored.
 - Per-text detection (`isRtlText` in `core/TextFold.kt`) lets a user-supplied title opt into
