@@ -400,4 +400,6 @@
     <string name="reader_move_page_next">صفحۀ بعدی</string>
     <string name="reader_move_page_go">پرش به صفحه</string>
     <string name="reader_layout_create_new">ساخت چیدمان جدید</string>
+    <string name="audio_not_saved_title">فایل صوتی ذخیره نشد</string>
+    <string name="audio_not_saved_body">پخش ادامه دارد، اما دفعۀ بعد باید دوباره دریافت شود.</string>
 </resources>

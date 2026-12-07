@@ -6,6 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import ir.hawraa.quran.core.AudioNotice
+import ir.hawraa.quran.core.AudioNotices
+import ir.hawraa.quran.core.AudioTrace
 import ir.hawraa.quran.data.audio.AudioEffectsController
 import ir.hawraa.quran.data.audio.AudioEffectsRepository
 import ir.hawraa.quran.data.download.AudioAutoCache
@@ -30,6 +33,7 @@ import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.domain.audio.AudioEffectsState
 import ir.hawraa.quran.domain.download.DownloadScope
 import ir.hawraa.quran.domain.download.LocalAudioSource
+import ir.hawraa.quran.domain.download.VerseAudioProvisioner
 import ir.hawraa.quran.domain.media.MediaContentType
 import ir.hawraa.quran.domain.preset.PageLayer
 import ir.hawraa.quran.domain.preset.PageLayerKind
@@ -70,11 +74,15 @@ import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** What the recitation bar and the follow-along highlight need. */
 data class RecitationUiState(
@@ -220,12 +228,14 @@ class ReaderViewModel @Inject constructor(
     private val presetSittings: PresetSittingRepository,
     private val presetProgress: PresetProgressRepository,
     private val audio: LocalAudioSource,
+    private val provisioner: VerseAudioProvisioner,
     private val autoCache: AudioAutoCache,
     private val mediaAutoCache: MediaAutoCache,
     private val mediaCatalogue: MediaCatalogueRepository,
     private val mushafIndex: MushafIndexRepository,
     private val audioEffects: AudioEffectsRepository,
     private val effectsController: AudioEffectsController,
+    private val notices: AudioNotices,
     savedStateHandle: SavedStateHandle,
     @ApplicationContext private val context: Context,
     @ApplicationScope private val appScope: CoroutineScope,
@@ -233,6 +243,15 @@ class ReaderViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(ReaderUiState())
     val state: StateFlow<ReaderUiState> = _state.asStateFlow()
+
+    /**
+     * One-line messages from the audio layer ("this verse could not be saved").
+     *
+     * Events, not state: the screen shows each as it arrives and forgets it. Kept here rather than
+     * in [ReaderUiState] so a rotation or a recomposition cannot replay a message about something
+     * that happened a minute ago.
+     */
+    val audioNotices: SharedFlow<AudioNotice> get() = notices.messages
 
     /**
      * Whether the full-screen player is open.
@@ -284,6 +303,18 @@ class ReaderViewModel @Inject constructor(
 
     /** Page whose audio was last handed to the auto-cache, so a transition caches each page once. */
     private var lastCachedPage: Int? = null
+
+    /**
+     * The job arming the current run, and the job filling the verses ahead of it.
+     *
+     * Both are cancellable on purpose: pressing play twice, or moving to another verse, must replace
+     * the previous attempt rather than let two coroutines arm the engine in an order nobody controls.
+     */
+    private var armJob: Job? = null
+    private var prefetchJob: Job? = null
+
+    /** The queue index the prefetcher was last started for, so a re-emitted state is not a re-fetch. */
+    private var lastPrefetchedIndex: Int = -1
 
     /** The inputs of the page-layout projection; any change recomputes [refreshLayout]. */
     private var allPresets: List<Preset> = emptyList()
@@ -690,6 +721,11 @@ class ReaderViewModel @Inject constructor(
      * the mini-player.
      */
     fun stopPlayback() {
+        // A run that is still fetching its first verse must not arm the engine after the reader
+        // stopped: that would be a stop button that starts the audio a second later.
+        armJob?.cancel()
+        prefetchJob?.cancel()
+        lastPrefetchedIndex = -1
         if (activePreset != null) {
             presetPlayer.stop()
             val wasAdHoc = adHocRun
@@ -765,7 +801,8 @@ class ReaderViewModel @Inject constructor(
                 playWhenReady = playing,
             )
             if (position > 0) engine.seekToPosition(position)
-            cacheVerse(current.first, current.second)
+            // The stop point moved but the run did not: keep filling the verses it will reach.
+            prefetchAhead(playback.index.coerceIn(0, trimmed.lastIndex))
         }
     }
 
@@ -837,15 +874,7 @@ class ReaderViewModel @Inject constructor(
     private fun startSurahQueue(surah: Int, ayah: Int, play: Boolean) {
         val current = reciter ?: return
         suppressMini = false
-        val items = surahVerseItems(surah)
-        val tracks = buildTracks(current, items)
-        if (tracks.isEmpty()) return
-        val start = RecitationQueue.startIndex(tracks, surah to ayah)
-        queue = tracks
-        queueSurah = surah
-        queueIsExact = false
-        engine.setQueue(tracks, start, play)
-        cacheVerse(surah, ayah)
+        startRun(current, surahVerseItems(surah), startAyah = surah to ayah, surah = surah, play = play)
     }
 
     /**
@@ -856,15 +885,212 @@ class ReaderViewModel @Inject constructor(
      * it, which is the most honest narrowing available.
      */
     private fun startExactQueue(verses: List<Pair<Int, Int>>, play: Boolean) {
-        val current = reciter ?: return
+        // No voice, nothing to arm. The tap has already claimed the seal (that is what makes it
+        // answer on the frame), so the claim has to be taken back here or the reader is left
+        // watching a spinner for a run that was never going to start.
+        val current = reciter
+        if (current == null) {
+            withdrawLoading()
+            return
+        }
         val items = verses.mapNotNull(::verseItemFor)
-        val tracks = buildTracks(current, items)
-        if (tracks.isEmpty()) return
-        queue = tracks
-        queueSurah = null
-        queueIsExact = true
-        engine.setQueue(tracks, startIndex = 0, playWhenReady = play)
-        items.firstOrNull()?.verse?.let { cacheVerse(it.surah, it.ayah) }
+        startRun(
+            current,
+            items,
+            startAyah = items.firstOrNull()?.verse?.let { it.surah to it.ayah },
+            surah = null,
+            play = play,
+        )
+    }
+
+    /**
+     * The one way a run reaches the engine: **fetch what it starts on, then arm it.**
+     *
+     * This is the promise the reader was given, and it is why arming is asynchronous. Checking the
+     * disk and, when the verse is not there, downloading it (our own mirror first, then the
+     * archives) *before* the queue is handed over is what turns "every play is a stream" into
+     * "every play is a file".
+     *
+     * The wait for that file is **bounded by [VerseAudioProvisioner.DEFAULT_BUDGET_MS]**, and that
+     * bound is the whole difference between "download then play" and "nothing happens". A verse on
+     * disk answers in the same frame; a verse that is not there gets a second and a half to arrive
+     * and is streamed if it does not — while the download keeps running behind the queue, so the
+     * next listen of it is local. Waiting longer than that does not make the first listen a file,
+     * it only makes it silence.
+     *
+     * Everything after the starting verse is not waited for at all: the rest of the run is prefetched
+     * in the background ([prefetchAhead]) and the engine re-checks the disk as it reaches each item,
+     * so the run settles onto local files without a single stall.
+     */
+    private fun startRun(
+        current: Reciter,
+        items: List<VerseItem>,
+        startAyah: Pair<Int, Int>?,
+        surah: Int?,
+        play: Boolean,
+    ) {
+        if (items.isEmpty()) {
+            // The gesture already claimed the seal; an empty run has to give it back.
+            withdrawLoading()
+            return
+        }
+        // **The first thing a play gesture does, before any check.** Everything below can take a
+        // moment — provisioning a verse, building a 286-track queue, opening the player on a cold
+        // session — and a reader who sees nothing happen presses play again, which cancels the run
+        // they just started. Publishing the spinner *and the element it belongs to* here, on the
+        // same frame as the tap, is the whole difference between "loading" and "the button is broken".
+        if (play) showLoading(startAyah?.first, startAyah?.second)
+        // A second press of play while the first is still fetching must replace it, not race it.
+        armJob?.cancel()
+        armJob = viewModelScope.launch {
+            if (startAyah != null) {
+                provisioner.provision(
+                    reciterKey = current.key,
+                    style = current.style,
+                    surah = startAyah.first,
+                    ayah = startAyah.second,
+                    budgetMs = VerseAudioProvisioner.DEFAULT_BUDGET_MS,
+                )
+            }
+            // Building the queue is pure computation over up to 286 verses, and it used to run
+            // inline on the main thread — on a *disk hit* the provisioner above returns without ever
+            // suspending, so the tap handler went straight from "set the spinner" to "build 286
+            // tracks and open the player" without giving the frame a chance to draw. That is exactly
+            // why a translated verse showed its spinner and a recited one looked unresponsive.
+            val tracks = withContext(Dispatchers.Default) { buildTracks(current, items) }
+            if (tracks.isEmpty()) {
+                // Nothing to play: withdraw the claim `showLoading` made, or the dock would sit on a
+                // verse that will never sound.
+                withdrawLoading()
+                return@launch
+            }
+            val start = RecitationQueue.startIndex(tracks, startAyah)
+            queue = tracks
+            queueSurah = surah
+            queueIsExact = surah == null
+            // Claim the index before arming: the engine's state emission for this very queue would
+            // otherwise start the same prefetch a second time, one manifest call per verse.
+            lastPrefetchedIndex = start
+            AudioTrace.event(
+                "run ${current.key} ${startAyah?.let { "${it.first}:${it.second}" } ?: "first"} " +
+                    "queue=${tracks.size} start=$start local=${tracks.count { it.url.startsWith("file://") }}",
+            )
+            engine.setQueue(tracks, start, play)
+            prefetchAhead(start)
+        }
+    }
+
+    /**
+     * Says "working on it" — synchronously, before anything else in a play gesture.
+     *
+     * Two things have to happen on the tap's own frame, and only the first used to:
+     *
+     *  1. **`buffering`** — the spinner. Guarded by [PlaybackState.sounding] only for a gesture that
+     *     names no verse, so a voice change while audio is already coming out of the speaker does
+     *     not drop a spinner over it. Naming a verse always claims, sounding or not.
+     *  2. **The element itself.** The dock decides whether to draw a row at all from `playingVerse`
+     *     (`publishNowPlaying` publishes nothing without a surah), and the page's seal is "active"
+     *     only when `playingElement` matches. So setting `buffering` alone had **nowhere to show**:
+     *     the spinner appeared only once the queue was armed, a second or two later. A spoken cue
+     *     never had this problem — the preset player names its element immediately — which is
+     *     exactly why a translation looked instant and a verse looked dead.
+     *
+     * `failed` is cleared here too: pressing play is the retry, so the failure badge must not
+     * survive the gesture that is answering it.
+     */
+    private fun showLoading(surah: Int? = null, ayah: Int? = null) {
+        val verse = surah?.let { s -> ayah?.let { a -> s to a } }
+        // Audio already coming out of the speaker keeps the floor when the gesture names **no**
+        // verse (a voice change, a page run): a spinner dropped over a sounding verse would hide
+        // it. Naming a verse is a new request, and a new request has to answer on its own frame
+        // even mid-recitation — otherwise the reader taps a second verse into what looks like a
+        // dead seal and waits for the queue to arm before anything moves.
+        if (verse == null && engine.state.value.sounding) return
+        // A juz voice has no verse position: claim the juz, or the dock would name a verse the
+        // file cannot start at and then switch to «جزء» when the queue arms.
+        val juz = verse
+            ?.takeIf { reciter?.servesPerAyahPlayback == false }
+            ?.let { AyahNumbering.juzOf(it.first, it.second) }
+        val claimed = verse?.takeIf { juz == null }
+        _state.update { state ->
+            state.copy(
+                recitation = state.recitation.copy(
+                    buffering = true,
+                    failed = false,
+                    hasQueue = claimed != null || state.recitation.hasQueue,
+                    isPlaying = claimed != null || state.recitation.isPlaying,
+                    playingVerse = claimed ?: state.recitation.playingVerse,
+                    playingElement = claimed?.let { VerseElement.verse(it.first, it.second) }
+                        ?: state.recitation.playingElement,
+                    playingJuz = juz ?: state.recitation.playingJuz,
+                ),
+            )
+        }
+    }
+
+    /**
+     * Takes back a claim [showLoading] made, when the run turns out to have nothing to play.
+     *
+     * The claim exists so the tap answers on its own frame; that makes it the *caller's* job to
+     * cancel it whenever the run is abandoned. Without this, a verse with no voice or no queue
+     * would leave the seal spinning forever over audio that is never coming.
+     */
+    private fun withdrawLoading() {
+        _state.update { state ->
+            state.copy(
+                recitation = state.recitation.copy(
+                    buffering = false,
+                    isPlaying = false,
+                    hasQueue = false,
+                    playingVerse = null,
+                    playingElement = null,
+                    playingJuz = null,
+                ),
+            )
+        }
+    }
+
+    /**
+     * Fetches the verses the run is about to reach, so the next cue is already on disk.
+     *
+     * The engine re-checks the disk for the items ahead of the one sounding
+     * (`Media3RecitationEngine.adoptLocalFiles`), which is only worth anything if something is
+     * filling that gap. This is the something: [PREFETCH_AHEAD] verses, one at a time, cancelling
+     * the previous batch as playback moves. A verse is ~200 KB, so this stays well inside the
+     * time one verse takes to sound — and it is what makes a run gapless after the first ayah
+     * instead of one fresh stream per verse.
+     *
+     * Deliberately *not* a whole-surah download: "keep what you play" must not quietly turn one
+     * press of play into 286 files on a phone with 2 GB free.
+     *
+     * **No budget at all** — `budgetMs = 0` writes the request and returns. Nobody is listening to
+     * these verses yet, so waiting for them would only delay the one that *is* sounding; the worker
+     * fetches them while it plays, and the engine adopts each file as it lands.
+     */
+    private fun prefetchAhead(from: Int) {
+        val current = reciter ?: return
+        val tracks = queue
+        prefetchJob?.cancel()
+        prefetchJob = viewModelScope.launch {
+            for (offset in 0..PREFETCH_AHEAD) {
+                val track = tracks.getOrNull(from + offset) ?: break
+                // A whole-juz file has no verse to provision — its own scope is the juz, and the
+                // provisioner refuses it by design (it cannot start at verse N). Queue it directly,
+                // or a juz voice would never keep what it plays.
+                val juz = track.juz
+                if (juz != null) {
+                    autoCache.ensure(current.key, current.style, DownloadScope.Juz(juz))
+                    continue
+                }
+                provisioner.provision(
+                    reciterKey = current.key,
+                    style = current.style,
+                    surah = track.surah,
+                    ayah = track.ayah,
+                    budgetMs = 0L,
+                )
+            }
+        }
     }
 
     /**
@@ -882,7 +1108,14 @@ class ReaderViewModel @Inject constructor(
     fun onPlayElement(element: VerseElement) {
         // A seal tap leaves a running preset: the reader asked for something else. The preset
         // must not keep the engine, or the one-shot's state would never be mirrored.
+        //
+        // **Teardown first, claim second** — and both are synchronous, so the seal still answers on
+        // the tap's own frame. The other order looks right and is a trap: `onExitPreset` clears
+        // `playingElement`, so a claim made before it is erased by it in the same frame, and the
+        // reader gets exactly the dead-button pause the claim exists to prevent.
         if (activePreset != null) onExitPreset()
+        // The tap's first visible effect, before the queue is built or the player is opened.
+        if (element.layer == VerseLayer.VERSE) showLoading(element.surah, element.ayah)
         // A seal tap is a one-shot listen, not a preset: keep the dock's mini-player out of it
         // (D71-rev).
         suppressMini = true
@@ -911,6 +1144,8 @@ class ReaderViewModel @Inject constructor(
             // recipes, because a whole-juz file cannot be a per-verse step.
             val voice = reciter?.takeIf { it.servesPerAyahPlayback }
                 ?: catalog?.reciters?.firstOrNull { it.servesPerAyahPlayback }
+            // A verse seal that is still provisioning must not arm over this spoken cue.
+            armJob?.cancel()
             engine.pause()
             activePreset = recipe
             activeSequence = sequence
@@ -965,8 +1200,8 @@ class ReaderViewModel @Inject constructor(
     /**
      * Queues one whole page for the current reciter — the explicit "download this page" action.
      *
-     * Playback itself keeps the **exact** verse it reaches ([cacheVerse]); this wider scope is for
-     * the deliberate gesture, where "the page I am reading" is the unit the reader meant.
+     * Playback keeps the verse it reaches ([prefetchAhead]); this wider scope is for the deliberate
+     * gesture, where "the page I am reading" is the unit the reader meant.
      * Fire-and-forget: the outcome never changes what is heard, because the queue streams too. A
      * juz reciter's scope is the whole juz — 12 MB for Shakernejad — the only file the source
      * publishes.
@@ -992,25 +1227,6 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Queues **exactly the verse the reader is hearing**, so the next listen is local.
-     *
-     * Narrower than [cachePage]: a single ayah (or the covering juz for a juz-granularity voice)
-     * rather than the whole page. The page range could put the heard verse behind its neighbours
-     * in the queue, which is why a replay could still stream; the exact verse lands first. Called
-     * for every verse the queue reaches, because any played item must be kept — that is the promise,
-     * and it is also what makes the Downloads screen an honest picture of what is on the device.
-     */
-    private fun cacheVerse(surah: Int, ayah: Int) {
-        val current = reciter ?: return
-        val scope = if (current.servesPerAyahPlayback) {
-            DownloadScope.Ayah(surah, ayah)
-        } else {
-            AyahNumbering.juzOf(surah, ayah)?.let { DownloadScope.Juz(it) } ?: return
-        }
-        viewModelScope.launch { autoCache.ensure(current.key, current.style, scope) }
-    }
-
     // ---- presets -----------------------------------------------------------------
 
     /**
@@ -1024,6 +1240,9 @@ class ReaderViewModel @Inject constructor(
     fun onPlayPreset(clientId: String, from: Pair<Int, Int>? = null) {
         val preset = _state.value.recitation.presets.firstOrNull { it.clientId == clientId } ?: return
         suppressMini = false
+        // A plain run still arming would otherwise hand its queue to the engine after the preset
+        // took it — two owners of one player, and the loser is whatever the reader asked for last.
+        armJob?.cancel()
         viewModelScope.launch {
             val full = presetRepository.preset(clientId) ?: return@launch
             val pages = _state.value.pages
@@ -1239,9 +1458,13 @@ class ReaderViewModel @Inject constructor(
         // wins while it is active.
         if (activePreset != null) return
         val verse = queue.getOrNull(playback.index)
-        // Every verse the queue actually reaches is kept — exactly that ayah, not the page — so a
-        // replay is local even if the page's other files have not landed yet.
-        verse?.takeIf { it.servesOneVerse }?.let { cacheVerse(it.surah, it.ayah) }
+        // Every verse the run reaches is kept, and the ones just behind it are kept too, so the next
+        // cue is already a file. Guarded by the index so a buffering/playing flicker does not restart
+        // the prefetch of a verse that is already being fetched.
+        if (playback.index >= 0 && playback.index != lastPrefetchedIndex) {
+            lastPrefetchedIndex = playback.index
+            prefetchAhead(playback.index)
+        }
         _state.update {
             it.copy(
                 recitation = it.recitation.copy(
@@ -1429,6 +1652,15 @@ class ReaderViewModel @Inject constructor(
     private companion object {
         /** Identity for a seal's ad-hoc recipe (round 8). It is never persisted. */
         const val AD_HOC_CLIENT_ID = "seal"
+
+        /**
+         * How many verses past the one sounding are fetched ahead.
+         *
+         * Three is a page's worth of slack: one verse takes longer to recite than a ~200 KB file
+         * takes to fetch, so the queue ahead is almost always already local by the time the engine
+         * reaches it. Larger would start downloading a surah the reader may abandon.
+         */
+        const val PREFETCH_AHEAD = 3
     }
 }
 

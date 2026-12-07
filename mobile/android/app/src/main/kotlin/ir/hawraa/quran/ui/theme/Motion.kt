@@ -85,6 +85,15 @@ object HawraaDuration {
 
     /** The playing equaliser's half-cycle (it reverses each period). */
     const val PULSE = 900
+
+    /**
+     * How long a floating notice stays before it dismisses itself.
+     *
+     * Not a transition: it is the *read* time for one short message, and the drain on the notice
+     * animates over exactly this window. Long enough to read a line at a glance, short enough that
+     * a status message never becomes furniture.
+     */
+    const val NOTICE = 4_000
 }
 
 /** Entrance stagger: index-derived, arithmetic — never hand-numbered (cap 320 ms). */

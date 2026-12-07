@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -92,6 +93,7 @@ import ir.hawraa.quran.domain.quran.toPersianDigits
 import ir.hawraa.quran.domain.preset.BuiltInPresets
 import ir.hawraa.quran.domain.settings.ReadingSettings
 import ir.hawraa.quran.ui.appLocale
+import ir.hawraa.quran.ui.components.AudioNoticeHost
 import ir.hawraa.quran.ui.components.BubbleButton
 import ir.hawraa.quran.ui.components.GlassHeader
 import ir.hawraa.quran.ui.components.GlassSheet
@@ -176,18 +178,32 @@ fun ReaderScreen(
         onDispose { view.keepScreenOn = false }
     }
 
-    ReaderContent(
-        state = state,
-        onBack = onBack,
-        onPageVisible = viewModel::onPageVisible,
-        onReadingActivity = viewModel::onReadingActivity,
-        onPlayPause = viewModel::onPlayPause,
-        onPlayElement = viewModel::onPlayElement,
-        onPlayPreset = viewModel::onPlayPreset,
-        progressFraction = viewModel::progressFraction,
-        onDownloadPage = viewModel::downloadCurrentPage,
-        onSetLayout = viewModel::setLayoutPreset,
-    )
+    // The mushaf scrolls under the floating header, so a notice has to float above both. It is
+    // mounted outside `ReaderContent` on purpose: the body is stateless, and a banner is chrome
+    // that belongs to the screen, not to the page.
+    Box(modifier = Modifier.fillMaxSize()) {
+        ReaderContent(
+            state = state,
+            onBack = onBack,
+            onPageVisible = viewModel::onPageVisible,
+            onReadingActivity = viewModel::onReadingActivity,
+            onPlayPause = viewModel::onPlayPause,
+            onPlayElement = viewModel::onPlayElement,
+            onPlayPreset = viewModel::onPlayPreset,
+            progressFraction = viewModel::progressFraction,
+            onDownloadPage = viewModel::downloadCurrentPage,
+            onSetLayout = viewModel::setLayoutPreset,
+        )
+        // Audio that could not be kept gets one line, not a dialog: the verse still plays (it
+        // streams), so this is the reason the *next* listen will be slow rather than a failure the
+        // reader has to dismiss.
+        AudioNoticeHost(
+            notices = viewModel.audioNotices,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding(),
+        )
+    }
 }
 
 /**
