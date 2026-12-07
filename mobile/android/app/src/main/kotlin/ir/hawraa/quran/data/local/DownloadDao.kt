@@ -15,11 +15,40 @@ interface DownloadDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(row: DownloadEntity)
 
-    @Query("SELECT * FROM downloads WHERE state IN ('queued', 'downloading') ORDER BY requestedAt ASC LIMIT :limit")
+    /**
+     * The next rows to fetch, **verse-sized work first**.
+     *
+     * The order is not cosmetic. A single-ayah row is written by the auto-cache at the moment the
+     * reader pressed play, so somebody is waiting on it right now; a `surah`/`range`/`juz` batch is
+     * a bulk request that can afford to wait. Strict `requestedAt` ordering put the verse being
+     * listened to *last* behind up to 286 files, which is indistinguishable from "it never
+     * downloaded" — the reader hears a stream, and the file that was supposed to replace it arrives
+     * long after they have moved on.
+     */
+    @Query(
+        """
+        SELECT * FROM downloads WHERE state IN ('queued', 'downloading')
+        ORDER BY CASE WHEN scope = 'ayah' THEN 0 ELSE 1 END, requestedAt ASC
+        LIMIT :limit
+        """,
+    )
     suspend fun nextQueued(limit: Int): List<DownloadEntity>
 
     @Query("SELECT * FROM downloads WHERE editionKey = :editionKey AND fileKey = :fileKey")
     suspend fun byKey(editionKey: String, fileKey: String): DownloadEntity?
+
+    /** The row behind a file, addressed the way the playback index addresses it. */
+    @Query("SELECT * FROM downloads WHERE relativePath = :relativePath LIMIT 1")
+    suspend fun byRelativePath(relativePath: String): DownloadEntity?
+
+    /**
+     * Drops one row outright — used only when its file turned out to be unplayable.
+     *
+     * Deliberately not `requeueFailed`: the file *finished*, so there is nothing to retry until
+     * something asks for it again, and a row left behind would keep the broken file in the index.
+     */
+    @Query("DELETE FROM downloads WHERE editionKey = :editionKey AND fileKey = :fileKey")
+    suspend fun deleteRow(editionKey: String, fileKey: String)
 
     /** What the downloads screen lists: one card per requested scope. */
     @Query(
@@ -80,6 +109,23 @@ interface DownloadDao {
 
     @Query("SELECT COUNT(*) FROM downloads WHERE state IN ('queued', 'downloading')")
     suspend fun pendingCount(): Int
+
+    /**
+     * How many files of one requested scope failed last time.
+     *
+     * This is the question "is there anything left to retry here?", and it exists because a failed
+     * row is *invisible* to the queue: `nextQueued` only claims `queued` rows, so a scope whose
+     * files all failed is a scope nothing will ever touch again unless something puts them back.
+     * Pressing play is that something, and this is how it knows there is a reason to ask the server
+     * again instead of answering "already cached".
+     */
+    @Query(
+        """
+        SELECT COUNT(*) FROM downloads
+        WHERE editionKey = :editionKey AND scopeKey = :scopeKey AND state = 'failed'
+        """,
+    )
+    suspend fun failedCount(editionKey: String, scopeKey: String): Int
 
     @Query("SELECT COUNT(*) FROM downloads WHERE state IN ('queued', 'downloading')")
     fun observePendingCount(): Flow<Int>

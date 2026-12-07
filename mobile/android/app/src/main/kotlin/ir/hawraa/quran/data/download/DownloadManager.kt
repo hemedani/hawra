@@ -9,6 +9,8 @@ import ir.hawraa.quran.data.local.EditionHolding
 import ir.hawraa.quran.data.media.MediaCatalogueClient
 import ir.hawraa.quran.data.media.MediaCatalogueRepository
 import ir.hawraa.quran.data.quran.RecitationRepository
+import ir.hawraa.quran.core.AudioTrace
+import ir.hawraa.quran.di.ApplicationScope
 import ir.hawraa.quran.di.AudioRoot
 import ir.hawraa.quran.di.ServerUrl
 import ir.hawraa.quran.domain.Clock
@@ -19,6 +21,7 @@ import ir.hawraa.quran.domain.download.EditionGranularity
 import ir.hawraa.quran.domain.download.EditionInfo
 import ir.hawraa.quran.domain.download.LocalAudioEntry
 import ir.hawraa.quran.domain.download.LocalAudioIndex
+import ir.hawraa.quran.domain.download.LocalAudioRepair
 import ir.hawraa.quran.domain.download.LocalAudioSource
 import ir.hawraa.quran.domain.download.LocalJuzFile
 import ir.hawraa.quran.domain.media.MediaEdition
@@ -29,10 +32,15 @@ import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** What a request actually did, so the UI can say "already have 284 of 286". */
 data class DownloadRequest(
@@ -86,12 +94,19 @@ class DownloadManager @Inject constructor(
     @ServerUrl private val serverUrl: String,
     private val clock: Clock,
     private val scheduler: DownloadScheduler,
-) : LocalAudioSource {
+    @ApplicationScope private val scope: CoroutineScope,
+) : LocalAudioSource, LocalAudioRepair {
 
     private val _index = MutableStateFlow(LocalAudioIndex.EMPTY)
 
     /** What playback consults. Updated after every run and at launch. */
     val index: StateFlow<LocalAudioIndex> = _index.asStateFlow()
+
+    /**
+     * Serialises passes. The worker and [pump] are two independent callers of [runPending], and two
+     * passes at once would claim the same `queued` row and write the same file from two threads.
+     */
+    private val passMutex = Mutex()
 
     override fun current(): LocalAudioIndex = _index.value
 
@@ -141,9 +156,11 @@ class DownloadManager @Inject constructor(
         // connection, a timeout — which is the case where the app would otherwise refuse to queue
         // audio the reader explicitly asked to keep. See plan 06 and the header of that file for why
         // duplicating the layout is acceptable, and what this loses by doing it.
-        val manifest = catalogueClient
-            .manifest(edition.key, edition.reciterKey, scope)
-            .getOrElse { LocalManifestFactory.build(edition, scope, serverUrl) ?: return Result.failure(it) }
+        val manifest = manifestFor(
+            scope = scope,
+            remote = { catalogueClient.manifest(edition.key, edition.reciterKey, scope) },
+            local = { LocalManifestFactory.build(edition, scope, serverUrl) },
+        ).getOrElse { return Result.failure(it) }
         if (manifest.isEmpty) {
             return Result.failure(IllegalStateException("manifest for ${scope.scopeKey} is empty"))
         }
@@ -163,16 +180,41 @@ class DownloadManager @Inject constructor(
         if (!media.isVerified) {
             return Result.failure(IllegalStateException("media ${media.key} is not verified"))
         }
-        val manifest = mediaClient
-            .manifest(media, scope)
-            .getOrElse {
-                LocalManifestFactory.buildForMedia(media, scope, serverUrl) ?: return Result.failure(it)
-            }
+        val manifest = manifestFor(
+            scope = scope,
+            remote = { mediaClient.manifest(media, scope) },
+            local = { LocalManifestFactory.buildForMedia(media, scope, serverUrl) },
+        ).getOrElse { return Result.failure(it) }
         if (manifest.isEmpty) {
             return Result.failure(IllegalStateException("manifest for ${scope.scopeKey} is empty"))
         }
 
         return Result.success(enqueue(manifest, scope))
+    }
+
+    /**
+     * The manifest, from the server if it answers **in time**, else built locally.
+     *
+     * "In time" is the whole point. The HTTP client has no request timeout configured, so a backend
+     * that is off — or a LAN address with no route — costs a full connect timeout on *every* request,
+     * and this call sits in front of the download the reader just triggered. Offline, that meant the
+     * queue row appeared ten seconds after the tap, the fetch that follows failed long after anyone
+     * was still looking, and the "could not save" message arrived when the verse was already over.
+     *
+     * Bounding it makes the offline decision immediate: the local manifest is a faithful description
+     * of the same files (it is what plan 06 ships precisely for this case), so the only thing a slow
+     * server loses is the measured byte count — and the fetch still validates what it gets.
+     */
+    private suspend fun manifestFor(
+        scope: DownloadScope,
+        remote: suspend () -> Result<DownloadManifest>,
+        local: () -> DownloadManifest?,
+    ): Result<DownloadManifest> {
+        val answered = withTimeoutOrNull(MANIFEST_BUDGET_MS) { remote() }
+        if (answered != null && answered.isSuccess) return answered
+        local()?.let { return Result.success(it) }
+        // Nothing local to fall back on: report what the server said, or that it never said anything.
+        return answered ?: Result.failure(IOException("no manifest for ${scope.scopeKey} in time"))
     }
 
     /** Writes the manifest's rows, re-queues any prior failures and asks the worker to run. */
@@ -188,6 +230,12 @@ class DownloadManager @Inject constructor(
         val queued = stored.count { it.state != DownloadState.DONE.key }
 
         scheduler.requestDownload()
+        // …and start it *now*. WorkManager is the durable half — it survives process death and
+        // honours the network constraint — but it is also scheduled, batched and backed off by the
+        // system, and a verse somebody is waiting to hear cannot wait for that. `pump` runs one pass
+        // in this process immediately, so "press play" means "start fetching", not "ask the system
+        // to consider fetching". Whichever runs first wins; the pass mutex makes the other a no-op.
+        pump()
         return DownloadRequest(
             manifest = manifest,
             total = stored.size,
@@ -195,6 +243,31 @@ class DownloadManager @Inject constructor(
             queued = queued,
         )
     }
+
+    /**
+     * Runs one download pass in this process, right now, without waiting for WorkManager.
+     *
+     * This is the answer to "once an error happens, nothing downloads any more". WorkManager holds
+     * one unique chain with an exponential backoff and a `CONNECTED` constraint: after a run that
+     * failed while offline, the next request can sit behind minutes of backoff, and a request made
+     * while offline is only *enqueued*. Neither is wrong for a bulk download of 6236 files; both are
+     * wrong for the single verse the reader just pressed play on.
+     *
+     * Single-flight through [passMutex]: a pass already in progress will pick up whatever was just
+     * queued at its next chunk (verse-sized rows are claimed first), so a second pass would only
+     * contend with it.
+     */
+    fun pump() {
+        if (passMutex.isLocked) return
+        scope.launch {
+            runCatching { runPending(maxFiles = PUMP_FILES) }
+                .onFailure { AudioTrace.problem("pump pass failed: ${it.message}") }
+        }
+    }
+
+    /** Whether anything in [scope] failed last time — i.e. whether asking again is a retry. */
+    suspend fun hasFailed(editionKey: String, scopeKey: String): Boolean =
+        dao.failedCount(editionKey, scopeKey) > 0
 
     /** Puts a batch's failed files back in the queue and asks for another run. */
     suspend fun retry(batch: DownloadBatch) {
@@ -236,7 +309,7 @@ class DownloadManager @Inject constructor(
     suspend fun runPending(
         maxFiles: Int = MAX_FILES_PER_PASS,
         onProgress: suspend (fetched: Int, total: Int) -> Unit = { _, _ -> },
-    ): DownloadRun {
+    ): DownloadRun = passMutex.withLock {
         val total = dao.pendingCount()
         var completed = 0
         var failed = 0
@@ -244,16 +317,39 @@ class DownloadManager @Inject constructor(
         while (completed + failed < maxFiles) {
             val chunk = dao.nextQueued(CHUNK)
             if (chunk.isEmpty()) break
+            val before = completed
+            var chunkFailures = 0
             for (row in chunk) {
                 if (completed + failed >= maxFiles) break
                 val outcome = fetchOne(row)
-                if (outcome) completed++ else failed++
+                if (outcome) {
+                    completed++
+                } else {
+                    failed++
+                    chunkFailures++
+                }
                 onProgress(completed + failed, total)
+            }
+            // Publish what has landed after every chunk, not only at the end of the pass. The index
+            // is what playback reads to decide "disk or network", and a pass can run for minutes;
+            // refreshing once at the end meant the verse the reader was waiting for stayed invisible
+            // to the player for the whole time it took to fetch 240 other files.
+            refreshIndex()
+            // A chunk in which *nothing* arrived is not bad luck, it is a verdict on the network.
+            // Without this the pass burns through every remaining row — three origins, each with its
+            // own connect and read timeout — so "the connection dropped" turns into minutes of a
+            // worker that looks alive and fetches nothing, and every later request queues behind it.
+            if (completed == before && chunkFailures >= GIVE_UP_AFTER) {
+                AudioTrace.problem("pass stopped after $chunkFailures failures with nothing fetched")
+                break
             }
         }
 
-        refreshIndex()
-        return DownloadRun(completed, failed, dao.pendingCount())
+        // Only rebuild when this pass actually moved something. The index is a full scan of the
+        // `done` rows, and a pass over an empty queue (the common case: a pump fired by a play for
+        // a verse that is already on disk) has nothing to publish.
+        if (completed + failed > 0) refreshIndex()
+        DownloadRun(completed, failed, dao.pendingCount())
     }
 
     /** Returns true when the file is now on disk. */
@@ -318,9 +414,13 @@ class DownloadManager @Inject constructor(
                 throw cancelled
             } catch (error: Throwable) {
                 // A half-written file would resume from the wrong offset on the *next* origin, whose
-                // bytes are a different file. Each candidate starts from scratch.
+                // bytes are a different file. Both halves go: leaving `.part` behind is worse than
+                // leaving the target, because the next candidate would ask for `Range: bytes=N-`
+                // from a different host and get its own bytes from offset N — a file that is the
+                // length it promised and unplayable, which the index would then prefer over the
+                // network forever.
                 target.delete()
-                if (target.exists()) target.delete()
+                File(target.path + PART_SUFFIX).delete()
                 last = error
             }
         }
@@ -435,6 +535,30 @@ class DownloadManager @Inject constructor(
     /** Absolute path on disk for a downloaded file, used by the downloads screen to play it. */
     fun pathOf(row: DownloadEntity): File = File(audioRoot, row.relativePath)
 
+    /**
+     * Deletes a file the player could not decode, and the row that made it authoritative.
+     *
+     * This is the one repair the audio layer needs, and it exists because "downloaded" and
+     * "playable" are not the same claim. A source that answers a throttled request with a `200`
+     * and an HTML error page — the Inoor archive does exactly that under load, at 1245 bytes — hands
+     * back a body whose length matches what was promised, so nothing downstream can tell it from
+     * audio. The file is marked done, the index prefers it over the network, the decoder refuses it,
+     * and that verse is silent for as long as the row exists.
+     *
+     * Removing both halves is what makes the next attempt honest: with no row and no file the index
+     * answers "not here", so playback streams the verse and a later request can fetch it again.
+     */
+    override suspend fun discard(path: String) {
+        val root = audioRoot.absolutePath + File.separator
+        val relative = if (path.startsWith(root)) path.removePrefix(root) else path
+        val row = dao.byRelativePath(relative)
+        File(path).delete()
+        File(path + PART_SUFFIX).delete()
+        if (row != null) dao.deleteRow(row.editionKey, row.fileKey)
+        refreshIndex()
+        AudioTrace.problem("discarded unplayable file $relative (row=${row?.fileKey ?: "none"})")
+    }
+
     suspend fun filesOf(batch: DownloadBatch): List<DownloadEntity> =
         dao.forBatch(batch.scopeKey, batch.editionKey)
 
@@ -442,6 +566,28 @@ class DownloadManager @Inject constructor(
         /** Rows claimed per query. Big enough to be cheap, small enough to resume finely. */
         const val CHUNK = 16
         const val MAX_FILES_PER_PASS = 240
+
+        /**
+         * How many files one [pump] pass attempts.
+         *
+         * Small on purpose: this pass exists to satisfy the verse somebody just pressed play on,
+         * not to drain the queue. A pump that tried to do 240 files would hold the pass mutex for
+         * minutes, which is the very thing it is meant to avoid.
+         */
+        const val PUMP_FILES = 8
+
+        /** Failures with nothing fetched, in one chunk, before the pass concludes the network is gone. */
+        const val GIVE_UP_AFTER = 2
+
+        /**
+         * How long the server gets to answer a manifest request before the local one is used.
+         *
+         * Shorter than the playback budget on purpose: the row must be written — and, when the
+         * source is dead, fail — while the reader is still waiting for that verse, otherwise the
+         * "could not save it" message is about audio they have already finished hearing.
+         */
+        const val MANIFEST_BUDGET_MS = 1_200L
+
         const val MAX_ERROR_CHARS = 200
         const val PART_SUFFIX = ".part"
     }

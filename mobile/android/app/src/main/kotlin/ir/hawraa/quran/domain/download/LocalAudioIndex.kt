@@ -53,15 +53,34 @@ class LocalAudioIndex(
     val isEmpty: Boolean get() = entries.isEmpty() && juzFiles.isEmpty()
 
     /**
+     * The entries that could answer for one reciter and surah, bucketed once.
+     *
+     * [find] is called for **every track of a queue**, and a queue is a whole surah: with the full
+     * mushaf downloaded, a linear scan over 6236 entries per verse is 1.8 million comparisons on the
+     * main thread every time playback arms or re-arms. Bucketing makes it two map hits and a handful
+     * of rows, which is what lets the player re-check the disk as often as it likes.
+     *
+     * Two levels rather than one composite key on purpose: a composite key means building a string
+     * (`"$reciter\u0000$surah"`) on **every** lookup, so a 286-verse queue allocates 286 strings per
+     * arm and per lookahead re-check. The outer map is keyed by the reciter (a handful of entries),
+     * the inner one by the surah number — no allocation at all on the playback path.
+     *
+     * Built lazily so an index that is only used for `isEmpty` costs nothing, and never mutated —
+     * the whole type is a snapshot that is replaced, not edited.
+     */
+    private val byReciterSurah: Map<String, Map<Int, List<LocalAudioEntry>>> by lazy {
+        entries.groupBy { it.reciterKey }
+            .mapValues { (_, rows) -> rows.groupBy { it.surah } }
+    }
+
+    /**
      * Absolute path of the file that serves `surah:ayah` for [reciterKey], or `null` when it
      * is not downloaded. An exact verse file wins over a whole-surah file: the verse one is
      * the finer-grained answer and the only one that can start at the right place.
      */
     fun find(reciterKey: String, style: String, surah: Int, ayah: Int): String? {
         var surahWide: String? = null
-        for (entry in entries) {
-            if (entry.reciterKey != reciterKey) continue
-            if (entry.surah != surah) continue
+        for (entry in byReciterSurah[reciterKey]?.get(surah).orEmpty()) {
             if (entry.kind == EditionGranularity.JUZ) continue
             if (!stylesMatch(entry.style, style)) continue
             when {
@@ -120,4 +139,22 @@ class LocalAudioIndex(
  */
 fun interface LocalAudioSource {
     fun current(): LocalAudioIndex
+}
+
+/**
+ * "That file is on disk and it will not play — throw it away."
+ *
+ * The write-side counterpart to [LocalAudioSource], and the reason a kept verse can never become
+ * permanent silence. A download can be complete and still be unusable: a source that answers a
+ * rate-limited request with a `200` and an HTML error page produces a file of exactly the promised
+ * length that no decoder can read, and an interrupted write that a server reported as complete does
+ * the same. The index trusts `done`, so such a file keeps winning over the network — forever, across
+ * restarts, for that one verse.
+ *
+ * [discard] is deliberately narrow: it removes the file **and** its row, so the next play of that
+ * verse streams instead of failing on the same bytes, and a later request can fetch it again.
+ */
+fun interface LocalAudioRepair {
+    /** Deletes the file at [path] (an absolute path from [LocalAudioIndex]) and its download row. */
+    suspend fun discard(path: String)
 }

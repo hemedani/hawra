@@ -8,6 +8,7 @@ import ir.hawraa.quran.data.download.AutoCacheMediaProvisioner
 import ir.hawraa.quran.data.download.AutoCacheVerseProvisioner
 import ir.hawraa.quran.data.download.DownloadManager
 import ir.hawraa.quran.data.media.MediaGuyaAudioSource
+import ir.hawraa.quran.domain.download.LocalAudioRepair
 import ir.hawraa.quran.domain.download.LocalAudioSource
 import ir.hawraa.quran.domain.download.MediaAudioProvisioner
 import ir.hawraa.quran.domain.download.VerseAudioProvisioner
@@ -28,6 +29,15 @@ abstract class DownloadModule {
     @Binds
     @Singleton
     abstract fun bindLocalAudioSource(manager: DownloadManager): LocalAudioSource
+
+    /**
+     * The repair half of the same capability: a file that will not decode is deleted so the verse
+     * can be streamed and fetched again. Bound to the interface so the player can heal a bad file
+     * without being able to delete anything else.
+     */
+    @Binds
+    @Singleton
+    abstract fun bindLocalAudioRepair(manager: DownloadManager): LocalAudioRepair
 
     /**
      * The write-side capability a preset needs to download-then-play verse by verse. Bound to the

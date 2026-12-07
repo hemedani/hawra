@@ -102,6 +102,28 @@ class DownloadPersistenceTest {
     }
 
     @Test
+    fun failures_are_counted_per_scope_so_a_play_can_retry_them() = runTest {
+        downloads.insertIfAbsent(
+            listOf(
+                row("ayah:2:1", scopeKey = "ayah-2:1"),
+                row("ayah:2:2", scopeKey = "ayah-2:2"),
+                row("ayah:3:1", scopeKey = "surah-3"),
+            ),
+        )
+        downloads.markDone(EDITION, "ayah:2:1", bytes = 1, now = t0)
+        downloads.setState(EDITION, "ayah:2:2", DownloadState.FAILED.key, "offline", t0)
+        downloads.setState(EDITION, "ayah:3:1", DownloadState.FAILED.key, "offline", t0)
+
+        // "Is there anything left to retry here?" — the question a play asks before deciding that a
+        // scope it has already requested is finished. A `failed` row is invisible to the queue
+        // (`nextQueued` claims only `queued`), so without this a scope that died offline would never
+        // be fetched again in this process.
+        assertTrue(downloads.failedCount(EDITION, "ayah-2:2") > 0)
+        assertEquals(0, downloads.failedCount(EDITION, "ayah-2:1"))
+        assertTrue(downloads.failedCount(EDITION, "surah-3") > 0)
+    }
+
+    @Test
     fun a_batch_totals_its_files_for_the_downloads_screen() = runTest {
         downloads.insertIfAbsent(listOf(row("ayah:2:1"), row("ayah:2:2"), row("ayah:2:3")))
         downloads.markDone(EDITION, "ayah:2:1", bytes = 1_000, now = t0)
@@ -169,6 +191,38 @@ class DownloadPersistenceTest {
         // the one that must stay null rather than become 0: 0 would fail every download.
         assertEquals(67_712L, downloads.byKey(EDITION, "ayah:2:1")?.expectedBytes)
         assertNull(downloads.byKey(EDITION, "ayah:2:2")?.expectedBytes)
+    }
+
+    // ---- repairing a file that will not play --------------------------------------
+    //
+    // "Downloaded" and "playable" are not the same claim. A source that answers a throttled request
+    // with a 200 and an HTML page produces a file of exactly the promised length that no decoder can
+    // read; the index trusts `done`, so those bytes keep winning over the network forever. The repair
+    // is to find the row the way playback addresses the file, and remove both halves.
+
+    @Test
+    fun a_file_can_be_found_by_the_path_playback_holds() = runTest {
+        downloads.insertIfAbsent(listOf(row("ayah:2:1")))
+        downloads.markDone(EDITION, "ayah:2:1", bytes = 41_000, now = t0)
+
+        val found = downloads.byRelativePath("$EDITION/ayah:2:1.mp3")
+
+        assertEquals("ayah:2:1", found?.fileKey)
+    }
+
+    @Test
+    fun dropping_a_bad_file_leaves_its_neighbours_alone() = runTest {
+        downloads.insertIfAbsent(listOf(row("ayah:2:1"), row("ayah:2:2")))
+        downloads.markDone(EDITION, "ayah:2:1", bytes = 41_000, now = t0)
+        downloads.markDone(EDITION, "ayah:2:2", bytes = 42_000, now = t0)
+
+        downloads.deleteRow(EDITION, "ayah:2:1")
+
+        // A repair is not a cleanup: one broken verse must not cost the reader the rest of the surah.
+        assertNull(downloads.byRelativePath("$EDITION/ayah:2:1.mp3"))
+        assertEquals(1, downloads.completed().size)
+        // And it is not a re-queue either: the row is gone, so the next request fetches it afresh.
+        assertEquals(0, downloads.pendingCount())
     }
 
     private fun row(

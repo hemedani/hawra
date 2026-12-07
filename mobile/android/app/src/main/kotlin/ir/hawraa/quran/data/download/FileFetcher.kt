@@ -82,6 +82,17 @@ class HttpFileFetcher : FileFetcher {
                 else -> throw FetchException(status, "HTTP $status for $url")
             }
 
+            // A source under load can answer a request for audio with a page. Inoor is documented
+            // doing exactly this (a 1245-byte `<!DOCTYPE html>` body), and because it arrives with a
+            // `200` and a matching `Content-Length`, nothing downstream can tell it from a finished
+            // file: the row is marked done, the index prefers it over the network, the decoder
+            // refuses it, and that verse is silent for as long as the row exists. Rejecting it here
+            // is the cheapest place to stop it, because this is the only place the bytes are seen.
+            val type = connection.contentType.orEmpty().lowercase()
+            if (type.startsWith("text/") || HTML_TYPE in type) {
+                throw FetchException(status, "not audio ($type) for $url")
+            }
+
             // A 206 must begin where the range asked. Servers that answer 206 with the whole
             // body exist, and appending that to a partial file yields a file of exactly the
             // wrong length that plays as garbage. Trust the header over the status code
@@ -102,6 +113,7 @@ class HttpFileFetcher : FileFetcher {
             val declared = connection.contentLengthLong.takeIf { it > 0 }
             val startAt = if (append) resumeFrom else 0L
             var written = 0L
+            var sniffed = false
 
             FileOutputStream(part, append).use { stream ->
                 connection.inputStream.use { input ->
@@ -110,6 +122,14 @@ class HttpFileFetcher : FileFetcher {
                         coroutineContext.ensureActive()
                         val read = input.read(buffer)
                         if (read <= 0) break
+                        // The content type is a claim; the first bytes are evidence. A server that
+                        // omits the header still cannot make a page start with an audio frame.
+                        if (!sniffed && !append) {
+                            sniffed = true
+                            if (looksLikeMarkup(buffer, read)) {
+                                throw IOException("markup body, not audio, from $url")
+                            }
+                        }
                         stream.write(buffer, 0, read)
                         written += read
                     }
@@ -143,7 +163,30 @@ class HttpFileFetcher : FileFetcher {
         const val BUFFER_BYTES = 64 * 1024
         const val USER_AGENT = "Hawraa/1.0 (Android)"
 
+        /** The media type an error page is served as when a source is throttling. */
+        const val HTML_TYPE = "html"
+
         /** `bytes 12000-29999/30000` → `12000`. */
         val RANGE_START = Regex("^bytes\\s+(\\d+)-")
     }
+}
+
+/**
+ * Whether the first bytes of a body are markup rather than audio.
+ *
+ * An HTML error page begins with `<!DOCTYPE`, `<html`, or (for a fragment) `<` after optional
+ * whitespace. An audio container never does: MP3 starts with an `ID3` tag or a frame sync
+ * (`0xFF`), MP4/M4A with a box length followed by `ftyp`, OGG with `OggS`, and a WAV with `RIFF`.
+ * The check is therefore one-sided on purpose — it only ever rejects something no decoder could
+ * read, so it cannot mistake a real file for a page.
+ */
+internal fun looksLikeMarkup(buffer: ByteArray, length: Int): Boolean {
+    var i = 0
+    while (i < length && (buffer[i] == ' '.code.toByte() || buffer[i] == '\n'.code.toByte() ||
+            buffer[i] == '\r'.code.toByte() || buffer[i] == '\t'.code.toByte())
+    ) {
+        i++
+    }
+    if (i >= length) return false
+    return buffer[i] == '<'.code.toByte()
 }

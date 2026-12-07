@@ -2,9 +2,12 @@ package ir.hawraa.quran
 
 import ir.hawraa.quran.data.download.DownloadCodec
 import ir.hawraa.quran.data.download.ManifestFileDto
+import ir.hawraa.quran.data.download.looksLikeMarkup
 import ir.hawraa.quran.data.download.sizeMismatch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -109,5 +112,44 @@ class ManifestSourceTest {
     @Test
     fun an_unknown_declared_size_is_not_a_failure() {
         assertNull(sizeMismatch(null, 4_096L))
+    }
+
+    // ---- audio, not a page --------------------------------------------------------
+    //
+    // The Inoor archive answers a throttled request with a 200 and a 1245-byte `<!DOCTYPE html>`
+    // page. Its length matches what was promised, so the size check cannot see it — and a row
+    // marked done on a page is worse than a missing file, because the index then prefers those
+    // bytes over the network for as long as the row exists. The only place the bytes are visible
+    // is the fetcher, so that is where the body is judged.
+
+    @Test
+    fun an_html_error_page_is_not_audio() {
+        val page = "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\">".toByteArray()
+        assertTrue(looksLikeMarkup(page, page.size))
+    }
+
+    @Test
+    fun a_fragment_that_starts_with_a_tag_is_not_audio() {
+        val page = "\n  <html><body>not found</body></html>".toByteArray()
+        assertTrue(looksLikeMarkup(page, page.size))
+    }
+
+    @Test
+    fun a_real_mp3_is_audio_even_without_an_id3_tag() {
+        // A frame sync is `0xFF 0xFB`; every MP3 begins with either that or `ID3`.
+        val frame = byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x90.toByte(), 0x64.toByte())
+        assertFalse(looksLikeMarkup(frame, frame.size))
+    }
+
+    @Test
+    fun an_id3_tagged_mp3_is_audio() {
+        val tagged = "ID3\u0004\u0000\u0000".toByteArray()
+        assertFalse(looksLikeMarkup(tagged, tagged.size))
+    }
+
+    @Test
+    fun a_leading_blank_line_does_not_make_a_page_look_like_audio() {
+        val page = "\r\n\t <!DOCTYPE html>".toByteArray()
+        assertTrue(looksLikeMarkup(page, page.size))
     }
 }
