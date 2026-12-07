@@ -37,18 +37,27 @@ class MediaAutoCache @Inject constructor(
      * Queues [scope] for the verified guya edition that narrates [textKey] (or the step's pinned
      * [editionKey]). `NoEdition` when the catalogue has no verified, ayah-granular narration — then
      * there is nothing to cache and the step falls back to TTS, as before.
+     *
+     * [retry] has the same meaning as on [AudioAutoCache.ensure]: a caller that is *waiting* for the
+     * file ([AutoCacheMediaProvisioner]) must be allowed to re-queue a fetch that failed, or the
+     * spoken layer streams on every run forever.
      */
     suspend fun ensure(
         contentType: MediaContentType,
         textKey: String?,
         editionKey: String?,
         scope: DownloadScope,
+        retry: Boolean = false,
     ): AutoCacheOutcome {
         val edition = resolveEdition(contentType, textKey, editionKey) ?: return AutoCacheOutcome.NoEdition
 
         val token = "${edition.key}|${scope.scopeKey}"
-        mutex.withLock {
-            if (!ensured.add(token)) return AutoCacheOutcome.NothingToDo
+        val firstAsk = mutex.withLock { ensured.add(token) }
+        // Same rule as [AudioAutoCache]: a scope with a failed file is a retry, not a repeat. Without
+        // this, one dropped connection during a spoken verse means that verse streams on every run
+        // for the rest of the process — the reader's "translations are always slow" complaint.
+        if (!firstAsk && !retry && !manager.hasFailed(edition.key, scope.scopeKey)) {
+            return AutoCacheOutcome.NothingToDo
         }
 
         return manager.requestMedia(edition, scope).fold(

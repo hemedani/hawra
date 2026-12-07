@@ -50,9 +50,8 @@ sealed interface AutoCacheOutcome {
  *
  * Pressing play, pausing and pressing play again must not hit the manifest endpoint three times.
  * The database already makes the *rows* idempotent, but the round trip is not free, so a scope
- * that has been asked for in this process is not asked for again. A failed download is retried
- * from the downloads screen, which is an explicit gesture — not from re-pressing play, which is
- * not.
+ * that has been asked for in this process is not asked for again — **unless it has a file that
+ * failed**, which is a retry waiting to happen and is answered by asking again.
  */
 @Singleton
 class AudioAutoCache @Inject constructor(
@@ -74,17 +73,31 @@ class AudioAutoCache @Inject constructor(
      * The style is part of the match because two editions of one reciter can be different
      * performances: caching a `mujawwad` file for a reader listening to `murattal` would put the
      * wrong recitation on disk under the right name.
+     *
+     * [retry] is for the one caller that is **waiting** on this file — [AutoCacheVerseProvisioner].
+     * A fire-and-forget cache press may legitimately be skipped when the same scope was already
+     * asked for in this process, but a caller that is about to be told "there is no file" must be
+     * allowed to try again: a fetch that failed on a flaky connection is retryable, and treating it
+     * as "already asked" is how a verse ends up streaming forever. The database already makes the
+     * *rows* idempotent, so the retry costs one manifest call and re-queues only what failed.
      */
     suspend fun ensure(
         reciterKey: String,
         style: String,
         scope: DownloadScope,
+        retry: Boolean = false,
     ): AutoCacheOutcome {
         val edition = editionFor(reciterKey, style) ?: return AutoCacheOutcome.NoEdition
 
         val token = "${edition.key}|${scope.scopeKey}"
-        mutex.withLock {
-            if (!ensured.add(token)) return AutoCacheOutcome.NothingToDo
+        val firstAsk = mutex.withLock { ensured.add(token) }
+        // "Already asked" is not the same as "already answered". A scope whose files failed — the
+        // connection dropped, the server was off, the source refused this one ayah — must be
+        // retryable by the next press of play, or the reader is stuck streaming that verse for the
+        // rest of the process. Asking again costs one manifest call and re-queues only what failed,
+        // so the check is only made when this process has already asked for this scope.
+        if (!firstAsk && !retry && !manager.hasFailed(edition.key, scope.scopeKey)) {
+            return AutoCacheOutcome.NothingToDo
         }
 
         return manager.request(edition, scope).fold(
