@@ -95,7 +95,7 @@ class PresetPlayer @Inject constructor(
     private val guya: GuyaAudioSource,
     @Main private val main: CoroutineDispatcher,
     @ApplicationScope private val scope: CoroutineScope,
-    private val mediaProvisioner: MediaAudioProvisioner = MediaAudioProvisioner { _, _, _, _, _ -> null },
+    private val mediaProvisioner: MediaAudioProvisioner = MediaAudioProvisioner { _, _, _, _, _, _ -> null },
 ) {
     private val _state = MutableStateFlow(PresetPlaybackState())
     val state: StateFlow<PresetPlaybackState> = _state.asStateFlow()
@@ -364,6 +364,9 @@ class PresetPlayer @Inject constructor(
             speed = cue.speed,
             index = index,
             alternates = reciteAlternates(voice, cue, url),
+            // Carried so the engine can still prefer a file that landed between this cue being
+            // resolved and it being opened — the same rule the reader's own queue gets.
+            voice = voice.key to voice.style,
         )
     }
 
@@ -377,10 +380,12 @@ class PresetPlayer @Inject constructor(
     private suspend fun playSpeak(cue: PresetCue.Speak, index: Int): Boolean {
         val contentType = if (cue.tafsir) MediaContentType.TAFSIR else MediaContentType.TRANSLATION
         // Disk first, then download-and-wait, then stream — the same promise the recited step
-        // gets. Without this a spoken layer streamed from the server on every run, which is the
-        // repeat delay the reader felt on each translation.
+        // gets. The wait is one budget (`DEFAULT_BUDGET_MS`), not the ten seconds this used to
+        // cost per spoken cue: a narration that has not arrived by then is streamed while its
+        // download finishes behind the run, which is the difference between a pause and a stall.
         val provisioned = mediaProvisioner.provision(
             contentType, cue.textKey, cue.audioEditionKey, cue.surah, cue.ayah,
+            VerseAudioProvisioner.DEFAULT_BUDGET_MS,
         )
         val origins = if (provisioned != null) {
             listOf(FILE_SCHEME + provisioned)
@@ -425,6 +430,7 @@ class PresetPlayer @Inject constructor(
         speed: Float,
         index: Int,
         alternates: List<String> = emptyList(),
+        voice: Pair<String, String>? = null,
     ): Boolean {
         val track = RecitationTrack(
             surah = surah,
@@ -433,6 +439,10 @@ class PresetPlayer @Inject constructor(
             page = page,
             url = url,
             alternates = alternates,
+            // A cue resolved from a spoken edition has no reciter to re-resolve against, and its URL
+            // is already the answer — blank identity tells the engine to leave it alone.
+            reciterKey = voice?.first.orEmpty(),
+            style = voice?.second.orEmpty(),
         )
         audioStartedFor = index
         withContext(main) {
@@ -473,7 +483,13 @@ class PresetPlayer @Inject constructor(
     private suspend fun resolveReciteUrl(voice: Reciter, cue: PresetCue.Recite): String {
         val remote = voice.urlFor(cue.surah, cue.ayah, cue.globalAyah)
         audio.current().find(voice.key, voice.style, cue.surah, cue.ayah)?.let { return FILE_SCHEME + it }
-        val provisioned = provisioner.provision(voice.key, voice.style, cue.surah, cue.ayah)
+        val provisioned = provisioner.provision(
+            reciterKey = voice.key,
+            style = voice.style,
+            surah = cue.surah,
+            ayah = cue.ayah,
+            budgetMs = VerseAudioProvisioner.DEFAULT_BUDGET_MS,
+        )
         return provisioned?.let { FILE_SCHEME + it } ?: remote
     }
 

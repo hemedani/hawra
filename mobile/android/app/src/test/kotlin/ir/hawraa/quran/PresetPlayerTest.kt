@@ -216,7 +216,7 @@ class PresetPlayerTest {
             speech = speech,
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
-            provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
+            provisioner = VerseAudioProvisioner { _, _, _, _, _ -> null },
             guya = GuyaAudioSource { _, _, _, _, _ -> emptyList() },
             main = mainDispatcher(),
             scope = playerScope(),
@@ -251,7 +251,7 @@ class PresetPlayerTest {
             speech = speech,
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
-            provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
+            provisioner = VerseAudioProvisioner { _, _, _, _, _ -> null },
             guya = GuyaAudioSource { _, _, _, _, _ -> emptyList() },
             main = mainDispatcher(),
             scope = playerScope(),
@@ -294,7 +294,7 @@ class PresetPlayerTest {
             speech = speech,
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
-            provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
+            provisioner = VerseAudioProvisioner { _, _, _, _, _ -> null },
             guya = GuyaAudioSource { _, _, _, _, _ -> emptyList() },
             main = mainDispatcher(),
             scope = playerScope(),
@@ -391,7 +391,7 @@ class PresetPlayerTest {
             speech = speech,
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
-            provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
+            provisioner = VerseAudioProvisioner { _, _, _, _, _ -> null },
             guya = GuyaAudioSource { _, _, _, _, _ -> emptyList() },
             main = mainDispatcher(),
             scope = playerScope(),
@@ -454,7 +454,7 @@ class PresetPlayerTest {
             speech = speech,
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
-            provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
+            provisioner = VerseAudioProvisioner { _, _, _, _, _ -> null },
             guya = GuyaAudioSource { _, _, _, _, _ -> emptyList() },
             main = mainDispatcher(),
             scope = playerScope(),
@@ -514,7 +514,7 @@ class PresetPlayerTest {
             speech = speech,
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
-            provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
+            provisioner = VerseAudioProvisioner { _, _, _, _, _ -> null },
             guya = GuyaAudioSource { _, _, _, _, _ -> emptyList() },
             main = mainDispatcher(),
             scope = playerScope(),
@@ -555,7 +555,7 @@ class PresetPlayerTest {
             speech = speech,
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
-            provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
+            provisioner = VerseAudioProvisioner { _, _, _, _, _ -> null },
             guya = GuyaAudioSource { _, _, _, _, _ -> emptyList() },
             main = mainDispatcher(),
             scope = playerScope(),
@@ -622,7 +622,7 @@ class PresetPlayerTest {
             FakeSpeech(),
             Clock { now },
             LocalAudioSource { LocalAudioIndex.EMPTY },
-            VerseAudioProvisioner { _, _, _, _ -> null },
+            VerseAudioProvisioner { _, _, _, _, _ -> null },
             GuyaAudioSource { _, _, _, _, _ -> emptyList() },
             mainDispatcher(),
             playerScope(),
@@ -650,7 +650,7 @@ class PresetPlayerTest {
             speech = FakeSpeech(),
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
-            provisioner = VerseAudioProvisioner { _, _, _, _ -> "/data/recitation/test/ayah-1.mp3" },
+            provisioner = VerseAudioProvisioner { _, _, _, _, _ -> "/data/recitation/test/ayah-1.mp3" },
             guya = GuyaAudioSource { _, _, _, _, _ -> emptyList() },
             main = mainDispatcher(),
             scope = playerScope(),
@@ -706,14 +706,14 @@ class PresetPlayerTest {
         engine: FakeEngine,
         speech: FakeSpeech,
         guyaUrl: String?,
-        mediaProvisioner: MediaAudioProvisioner = MediaAudioProvisioner { _, _, _, _, _ -> null },
+        mediaProvisioner: MediaAudioProvisioner = MediaAudioProvisioner { _, _, _, _, _, _ -> null },
     ): PresetPlayer {
         val player = PresetPlayer(
             engine = engine,
             speech = speech,
             clock = Clock { now },
             audio = LocalAudioSource { LocalAudioIndex.EMPTY },
-            provisioner = VerseAudioProvisioner { _, _, _, _ -> null },
+            provisioner = VerseAudioProvisioner { _, _, _, _, _ -> null },
             guya = GuyaAudioSource { _, _, _, _, _ -> listOfNotNull(guyaUrl) },
             main = mainDispatcher(),
             scope = playerScope(),
@@ -756,7 +756,7 @@ class PresetPlayerTest {
         val engine = FakeEngine()
         val speech = FakeSpeech()
         var askedFor: Pair<Int, Int>? = null
-        val provisioner = MediaAudioProvisioner { _, _, _, surah, ayah ->
+        val provisioner = MediaAudioProvisioner { _, _, _, surah, ayah, _ ->
             askedFor = surah to ayah
             "/data/media/ansarian-guya/ayah/001/001.mp3"
         }

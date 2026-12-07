@@ -10,9 +10,17 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.media3.exoplayer.ExoPlayer
 import ir.hawraa.quran.data.audio.PlaybackEffects
 import ir.hawraa.quran.data.recitation.Media3RecitationEngine
+import ir.hawraa.quran.domain.download.LocalAudioEntry
+import ir.hawraa.quran.domain.download.LocalAudioIndex
+import ir.hawraa.quran.domain.download.LocalAudioRepair
+import ir.hawraa.quran.domain.download.LocalAudioSource
+import ir.hawraa.quran.domain.download.EditionGranularity
+import ir.hawraa.quran.domain.recitation.AudioOrigin
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import ir.hawraa.quran.domain.recitation.RecitationTrack
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,6 +48,9 @@ class RecitationEngineTest {
     private lateinit var engine: Media3RecitationEngine
     private lateinit var cacheDir: File
 
+    /** What is "on disk" for this test: the engine asks it every time it is about to open a track. */
+    private val disk = FakeLocalAudio()
+
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -49,7 +60,54 @@ class RecitationEngineTest {
             LeastRecentlyUsedCacheEvictor(8L * 1024 * 1024),
             StandaloneDatabaseProvider(context),
         )
-        engine = Media3RecitationEngine(context, cache, NoOpPlaybackEffects)
+        engine = Media3RecitationEngine(
+            context,
+            cache,
+            NoOpPlaybackEffects,
+            disk,
+            repair,
+            CoroutineScope(Dispatchers.Unconfined),
+        )
+    }
+
+    /** Records what the engine threw away, so a bad file is a fact and not a hope. */
+    private val repair = object : LocalAudioRepair {
+        val discarded = mutableListOf<String>()
+
+        override suspend fun discard(path: String) {
+            discarded += path
+        }
+    }
+
+    /**
+     * A stand-in for `DownloadManager`'s index.
+     *
+     * Mutable on purpose: the whole point of the rule being tested is that a file can appear
+     * *between* the moment a queue is armed and the moment the verse is reached, which is exactly
+     * the case that used to stream audio the device already had.
+     */
+    private class FakeLocalAudio : LocalAudioSource {
+        val entries = mutableListOf<LocalAudioEntry>()
+
+        override fun current(): LocalAudioIndex = LocalAudioIndex(entries.toList())
+
+        /** Pretends a download for [surah]:[ayah] has just completed. */
+        fun land(reciterKey: String, surah: Int, ayah: Int) {
+            entries += LocalAudioEntry(
+                reciterKey = reciterKey,
+                style = STYLE,
+                kind = EditionGranularity.AYAH,
+                surah = surah,
+                ayah = ayah,
+                path = "/data/recitation/$reciterKey/ayah/${surah.toString().padStart(3, '0')}/" +
+                    "${ayah.toString().padStart(3, '0')}.mp3",
+            )
+        }
+
+        companion object {
+            const val RECITER = "parhizgar"
+            const val STYLE = "murattal"
+        }
     }
 
     /** The engine's audio treatments are Android-only; the queue logic needs none of them. */
@@ -74,7 +132,90 @@ class RecitationEngineTest {
             globalAyah = ayah,
             page = 1,
             url = "https://example.invalid/$ayah.mp3",
+            reciterKey = FakeLocalAudio.RECITER,
+            style = FakeLocalAudio.STYLE,
         )
+    }
+
+    // ---- disk before network -----------------------------------------------------
+    //
+    // The reader's promise: a verse is downloaded once and then played from storage. A queue is
+    // built from a snapshot of the disk, but the download lands seconds later — so the engine has to
+    // ask again when it actually opens a track, or it streams a file the device already has.
+
+    @Test
+    fun arming_prefers_a_verse_already_on_disk_over_its_streaming_url() {
+        disk.land(FakeLocalAudio.RECITER, surah = 1, ayah = 2)
+
+        engine.setQueue(tracks(4), startIndex = 1, playWhenReady = false)
+
+        assertEquals(AudioOrigin.DISK, engine.state.value.origin)
+    }
+
+    @Test
+    fun a_file_that_lands_after_arming_is_used_when_the_run_reaches_it() {
+        engine.setQueue(tracks(4), startIndex = 0, playWhenReady = false)
+        // Nothing downloaded yet: the queue's own http URL is what will be fetched.
+        assertEquals(AudioOrigin.OTHER, engine.state.value.origin)
+
+        // The auto-cache finishes while verse 1 is still sounding.
+        disk.land(FakeLocalAudio.RECITER, surah = 1, ayah = 2)
+        engine.seekToIndex(1, play = false)
+
+        assertEquals(AudioOrigin.DISK, engine.state.value.origin)
+    }
+
+    @Test
+    fun a_track_with_no_voice_identity_is_never_re_resolved() {
+        // A preset cue handed an absolute URL, or a downloads-screen row: the URL is already the
+        // answer. Re-resolving it would substitute a different voice's file for the one that was
+        // chosen, so a blank identity must leave the track exactly as it was built.
+        disk.land(FakeLocalAudio.RECITER, surah = 1, ayah = 1)
+        val anonymous = listOf(
+            RecitationTrack(surah = 1, ayah = 1, globalAyah = 1, page = 1, url = "https://example.invalid/1.mp3"),
+        )
+
+        engine.setQueue(anonymous, startIndex = 0, playWhenReady = false)
+
+        assertEquals(AudioOrigin.OTHER, engine.state.value.origin)
+    }
+
+    // ---- a dead origin is remembered, not re-tested per verse --------------------
+    //
+    // Running with the backend down used to cost one refused connection *per verse*: every track
+    // started at the mirror, waited for it to fail, and only then fell back. One surah is 286
+    // verses, so the reader heard silence at the start of each of them. A host that has just failed
+    // is a fact about the session, so the next verse must go straight to the archive that works.
+
+    @Test
+    fun a_host_that_just_failed_is_skipped_for_the_verses_behind_it() {
+        val queue = (1..3).map { ayah ->
+            RecitationTrack(
+                surah = 1,
+                ayah = ayah,
+                globalAyah = ayah,
+                page = 1,
+                url = "https://down.example/$ayah.mp3",
+                alternates = listOf("https://up.example/$ayah.mp3"),
+                reciterKey = FakeLocalAudio.RECITER,
+                style = FakeLocalAudio.STYLE,
+            )
+        }
+
+        // Verse 1 was tried and its host refused. The queue is rebuilt from the same catalogue, so
+        // its URLs still name that host — which is exactly the stale queue this rule protects.
+        engine.markOriginDown("https://down.example/1.mp3")
+        engine.setQueue(queue, startIndex = 0, playWhenReady = false)
+
+        assertEquals("https://up.example/1.mp3", engine.resolvedUrl(0))
+        assertEquals("https://up.example/2.mp3", engine.resolvedUrl(1))
+        assertEquals("https://up.example/3.mp3", engine.resolvedUrl(2))
+    }
+
+    @Test
+    fun an_origin_that_works_is_still_preferred_over_its_archive() {
+        engine.setQueue(tracks(2), startIndex = 0, playWhenReady = false)
+        assertEquals("https://example.invalid/1.mp3", engine.resolvedUrl(0))
     }
 
     @Test
@@ -96,6 +237,18 @@ class RecitationEngineTest {
         assertEquals(2, state.index)
         assertFalse(state.isPlaying)
         assertFalse(state.ended)
+    }
+
+    @Test
+    fun arming_a_playing_run_reports_loading_not_playing() {
+        // The reader pressed play, so the queue is *opening*, not sounding. Reporting "playing" with
+        // the spinner off is what made the first second of a local verse look like a dead button —
+        // and what let a tap during loading look like it had been swallowed.
+        engine.setQueue(tracks(3), startIndex = 0, playWhenReady = true)
+
+        val state = engine.state.value
+        assertTrue(state.buffering)
+        assertTrue(state.sounding)
     }
 
     @Test

@@ -110,6 +110,18 @@ data class RecitationTrack(
      * when the backend is unreachable or has simply not mirrored this ayah yet.
      */
     val alternates: List<String> = emptyList(),
+    /**
+     * The voice this track is a recording of — `Reciter.key`, or a media edition's key for a spoken
+     * translation. Together with [style] it is the pair the disk index answers with, which is what
+     * lets the *player* re-resolve a track's URL at the moment it is opened instead of trusting the
+     * URL a queue was built with.
+     *
+     * Blank means "this track is already final" (a preset cue handed a `file://` path, a download
+     * screen row): the engine leaves such a URL alone.
+     */
+    val reciterKey: String = "",
+    /** `murattal` | `mujawwad` | `tartil` | … — see [LocalAudioIndex] on why it is part of the identity. */
+    val style: String = "",
 ) {
 
     /** Where [url] came from. Derived from the URL itself, so it cannot disagree with what was fetched. */
@@ -211,6 +223,10 @@ object RecitationQueue {
                 // reaching a network. Otherwise everything the primary was not is still fair game.
                 alternates = if (chosen == remote) candidates.drop(1)
                 else candidates.filterNot { it == chosen },
+                // Carried so the player can ask the disk index again when it actually opens this
+                // track: a queue is built once, but a download can land while it plays.
+                reciterKey = reciter.key,
+                style = reciter.style,
             )
         }
 
@@ -248,6 +264,8 @@ object RecitationQueue {
                         ?: 0,
                     url = resolveUrl(juz, reciter.juzUrl(juz)),
                     juz = juz,
+                    reciterKey = reciter.key,
+                    style = reciter.style,
                 )
             }
 
