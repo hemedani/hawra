@@ -251,6 +251,10 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | Offline downloads: manifest-driven queue, resumable fetch, storage accounting, local playback | ✅ done |
 | Downloads screen: 4 scopes (page/surah/juz/ayah), page sliders, estimate, grouped holdings | ✅ done |
 | Auto-download on play (`AudioAutoCache`), per-scope dedupe, juz reciter → whole-juz scope | ✅ done |
+| **Disk-first playback (round 10):** a track carries its voice, the engine re-asks the disk index when it arms and for the verses ahead, a run downloads its first verse before it sounds and prefetches the next three, verse-sized rows jump the download queue, and a provisioner that is waiting may retry a failed fetch | ✅ done |
+| **Bounded wait + origin health + file repair (round 11):** the download wait is the caller's budget (1.5 s for the first verse, 0 for prefetch) instead of a fixed 10 s, a host that just failed is skipped for 5 minutes instead of retried per verse, and a `file://` item that fails to parse is deleted and streamed rather than silencing the verse forever; the fetcher refuses HTML bodies so such a file is never created | ✅ done |
+| **Instant loading + retry on play (round 12):** the spinner is published on the tap's own frame (before the provision, the queue build or the player), a failed run is `prepare()`d again and its origin verdicts forgotten when the reader presses play, and a download pass starts in-process instead of waiting for WorkManager — with a failed-row check so "already asked" no longer means "never again", and a notice when the verse could not be saved | ✅ done |
+| **Verse seal = translation seal (round 13):** the pause before the spinner was that `buffering` had nowhere to render — `publishNowPlaying` publishes nothing without `playingVerse` and a seal is only "active" when `playingElement` matches, so `showLoading` now claims the element synchronously on the tap frame; a claim is withdrawn when the run has nothing to play (no voice, empty queue); the `sounding` guard now only applies to gestures that name no verse. The `Toast` is replaced by `AudioNoticeBanner` / `AudioNoticeHost` — a frosted card at the **top** of the screen, Estedad, accent disc, 4 s drain (§9.8 of `DESIGN.md`) | ✅ done |
 | Juz-granular playback: `buildJuz`, `playingJuz`, juz dock row, no verse progress writes | ✅ done |
 | Playback fix: explicit `prepare()`, `get` projection on `reciter/gets`, `file://` scheme routing | ✅ done |
 | Surah-wide plain play (D31): queue to end of surah across pages, no scroll re-queue, cache-on-cross | ✅ done |
@@ -552,8 +556,56 @@ mobile/android/
   throws — it returns `Queued | NothingToDo | NoEdition | Failed` — dedupes on `editionKey|scopeKey`
   per process under a `Mutex`, and drops the token on failure so a retry is possible. Caching is an
   optimisation: playback streams whether or not it succeeds.
+- **The wait for a file is a budget, not a constant (round 11).** `VerseAudioProvisioner.provision`
+  takes `budgetMs`, so the caller decides how long the *first sound* may be delayed for a download:
+  the verse a run starts on gets `DEFAULT_BUDGET_MS` (1.5 s), the verses prefetched behind it get
+  `0` (queue it, answer immediately), and a preset cue gets the same 1.5 s. A `null` answer never
+  cancels the fetch — the request is written on the application scope before the wait begins — so
+  giving up patience costs the first listen a stream and the second listen nothing. The previous
+  shape (4 s to queue + 6 s to fetch, paid on every uncached verse) is what made a dead backend look
+  like a player that does nothing: ten seconds of silence *per verse*, before arming.
+- **A dead origin is remembered, not re-tested (round 11).** `Media3RecitationEngine` keeps the hosts
+  that just failed (`DEAD_ORIGIN_TTL_MS`, 5 min) and resolves each track past them, so "the backend
+  is down" costs one refused connection for the session instead of one per verse. `urlFor` order:
+  file on disk → the origin that last worked → the track's own URL → the first alternate on a live
+  host.
+- **A file that will not decode is repaired, not obeyed (round 11).** `failOverCurrentItem` only ever
+  fell over on `ERROR_CODE_IO*`, so a *parsing* failure on a `file://` item was terminal — and because
+  the index prefers a `done` row over the network, that verse stayed silent across restarts. The
+  engine now discards the file (`LocalAudioRepair`, implemented by `DownloadManager`: file + row +
+  index refresh) and streams the verse instead. The fetcher stops such a file being created at all:
+  a `text/*` or HTML response, or a body beginning with `<`, is refused rather than stored, which is
+  what the Inoor archive returns (a 1245-byte `<!DOCTYPE html>` page with a matching `Content-Length`)
+  when it is asked for too much too fast.
+- **The first frame of a play is the loading state (round 12).** `ReaderViewModel.startRun` publishes
+  `buffering` **synchronously**, on the tap's own frame, before the provision, the queue build or the
+  player; `buildTracks` then runs on `Dispatchers.Default` and `Media3RecitationEngine.arm` reports
+  `buffering = playWhenReady` until the first `STATE_READY`. Before this, a *disk hit* made
+  `provision` return without ever suspending, so the tap handler went from "set the spinner" straight
+  into building 286 tracks and opening the player on the main thread — the frame never drew, and a
+  recited verse looked like a dead button while a translated one (which always suspends) showed its
+  spinner at once.
+- **Pressing play is the retry (round 12).** A player that failed a load sits in `STATE_IDLE`, where
+  `play()` is a documented no-op — so the tap after a failure produced no sound, no spinner and no
+  error, and the reader pressed it again. `play()` now calls `prepare()` and clears the session's
+  origin verdicts (`deadHosts`, `servedUrls`, `fallbackCursors`), because the reader pressing play is
+  exactly the moment they may have just turned the connection back on.
+- **A download pass starts now, not when the system gets to it (round 12).** `DownloadManager.pump()`
+  runs a small pass (`PUMP_FILES`) in-process on every request, serialised with the worker's pass by a
+  mutex; WorkManager stays as the durable half. A pass also **stops after two failures in a chunk that
+  fetched nothing**, because a dead network used to mean 240 rows × three origins × two timeouts of a
+  worker that looked alive and fetched nothing — and every later request queued behind it. The server
+  manifest is bounded (`MANIFEST_BUDGET_MS`, 1.2 s) so the local one is used promptly instead of the
+  row appearing ten seconds after the tap.
+- **"Already asked" no longer means "never again" (round 12).** `AudioAutoCache`/`MediaAutoCache`
+  dedupe per `editionKey|scopeKey` for the process, which silently swallowed every retry: a scope
+  whose files had failed was answered with `NothingToDo` forever, and `nextQueued` only claims
+  `queued` rows, so nothing put them back. `ensure` now asks `DownloadManager.hasFailed` and treats a
+  failed scope as a retry — one manifest call, and only the failures are re-queued. When a verse
+  still could not be saved, `AudioNotices` posts one event and the reader screen shows a toast
+  (`audio_not_saved`): playback continues from the network, and the reader knows why the next listen
+  will be slow.
 - **Download scopes:** the wire speaks `ayah | surah | juz | range` and has **no page scope**.
-  `DownloadRange.resolve(PageIndex)` (`domain/download/RangeUnit.kt`) turns a page span into a verse
   span, so the backend never learns what a page is — page boundaries belong to the text the client
   ships. The unit a reader picks (surah, juz, page) only *names* a run of verses; every verified
   edition is `ayah` granularity, so the files are always one per ayah (plan 07 AD20). A single surah
@@ -935,6 +987,18 @@ shadda of the `uni0647.fina.allah` ligature).
   gives it produced `⊃`, not `>`. Two straight segments with `StrokeJoin.Round` read as an arrow at the
   same size. Check drawn marks at 4× before believing a screenshot at 1×: the `‖` replacement was
   "verified" once at 1× and was wrong.
+- **A state flag with nowhere to render looks exactly like a missing state.** Two rounds went into
+  "the verse spinner appears late" while `buffering` was being set correctly the whole time: the dock
+  draws its row from `playingVerse` and a seal is only "active" when `playingElement` matches, so the
+  flag was true and invisible. `publishNowPlaying` publishes nothing without a surah. Before tuning
+  *when* a flag is set, check that something on screen actually reads it — and that the surface it
+  needs (`playingVerse`, `playingElement`) is set in the same breath. The claim must also be
+  **withdrawn** when the run turns out to be empty, or the spinner outlives the run.
+- **A frosted pane over the mushaf paper is not the same pane as over the canvas.** `ScreenFrame`
+  keeps the header and `overlay` outside the body's backdrop source, so frost there samples the
+  **page** — cream in light mode. Frost tints alone leave white text on a pale sage field (~2:1); the
+  notice card therefore adds `scrim` *under* its content. `GlassSurface` has no scrim to fall back on
+  and would have been wrong for a card that must be read in four seconds.
 
 ## 11. Conventions (condensed — full rules in `../AGENTS.md`)
 

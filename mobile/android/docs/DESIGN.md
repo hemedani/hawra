@@ -759,6 +759,44 @@ geometry cannot disagree.
 (empty / loading / failed / offline). The skeleton is static (no shimmer loop); an error is a
 danger-tinted notice with retry, never bare text. Never leave a blank list.
 
+### 9.8 Transient notices (`ui/components/NoticeBanner.kt`)
+
+One floating glass card, **at the top of the screen**, gone in `HawraaDuration.NOTICE` (4 s). It
+replaces the platform `Toast` outright, and for two reasons that are not cosmetic: a `Toast` is
+drawn by the system window, so it cannot be set in **Estedad**, and it always appears at the
+**bottom**, over the dock — where the reader is already looking.
+
+```
+╭──────────────────────────────────────────╮
+│  ◍ ⤓   فایل صوتی ذخیره نشد              │  ← filled accent disc, glyph in `onAccent`
+│        پخش ادامه دارد، اما دفعۀ بعد…     │  ← title `titleSmall` / body `bodySmall`, Estedad
+│  ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬                   │  ← drain: `accent` @ 70 % on `track`, 2 dp, inset
+╰──────────────────────────────────────────╯
+```
+
+- **Two lines, not one.** The halves answer different questions: what happened (title) and what it
+  means for the reader (body). A single sentence about a failed download reads like an error; this
+  reads like a status.
+- **Frosted, not plain glass.** `FrostedSurface(radius.lg, softElevation = Float)` — the same
+  surface as the header beside it. It sits above the header *and* the page.
+- **A scrim under the text, because the frost samples the page.** `ScreenFrame` keeps the header
+  and the overlay outside the body's backdrop source, so a pane there blurs the **page** — cream in
+  light mode. Frost alone would put white text on a pale sage field, well under the 4.5:1 §11 asks
+  for. `scrim` (black 35 %) goes *under* the content and over the frost: still glass, still
+  translucent at the edges, but dark enough to read in four seconds. This is the one place a
+  `GlassSurface` would have been wrong: it has no scrim to fall back on.
+- **The accent names the subject, it does not mark the current thing.** A 36 dp filled `accent`
+  disc with the glyph knocked out in `onAccent` — the dock's selected-disc recipe, reused. Not a
+  wash: chrome sits on a dark field in both themes, so `accentTeal` would sink into the card in
+  light mode and a white-on-white wash is no disc at all. Not `danger` either — the verse does
+  play, it just will not be kept.
+- **The drain is a measure, not a progress bar.** `bars.seekerTrack` tall, inset by `spacing.lg`
+  and fully rounded, so it runs out inside the card instead of bleeding off a corner. Under reduced
+  motion the bar is omitted rather than frozen — a bar that never moves reads as stuck.
+- The whole card is the dismiss target (`Role.Button`); no close button competes with the message.
+- `AudioNoticeHost` holds one notice at a time, and `key(generation)` restarts the drain when the
+  same kind of notice repeats — the reader's gesture was new even if the message was not.
+
 ---
 
 ## 10. Screen specifications
@@ -832,6 +870,12 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
 - The dock is always present; the action box only while something is selected. With a layout preset
   active the primary action reads **"پخش با چیدمان"** and plays the layout's recipe from the tapped
   verse (D41).
+- **A seal answers on the frame it is tapped.** Both seals take their element's identity
+  synchronously (`showLoading`), so the spinner/wave appears before any disk check, manifest call or
+  queue build — a verse and a translation behave identically, and a reader never presses twice. When
+  a run turns out to have nothing to play, the claim is withdrawn rather than left spinning. Audio
+  that could not be **kept** says so in a transient notice at the top of the screen (§9.8) — the
+  verse still plays, so this is a status, not a failure to dismiss.
 
 ### 10.2 Home
 
