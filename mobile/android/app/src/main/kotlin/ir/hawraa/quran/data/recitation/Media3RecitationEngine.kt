@@ -198,6 +198,7 @@ class Media3RecitationEngine @Inject constructor(
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _state.update { it.copy(isPlaying = isPlaying) }
+            effects.setAmbientActive(isPlaying)
             syncEffects()
         }
 
@@ -230,10 +231,15 @@ class Media3RecitationEngine @Inject constructor(
                 Player.STATE_BUFFERING -> {
                     val buffering = !isCurrentLocal()
                     _state.update { it.copy(buffering = buffering) }
+                    // Loading is still the same run: the bed must not hear an open phase as a pause.
+                    effects.setAmbientActive(true)
                 }
                 Player.STATE_READY -> _state.update { it.copy(buffering = false, failed = false) }
-                Player.STATE_ENDED -> _state.update {
-                    it.copy(ended = true, isPlaying = false, buffering = false)
+                Player.STATE_ENDED -> {
+                    _state.update {
+                        it.copy(ended = true, isPlaying = false, buffering = false)
+                    }
+                    effects.setAmbientActive(false)
                 }
 
                 else -> Unit
@@ -267,6 +273,7 @@ class Media3RecitationEngine @Inject constructor(
             // Exhausted (or never had a chain): surfaced as state, not thrown. A dropped connection
             // must not crash the reader, and pressing play again is a legitimate retry.
             _state.update { it.copy(failed = true, buffering = false, isPlaying = false) }
+            effects.setAmbientActive(false)
             syncEffects()
         }
     }
@@ -443,6 +450,7 @@ class Media3RecitationEngine @Inject constructor(
                 origin = AudioOrigin.of(startUri),
             )
         }
+        effects.setAmbientActive(playWhenReady)
         syncEffects()
     }
 
@@ -495,6 +503,7 @@ class Media3RecitationEngine @Inject constructor(
         // A juz file resumes where it stopped, so the position is worth keeping across the pause
         // that a dropped Bluetooth connection or a backgrounded screen leaves behind.
         rememberPosition(exo)
+        effects.setAmbientActive(false)
         exo.pause()
     }
 

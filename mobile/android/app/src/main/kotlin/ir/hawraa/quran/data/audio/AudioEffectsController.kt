@@ -7,12 +7,15 @@ import androidx.media3.exoplayer.ExoPlayer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import ir.hawraa.quran.domain.audio.AudioEnhancerSettings
 import ir.hawraa.quran.domain.audio.AudioEffectsState
+import ir.hawraa.quran.domain.audio.shouldAmbientPlay
 import ir.hawraa.quran.domain.audio.volumeAmplitude
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,12 +25,13 @@ import kotlinx.coroutines.launch
 data class EnhancerStatus(val available: Boolean = false, val reason: String? = null)
 
 /**
- * Owns the two audio treatments and keeps them following the transport.
+ * Owns the two audio treatments, with deliberately different lifecycles.
  *
  * The enhancer attaches to the track player's real audio session and is released the
- * moment it is switched off or playback stops, so it never colours audio the listener
- * did not ask for. The ambient player is paused rather than released on a pause (a
- * pause is usually momentary) and released on stop or teardown.
+ * moment playback stops, so it never colours audio the listener did not ask for. The
+ * ambient bed follows the *recitation run*: it runs through loading, verse changes and
+ * a spoken translation, but stops when the run is paused or ends. A short grace covers
+ * the silence between two cues so switching never produces an audible cut.
  */
 @Singleton
 class AudioEffectsController @Inject constructor(
@@ -46,6 +50,10 @@ class AudioEffectsController @Inject constructor(
     private var player: ExoPlayer? = null
     private var sessionId: Int = 0
     private var playbackActive = false
+    private var ambientActive = false
+    private var ambientHeld = false
+    private var bedStopped = false
+    private var stopJob: Job? = null
 
     init {
         scope.launch {
@@ -65,17 +73,19 @@ class AudioEffectsController @Inject constructor(
             }
             applyVolume()
             if (playbackActive) applyEnhancer() else detachEnhancer()
-            if (playbackActive) applyTone()
+            applyTone()
         }
     }
 
-    /** The engine is going away: give the effect and the ambient player back. */
+    /** The engine is going away: the run is over, so the bed ends with it. */
     override fun unbind() {
         main.post {
             player = null
             playbackActive = false
+            ambientActive = false
+            ambientHeld = false
             detachEnhancer()
-            tonePlayer.release()
+            applyTone()
         }
     }
 
@@ -99,31 +109,72 @@ class AudioEffectsController @Inject constructor(
         main.post { applyTone() }
     }
 
+    /** An explicit stop from the reader ends the bed immediately, with no grace. */
+    fun stopAmbient() {
+        main.post {
+            bedStopped = true
+            ambientActive = false
+            ambientHeld = false
+            stopJob?.cancel()
+            applyTone()
+        }
+    }
+
+    /** Called by the engine when the run starts, loads, pauses or ends. */
+    override fun setAmbientActive(active: Boolean) {
+        main.post {
+            if (active) bedStopped = false
+            ambientActive = active
+            scheduleAmbient()
+        }
+    }
+
+    /** A spoken translation inside the run keeps the bed alive across a cleared engine. */
+    override fun setAmbientHeld(held: Boolean) {
+        main.post {
+            ambientHeld = held
+            scheduleAmbient()
+        }
+    }
+
+    /**
+     * A false from the transport is often just the gap between two cues. Wait a beat before
+     * ending the bed, and cancel that wait if the next cue arrives — switching verses must
+     * never be heard as a dropout.
+     */
+    private fun scheduleAmbient() {
+        stopJob?.cancel()
+        if (ambientActive || ambientHeld) {
+            applyTone()
+        } else {
+            stopJob = scope.launch {
+                delay(AMBIENT_STOP_GRACE_MS)
+                main.post { applyTone() }
+            }
+        }
+    }
+
     fun setVolume(percent: Int) {
         repository.setVolume(percent)
         main.post { applyVolume() }
     }
 
-    /** Idempotent; the engine's state listener may call it freely. */
+    /** Idempotent; the engine's state listener may call it freely. The bed ignores it. */
     override fun syncPlayback(playing: Boolean) {
         main.post {
             if (playing == playbackActive) return@post
             playbackActive = playing
-            if (playing) {
-                applyEnhancer()
-                applyTone()
-            } else {
-                tonePlayer.pause()
-            }
+            if (playing) applyEnhancer() else detachEnhancer()
         }
     }
 
-    /** Stop/teardown: the effects must not outlive the audio they shape. */
+    /** A cleared engine loses the enhancer; the bed gets the same short grace as a pause. */
     override fun releaseTransport() {
         main.post {
             playbackActive = false
+            ambientActive = false
             detachEnhancer()
-            tonePlayer.release()
+            scheduleAmbient()
         }
     }
 
@@ -139,7 +190,7 @@ class AudioEffectsController @Inject constructor(
         val current = repository.state.value
         applyVolume()
         if (current.enhancer.enabled && playbackActive) applyEnhancer() else detachEnhancer()
-        if (playbackActive) applyTone()
+        applyTone()
     }
 
     private fun applyVolume() {
@@ -173,6 +224,14 @@ class AudioEffectsController @Inject constructor(
 
     private fun applyTone() {
         val current = repository.state.value
-        tonePlayer.apply(current.toneId, current.toneLevel, playbackActive)
+        if (shouldAmbientPlay(current.toneLevel, ambientActive, ambientHeld, bedStopped)) {
+            tonePlayer.apply(current.toneId, current.toneLevel)
+        } else {
+            tonePlayer.stop()
+        }
+    }
+
+    private companion object {
+        const val AMBIENT_STOP_GRACE_MS = 400L
     }
 }

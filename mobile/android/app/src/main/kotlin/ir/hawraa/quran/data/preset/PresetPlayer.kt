@@ -1,5 +1,7 @@
 package ir.hawraa.quran.data.preset
 
+import ir.hawraa.quran.data.audio.NoOpPlaybackEffects
+import ir.hawraa.quran.data.audio.PlaybackEffects
 import ir.hawraa.quran.data.recitation.PlaybackState
 import ir.hawraa.quran.data.recitation.RecitationEngine
 import ir.hawraa.quran.data.recitation.SpeechEngine
@@ -102,6 +104,7 @@ class PresetPlayer @Inject constructor(
     @Main private val main: CoroutineDispatcher,
     @ApplicationScope private val scope: CoroutineScope,
     private val mediaProvisioner: MediaAudioProvisioner = MediaAudioProvisioner { _, _, _, _, _, _ -> null },
+    private val effects: PlaybackEffects = NoOpPlaybackEffects,
 ) {
     private val _state = MutableStateFlow(PresetPlaybackState())
     val state: StateFlow<PresetPlaybackState> = _state.asStateFlow()
@@ -436,8 +439,15 @@ class PresetPlayer @Inject constructor(
             // A text-only cue has no audio to report: clear the engine so the page's wave reads
             // "no duration" (sweep) instead of the previous cue's stale position, then speak.
             _state.update { it.copy(buffering = false, speakingTts = true, audioPrepared = false) }
+            // The engine goes quiet for this step, but the run does not end: hold the ambient bed
+            // across the clear and let it go when the utterance finishes, errors or is cancelled.
+            effects.setAmbientHeld(true)
             withContext(main) { engine.clear() }
-            speech.speak(cue.text, cue.languageCode, cue.speed)
+            try {
+                speech.speak(cue.text, cue.languageCode, cue.speed)
+            } finally {
+                effects.setAmbientHeld(false)
+            }
             return true
         }
         val global = AyahNumbering.globalAyah(cue.surah, cue.ayah) ?: return false

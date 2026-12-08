@@ -5,6 +5,9 @@ import ir.hawraa.quran.domain.audio.DEFAULT_TONE_ID
 import ir.hawraa.quran.domain.audio.DEFAULT_VOLUME
 import ir.hawraa.quran.domain.audio.EnhancerRange
 import ir.hawraa.quran.domain.audio.TONE_MAX
+import ir.hawraa.quran.domain.audio.TONE_CREDITS
+import ir.hawraa.quran.domain.audio.TONES
+import ir.hawraa.quran.domain.audio.ToneKind
 import ir.hawraa.quran.domain.audio.VOLUME_MAX
 import ir.hawraa.quran.domain.audio.bassWeight
 import ir.hawraa.quran.domain.audio.buildToneWav
@@ -16,6 +19,8 @@ import ir.hawraa.quran.domain.audio.normalizeVolume
 import ir.hawraa.quran.domain.audio.parseStoredEnhancer
 import ir.hawraa.quran.domain.audio.parseToneId
 import ir.hawraa.quran.domain.audio.patchEnhancer
+import ir.hawraa.quran.domain.audio.shouldAmbientPlay
+import ir.hawraa.quran.domain.audio.toneAssetName
 import ir.hawraa.quran.domain.audio.serializeEnhancer
 import ir.hawraa.quran.domain.audio.toneAmplitude
 import ir.hawraa.quran.domain.audio.trebleWeight
@@ -150,5 +155,36 @@ class AudioEffectsTest {
         val room = buildToneWav("room", sampleRate = 8_000, seconds = 1, seed = 1)
         val rain = buildToneWav("rain", sampleRate = 8_000, seconds = 1, seed = 1)
         assertFalse(room.contentEquals(rain))
+    }
+
+    @Test
+    fun all_seven_pejvak_beds_are_available() {
+        assertEquals(
+            listOf("room", "rain", "forest", "river", "ocean", "wind", "birds"),
+            TONES.map { it.id },
+        )
+        assertEquals(1, TONES.count { it.kind == ToneKind.Generated })
+        assertEquals(6, TONES.count { it.kind == ToneKind.Recorded })
+    }
+
+    @Test
+    fun recorded_beds_have_a_bundled_asset_and_a_credit() {
+        TONES.filter { it.kind == ToneKind.Recorded }.forEach { tone ->
+            assertEquals("tones/${tone.id}.mp3", toneAssetName(tone.id))
+            assertTrue("${tone.id} needs a licence credit", TONE_CREDITS.containsKey(tone.id))
+        }
+        assertEquals(null, toneAssetName("room"))
+        for (id in listOf("forest", "river", "birds")) {
+            assertEquals(id, parseToneId(id))
+        }
+    }
+
+    @Test
+    fun the_bed_follows_the_run_but_not_a_moment_of_silence_inside_it() {
+        assertTrue(shouldAmbientPlay(35, active = true, held = false, explicitlyStopped = false))
+        assertTrue(shouldAmbientPlay(35, active = false, held = true, explicitlyStopped = false))
+        assertFalse(shouldAmbientPlay(35, active = false, held = false, explicitlyStopped = false))
+        assertFalse(shouldAmbientPlay(0, active = true, held = true, explicitlyStopped = false))
+        assertFalse(shouldAmbientPlay(35, active = true, held = true, explicitlyStopped = true))
     }
 }

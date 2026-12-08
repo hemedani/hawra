@@ -9,12 +9,42 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+/** How a bed gets its bytes: generated on device, or a bundled field recording. */
+enum class ToneKind { Generated, Recorded }
+
+/** One selectable ambient bed. Display names and hints stay in string resources. */
+data class AmbientTone(
+    val id: String,
+    val kind: ToneKind,
+    val seconds: Int? = null,
+    val seed: Int? = null,
+)
+
+/** Attribution for a bundled recording; shown in the picker, never shortened away. */
+data class ToneCredit(val work: String, val artist: String, val licence: String)
+
 /**
- * Ambient bed played under the recitation (port of Pejvak's `ToneCatalogue`, cut
- * down to tones this app can synthesise itself — no recorded assets, so the bed
- * stays offline and licence-clean). Pure, deterministic and testable.
+ * The full Pejvak ambience catalogue, offline and licence-clean: one generated room
+ * tone plus six recorded beds bundled in `assets/tones/`. Pure and testable.
  */
-val TONES: List<String> = listOf("room", "rain", "wind", "ocean")
+val TONES: List<AmbientTone> = listOf(
+    AmbientTone("room", ToneKind.Generated, seconds = 4, seed = 0x9e3779b9.toInt()),
+    AmbientTone("rain", ToneKind.Recorded),
+    AmbientTone("forest", ToneKind.Recorded),
+    AmbientTone("river", ToneKind.Recorded),
+    AmbientTone("ocean", ToneKind.Recorded),
+    AmbientTone("wind", ToneKind.Recorded),
+    AmbientTone("birds", ToneKind.Recorded),
+)
+
+val TONE_CREDITS: Map<String, ToneCredit> = mapOf(
+    "rain" to ToneCredit("Rain on leaves", "Gravity Sound", "CC BY 4.0"),
+    "forest" to ToneCredit("2020-04-28 deciduous forest", "Strebo7", "CC BY-SA 4.0"),
+    "river" to ToneCredit("James River Rapids 1", "Jarrod Stanley", "CC0"),
+    "ocean" to ToneCredit("Ocean Waves on a Tropical Beach", "Jarrod Stanley", "CC0"),
+    "wind" to ToneCredit("Windy day", "Gravity Sound", "CC BY 4.0"),
+    "birds" to ToneCredit("Dawn chorus at Glencairnie, Craigmore", "DivyaCM", "CC BY 4.0"),
+)
 
 const val DEFAULT_TONE_ID: String = "room"
 const val TONE_MAX: Int = 100
@@ -33,10 +63,30 @@ val TONE_TARGET_RMS_DB: Double = 20 * log10(TONE_TARGET_RMS)
 const val TONE_FLOOR_DB: Double = -75.0
 const val TONE_CEILING_DB: Double = -30.0
 
-fun findTone(id: String?): String? = TONES.firstOrNull { it == id }
+fun findTone(id: String?): AmbientTone? = TONES.firstOrNull { it.id == id }
 
 /** A tone removed from the catalogue degrades to the default, never to a dead control. */
-fun parseToneId(value: String?): String = findTone(value) ?: DEFAULT_TONE_ID
+fun parseToneId(value: String?): String = findTone(value)?.id ?: DEFAULT_TONE_ID
+
+/** The bundled recording for a recorded bed, or null for the generated one. */
+fun toneAssetName(id: String): String? =
+    if (findTone(id)?.kind == ToneKind.Recorded) "tones/$id.mp3" else null
+
+fun describeCredits(): String = TONE_CREDITS.values
+    .joinToString(" \u00b7 ") { "${it.work} \u2014 ${it.artist} (${it.licence})" }
+
+/**
+ * The bed follows the recitation run, not every silent frame inside it.
+ *
+ * `active` is the run (playing or loading); `held` covers a spoken translation whose
+ * engine is momentarily cleared. A pause, a finished run or an explicit stop ends it.
+ */
+fun shouldAmbientPlay(
+    level: Int,
+    active: Boolean,
+    held: Boolean,
+    explicitlyStopped: Boolean,
+): Boolean = level > 0 && !explicitlyStopped && (active || held)
 
 /** Where a generated tone's bytes live in the cache. Regenerable, so reclaimable. */
 fun toneFileName(id: String): String = "tone-$id.wav"

@@ -111,12 +111,7 @@ class RecitationEngineTest {
     }
 
     /** The engine's audio treatments are Android-only; the queue logic needs none of them. */
-    private object NoOpPlaybackEffects : PlaybackEffects {
-        override fun bind(player: ExoPlayer, sessionId: Int) = Unit
-        override fun unbind() = Unit
-        override fun syncPlayback(playing: Boolean) = Unit
-        override fun releaseTransport() = Unit
-    }
+    private object NoOpPlaybackEffects : PlaybackEffects by ir.hawraa.quran.data.audio.NoOpPlaybackEffects
 
     @After
     fun tearDown() {

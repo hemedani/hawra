@@ -1,5 +1,8 @@
 package ir.hawraa.quran
 
+import androidx.media3.exoplayer.ExoPlayer
+import ir.hawraa.quran.data.audio.NoOpPlaybackEffects
+import ir.hawraa.quran.data.audio.PlaybackEffects
 import ir.hawraa.quran.data.preset.PresetPlaybackListener
 import ir.hawraa.quran.data.preset.PresetPlayer
 import ir.hawraa.quran.data.recitation.PlaybackState
@@ -707,6 +710,7 @@ class PresetPlayerTest {
         speech: FakeSpeech,
         guyaUrl: String?,
         mediaProvisioner: MediaAudioProvisioner = MediaAudioProvisioner { _, _, _, _, _, _ -> null },
+        effects: PlaybackEffects = NoOpPlaybackEffects,
     ): PresetPlayer {
         val player = PresetPlayer(
             engine = engine,
@@ -718,6 +722,7 @@ class PresetPlayerTest {
             main = mainDispatcher(),
             scope = playerScope(),
             mediaProvisioner = mediaProvisioner,
+            effects = effects,
         )
         player.load(
             sequence = PresetSequenceBuilder.build(translationRecipe, listOf(verse(1, 1))),
@@ -918,5 +923,37 @@ class PresetPlayerTest {
         assertTrue(player.state.value.speakingTts)
         assertFalse(player.state.value.buffering)
         assertFalse(player.state.value.audioPrepared)
+    }
+
+    private class RecordingEffects : PlaybackEffects {
+        val holds = mutableListOf<Boolean>()
+        override fun bind(player: ExoPlayer, sessionId: Int) = Unit
+        override fun unbind() = Unit
+        override fun syncPlayback(playing: Boolean) = Unit
+        override fun releaseTransport() = Unit
+        override fun setAmbientActive(active: Boolean) = Unit
+        override fun setAmbientHeld(held: Boolean) {
+            holds += held
+        }
+    }
+
+    @Test
+    fun a_text_only_translation_holds_the_bed_until_the_voice_finishes() = runTest {
+        val effects = RecordingEffects()
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val player = translationPlayer(engine, speech, guyaUrl = null, effects = effects)
+        advanceUntilIdle()
+
+        player.play()
+        advanceUntilIdle()
+
+        assertEquals(listOf(true), effects.holds)
+        assertTrue(player.state.value.speakingTts)
+
+        speech.finishUtterance()
+        advanceUntilIdle()
+
+        assertEquals(listOf(true, false), effects.holds)
     }
 }
