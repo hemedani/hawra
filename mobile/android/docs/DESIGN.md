@@ -476,7 +476,13 @@ depends on blur.
   rounded triangle, never a Material play glyph. A borrowed duotone pack is still forbidden on the
   reading surface: at 15 dp a two-tone glyph collapses into a smudge. Chrome — header, dock, sheets
   — still uses `ICON_GLYPHS` and nothing else.
-- **`quickMove` is the one drawn glyph in the chrome catalog** (round 5, D54): three horizontal
+- **`zen` is a drawn glyph in the chrome catalog** (round 10, D88): a sun resting on a still horizon,
+  the entry inside the featured verse card. Like `translationName` it is a semantic key in
+  `ICON_GLYPHS`, and its construction rules live in `ICONS.md`.
+- **`translationName` is a drawn glyph in the chrome catalog** (round 9, D84): an open book over a
+  nameplate, marking the layer name above a player translation. It is the second drawn chrome glyph,
+  after `quickMove`, and its construction rules live in `ICONS.md` at the module root.
+- **`quickMove` is a drawn glyph in the chrome catalog** (round 5, D54): three horizontal
   rules crossed by a needle with a diamond knot at its crossing — a map with a pin, not a compass and
   not an arrow (both read as "navigate away"). It is built as an `ImageVector` in `Icon.kt` beside the
   imports, because the core set has no glyph for "go to a place in this book".
@@ -747,11 +753,24 @@ geometry cannot disagree.
   **not** a filled accent disc and **not** set in the mushaf face — three filled accent objects in
   one row, or a calligraphic «۱» at 19 sp, both read as mistakes.
 - **FeaturedVerseCard** (`ui/screens/player/PlayerContent.kt`): the verse on an opaque `quran.page`
-  inside a glass frame; the translation is separated by the mushaf hairline. A juz track has no
-  featured verse.
+  inside a glass frame; the translation is separated by the mushaf hairline and carries its layer's
+  short name in Estedad beside `translationName`, the drawn book-and-nameplate mark. The frame
+  animates its own size and crossfades its text when the verse or translation changes, and a drawn
+  `zen` mark in its corner opens zen mode. A juz track has no featured verse.
+- **Zen mode** (plan 16 D87): a state of the full player, not a screen. The featured card grows into
+  the space the chrome gives back; header, status, origin, transport, sound rows and options fade
+  and slide out together. Only the verse, the translation currently sounding, the progress bar and
+  a close button remain; that button returns to the normal player with the reverse motion. Every
+  transition is gated by `useMotionEnabled()`.
 - **LevelSliderRow / GainSliderRow** (`ui/components/player/PlayerParts.kt`): the sound controls.
   Both draw the `WaveSlider` track; the level row is a 0…100 percentage (volume, ambient bed), the
-  gain row a signed dB band for the enhancer. Values read out on the header row.
+  gain row a signed dB band for the enhancer. Values read out on the header row. A level row whose
+  header opens a picker (the ambient bed) makes the whole header the target and ends in a chevron —
+  a clickable word alone is a 20 dp strip nobody finds.
+- **AmbientToneSheet** (`ui/screens/player/AmbientToneSheet.kt`): the seven-bed picker, a glass sheet
+  whose rows carry a per-tone drawn crest, the tone's own name + hint, and an accent check on the one
+  sounding; the level slider and the recording credits share the sheet. The inline player row names
+  the *selected* bed, never the category.
 
 ### 9.7 States
 
@@ -1020,16 +1039,21 @@ surface appearing over it.
   There is no hero tile, numeral or playing equaliser: the reciter, preset and audio origin already
   appear where they act, so repeating them here only pushed the name off-centre.
 - **Body:** optional featured verse card (opaque page inside glass, the translation under the mushaf
-  hairline), the wave scrubber with its clocks, status line, transport, then the sound controls:
-  volume and ambient-bed `WaveSlider`s, the four ambient tone chips, and two short rows of action
-  chips (speed + repeat; enhancer + download). Reciters, presets and "پخش تا" follow; "پخش تا" is
-  absent on a juz track, which has no verse to stop at.
+  hairline with its layer's name and drawn mark), the wave scrubber with its clocks, status line,
+  transport, then the sound controls: the volume `WaveSlider` and an ambient-bed row that names the
+  sounding bed and opens the seven-tone picker. The action chips are speed alone, then enhancer +
+   download; presets and "پخش تا" follow. There is **no reciter list and no repeat-verse chip** here —
+   those controls were meaningless in the player (plan 15 D80). "پخش تا" is absent on a juz track,
+   which has no verse to stop at. The `zen` mark in the card opens zen mode, which leaves only that
+   card, the progress bar and a close button that returns here (plan 16 D87).
 - **The card follows the voice.** The featured translation is the layer currently sounding
   (`activeTextKey`), defaulting to Ansarian; text and audio never disagree.
 - **Audio enhancement** is cross-cutting (`data/audio/AudioEffectsController`, the `PlaybackEffects`
   the engine binds to). Volume rides the player's own session; the enhancer is a native
   `Equalizer` + `LoudnessEnhancer` (a device that refuses it still plays, and the sheet says so);
-  the ambient bed is a second looping player that keeps a Bluetooth route awake. The
+  the ambient bed is a second looping player that keeps a Bluetooth route awake and follows the
+  **recitation run**: it runs through loading, verse changes and spoken translations (a short grace
+  covers the gap between cues) but stops when the run is paused or ends (plan 16 D85). The
   `AudioEnhancerSheet` edits loudness boost, bass and treble in dB. A signed gain label is
   LTR-isolated so `+4.0 dB` never renders as `dB 4.0+` in a Persian row, and the speed pill's
   number+`×` is LTR-isolated for the same reason (`PlaybackSpeed.label`).
@@ -1259,6 +1283,11 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
   carries the layer's name and its seal, so nothing on the page needs a kind/medium glyph.
 - **Ornament:** `ui/quran/Ornament.kt` holds every motif the page draws — khatam, diamond, boteh,
   cartouche — so the plate, the rules and the frame come from one hand.
+- **Ambient beds:** `assets/tones/{rain,forest,river,ocean,wind,birds}.mp3` are Pejvak's field
+  recordings (work, artist and licence in the picker's `player_tone_credits` line from
+  `TONE_CREDITS`); the seventh bed, `room`, is generated into `cacheDir` at 22.05 kHz. No bed is
+  fetched. Recordings play straight from the APK via a local `asset:///` URI — no copy, no decode on
+  the main thread (plan 15 D83).
 - Canvas blooms and the auth medallion are drawn in code — no image assets.
 - **Sacred text is never fetched at runtime.** It ships with the app and is never modified by code.
 
