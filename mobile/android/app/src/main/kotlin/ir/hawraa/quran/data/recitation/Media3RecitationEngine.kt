@@ -190,6 +190,11 @@ class Media3RecitationEngine @Inject constructor(
         return exo.getMediaItemAt(index).localConfiguration?.uri?.toString()
     }
 
+    private fun isCurrentLocal(): Boolean {
+        val index = player?.currentMediaItemIndex ?: -1
+        return resolvedUrl(index)?.startsWith(FILE_SCHEME) == true
+    }
+
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _state.update { it.copy(isPlaying = isPlaying) }
@@ -203,9 +208,16 @@ class Media3RecitationEngine @Inject constructor(
             // only when a queue was armed, so a run that fell back on verse 3 still told the reader
             // "our server" for verse 9 — the one thing the dock's honesty rule exists to prevent.
             // A null item is a playlist reset, which says nothing about the origin: keep the last one.
-            val origin = mediaItem?.localConfiguration?.uri?.toString()?.let(AudioOrigin::of)
+            val uri = mediaItem?.localConfiguration?.uri?.toString()
+            val origin = uri?.let(AudioOrigin::of)
             _state.update {
-                it.copy(index = index, ended = false, failed = false, origin = origin ?: it.origin)
+                it.copy(
+                    index = index,
+                    ended = false,
+                    failed = false,
+                    buffering = if (uri?.startsWith(FILE_SCHEME) == true) false else it.buffering,
+                    origin = origin ?: it.origin,
+                )
             }
             // A download can land while the run is playing. Take it for the verses still ahead, so
             // the queue settles onto disk without touching the one that is already sounding.
@@ -215,7 +227,10 @@ class Media3RecitationEngine @Inject constructor(
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
-                Player.STATE_BUFFERING -> _state.update { it.copy(buffering = true) }
+                Player.STATE_BUFFERING -> {
+                    val buffering = !isCurrentLocal()
+                    _state.update { it.copy(buffering = buffering) }
+                }
                 Player.STATE_READY -> _state.update { it.copy(buffering = false, failed = false) }
                 Player.STATE_ENDED -> _state.update {
                     it.copy(ended = true, isPlaying = false, buffering = false)
@@ -389,11 +404,13 @@ class Media3RecitationEngine @Inject constructor(
         playWhenReady: Boolean,
     ) {
         val target = startIndex.coerceIn(0, tracks.lastIndex)
+        val urls = tracks.map(::urlFor)
+        val startUri = urls[target]
         val exo = ensurePlayer()
         exo.setMediaItems(
-            tracks.map { track ->
+            tracks.mapIndexed { index, track ->
                 MediaItem.Builder()
-                    .setUri(urlFor(track))
+                    .setUri(urls[index])
                     .setMediaId(track.key)
                     .build()
             },
@@ -420,12 +437,10 @@ class Media3RecitationEngine @Inject constructor(
                 ended = false,
                 failed = false,
                 isPlaying = playWhenReady,
-                // Arming is *loading*, not playing. Reporting `buffering = false` here cleared the
-                // spinner the reader had just been shown and claimed a pause button for audio that
-                // had not started — and it is what made the first second of a local verse look like
-                // a dead button. The first STATE_READY is what clears it.
-                buffering = playWhenReady,
-                origin = AudioOrigin.of(urlFor(tracks[target])),
+                // Network tracks are opening; local `file://` tracks are already on the device and
+                // open within frames without showing a loading spinner (D74).
+                buffering = playWhenReady && !startUri.startsWith(FILE_SCHEME),
+                origin = AudioOrigin.of(startUri),
             )
         }
         syncEffects()
@@ -471,7 +486,7 @@ class Media3RecitationEngine @Inject constructor(
         fallbackCursors.clear()
         servedUrls.clear()
         exo.prepare()
-        _state.update { it.copy(failed = false, buffering = true) }
+        _state.update { it.copy(failed = false, buffering = !isCurrentLocal()) }
         AudioTrace.event("retry: the reader pressed play on a failed run")
     }
 
@@ -507,6 +522,7 @@ class Media3RecitationEngine @Inject constructor(
                 index = index,
                 ended = false,
                 failed = false,
+                buffering = if (landed?.startsWith(FILE_SCHEME) == true) false else it.buffering,
                 origin = landed?.let(AudioOrigin::of) ?: it.origin,
             )
         }

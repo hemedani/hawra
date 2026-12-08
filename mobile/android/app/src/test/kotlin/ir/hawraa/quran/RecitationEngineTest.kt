@@ -252,6 +252,31 @@ class RecitationEngineTest {
     }
 
     @Test
+    fun arming_a_local_file_run_does_not_report_buffering() {
+        disk.land(FakeLocalAudio.RECITER, surah = 1, ayah = 1)
+
+        engine.setQueue(tracks(3), startIndex = 0, playWhenReady = true)
+
+        val state = engine.state.value
+        assertEquals(AudioOrigin.DISK, state.origin)
+        assertTrue(state.isPlaying)
+        assertFalse(state.buffering)
+    }
+
+    @Test
+    fun seeking_to_a_newly_landed_local_file_clears_buffering() {
+        engine.setQueue(tracks(3), startIndex = 0, playWhenReady = true)
+        assertTrue(engine.state.value.buffering)
+
+        disk.land(FakeLocalAudio.RECITER, surah = 1, ayah = 2)
+        engine.seekToIndex(1, play = true)
+
+        val state = engine.state.value
+        assertEquals(AudioOrigin.DISK, state.origin)
+        assertFalse(state.buffering)
+    }
+
+    @Test
     fun start_index_is_clamped_into_the_queue() {
         engine.setQueue(tracks(3), startIndex = 99, playWhenReady = false)
         assertEquals(2, engine.state.value.index)
