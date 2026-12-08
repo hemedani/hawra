@@ -13,7 +13,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import ir.hawraa.quran.data.quran.QuranContentRepository
@@ -30,6 +32,7 @@ import ir.hawraa.quran.ui.recitation.PlayerPreset
 import ir.hawraa.quran.ui.recitation.PlayerReciter
 import ir.hawraa.quran.ui.recitation.PlayerUi
 import ir.hawraa.quran.ui.recitation.PlayerVerse
+import ir.hawraa.quran.ui.screens.player.AmbientToneBody
 import ir.hawraa.quran.ui.screens.player.AudioEnhancerBody
 import ir.hawraa.quran.ui.screens.player.NowPlayingSheet
 import ir.hawraa.quran.ui.screens.player.PlayerContent
@@ -120,6 +123,8 @@ class NowPlayingScreenshotTest {
                     ayah = v.ayah,
                     page = verse.first,
                     arabic = v.textUthmani,
+                    translationNameFa = "انصاریان",
+                    translationNameEn = "Ansarian",
                     translation = v.translations.firstOrNull()?.text
                         ?: if (persian) {
                             "ستایش خداوندی را که پروردگار جهانیان است."
@@ -131,6 +136,8 @@ class NowPlayingScreenshotTest {
             downloadablePage = verse.first,
             fontSizeSp = 30,
             origin = origin,
+            ambientToneId = "forest",
+            ambientLevel = 35,
         )
     }
 
@@ -371,5 +378,92 @@ class NowPlayingScreenshotTest {
     fun enhancer_dark_en() {
         renderEnhancer(ThemeMode.DARK, AppLanguage.ENGLISH)
         capture("player-enhancer-dark-en.png")
+    }
+
+    /** The tone picker body: all seven beds, the level wave and the recording credits. */
+    private fun renderTone(mode: ThemeMode, language: AppLanguage) {
+        composeRule.setContent {
+            LocalizedApp(language) {
+                HawraaTheme(themeMode = mode) {
+                    val tokens = LocalHawraaTokens.current
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(tokens.canvasBase)
+                            .padding(24.dp),
+                    ) {
+                        CompositionLocalProvider(
+                            LocalMotionPreference provides MotionPreference.Reduced,
+                        ) {
+                            AmbientToneBody(
+                                toneId = "birds",
+                                level = 45,
+                                onSelect = {},
+                                onLevel = {},
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun ambient_picker_light_fa() {
+        renderTone(ThemeMode.LIGHT, AppLanguage.PERSIAN)
+        capture("player-ambient-picker-light-fa.png")
+    }
+
+    @Test
+    fun ambient_picker_dark_fa() {
+        renderTone(ThemeMode.DARK, AppLanguage.PERSIAN)
+        capture("player-ambient-picker-dark-fa.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun ambient_picker_light_en() {
+        renderTone(ThemeMode.LIGHT, AppLanguage.ENGLISH)
+        capture("player-ambient-picker-light-en.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun ambient_picker_dark_en() {
+        renderTone(ThemeMode.DARK, AppLanguage.ENGLISH)
+        capture("player-ambient-picker-dark-en.png")
+    }
+
+    /** Zen mode is entered from the mark inside the featured card, then captured at rest. */
+    private fun renderZen(mode: ThemeMode, persian: Boolean) {
+        render(mode, persian, isPlaying = true)
+        composeRule.onNodeWithTag("player-zen-enter").performClick()
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun zen_light_fa() {
+        renderZen(ThemeMode.LIGHT, persian = true)
+        capture("player-zen-light-fa.png")
+    }
+
+    @Test
+    fun zen_dark_fa() {
+        renderZen(ThemeMode.DARK, persian = true)
+        capture("player-zen-dark-fa.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun zen_light_en() {
+        renderZen(ThemeMode.LIGHT, persian = false)
+        capture("player-zen-light-en.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun zen_dark_en() {
+        renderZen(ThemeMode.DARK, persian = false)
+        capture("player-zen-dark-en.png")
     }
 }

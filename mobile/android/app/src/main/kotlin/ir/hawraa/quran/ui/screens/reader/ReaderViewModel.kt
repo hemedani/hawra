@@ -54,6 +54,7 @@ import ir.hawraa.quran.domain.quran.TranslationKeys
 import ir.hawraa.quran.domain.quran.VerseElement
 import ir.hawraa.quran.domain.quran.VerseItem
 import ir.hawraa.quran.domain.quran.VerseLayer
+import ir.hawraa.quran.domain.quran.orNullWhenEnded
 import ir.hawraa.quran.domain.quran.playUntilBoundary
 import ir.hawraa.quran.domain.quran.toRef
 import ir.hawraa.quran.domain.recitation.AyahNumbering
@@ -809,6 +810,9 @@ class ReaderViewModel @Inject constructor(
             queueSurah = null
             queueIsExact = false
         }
+        // The bed is its own track, so only an actual stop ends it. A pause, a verse
+        // change or a TTS step clears the engine without reaching this call.
+        effectsController.stopAmbient()
         nowPlaying.publish(null)
         closePlayer()
         viewModelScope.launch { sessions.finish(completed = false) }
@@ -1629,8 +1633,11 @@ class ReaderViewModel @Inject constructor(
                     // verse empty rather than pointing the highlight at the juz's first ayah.
                     playingVerse = verse?.takeIf { track -> track.servesOneVerse }
                         ?.let { track -> track.surah to track.ayah },
+                    // A finished run is not a pause: release the seal so its next tap starts a
+                    // fresh queue instead of asking the ended player to resume (D86).
                     playingElement = verse?.takeIf { track -> track.servesOneVerse }
-                        ?.let { VerseElement.verse(it.surah, it.ayah) },
+                        ?.let { VerseElement.verse(it.surah, it.ayah) }
+                        .orNullWhenEnded(playback.ended),
                     playingJuz = verse?.juz,
                     origin = playback.origin,
                     activeTextKey = null,
@@ -1747,11 +1754,14 @@ class ReaderViewModel @Inject constructor(
                     // key; plain recitation (and a recitation cue) falls back to Ansarian, then to
                     // whatever the bundle actually carries.
                     val translationKey = recitation.activeTextKey ?: TranslationKeys.ANSARIAN
+                    val layer = contentLayers.firstOrNull { it.key == translationKey }
                     PlayerVerse(
                         surah = item.verse.surah,
                         ayah = item.verse.ayah,
                         page = item.page,
                         arabic = item.verse.textUthmani,
+                        translationNameFa = layer?.shortName(true),
+                        translationNameEn = layer?.shortName(false),
                         translation = item.verse.layerText(translationKey)
                             ?: item.verse.layerText(TranslationKeys.ANSARIAN)
                             ?: item.verse.translations.firstOrNull()?.text,

@@ -156,6 +156,21 @@ data class WaveGeometry(
     val wakeThin: Dp = 1.dp,
     val wakeThick: Dp = 1.5.dp,
     val wakePhaseSpan: Float = 7f,
+    /** The ambient picker's per-tone crest tiles: seven different waters, one recipe. */
+    val toneChipHeight: Dp = 18.dp,
+    val toneWavelengthBase: Dp = 14.dp,
+    val toneWavelengthStep: Dp = 5.dp,
+    val toneCrestBase: Float = 2.4f,
+    val toneCrestStep: Float = 0.6f,
+    val toneScaleStep: Float = 0.18f,
+    val tonePhaseStep: Float = 0.85f,
+    val toneTaper: Dp = 5.dp,
+    val toneStroke: Dp = 1.dp,
+    val toneVariation: Float = 0.5f,
+    val toneAlphaBase: Float = 0.32f,
+    val toneAlphaStep: Float = 0.2f,
+    val toneSelectedSoftAlpha: Float = 0.14f,
+    val toneSelectedBorderAlpha: Float = 0.45f,
 )
 
 /** The player identity tile (DESIGN.md §10.5): hero tile shadow, inner inset and size. */

@@ -42,7 +42,35 @@ data class ContentLayer(
 ) {
     fun displayName(persian: Boolean): String =
         if (persian) nameFa.ifBlank { nameEn } else nameEn.ifBlank { nameFa }
+
+    /** The name without its kind word — the same rule the reader's layer rail uses (D49). */
+    fun shortName(persian: Boolean): String = shortLayerName(displayName(persian))
 }
+
+/**
+ * «ترجمهٔ انصاریان» → «انصاریان», «Translation Muyassar (Arabic)» → «Muyassar».
+ *
+ * The kind is carried by the icon beside a name, so printing it again says the same
+ * thing twice. Shared by the reader's `PageLayer` and the player's translation label.
+ */
+fun shortLayerName(name: String): String {
+    var text = name.trim()
+    KIND_WORDS.firstOrNull { text.startsWith(it, ignoreCase = true) }?.let { word ->
+        // substring, not removePrefix: the match is case-insensitive, removePrefix is not.
+        text = text.substring(word.length).trim()
+    }
+    PAREN_SUFFIX.find(text)?.let { match ->
+        val tag = match.groupValues[1].trim().lowercase()
+        if (tag in LANGUAGE_TAGS) text = text.removeRange(match.range).trim()
+    }
+    return text.ifBlank { name.trim() }
+}
+
+private val KIND_WORDS = listOf(
+    "ترجمهٔ ", "ترجمه ", "تفسیر ", "Translation ", "Tafsir ", "Tarjomeh ",
+)
+private val PAREN_SUFFIX = Regex("""\(([^)]*)\)\s*$""")
+private val LANGUAGE_TAGS = setOf("persian", "arabic", "english", "farsi", "عربی", "فارسی", "انگلیسی")
 
 /** What a content layer is; the asset's `kind` vocabulary. */
 enum class LayerKind(val wire: String) {

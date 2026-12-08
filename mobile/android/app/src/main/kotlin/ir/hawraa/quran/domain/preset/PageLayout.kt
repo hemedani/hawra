@@ -2,6 +2,7 @@ package ir.hawraa.quran.domain.preset
 
 import ir.hawraa.quran.domain.quran.ContentLayer
 import ir.hawraa.quran.domain.quran.LayerKind
+import ir.hawraa.quran.domain.quran.shortLayerName
 
 /**
  * What the arranged page shows, in display order (plan 03 D36).
@@ -43,27 +44,7 @@ data class PageLayer(
      * Falls back to [displayName] when stripping would leave nothing (a layer named only
      * «ترجمه»), so a label is never blank.
      */
-    fun shortName(persian: Boolean): String {
-        var text = displayName(persian).trim()
-        KIND_WORDS.firstOrNull { text.startsWith(it, ignoreCase = true) }?.let { word ->
-            // substring, not removePrefix: the match is case-insensitive, removePrefix is not.
-            text = text.substring(word.length).trim()
-        }
-        PAREN_SUFFIX.find(text)?.let { match ->
-            val tag = match.groupValues[1].trim().lowercase()
-            if (tag in LANGUAGE_TAGS) text = text.removeRange(match.range).trim()
-        }
-        return text.ifBlank { displayName(persian).trim() }
-    }
-
-    private companion object {
-        /** The kind word each catalogue name opens with, longest first. */
-        val KIND_WORDS = listOf(
-            "ترجمهٔ ", "ترجمه ", "تفسیر ", "Translation ", "Tafsir ", "Tarjomeh ",
-        )
-        val PAREN_SUFFIX = Regex("""\(([^)]*)\)\s*$""")
-        val LANGUAGE_TAGS = setOf("persian", "arabic", "english", "farsi", "عربی", "فارسی", "انگلیسی")
-    }
+    fun shortName(persian: Boolean): String = shortLayerName(displayName(persian))
 }
 
 object PageLayout {

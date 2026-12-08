@@ -99,6 +99,9 @@ data class PlayerVerse(
     val page: Int,
     val arabic: String,
     val translation: String?,
+    /** The layer's short name in both scripts, beside the drawn name mark. */
+    val translationNameFa: String? = null,
+    val translationNameEn: String? = null,
 )
 
 /**

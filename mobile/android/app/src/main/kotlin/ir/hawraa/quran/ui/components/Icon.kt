@@ -204,6 +204,67 @@ private val PresetMark: ImageVector = ImageVector.Builder(
     }
 }.build()
 
+/**
+ * The translation name's mark: an open book with a nameplate beneath it.
+ *
+ * The plate is why this is not the stock `book` glyph — it says the line below is a
+ * *name*, not another verse. Drawn in the same 24 dp / 1.7 stroke family as the other
+ * marks here, and kept to two parts so it survives the 13 dp label beside a translation.
+ */
+private val TranslationNameMark: ImageVector = ImageVector.Builder(
+    name = "translationName",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).apply {
+    val ink = SolidColor(Color.Black)
+    path(
+        stroke = ink,
+        strokeLineWidth = 1.7f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ) {
+        moveTo(12f, 7.2f)
+        quadTo(9.2f, 5.6f, 5.2f, 6.2f)
+        lineTo(5.2f, 15.6f)
+        quadTo(9.2f, 15f, 12f, 16.4f)
+        quadTo(14.8f, 15f, 18.8f, 15.6f)
+        lineTo(18.8f, 6.2f)
+        quadTo(14.8f, 5.6f, 12f, 7.2f)
+        close()
+    }
+    path(stroke = ink, strokeLineWidth = 1.7f, strokeLineCap = StrokeCap.Round) {
+        moveTo(7.6f, 19.4f)
+        horizontalLineTo(16.4f)
+    }
+}.build()
+
+/**
+ * The zen mark: a quiet sun resting on a still horizon.
+ *
+ * It is the entry inside the featured verse card, and it is drawn because no stock glyph says
+ * "settle into this verse" — a fullscreen bracket says expand, but not why. Two strokes in the
+ * same 24 dp / 1.7 round family as the other marks, so it stays legible at 13 dp.
+ */
+private val ZenMark: ImageVector = ImageVector.Builder(
+    name = "zen",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).apply {
+    val ink = SolidColor(Color.Black)
+    path(stroke = ink, strokeLineWidth = 1.7f, strokeLineCap = StrokeCap.Round) {
+        moveTo(5.4f, 14.2f)
+        quadTo(12f, 4.4f, 18.6f, 14.2f)
+    }
+    path(stroke = ink, strokeLineWidth = 1.7f, strokeLineCap = StrokeCap.Round) {
+        moveTo(4.2f, 17.4f)
+        horizontalLineTo(19.8f)
+    }
+}.build()
+
 val ICON_GLYPHS: Map<String, ImageVector> = mapOf(
     "play" to Icons.Rounded.PlayArrow,
     "pause" to Icons.Rounded.Pause,
@@ -233,6 +294,8 @@ val ICON_GLYPHS: Map<String, ImageVector> = mapOf(
     "read" to Icons.AutoMirrored.Rounded.MenuBook,
     "book" to Icons.AutoMirrored.Rounded.MenuBook,
     "translate" to Icons.Rounded.Translate,
+    "translationName" to TranslationNameMark,
+    "zen" to ZenMark,
     "history" to Icons.Rounded.History,
     "notes" to Icons.Rounded.EditNote,
     "note" to Icons.Rounded.EditNote,

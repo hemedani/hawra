@@ -1,5 +1,18 @@
 package ir.hawraa.quran.ui.screens.player
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
@@ -45,9 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.sp
 import ir.hawraa.quran.R
-import ir.hawraa.quran.domain.audio.TONES
 import ir.hawraa.quran.domain.audio.isEnhancerActive
-import ir.hawraa.quran.domain.audio.parseToneId
 import ir.hawraa.quran.domain.quran.PlayUntilScope
 import ir.hawraa.quran.domain.quran.toPersianDigits
 import ir.hawraa.quran.ui.appLocale
@@ -56,6 +67,7 @@ import ir.hawraa.quran.ui.components.GlassChip
 import ir.hawraa.quran.ui.components.GlassElevation
 import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
+import ir.hawraa.quran.ui.components.Icon
 import ir.hawraa.quran.ui.components.player.LevelSliderRow
 import ir.hawraa.quran.ui.components.player.PlaybackStatusLine
 import ir.hawraa.quran.ui.components.player.PlayerChipRow
@@ -68,9 +80,12 @@ import ir.hawraa.quran.ui.recitation.NowPlayingStore
 import ir.hawraa.quran.ui.recitation.PlayerUi
 import ir.hawraa.quran.ui.recitation.PlayerVerse
 import ir.hawraa.quran.ui.recitation.labelRes
+import ir.hawraa.quran.ui.theme.Estedad
+import ir.hawraa.quran.ui.theme.OceanSwellEasing
 import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalQuranColors
+import ir.hawraa.quran.ui.theme.useMotionEnabled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 
@@ -111,6 +126,9 @@ fun PlayerContent(
     val geometry = LocalHawraaGeometry.current
     val persian = LocalConfiguration.current.appLocale().language == "fa"
     var showEnhancer by remember { mutableStateOf(false) }
+    var showTone by remember { mutableStateOf(false) }
+    var zen by remember { mutableStateOf(false) }
+    val motion = useMotionEnabled()
 
     val identity = if (persian) ui.identityNumber.toPersianDigits() else ui.identityNumber.toString()
     val reciter = if (persian) ui.reciterNameFa else ui.reciterNameEn
@@ -190,27 +208,78 @@ fun PlayerContent(
             }
             .testTag("player"),
     ) {
-        PlayerHeader(
-            title = title,
-            onClose = onClose,
-            dragState = headerDragState,
-            onDragStopped = { velocity -> if (pulled()) pullEnd(velocity) },
-        )
+        val chromeEnter = if (motion) fadeIn(tween(220)) else EnterTransition.None
+        val chromeExit = if (motion) {
+            fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it / 14 }
+        } else {
+            ExitTransition.None
+        }
+        val headerExit = if (motion) {
+            fadeOut(tween(160)) + slideOutVertically(tween(160)) { -it / 12 }
+        } else {
+            ExitTransition.None
+        }
+        val zenEnter = if (motion) {
+            fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 12 }
+        } else {
+            EnterTransition.None
+        }
+        val zenExit = if (motion) fadeOut(tween(140)) else ExitTransition.None
+
+        AnimatedVisibility(
+            visible = !zen,
+            enter = chromeEnter,
+            exit = headerExit,
+        ) {
+            PlayerHeader(
+                title = title,
+                onClose = onClose,
+                dragState = headerDragState,
+                onDragStopped = { velocity -> if (pulled()) pullEnd(velocity) },
+            )
+        }
 
         Column(
             modifier = Modifier
                 .weight(1f)
-                .nestedScroll(pullConnection)
-                .verticalScroll(bodyScroll)
+                .then(
+                    if (zen) {
+                        Modifier
+                    } else {
+                        Modifier.nestedScroll(pullConnection).verticalScroll(bodyScroll)
+                    },
+                )
                 .padding(horizontal = geometry.spacing.xl)
-                .padding(bottom = geometry.spacing.xxl),
+                .padding(bottom = if (zen) geometry.spacing.md else geometry.spacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(geometry.spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(
+                if (zen) geometry.spacing.md else geometry.spacing.lg,
+            ),
         ) {
+            AnimatedVisibility(visible = zen, enter = zenEnter, exit = zenExit) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                    BubbleButton(
+                        icon = ICON_GLYPHS.getValue("close"),
+                        contentDescription = stringResource(R.string.player_zen_exit),
+                        onClick = { zen = false },
+                        size = geometry.controls.lg,
+                        iconSize = geometry.icons.md,
+                        modifier = Modifier.testTag("player-zen-close"),
+                    )
+                }
+            }
+
             // The verse and its translation come first: this is a reading surface, not a
-            // control panel. A juz track has no verse, so the card is simply absent.
+            // control panel. In zen mode this one card takes the space the chrome gives back.
             ui.featuredVerse?.let { verse ->
-                FeaturedVerseCard(verse = verse, fontSizeSp = ui.fontSizeSp)
+                FeaturedVerseCard(
+                    verse = verse,
+                    fontSizeSp = ui.fontSizeSp,
+                    persian = persian,
+                    zen = zen,
+                    onEnterZen = { zen = true },
+                    modifier = if (zen) Modifier.weight(1f, fill = true) else Modifier,
+                )
             }
 
             ScrubberSection(
@@ -220,69 +289,71 @@ fun PlayerContent(
                 waveSeed = identity,
             )
 
-            PlaybackStatusLine(
-                waiting = ui.busy,
-                error = if (ui.failed) stringResource(R.string.recitation_failed) else null,
-            )
-
-            if (originNote != null) {
-                Text(
-                    text = originNote,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = glass.textTertiary,
-                    textAlign = TextAlign.Center,
+            AnimatedVisibility(visible = !zen, enter = chromeEnter, exit = chromeExit) {
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                )
-            }
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(geometry.spacing.lg),
+                ) {
+                    PlaybackStatusLine(
+                        waiting = ui.busy,
+                        error = if (ui.failed) stringResource(R.string.recitation_failed) else null,
+                    )
 
-            TransportControls(
-                isPlaying = ui.isPlaying,
-                waiting = ui.busy,
-                onToggle = store::toggle,
-                onNext = store::next,
-                onPrevious = store::previous,
-            )
-
-            // The sound controls: volume, then the ambient bed under the recitation.
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
-            ) {
-                LevelSliderRow(
-                    label = stringResource(R.string.player_volume),
-                    value = ui.volume,
-                    onChange = store::setVolume,
-                    icon = "volume",
-                )
-                LevelSliderRow(
-                    label = stringResource(R.string.player_ambient),
-                    value = ui.ambientLevel,
-                    onChange = store::setAmbientLevel,
-                    icon = "music",
-                    valueLabel = if (ui.ambientLevel == 0) {
-                        stringResource(R.string.audio_off)
-                    } else {
-                        "${ui.ambientLevel}%"
-                    },
-                )
-                PlayerChipRow {
-                    TONES.forEach { tone ->
-                        GlassChip(
-                            label = toneLabel(tone),
-                            selected = parseToneId(ui.ambientToneId) == tone,
-                            onClick = { store.setAmbientTone(tone) },
-                            modifier = Modifier.testTag("player-tone-$tone"),
+                    if (originNote != null) {
+                        Text(
+                            text = originNote,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = glass.textTertiary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
+
+                    TransportControls(
+                        isPlaying = ui.isPlaying,
+                        waiting = ui.busy,
+                        onToggle = store::toggle,
+                        onNext = store::next,
+                        onPrevious = store::previous,
+                    )
+
+                    // The sound controls: volume, then the ambient bed under the recitation.
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+                    ) {
+                        LevelSliderRow(
+                            label = stringResource(R.string.player_volume),
+                            value = ui.volume,
+                            onChange = store::setVolume,
+                            icon = "volume",
+                        )
+                        // The row names the bed actually sounding — "Forest", not the category —
+                        // and its whole header opens the picker.
+                        LevelSliderRow(
+                            label = toneName(ui.ambientToneId),
+                            value = ui.ambientLevel,
+                            onChange = store::setAmbientLevel,
+                            icon = "music",
+                            valueLabel = if (ui.ambientLevel == 0) {
+                                stringResource(R.string.audio_off)
+                            } else {
+                                "${ui.ambientLevel}%"
+                            },
+                            onLabelClick = { showTone = true },
+                            modifier = Modifier.testTag("player-ambient-row"),
+                        )
+                    }
+
+                    PlayerOptions(
+                        ui = ui,
+                        store = store,
+                        persian = persian,
+                        onEnhance = { showEnhancer = true },
+                    )
                 }
             }
-
-            PlayerOptions(
-                ui = ui,
-                store = store,
-                persian = persian,
-                onEnhance = { showEnhancer = true },
-            )
         }
     }
 
@@ -295,6 +366,16 @@ fun PlayerContent(
                 store.setEnhancer(enabled, boost, bass, treble)
             },
             onDismiss = { showEnhancer = false },
+        )
+    }
+
+    if (showTone) {
+        AmbientToneSheet(
+            toneId = ui.ambientToneId,
+            level = ui.ambientLevel,
+            onSelect = store::setAmbientTone,
+            onLevel = store::setAmbientLevel,
+            onDismiss = { showTone = false },
         )
     }
 }
@@ -353,13 +434,36 @@ private fun PlayerHeader(
 /**
  * The featured verse on the opaque reading surface. Glass frames it; the verse itself never sits
  * on glass (DESIGN §16). The translation is separated by the mushaf's own hairline.
+ *
+ * The card is the one thing zen mode keeps. Its frame animates its own size — both when a new
+ * verse arrives and when the chrome gives the screen back — and the text inside one surface
+ * gives way to the next instead of cutting.
  */
 @Composable
-private fun FeaturedVerseCard(verse: PlayerVerse, fontSizeSp: Int) {
+private fun FeaturedVerseCard(
+    verse: PlayerVerse,
+    fontSizeSp: Int,
+    persian: Boolean,
+    zen: Boolean = false,
+    onEnterZen: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val quran = LocalQuranColors.current
     val geometry = LocalHawraaGeometry.current
+    val motion = useMotionEnabled()
+    val contentKey = Triple(verse.surah, verse.ayah, verse.translation)
     GlassSurface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (motion) {
+                    Modifier.animateContentSize(
+                        animationSpec = tween(durationMillis = 360, easing = OceanSwellEasing),
+                    )
+                } else {
+                    Modifier
+                },
+            ),
         shape = RoundedCornerShape(geometry.radius.xl),
         strong = true,
         elevation = GlassElevation.Panel,
@@ -367,35 +471,92 @@ private fun FeaturedVerseCard(verse: PlayerVerse, fontSizeSp: Int) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (zen) Modifier.fillMaxSize() else Modifier)
                 .background(quran.page)
                 .padding(geometry.spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = if (zen) Arrangement.Center else Arrangement.Top,
         ) {
-            AyahOrnament(number = verse.ayah, highlight = quran.accent)
-            Spacer(Modifier.height(geometry.spacing.md))
-            QuranText(
-                text = verse.arabic,
-                letterColor = quran.letter,
-                diacriticColor = quran.diacritic,
-                fontSize = fontSizeSp.sp,
-                lineHeight = quranLineHeight(fontSizeSp),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (!verse.translation.isNullOrBlank()) {
-                Spacer(Modifier.height(geometry.spacing.lg))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(geometry.glass.hairline)
-                        .background(quran.hairline),
-                )
-                Spacer(Modifier.height(geometry.spacing.md))
-                Text(
-                    text = verse.translation,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = quran.translation,
-                    textAlign = TextAlign.Center,
-                )
+            AnimatedVisibility(
+                visible = !zen,
+                enter = if (motion) fadeIn(tween(200)) else EnterTransition.None,
+                exit = if (motion) fadeOut(tween(140)) else ExitTransition.None,
+            ) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                    BubbleButton(
+                        icon = ICON_GLYPHS.getValue("zen"),
+                        contentDescription = stringResource(R.string.player_zen_enter),
+                        onClick = onEnterZen,
+                        size = geometry.controls.sm,
+                        iconSize = geometry.icons.xs,
+                        modifier = Modifier.testTag("player-zen-enter"),
+                    )
+                }
+            }
+            AnimatedContent(
+                targetState = contentKey,
+                transitionSpec = {
+                    if (!motion) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        val enter = fadeIn(tween(240)) + slideInVertically(tween(260)) { it / 16 }
+                        val exit = fadeOut(tween(160)) + slideOutVertically(tween(160)) { -it / 16 }
+                        ContentTransform(enter, exit, sizeTransform = SizeTransform(clip = false))
+                    }
+                },
+                label = "featuredVerse",
+            ) { key ->
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    AyahOrnament(number = key.second, highlight = quran.accent)
+                    Spacer(Modifier.height(geometry.spacing.md))
+                    QuranText(
+                        text = verse.arabic,
+                        letterColor = quran.letter,
+                        diacriticColor = quran.diacritic,
+                        fontSize = fontSizeSp.sp,
+                        lineHeight = quranLineHeight(fontSizeSp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (!verse.translation.isNullOrBlank()) {
+                        Spacer(Modifier.height(geometry.spacing.lg))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(geometry.glass.hairline)
+                                .background(quran.hairline),
+                        )
+                        Spacer(Modifier.height(geometry.spacing.md))
+                        val name = if (persian) verse.translationNameFa else verse.translationNameEn
+                        if (!name.isNullOrBlank()) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+                            ) {
+                                Icon(
+                                    name = "translationName",
+                                    contentDescription = stringResource(R.string.player_translation_name),
+                                    tint = quran.translation,
+                                    size = geometry.icons.sm,
+                                )
+                                Text(
+                                    text = name,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = Estedad),
+                                    color = quran.translation,
+                                )
+                            }
+                            Spacer(Modifier.height(geometry.spacing.xs))
+                        }
+                        Text(
+                            text = verse.translation,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = quran.translation,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
             }
         }
     }
@@ -434,7 +595,7 @@ private fun ScrubberSection(
     )
 }
 
-/** The chips that can act: speed, repeat, download, the tone curve, reciters, patterns and stop-at. */
+/** The chips that can act: speed, download, the tone curve, patterns and stop-at. */
 @Composable
 private fun PlayerOptions(
     ui: PlayerUi,
@@ -456,12 +617,6 @@ private fun PlayerOptions(
                 onClick = store::cycleSpeed,
                 modifier = Modifier.testTag("player-speed"),
             )
-            GlassChip(
-                label = stringResource(R.string.recitation_repeat),
-                selected = ui.repeatAyah,
-                onClick = store::toggleRepeat,
-                modifier = Modifier.testTag("player-repeat"),
-            )
         }
         // Two short rows, not one long one: the action pills stay legible at large text sizes.
         PlayerChipRow {
@@ -479,20 +634,6 @@ private fun PlayerOptions(
                     onClick = store::download,
                     modifier = Modifier.testTag("player-download"),
                 )
-            }
-        }
-
-        if (ui.reciters.size > 1) {
-            SectionLabel(stringResource(R.string.player_reciters))
-            PlayerChipRow {
-                ui.reciters.forEach { reciter ->
-                    GlassChip(
-                        label = if (persian) reciter.nameFa else reciter.nameEn,
-                        selected = reciter.key == ui.selectedReciterKey,
-                        onClick = { store.selectReciter(reciter.key) },
-                        modifier = Modifier.testTag("player-reciter-${reciter.key}"),
-                    )
-                }
             }
         }
 
@@ -553,14 +694,6 @@ private fun playUntilLabel(scope: PlayUntilScope): String = when (scope) {
     PlayUntilScope.RUB -> stringResource(R.string.dock_play_until_rub)
     PlayUntilScope.HIZB -> stringResource(R.string.dock_play_until_hizb)
     PlayUntilScope.JUZ -> stringResource(R.string.dock_play_until_juz)
-}
-
-@Composable
-private fun toneLabel(id: String): String = when (parseToneId(id)) {
-    "rain" -> stringResource(R.string.tone_rain)
-    "wind" -> stringResource(R.string.tone_wind)
-    "ocean" -> stringResource(R.string.tone_ocean)
-    else -> stringResource(R.string.tone_room)
 }
 
 private const val POSITION_TICK_MS = 500L

@@ -9,6 +9,7 @@ class IconCatalogTest {
     private val required = listOf(
         "play", "pause", "next", "previous", "back", "close", "more", "search",
         "settings", "add", "delete", "check", "download", "history", "speed",
+        "translationName", "zen",
     )
 
     @Test

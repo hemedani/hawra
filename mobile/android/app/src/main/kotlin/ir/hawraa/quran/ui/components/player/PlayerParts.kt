@@ -1,6 +1,7 @@
 package ir.hawraa.quran.ui.components.player
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -110,11 +112,23 @@ fun LevelSliderRow(
     icon: String? = null,
     max: Int = 100,
     valueLabel: String = "$value%",
+    /** When the row opens a picker, the whole header is the target — a word alone is a thin strip. */
+    onLabelClick: (() -> Unit)? = null,
 ) {
     val tokens = LocalHawraaTokens.current
     val geometry = LocalHawraaGeometry.current
     Column(modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = if (onLabelClick != null) {
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(geometry.radius.sm))
+                    .clickable(onClick = onLabelClick)
+            } else {
+                Modifier.fillMaxWidth()
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             if (icon != null) {
                 Icon(
                     name = icon,
@@ -135,6 +149,15 @@ fun LevelSliderRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = tokens.textSecondary,
             )
+            if (onLabelClick != null) {
+                Spacer(Modifier.width(geometry.spacing.xs))
+                Icon(
+                    name = "chevronRight",
+                    contentDescription = null,
+                    tint = tokens.textSecondary,
+                    size = geometry.icons.xs,
+                )
+            }
         }
         WaveSlider(
             value = value.coerceIn(0, max).toFloat(),
