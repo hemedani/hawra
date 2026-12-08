@@ -1,7 +1,7 @@
 # Audio pipeline — download, cache, playback
 
 **Audience:** an engineer or AI agent picking up this codebase. This file is a self-contained brief
-on how audio is fetched, kept and played in the Hawraa Android app, *why* each piece exists, and
+on how audio is fetched, kept and played in the Hawraa Android app, _why_ each piece exists, and
 which mistakes have already been made so they are not made again.
 
 Repo root for everything below: `app/src/main/kotlin/ir/hawraa/quran/`.
@@ -30,7 +30,7 @@ The workflow this must implement, in order, for every play:
 The Quran is **6 236 files** per per-ayah edition. That single number rules out "download in one
 call and report progress" and forces everything else:
 
-- a **persisted queue** in SQLite, one row per file, written *before* any bytes move;
+- a **persisted queue** in SQLite, one row per file, written _before_ any bytes move;
 - **per-file** success and failure, never per-batch;
 - an in-memory **index** for playback, because the player asks "is this verse on disk?" once per
   ayah on the main thread while building a queue;
@@ -40,13 +40,13 @@ call and report progress" and forces everything else:
 
 ## 2. Two independent storage layers — do not confuse them
 
-| | Durable downloads | Streaming cache |
-|---|---|---|
-| Where | `filesDir/recitation/` | `cacheDir/recitation-audio/` |
-| Owner | `DownloadManager` (the `downloads` table) | Media3 `SimpleCache` |
-| Policy | kept until the reader deletes it | LRU, evicted, **200 MB cap** |
-| Purpose | "the reader asked to keep this" | "the stream I just heard is not re-fetched this session" |
-| Survives | reboot, clear-cache is the reader's choice | may be evicted by the system at any time |
+|          | Durable downloads                          | Streaming cache                                          |
+| -------- | ------------------------------------------ | -------------------------------------------------------- |
+| Where    | `filesDir/recitation/`                     | `cacheDir/recitation-audio/`                             |
+| Owner    | `DownloadManager` (the `downloads` table)  | Media3 `SimpleCache`                                     |
+| Policy   | kept until the reader deletes it           | LRU, evicted, **200 MB cap**                             |
+| Purpose  | "the reader asked to keep this"            | "the stream I just heard is not re-fetched this session" |
+| Survives | reboot, clear-cache is the reader's choice | may be evicted by the system at any time                 |
 
 `AGENTS.md` is explicit: `filesDir`, not `cacheDir`, for anything the reader asked for — the system
 may evict a cache dir and silently delete a surah the reader downloaded.
@@ -77,21 +77,21 @@ every already-downloaded verse looks undownloaded and is fetched a second time.
 Primary key **`(editionKey, fileKey)`**. Inserted with `OnConflictStrategy.IGNORE`, so asking for
 surah 2 twice downloads it once.
 
-| Column | Meaning |
-|---|---|
-| `editionKey` | e.g. `parhizgar-murattal-ayah-48`. For a media edition, this **is** the media key. |
-| `reciterKey` | the voice. For media editions, also the media key (a media edition is its own "reciter"). |
-| `fileKey` | server-assigned identity within the edition, e.g. `ayah:2:3`, `surah:2`, `juz:30` |
-| `scope` | `ayah` \| `surah` \| `juz` \| `range` — what the reader asked for |
-| `scopeKey` | batch identity, e.g. `surah-2`, `juz-01`, `ayah-2:255`, `range-2:1-2:20` |
-| `surah`, `ayah`, `juz` | coordinates; `ayah` is `null` for a whole-surah file, `juz` set for a whole-juz file |
-| `url` | the URL the manifest chose (normally our mirror) |
-| `relativePath` | path relative to the audio root; **stable**, so playback resolves offline |
-| `bytes` | measured size after a successful fetch |
-| `expectedBytes` | the size the manifest promised, or `null` ("unverified" — normal for CDN sources) |
-| `state` | `queued` \| `downloading` \| `done` \| `failed` |
-| `error` | last error message, truncated to 200 chars |
-| `requestedAt`, `completedAt`, `updatedAt` | epoch millis |
+| Column                                    | Meaning                                                                                   |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `editionKey`                              | e.g. `parhizgar-murattal-ayah-48`. For a media edition, this **is** the media key.        |
+| `reciterKey`                              | the voice. For media editions, also the media key (a media edition is its own "reciter"). |
+| `fileKey`                                 | server-assigned identity within the edition, e.g. `ayah:2:3`, `surah:2`, `juz:30`         |
+| `scope`                                   | `ayah` \| `surah` \| `juz` \| `range` — what the reader asked for                         |
+| `scopeKey`                                | batch identity, e.g. `surah-2`, `juz-01`, `ayah-2:255`, `range-2:1-2:20`                  |
+| `surah`, `ayah`, `juz`                    | coordinates; `ayah` is `null` for a whole-surah file, `juz` set for a whole-juz file      |
+| `url`                                     | the URL the manifest chose (normally our mirror)                                          |
+| `relativePath`                            | path relative to the audio root; **stable**, so playback resolves offline                 |
+| `bytes`                                   | measured size after a successful fetch                                                    |
+| `expectedBytes`                           | the size the manifest promised, or `null` ("unverified" — normal for CDN sources)         |
+| `state`                                   | `queued` \| `downloading` \| `done` \| `failed`                                           |
+| `error`                                   | last error message, truncated to 200 chars                                                |
+| `requestedAt`, `completedAt`, `updatedAt` | epoch millis                                                                              |
 
 State machine: `queued → downloading → done | failed`. `failed` **keeps its row** (so a
 half-finished surah does not vanish from the downloads screen) and is retryable.
@@ -110,10 +110,10 @@ class LocalAudioIndex(
 Rebuilt (never mutated) from the `done` rows: at app start and after every download pass. Playback
 holds it as `StateFlow<LocalAudioIndex>` and reads it on the main thread.
 
-Two rules that make it *correct*, not merely fast:
+Two rules that make it _correct_, not merely fast:
 
 - **Only per-ayah and per-surah files are in `entries`.** A whole-juz MP3 covers an ayah but cannot
-  *start* at it; returning it would play juz 1 from its beginning when verse 17 was requested. Juz
+  _start_ at it; returning it would play juz 1 from its beginning when verse 17 was requested. Juz
   files live in `juzFiles` and answer a different question: "do I have this juz at all".
 - **Style must match** (`murattal` vs `mujawwad` are different performances). A blank style on
   either side matches anything, so an edition seeded without a style never silently disables
@@ -147,12 +147,12 @@ with a fixed index and a no-op repair.
 
 `domain/download/DownloadModels.kt`.
 
-| Scope | `scopeKey` | Meaning |
-|---|---|---|
-| `DownloadScope.Ayah(surah, ayah)` | `ayah-2:255` | one verse. **The only scope the auto-cache writes while playing.** |
-| `DownloadScope.Surah(surah)` | `surah-2` | 286 files on a per-ayah edition, 1 on a per-surah one |
-| `DownloadScope.Juz(n)` | `juz-01` | one juz (1…30), spans surahs, no single `surah` |
-| `DownloadScope.Range(from…to)` | `range-2:1-2:20` | inclusive, may straddle a surah boundary |
+| Scope                             | `scopeKey`       | Meaning                                                            |
+| --------------------------------- | ---------------- | ------------------------------------------------------------------ |
+| `DownloadScope.Ayah(surah, ayah)` | `ayah-2:255`     | one verse. **The only scope the auto-cache writes while playing.** |
+| `DownloadScope.Surah(surah)`      | `surah-2`        | 286 files on a per-ayah edition, 1 on a per-surah one              |
+| `DownloadScope.Juz(n)`            | `juz-01`         | one juz (1…30), spans surahs, no single `surah`                    |
+| `DownloadScope.Range(from…to)`    | `range-2:1-2:20` | inclusive, may straddle a surah boundary                           |
 
 `DownloadScope.parse(scopeKey)` is the inverse, because the downloads screen rebuilds its labels
 from the database rather than from memory.
@@ -168,12 +168,12 @@ serve the reader's per-verse queue at all — its queue addresses whole-juz file
 
 Lesan wire format: `{ model, act, details: { set, get } }`, bearer token header.
 
-| Call | `model` / `act` | Notes |
-|---|---|---|
-| Recitation catalogue | `reciter` / `gets` | reciters with their editions, granularity, bitrate, `availability`, templates |
-| Recitation manifest | `recitationEdition` / `getDownloadManifest` | `{ editionKey, scope, surah/ayah/juz/from…to }` → files |
-| Media catalogue | `mediaEdition` / `gets` | spoken translation/tafsir editions |
-| Media manifest | `mediaEdition` / `getDownloadManifest` | same shape, `reciterKey = media.key` |
+| Call                 | `model` / `act`                             | Notes                                                                         |
+| -------------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
+| Recitation catalogue | `reciter` / `gets`                          | reciters with their editions, granularity, bitrate, `availability`, templates |
+| Recitation manifest  | `recitationEdition` / `getDownloadManifest` | `{ editionKey, scope, surah/ayah/juz/from…to }` → files                       |
+| Media catalogue      | `mediaEdition` / `gets`                     | spoken translation/tafsir editions                                            |
+| Media manifest       | `mediaEdition` / `getDownloadManifest`      | same shape, `reciterKey = media.key`                                          |
 
 `EditionInfo.availability` is carried verbatim: only `"verified"` editions may be offered for
 download (`isDownloadable`). The server refuses to build a manifest for anything else, so the UI
@@ -250,7 +250,7 @@ runPending(maxFiles = 240) = passMutex.withLock {
 Two ordering / pacing decisions worth keeping:
 
 - **Verse-sized rows jump the queue.** `nextQueued` sorts `scope = 'ayah'` first. A strict
-  `requestedAt` order put the verse being listened to *last*, behind up to 286 files — which is
+  `requestedAt` order put the verse being listened to _last_, behind up to 286 files — which is
   indistinguishable from "it never downloaded".
 - **A chunk where nothing arrived stops the pass.** Otherwise "the connection dropped" becomes
   minutes of a worker that looks alive and fetches nothing, three origins × two timeouts per row.
@@ -261,8 +261,8 @@ Two ordering / pacing decisions worth keeping:
 
 `fetchOne` → `fetchFromAnywhere` → `HttpFileFetcher`.
 
-`fetchFromAnywhere` walks the **origin chain** and, on any failure, deletes *both* the target and
-its `.part`. That deletion matters: a half-written `.part` resumed on the *next* origin (whose bytes
+`fetchFromAnywhere` walks the **origin chain** and, on any failure, deletes _both_ the target and
+its `.part`. That deletion matters: a half-written `.part` resumed on the _next_ origin (whose bytes
 are a different file) yields a file of exactly the promised length that is unplayable — and the
 index would then prefer it over the network forever.
 
@@ -286,7 +286,7 @@ invented fallback.
 - a `206` must actually begin where asked (`Content-Range` is trusted over the status code);
 - `Accept-Encoding: identity` — appending a gzip stream to a partial file produces audio that is
   silently corrupt;
-- **refuses non-audio bodies**: a `text/*` or `html` content type is rejected, *and* the first bytes
+- **refuses non-audio bodies**: a `text/*` or `html` content type is rejected, _and_ the first bytes
   are sniffed for `<` (markup) as evidence. Inoor is documented answering a throttled request with
   a 1 245-byte `<!DOCTYPE html>` page under a `200` with a matching `Content-Length`; without this,
   that page is marked done, the index prefers it, the decoder refuses it, and the verse is silent
@@ -295,7 +295,7 @@ invented fallback.
 - renames `.part → target` **only after a complete read**, so a file that exists is a file that
   finished.
 
-`sizeMismatch(expectedBytes, actual)` re-checks against the *manifest's* declared size after the
+`sizeMismatch(expectedBytes, actual)` re-checks against the _manifest's_ declared size after the
 fetch, and deletes the file on a mismatch. It is a top-level function precisely because its failure
 mode is silent (a short file plays until it stops, with no error anywhere) and it deserves a test
 without a database.
@@ -304,7 +304,7 @@ without a database.
 
 - A dead URL marks **one** row `failed`; the pass continues.
 - `FetchException.permanent` distinguishes `4xx` (except 408/429 — never retry) from
-  "did not work *now*".
+  "did not work _now_".
 - `CancellationException` hands the row back to `queued` instead of leaving it `downloading`.
 - `resumeIfPending()` at launch restarts a queue that a process death left half-done.
 - `retry(batch)` / re-requesting a scope requeues only the `failed` rows; the `done` ones are not
@@ -317,7 +317,7 @@ without a database.
 `data/download/AudioAutoCache.kt` and `MediaAutoCache.kt`.
 
 This is the implementation of the promise, and it is **never required for audio to work** — the
-queue streams too. What it buys is the *second* listen.
+queue streams too. What it buys is the _second_ listen.
 
 - **It never picks the wrong file.** The scope comes from the edition's granularity: a per-ayah
   edition caches the verse / page range, a per-juz edition caches the juz(es) the page falls in.
@@ -339,7 +339,7 @@ if (!firstAsk && !retry && !manager.hasFailed(edition.key, scope.scopeKey)) {
 claims `queued`), so a scope whose files all failed is a scope nothing would ever touch again.
 Pressing play is the retry gesture, and `hasFailed` (`dao.failedCount`) is how it knows there is a
 reason to ask the server again. `retry = true` is passed by the provisioners — the one caller that
-is actually *waiting* on the file.
+is actually _waiting_ on the file.
 
 Call sites in the reader:
 
@@ -347,7 +347,7 @@ Call sites in the reader:
   `prefetchAhead` the next 3 with `budgetMs = 0` (queue only, no wait);
 - `ReaderViewModel.cachePage` → explicit page cache: a `Range` for a per-ayah voice, the juz(es)
   for a juz voice;
-- `PresetPlayer` → provision each cue as the run reaches it (recitation *and* spoken).
+- `PresetPlayer` → provision each cue as the run reaches it (recitation _and_ spoken).
 
 ---
 
@@ -375,7 +375,7 @@ A track with a blank `reciterKey` is already final (a preset handed an absolute 
 row) and is never re-resolved.
 
 `adoptLocalFiles(from, includeFrom)` rewrites upcoming items onto their local files when a download
-lands mid-run. `includeFrom` is what keeps a jump safe: seeking to a verse may replace *that* verse
+lands mid-run. `includeFrom` is what keeps a jump safe: seeking to a verse may replace _that_ verse
 (it has not started yet), but **playing must not** — replacing a sounding media item restarts it,
 and a verse that restarts mid-word is worse than one that finishes from the network. Lookahead is 3.
 
@@ -394,7 +394,7 @@ SchemeRoutingDataSourceFactory
 Without the routing, a `file://` URI reaches the HTTP loader and every kept verse dies with
 `ERROR_CODE_IO_UNSPECIFIED`.
 
-Player config: `USAGE_MEDIA` + `AUDIO_CONTENT_TYPE_SPEECH` (so the system *ducks* instead of
+Player config: `USAGE_MEDIA` + `AUDIO_CONTENT_TYPE_SPEECH` (so the system _ducks_ instead of
 mixing), `setHandleAudioBecomingNoisy(true)` (pause when headphones are unplugged),
 `prepare()` called explicitly after `setMediaItems` — Media3 1.11.1 auto-prepares in a way that
 leaves the internal thread idle: nothing plays and nothing errors.
@@ -446,14 +446,14 @@ private fun retryIfFailed(exo) {
     if (!failed) return
     deadHosts.clear(); fallbackCursors.clear(); servedUrls.clear()
     exo.prepare()
-    _state.update { it.copy(failed = false, buffering = true) }
+    _state.update { it.copy(failed = false, buffering = !isCurrentLocal()) }
 }
 ```
 
 A player that failed a load sits in `STATE_IDLE`, where `play()` is a documented **no-op** — no
 sound, no spinner, no error, so the reader pressed again and again. Pressing play is exactly the
 moment they may have just turned the connection back on, so the session's origin verdicts are
-forgotten. Deliberately only on a *failed* player: a healthy pause must not re-decide which archive
+forgotten. Deliberately only on a _failed_ player: a healthy pause must not re-decide which archive
 is serving it.
 
 ### 8.6 Saying where the audio came from
@@ -487,7 +487,7 @@ fun interface MediaAudioProvisioner {
 }
 ```
 
-- **The wait is a parameter, not a constant.** There is *no default* on purpose: a caller that has
+- **The wait is a parameter, not a constant.** There is _no default_ on purpose: a caller that has
   somebody listening passes `DEFAULT_BUDGET_MS`; a caller filling the queue ahead of playback passes
   `0`. A default would let a new call site inherit seconds of silence without ever saying so.
 - The old shape had **two** constants (4 s to queue + 6 s to fetch), paid on **every** uncached
@@ -503,7 +503,7 @@ Both provisioners follow the same three steps:
 2. no downloadable per-ayah edition → `null` immediately. A surah- or juz-granularity edition has no
    file that starts at this verse; waiting would be waiting for a file that will never be written.
 3. otherwise `ensure(scope, retry = true)` and await the index, bounded by `budgetMs`
-   (`SETTLE_MS = 120_000` caps the *background* watch — a leak guard, not a deadline).
+   (`SETTLE_MS = 120_000` caps the _background_ watch — a leak guard, not a deadline).
 
 A `null` answer is **not an error**: the caller streams (or, for a spoken layer, speaks the text with
 TTS). It also never cancels the download.
@@ -515,7 +515,7 @@ TTS). It also never cancels the download.
 A preset step that reads a translation aloud goes through a different source, with the same rules:
 
 - `data/media/MediaGuyaAudioSource.kt` — `resolveOrigins(...)` returns an **ordered URL list**:
-  a `file://` path on disk first (and *ends the chain* — a kept verse has no reason to fall back),
+  a `file://` path on disk first (and _ends the chain_ — a kept verse has no reason to fall back),
   then the mirror template, the edition's own archive, and its cross-archive partners.
 - `MediaAutoCache` + `AutoCacheMediaProvisioner` mirror their recitation siblings exactly, including
   `retry` and `hasFailed`. A media edition is its own "reciter" in the `downloads` table
@@ -530,14 +530,34 @@ A preset step that reads a translation aloud goes through a different source, wi
 
 Two pieces, both in the reader.
 
-### 11.1 The seal answers on the tap frame
+### 11.1 The seal answers on the tap frame — without false loading or stale rails
 
-`ReaderViewModel.showLoading(surah, ayah)` is called **first** in a play gesture, synchronously, and
-it claims the element as well as the spinner:
+`ReaderViewModel.startRun` and translation `onPlayElement` cancel any competing pending tap job,
+claim the tap guard (`armingPending` / `speakArmPending` with monotonic tokens), **pause any sounding
+previous item synchronously** (D75), and invoke `showLoading(surah, ayah)` on the tap frame:
+
+- **Disk-aware claim (D76) & instant local playback (D74):** `showLoading` checks `isVerseOnDisk`,
+  `onPlayElement` checks `mediaCatalogue.cachedEditionFor` + `audio.current()`, and
+  `Media3RecitationEngine.arm()` / `STATE_BUFFERING` / `seekToIndex` suppress `buffering` for
+  `file://` URIs. Local files therefore never flash a loading spinner/sweep (`progressFraction()`
+  returns `0f` until the first frame of real duration, whereas network loading or TTS returns `-1f`).
+- **Stale progress & emission guard (D75):** While `armingPending` or `speakArmPending` is `true`,
+  `onPlaybackChanged` ignores stale emissions from the paused previous queue and `progressFraction()`
+  / `nowPlaying` report a clean reset (`0` / `-1f` sweep for network/TTS, `0f` for local), preventing
+  the new verse's progress rail from freezing at the previous verse's position while waiting for
+  the new audio to download.
+- **No thread hop on small runs & O(1) lookup:** `ReaderViewModel` pre-indexes `pageByNumber`,
+  `verseByKey`, `versesBySurah`, and `allVerseItems` once on content load (instead of scanning 604
+  pages / 6,236 verses on every tap) and builds queues of `<= 4` tracks (`INLINE_TRACK_LIMIT`)
+  inline on the main thread, while larger runs use `Dispatchers.Default`.
+- **Pinned media disk-first shortcut (D77):** `AutoCacheMediaProvisioner`, `MediaGuyaAudioSource`,
+  and `PresetPlayer.playSpeak` resolve a pinned `editionKey` directly from `LocalAudioIndex` before
+  touching `MediaCatalogueRepository`, and `playSpeak` uses a 40 ms grace window before showing
+  `buffering` for unpinned lookups.
 
 ```kotlin
 _state.update { state -> state.copy(recitation = state.recitation.copy(
-    buffering = true, failed = false,
+    buffering = !onDisk, failed = false,
     hasQueue = claimed != null || state.recitation.hasQueue,
     isPlaying = claimed != null || state.recitation.isPlaying,
     playingVerse = claimed ?: state.recitation.playingVerse,
@@ -547,14 +567,13 @@ _state.update { state -> state.copy(recitation = state.recitation.copy(
 )) }
 ```
 
-Three facts made this necessary, and all three are worth remembering:
+Three facts shaped this path, and all three are worth remembering:
 
 1. `buffering` alone had **nowhere to render** — the dock draws its row from `playingVerse`, and a
    play seal is only "active" when `playingElement` matches. The flag was true and invisible.
-2. On a disk hit the provisioner returns **without suspending**, so the whole coroutine used to run
-   inline on `Main.immediate`: the tap went straight from "set the spinner" to "build 286 tracks and
-   open the player" without giving the frame a chance to draw. `buildTracks` now runs on
-   `Dispatchers.Default`.
+2. Stopping the previous queue cleanly matters: without `armingPending` / synchronous `engine.pause()`,
+   switching verses mid-play left the old item's position/duration in the engine and froze the new
+   seal's progress rail at the old verse's fraction until `setQueue` replaced it.
 3. **Teardown must come before the claim.** `onExitPreset()` clears `playingElement`, so a claim
    made before it is erased in the same frame — exactly the dead-button pause the claim exists to
    prevent. Both are synchronous, so the seal still answers on the tap's own frame.
@@ -579,20 +598,20 @@ appeared at the bottom over the dock. See `DESIGN.md` §9.8 for the full specifi
 
 ## 12. Constants worth knowing
 
-| Constant | Value | Where | Why |
-|---|---|---|---|
-| `DEFAULT_BUDGET_MS` | 1 500 ms | `VerseAudioProvisioner` | one short verse over a working link |
-| `MANIFEST_BUDGET_MS` | 1 200 ms | `DownloadManager` | shorter than the playback budget on purpose |
-| `SETTLE_MS` | 120 000 ms | provisioners | leak guard, not a deadline |
-| `PUMP_FILES` | 8 | `DownloadManager` | satisfy the tapped verse, do not drain the queue |
-| `MAX_FILES_PER_PASS` | 240 | `DownloadManager` | stop at a boundary so the pass resumes |
-| `CHUNK` | 16 | `DownloadManager` | rows claimed per query |
-| `GIVE_UP_AFTER` | 2 | `DownloadManager` | failures-with-nothing-fetched before the pass stops |
-| `LOOKAHEAD` | 3 | `Media3RecitationEngine` | a page's worth of slack |
-| `DEAD_ORIGIN_TTL_MS` | 5 min | `Media3RecitationEngine` | a surah's worth of verses, short enough to recover mid-session |
-| `CONNECT_TIMEOUT_MS` | 15 000 / 20 000 | engine / fetcher | |
-| `READ_TIMEOUT_MS` | 20 000 / 30 000 | engine / fetcher | |
-| `CACHE_BYTES` | 200 MB | `RecitationModule` | LRU streaming cache, `cacheDir` |
+| Constant             | Value           | Where                    | Why                                                            |
+| -------------------- | --------------- | ------------------------ | -------------------------------------------------------------- |
+| `DEFAULT_BUDGET_MS`  | 1 500 ms        | `VerseAudioProvisioner`  | one short verse over a working link                            |
+| `MANIFEST_BUDGET_MS` | 1 200 ms        | `DownloadManager`        | shorter than the playback budget on purpose                    |
+| `SETTLE_MS`          | 120 000 ms      | provisioners             | leak guard, not a deadline                                     |
+| `PUMP_FILES`         | 8               | `DownloadManager`        | satisfy the tapped verse, do not drain the queue               |
+| `MAX_FILES_PER_PASS` | 240             | `DownloadManager`        | stop at a boundary so the pass resumes                         |
+| `CHUNK`              | 16              | `DownloadManager`        | rows claimed per query                                         |
+| `GIVE_UP_AFTER`      | 2               | `DownloadManager`        | failures-with-nothing-fetched before the pass stops            |
+| `LOOKAHEAD`          | 3               | `Media3RecitationEngine` | a page's worth of slack                                        |
+| `DEAD_ORIGIN_TTL_MS` | 5 min           | `Media3RecitationEngine` | a surah's worth of verses, short enough to recover mid-session |
+| `CONNECT_TIMEOUT_MS` | 15 000 / 20 000 | engine / fetcher         |                                                                |
+| `READ_TIMEOUT_MS`    | 20 000 / 30 000 | engine / fetcher         |                                                                |
+| `CACHE_BYTES`        | 200 MB          | `RecitationModule`       | LRU streaming cache, `cacheDir`                                |
 
 ---
 
@@ -640,10 +659,10 @@ di/RecitationModule.kt                    SimpleCache (cacheDir, 200 MB LRU)
 
 ## 14. Traps already hit — do not repeat
 
-These all cost real debugging time. Each is a *class* of bug, not a one-off.
+These all cost real debugging time. Each is a _class_ of bug, not a one-off.
 
 1. **A state flag with nowhere to render looks exactly like a missing state.** `buffering` was
-   correct for two rounds while being invisible. Before tuning *when* a flag is set, check that
+   correct for two rounds while being invisible. Before tuning _when_ a flag is set, check that
    something on screen reads it — and that the surface it needs is set in the same breath.
 2. **A write followed by something that silently undoes it.** `onPlayElement` claimed the seal then
    called `onExitPreset()`, which cleared `playingElement`. Both synchronous, same frame, claim
@@ -661,15 +680,19 @@ These all cost real debugging time. Each is a *class* of bug, not a one-off.
    otherwise you get a file of exactly the right length that is unplayable, and the index prefers it
    forever.
 8. **"Downloaded" ≠ "playable".** An HTML error page can arrive with a `200` and a matching
-   `Content-Length`. Refuse at the byte level (content type *and* sniffing), and keep a repair path
+   `Content-Length`. Refuse at the byte level (content type _and_ sniffing), and keep a repair path
    (`discard`) for anything that slipped through.
 9. **A whole-juz file cannot serve a verse.** Never let it answer "which file starts at this ayah".
 10. **A composite string key on the playback path allocates per lookup.** 286 allocations per arm is
     a measurable stall. Bucket into nested maps.
 11. **A failed ExoPlayer sits in `STATE_IDLE` where `play()` is a no-op.** Pressing play after a
-    failure needs `prepare()` *and* forgotten origin verdicts.
+    failure needs `prepare()` _and_ forgotten origin verdicts.
 12. **Clearing `deadHosts` on every arm** reintroduces one refused connection per verse. It is a
     session fact, not a queue fact.
+13. **Reporting `buffering = true` or `progress < 0` on `file://` opens** makes already-downloaded
+    verses and spoken translations flash a loading sweep on every seal tap (fixed in D74/D76).
+14. **Reading `engine.currentPositionMs()` or mirroring `engine.state` while a new tap is arming**
+    freezes the new verse's progress rail at the previous verse's position (fixed in D75).
 
 ---
 
