@@ -8,6 +8,7 @@ import ir.hawraa.quran.domain.download.EditionInfo
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -143,6 +144,27 @@ class LocalManifestFactoryTest {
             built.files.map { it.relativePath },
         )
         assertEquals(listOf(6, 7, 8, 9), built.files.map { it.globalAyah })
+    }
+
+    /**
+     * A per-ayah file is never a whole-juz file. The server leaves `juz` unset for these
+     * (see the vectors), and the playback index treats any row with a `juz` as a whole-juz
+     * file that cannot start at a verse. Stamping one here makes every file downloaded
+     * while the server is unreachable invisible to verse lookup, so it streams on every
+     * later play — with a loading indicator — even though it is on the device.
+     */
+    @Test
+    fun offline_ayah_files_do_not_carry_a_juz_number() {
+        for (v in load()) {
+            val built = LocalManifestFactory.build(edition(v), v.scope, serverUrl)!!
+            assertEquals(
+                "${v.editionKey} ${v.scope.scopeKey} must not label ayah files as juz",
+                v.files.map {
+                    (it["juz"] as? JsonPrimitive)?.content?.toIntOrNull()
+                },
+                built.files.map { it.juz },
+            )
+        }
     }
 
     @Test

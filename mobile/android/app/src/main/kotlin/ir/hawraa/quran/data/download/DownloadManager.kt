@@ -488,10 +488,12 @@ class DownloadManager @Inject constructor(
      * for a whole surah has `scope = "surah"` but 286 per-ayah files, and `ayah != null` is
      * what makes them addressable.
      *
-     * Juz rows go into [LocalAudioIndex.juzFiles], not into the verse index: a whole-juz MP3
-     * covers an ayah but cannot start at it, so it must never be returned by `find`. It is still
-     * indexed, because a juz-granularity reciter's queue addresses files by juz and needs to know
-     * that one is on disk.
+     * A row is a whole-juz file only when it has a juz and **no verse coordinates**. A per-ayah
+     * file is verse-addressable even if it also carries a juz number — the offline manifest used
+     * to stamp one on every ayah file, and those rows still sit in readers' databases. Classifying
+     * them as juz files made every verse downloaded while the server was unreachable invisible to
+     * playback, which is why it streamed (and showed a spinner) on every later tap. Ordering the
+     * verse test first repairs those rows on the next index rebuild without a migration.
      *
      * The edition's style comes from the cached catalogue; when the cache has never been
      * filled (first launch, offline) the entry carries a blank style, which matches anything
@@ -509,25 +511,35 @@ class DownloadManager @Inject constructor(
         for (row in dao.completed()) {
             val style = styles[row.editionKey].orEmpty()
             val path = File(audioRoot, row.relativePath).absolutePath
+            val surah = row.surah
+            val ayah = row.ayah
             val juz = row.juz
-            if (juz != null) {
-                juzFiles += LocalJuzFile(
+            when {
+                surah != null && ayah != null -> entries += LocalAudioEntry(
+                    reciterKey = row.reciterKey,
+                    style = style,
+                    kind = EditionGranularity.AYAH,
+                    surah = surah,
+                    ayah = ayah,
+                    path = path,
+                )
+
+                juz != null -> juzFiles += LocalJuzFile(
                     reciterKey = row.reciterKey,
                     style = style,
                     juz = juz,
                     path = path,
                 )
-                continue
+
+                surah != null -> entries += LocalAudioEntry(
+                    reciterKey = row.reciterKey,
+                    style = style,
+                    kind = EditionGranularity.SURAH,
+                    surah = surah,
+                    ayah = null,
+                    path = path,
+                )
             }
-            val surah = row.surah ?: continue
-            entries += LocalAudioEntry(
-                reciterKey = row.reciterKey,
-                style = style,
-                kind = if (row.ayah != null) EditionGranularity.AYAH else EditionGranularity.SURAH,
-                surah = surah,
-                ayah = row.ayah,
-                path = path,
-            )
         }
         _index.value = LocalAudioIndex(entries, juzFiles)
     }

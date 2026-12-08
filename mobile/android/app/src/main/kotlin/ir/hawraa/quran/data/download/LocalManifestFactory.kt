@@ -87,7 +87,7 @@ object LocalManifestFactory {
                 kind = EditionGranularity.AYAH,
                 surah = surah,
                 ayah = ayah,
-                juz = AyahNumbering.juzOf(surah, ayah),
+                juz = null,
                 globalAyah = global,
                 // Our own mirror first, exactly as an online manifest would resolve `mirrorPath`.
                 url = AyahOrigin.mirrorUrl(relativePath, serverUrl),

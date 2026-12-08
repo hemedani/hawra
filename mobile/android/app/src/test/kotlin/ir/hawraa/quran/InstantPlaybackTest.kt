@@ -115,6 +115,67 @@ class InstantPlaybackTest {
 
     private fun lesanClient(): LesanClient = LesanClient(http, "$serverUrl/lesan")
 
+    private fun manager(): DownloadManager {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val auth = authRepository()
+        val lesan = lesanClient()
+        val mediaClient = MediaCatalogueClient(lesan, auth, serverUrl)
+        val recitationClient = DownloadCatalogueClient(lesan, auth, serverUrl)
+        return DownloadManager(
+            dao = db.downloadDao(),
+            catalogueClient = recitationClient,
+            mediaClient = mediaClient,
+            catalogue = RecitationCatalogueRepository(client = recitationClient, dataStore = dataStore),
+            bundled = RecitationRepository(context, serverUrl),
+            mediaCatalogue = MediaCatalogueRepository(client = mediaClient, dataStore = dataStore),
+            fetcher = object : FileFetcher {
+                override suspend fun fetch(url: String, target: File): Long = 0L
+            },
+            audioRoot = audioRoot,
+            serverUrl = serverUrl,
+            clock = Clock { 3_000L },
+            scheduler = DownloadScheduler(context),
+            scope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
+        )
+    }
+
+    /**
+     * The shape of a row written while the manifest server was unreachable: `LocalManifestFactory`
+     * stamps a `juz` onto every per-ayah file. The file is saved and `done`, but the playback index
+     * must still answer it — otherwise the reader streams a verse they already have and hears a
+     * loading phase on every tap.
+     */
+    @Test
+    fun a_downloaded_ayah_with_an_offline_juz_stamp_is_indexed_for_instant_play() = runTest {
+        val relativePath = "shakernejad-murattal-ayah-1014/ayah/002/005.mp3"
+        db.downloadDao().upsert(
+            DownloadEntity(
+                editionKey = "shakernejad-murattal-ayah-1014",
+                reciterKey = "shakernejad",
+                fileKey = "ayah:2:5",
+                scope = "ayah",
+                scopeKey = "ayah-2:5",
+                surah = 2,
+                ayah = 5,
+                juz = 1,
+                url = "$serverUrl/uploads/recitation/$relativePath",
+                relativePath = relativePath,
+                expectedBytes = null,
+                bytes = 40_000L,
+                state = DownloadState.DONE.key,
+                requestedAt = 1_000L,
+                completedAt = 2_000L,
+            ),
+        )
+        val downloads = manager()
+        downloads.refreshIndex()
+
+        assertEquals(
+            File(audioRoot, relativePath).absolutePath,
+            downloads.current().find("shakernejad", "murattal", 2, 5),
+        )
+    }
+
     @Test
     fun pinned_media_on_disk_resolves_in_guya_source_without_catalogue_lookup() = runTest {
         val auth = authRepository()
@@ -155,7 +216,6 @@ class InstantPlaybackTest {
 
     @Test
     fun pinned_media_with_done_row_returns_from_disk_before_resolveEdition() = runTest {
-        val context = ApplicationProvider.getApplicationContext<Context>()
         val dao = db.downloadDao()
         dao.upsert(
             DownloadEntity(
@@ -179,30 +239,11 @@ class InstantPlaybackTest {
 
         val auth = authRepository()
         val lesan = lesanClient()
-        val mediaClient = MediaCatalogueClient(lesan, auth, serverUrl)
-        val recitationClient = DownloadCatalogueClient(lesan, auth, serverUrl)
-        val mediaRepo = MediaCatalogueRepository(
-            client = mediaClient,
-            dataStore = dataStore,
-        )
-        val recitationRepo = RecitationCatalogueRepository(
-            client = recitationClient,
-            dataStore = dataStore,
-        )
         val scope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob())
-        val manager = DownloadManager(
-            dao = dao,
-            catalogueClient = recitationClient,
-            mediaClient = mediaClient,
-            catalogue = recitationRepo,
-            bundled = RecitationRepository(context, serverUrl),
-            mediaCatalogue = mediaRepo,
-            fetcher = FileFetcher { _, _ -> 0L },
-            audioRoot = audioRoot,
-            serverUrl = serverUrl,
-            clock = Clock { 3_000L },
-            scheduler = DownloadScheduler { },
-            scope = scope,
+        val manager = manager()
+        val mediaRepo = MediaCatalogueRepository(
+            client = MediaCatalogueClient(lesan, auth, serverUrl),
+            dataStore = dataStore,
         )
         manager.refreshIndex()
         val readsAfterIndex = dataStore.dataReads
