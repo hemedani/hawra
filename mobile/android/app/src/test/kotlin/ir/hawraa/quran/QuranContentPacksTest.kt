@@ -69,13 +69,16 @@ class QuranContentPacksTest {
     }
 
     @Test
-    fun without_a_pack_the_base_is_the_whole_mushaf_with_ansarian_only() = runBlocking {
+    fun without_a_pack_the_base_is_the_whole_mushaf_with_bundled_translations() = runBlocking {
         val content = QuranContentRepository(context, store()).content()
 
         assertEquals(604, content.pages.size)
         assertEquals(6236, content.pages.sumOf { it.verses.size })
-        assertEquals(listOf("fa.ansarian"), content.layers.map { it.key })
-        assertEquals(listOf("fa.ansarian"), content.pages[0].verses[0].translations.map { it.key })
+        assertEquals(listOf("fa.ansarian", "fa.maleki"), content.layers.map { it.key })
+        assertEquals(
+            listOf("fa.ansarian", "fa.maleki"),
+            content.pages[0].verses[0].translations.map { it.key },
+        )
     }
 
     @Test
@@ -108,7 +111,7 @@ class QuranContentPacksTest {
 
         val keys = repo.content().layers.map { it.key }
 
-        assertEquals(listOf("fa.ansarian", "fa.khorramshahi", "ar.muyassar"), keys)
+        assertEquals(listOf("fa.ansarian", "fa.maleki", "fa.khorramshahi", "ar.muyassar"), keys)
     }
 
     @Test
