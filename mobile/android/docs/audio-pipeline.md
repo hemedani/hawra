@@ -84,7 +84,7 @@ surah 2 twice downloads it once.
 | `fileKey`                                 | server-assigned identity within the edition, e.g. `ayah:2:3`, `surah:2`, `juz:30`         |
 | `scope`                                   | `ayah` \| `surah` \| `juz` \| `range` — what the reader asked for                         |
 | `scopeKey`                                | batch identity, e.g. `surah-2`, `juz-01`, `ayah-2:255`, `range-2:1-2:20`                  |
-| `surah`, `ayah`, `juz`                    | coordinates; `ayah` is `null` for a whole-surah file, `juz` set for a whole-juz file      |
+| `surah`, `ayah`, `juz`                    | coordinates; `ayah` is `null` for a whole-surah file. `juz` is set **only** for a whole-juz file — a per-ayah file must leave it null or the playback index will classify it as a juz file and lose it (§3.2) |
 | `url`                                     | the URL the manifest chose (normally our mirror)                                          |
 | `relativePath`                            | path relative to the audio root; **stable**, so playback resolves offline                 |
 | `bytes`                                   | measured size after a successful fetch                                                    |
@@ -214,7 +214,11 @@ otherwise cost a full connect timeout **on every request**, so the queue row app
 after the tap and the "could not save" message arrived when the verse was already over.
 
 `LocalManifestFactory` runs **only** on failure. The server's manifest remains the authority
-whenever it can be fetched, and it is the only source of the measured `bytes`.
+whenever it can be fetched, and it is the only source of the measured `bytes`. The offline builder
+must reproduce the server's file shape exactly, including leaving `juz` **null** on per-ayah files:
+a juz number there turns a verse into a whole-juz row in the index, and it streams on every later
+play instead of opening from disk. `LocalManifestFactoryTest` asserts the field against the
+generated vectors.
 
 ### 6.3 Enqueue
 
@@ -693,6 +697,12 @@ These all cost real debugging time. Each is a _class_ of bug, not a one-off.
     verses and spoken translations flash a loading sweep on every seal tap (fixed in D74/D76).
 14. **Reading `engine.currentPositionMs()` or mirroring `engine.state` while a new tap is arming**
     freezes the new verse's progress rail at the previous verse's position (fixed in D75).
+15. **A juz number on a per-ayah row hides a downloaded file from the player.** The offline manifest
+    used to stamp `juz` on every ayah file, and `refreshIndex` checked `juz` first — so the file was
+    saved and marked `done` but never entered `entries`, and every replay streamed with a spinner.
+    Pages 1–5 escaped because only those Shakernejad verses were mirrored by our backend and were
+    planned from the server manifest (no `juz`). Fixed in D78/D79: no stamp on new rows, and the
+    index classifies verse rows before juz rows so existing ones are repaired at launch.
 
 ---
 
@@ -704,7 +714,7 @@ These all cost real debugging time. Each is a _class_ of bug, not a one-off.
 ./build_debug.sh                       # → ./app_debug.apk
 ```
 
-As of this writing: **756 unit tests, 2 failing** — both in `QuranContentPacksTest`, both
+As of this writing: **765 unit tests, 2 failing** — both in `QuranContentPacksTest`, both
 pre-existing and unrelated (the content bundle ships `fa.maleki` while the test asserts
 Ansarian-only; a content decision, not a code bug).
 
@@ -727,6 +737,9 @@ Manual checks worth running after any change here:
 - **Offline replay:** play a surah with the network on, then turn it off and replay it. Every verse
   must start immediately with no spinner delay. If there is a delay, the index lookup or the
   queue build is doing I/O on the main thread.
+- **Downloaded-but-instant:** download a page well past the first five (with the backend off, so the
+  offline manifest plans it), then replay a verse from it and a spoken translation of it. Both must
+  open with no spinner. A spinner here means the row was indexed as a juz file (§14 trap 15).
 - **Backend down:** the app must still play, from the archives, and the dock must say so
   (`AudioOrigin.OTHER`). If each verse pauses at the start, `deadHosts` is not being honoured.
 - **Recovery:** with the backend down, let a verse fail, then bring the network back and press play.
