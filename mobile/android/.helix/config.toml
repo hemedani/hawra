@@ -4,16 +4,21 @@
 # up from the directory it was opened in, so these settings load when you start
 # `hx` inside `mobile/android`. They are merged over ~/.config/helix/config.toml.
 # Reload with `:config-reload`.
+#
+# Kotlin language server + formatter live in `languages.toml` next to this file.
 
 [editor]
 line-number = "relative"
 bufferline = "multiple"
 color-modes = true
 cursorline = true
+auto-pairs = true
+auto-completion = true
 
 [editor.cursor-shape]
 insert = "bar"
 normal = "block"
+select = "underline"
 
 [editor.indent-guides]
 render = true
@@ -21,5 +26,9 @@ render = true
 [editor.soft-wrap]
 enable = false
 
+[editor.file-picker]
+hidden = true
+
 [editor.lsp]
 display-messages = true
+display-progress-messages = true
