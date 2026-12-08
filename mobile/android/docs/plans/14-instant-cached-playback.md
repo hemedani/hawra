@@ -17,7 +17,9 @@ at the old verse's position until the new audio starts, instead of resetting to 
 reached `entries`* — which the offline manifest prevented. The loading phase is also manufactured
 by the play path itself:
 
-1. **Every seal tap re-arms the player.** `onPlayElement` → `startExactQueue` → `startRun` →
+1. **Every seal tap re-arms the player.** *(Superseded for an already-marked element by plan 17
+   D89: after a run ends the seal keeps its claim and routes to resume, so it does not re-arm.)*
+   `onPlayElement` → `startExactQueue` → `startRun` →
    `engine.setQueue` builds a fresh one-item queue and `prepare()`s it. The first five pages felt
    instant because they were heard as a _continuous run_: once a queue is armed, ExoPlayer
    pre-buffers the next item and `onMediaItemTransition` fires with the player already READY — no
