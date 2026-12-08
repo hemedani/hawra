@@ -476,8 +476,9 @@ depends on blur.
   rounded triangle, never a Material play glyph. A borrowed duotone pack is still forbidden on the
   reading surface: at 15 dp a two-tone glyph collapses into a smudge. Chrome — header, dock, sheets
   — still uses `ICON_GLYPHS` and nothing else.
-- **`zen` is a drawn glyph in the chrome catalog** (round 10, D88): a sun resting on a still horizon,
-  the entry inside the featured verse card. Like `translationName` it is a semantic key in
+- **`zen` is a drawn glyph in the chrome catalog** (round 10, D88; redrawn by D90): the sun sunk into
+  still water — 230° of a true circle whose legs land on the horizon, one ripple under it — the entry
+  inside the featured verse card. Like `translationName` it is a semantic key in
   `ICON_GLYPHS`, and its construction rules live in `ICONS.md`.
 - **`translationName` is a drawn glyph in the chrome catalog** (round 9, D84): an open book over a
   nameplate, marking the layer name above a player translation. It is the second drawn chrome glyph,

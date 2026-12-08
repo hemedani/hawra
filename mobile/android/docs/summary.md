@@ -268,6 +268,7 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | **Phase 9 round 3:** rails (20 dp, un-clipped vertical names) in the default arrangement too; Estedad full-detail boundary labels centred on the line in a diamond-knot cartouche; wide khatam↔boteh verse dividers | ✅ done |
 | **Phase 9 round 4:** rail retired — layer names horizontal on the rule above their pane (aligned, kind word stripped); custom drawn mark set replaces Phosphor; tazhib surah cartouche, pointed boundary cartouche, fixed double-jadval page frame | ✅ done |
 | **Plan 10:** two built-in presets (single/dual, stable ids) with the **dual default-active**; Maleki bundled via the drop-file contract; presets editor downloads a translation's text inline; Downloads MEDIA = one card per translation (text + audio separate); guya auto-cache on playback (closes D27c) | ✅ done (owner: drop `fa.maleki.txt` + on-device) |
+| **Plan 16 D90 — `zen` redrawn:** the sun is 230° of a true circle sunk into the horizon with one ripple under it; the first mark was a bare `quadTo`, which is a parabola and read as a hill | ✅ done |
 | Shakernejad per-ayah audio (no public source — see D13), background playback, Persian tafsir drop-file | ⬜ next |
 
 ## 3. Tech stack (pinned, verified stable Nov 2026)

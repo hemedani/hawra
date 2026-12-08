@@ -241,11 +241,16 @@ private val TranslationNameMark: ImageVector = ImageVector.Builder(
 }.build()
 
 /**
- * The zen mark: a quiet sun resting on a still horizon.
+ * The zen mark: the sun sunk into still water.
  *
  * It is the entry inside the featured verse card, and it is drawn because no stock glyph says
- * "settle into this verse" — a fullscreen bracket says expand, but not why. Two strokes in the
- * same 24 dp / 1.7 round family as the other marks, so it stays legible at 13 dp.
+ * "settle into this verse" — a fullscreen bracket says expand, but not why.
+ *
+ * D90 redrew the original. That was one `quadTo` over a rule, and a quadratic bows a **parabola**:
+ * its shoulders stay straight, so the silhouette is a hill with a corner for a crown rather than a
+ * body of light. Here the sun is 230° of a **true circle** whose legs land exactly on the horizon —
+ * a sphere half-submerged, which is what "at rest" looks like — and one ripple sits under the water
+ * with 1.35 dp of clearance, so all three parts stay open at the 13 dp it is shown at.
  */
 private val ZenMark: ImageVector = ImageVector.Builder(
     name = "zen",
@@ -255,13 +260,22 @@ private val ZenMark: ImageVector = ImageVector.Builder(
     viewportHeight = 24f,
 ).apply {
     val ink = SolidColor(Color.Black)
-    path(stroke = ink, strokeLineWidth = 1.7f, strokeLineCap = StrokeCap.Round) {
-        moveTo(5.4f, 14.2f)
-        quadTo(12f, 4.4f, 18.6f, 14.2f)
+    // Circle centre (12, 11.2), radius 5.2, walked from 155° for 230°: both ends arrive at y 13.4.
+    path(
+        stroke = ink,
+        strokeLineWidth = 1.7f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ) {
+        moveTo(7.29f, 13.4f)
+        arcTo(5.2f, 5.2f, 0f, true, true, 16.71f, 13.4f)
     }
+    // The water: the horizon, and one ripple narrower than the sun above it.
     path(stroke = ink, strokeLineWidth = 1.7f, strokeLineCap = StrokeCap.Round) {
-        moveTo(4.2f, 17.4f)
-        horizontalLineTo(19.8f)
+        moveTo(5.05f, 13.4f)
+        horizontalLineTo(18.95f)
+        moveTo(8.4f, 17.6f)
+        horizontalLineTo(15.6f)
     }
 }.build()
 
