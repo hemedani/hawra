@@ -841,5 +841,75 @@ class PresetPlayerTest {
         advanceUntilIdle()
 
         assertTrue(player.state.value.isPlaying)
+        assertTrue(player.state.value.buffering)
+    }
+
+    @Test
+    fun a_cached_pinned_translation_plays_from_disk_without_provisioning_or_buffering() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        var provisionCalls = 0
+        val pinnedRecipe = Preset(
+            clientId = "pinned-tr",
+            name = "ترجمه",
+            steps = listOf(PresetStep.translation("fa.ansarian", audioEditionKey = "ansarian-guya")),
+        )
+        val localIndex = LocalAudioIndex(
+            entries = listOf(
+                ir.hawraa.quran.domain.download.LocalAudioEntry(
+                    reciterKey = "ansarian-guya",
+                    style = "",
+                    kind = ir.hawraa.quran.domain.download.EditionGranularity.AYAH,
+                    surah = 1,
+                    ayah = 1,
+                    path = "/data/media/ansarian-guya/ayah/001/001.mp3",
+                ),
+            ),
+        )
+        val player = PresetPlayer(
+            engine = engine,
+            speech = speech,
+            clock = Clock { now },
+            audio = LocalAudioSource { localIndex },
+            provisioner = VerseAudioProvisioner { _, _, _, _, _ -> null },
+            guya = GuyaAudioSource { _, _, _, _, _ -> emptyList() },
+            main = mainDispatcher(),
+            scope = playerScope(),
+            mediaProvisioner = MediaAudioProvisioner { _, _, _, _, _, _ ->
+                provisionCalls++
+                null
+            },
+        )
+        player.load(
+            sequence = PresetSequenceBuilder.build(pinnedRecipe, listOf(verse(1, 1))),
+            presetName = pinnedRecipe.name,
+            reciter = reciter,
+            speed = PlaybackSpeed.NORMAL,
+        )
+        advanceUntilIdle()
+
+        player.play()
+        advanceUntilIdle()
+
+        assertEquals(0, provisionCalls)
+        assertEquals(listOf("file:///data/media/ansarian-guya/ayah/001/001.mp3"), engine.played)
+        assertFalse(player.state.value.buffering)
+        assertFalse(player.state.value.speakingTts)
+        assertTrue(player.state.value.audioPrepared)
+    }
+
+    @Test
+    fun a_tts_translation_cue_sets_speakingTts_without_buffering() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val player = translationPlayer(engine, speech, guyaUrl = null)
+        advanceUntilIdle()
+
+        player.play()
+        advanceUntilIdle()
+
+        assertTrue(player.state.value.speakingTts)
+        assertFalse(player.state.value.buffering)
+        assertFalse(player.state.value.audioPrepared)
     }
 }

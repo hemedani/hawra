@@ -39,6 +39,9 @@ class MediaCatalogueRepository @Inject constructor(
     suspend fun cached(): List<MediaEdition> =
         memory ?: mutex.withLock { memory ?: read().also { memory = it } }
 
+    /** Snapshot already in memory (non-suspending, for synchronous tap-frame checks). */
+    fun currentCached(): List<MediaEdition> = memory.orEmpty()
+
     /** Fetches the catalogue and replaces the cache. Falls back to the cache on failure. */
     suspend fun refresh(): Result<List<MediaEdition>> {
         val fetched = client.editions()
@@ -68,9 +71,31 @@ class MediaCatalogueRepository @Inject constructor(
      * content-type default) would sound the *wrong* translation, which is worse than no narration.
      * With no [textKey] the content type's default is used, then any verified of that type.
      */
-    suspend fun editionFor(contentType: MediaContentType, textKey: String?): MediaEdition? {
-        val verified = cached().filter { it.contentType == contentType && it.isVerified }
-        return chooseMediaEdition(verified, textKey)
+    suspend fun editionFor(contentType: MediaContentType, textKey: String?): MediaEdition? =
+        pickEdition(cached(), contentType, textKey)
+
+    /** Non-suspending variant using only what is already in [memory]. */
+    fun cachedEditionFor(contentType: MediaContentType, textKey: String?): MediaEdition? =
+        pickEdition(memory.orEmpty(), contentType, textKey)
+
+    private fun pickEdition(
+        editions: List<MediaEdition>,
+        contentType: MediaContentType,
+        textKey: String?,
+    ): MediaEdition? {
+        var fallback: MediaEdition? = null
+        for (edition in editions) {
+            if (edition.contentType != contentType || !edition.isVerified) continue
+            if (textKey != null) {
+                if (edition.textKey != textKey) continue
+                if (edition.isDefault) return edition
+                if (fallback == null) fallback = edition
+            } else {
+                if (edition.isDefault) return edition
+                if (fallback == null) fallback = edition
+            }
+        }
+        return fallback
     }
 
     /**

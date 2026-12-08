@@ -56,6 +56,9 @@ class AutoCacheMediaProvisioner @Inject constructor(
         ayah: Int,
         budgetMs: Long,
     ): String? {
+        if (!editionKey.isNullOrBlank()) {
+            downloads.current().find(editionKey, "", surah, ayah)?.let { return it }
+        }
         val edition = mediaAutoCache.resolveEdition(contentType, textKey, editionKey) ?: return null
         if (edition.granularity != EditionGranularity.AYAH) return null
 

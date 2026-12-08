@@ -44,6 +44,12 @@ data class PresetPlaybackState(
     val isPlaying: Boolean = false,
     /** A declared gap is elapsing. The UI shows a paused-looking transport, not silence. */
     val waiting: Boolean = false,
+    /** Audio player is fetching/buffering over the network (never true for local disk files). */
+    val buffering: Boolean = false,
+    /** Active cue is speaking device TTS (no audio duration exists). */
+    val speakingTts: Boolean = false,
+    /** True once [engine.setQueue] has loaded the current audio cue. */
+    val audioPrepared: Boolean = false,
     val finished: Boolean = false,
     val failed: Boolean = false,
 ) {
@@ -197,7 +203,7 @@ class PresetPlayer @Inject constructor(
             job = null
             speech.stop()
         }
-        _state.update { it.copy(isPlaying = false) }
+        _state.update { it.copy(isPlaying = false, waiting = false, buffering = false) }
     }
 
     fun toggle() {
@@ -257,6 +263,10 @@ class PresetPlayer @Inject constructor(
                 index = target,
                 cue = sequence.cueAt(target),
                 isPlaying = false,
+                waiting = false,
+                buffering = false,
+                speakingTts = false,
+                audioPrepared = false,
                 finished = false,
                 failed = false,
             )
@@ -285,7 +295,17 @@ class PresetPlayer @Inject constructor(
                     return@launch
                 }
                 _state.update {
-                    it.copy(index = index, cue = cue, isPlaying = true, finished = false, failed = false)
+                    it.copy(
+                        index = index,
+                        cue = cue,
+                        isPlaying = true,
+                        waiting = false,
+                        buffering = false,
+                        speakingTts = false,
+                        audioPrepared = false,
+                        finished = false,
+                        failed = false,
+                    )
                 }
 
                 // The whole cue is guarded so a fault — a URL the engine rejects, a TTS error,
@@ -326,7 +346,9 @@ class PresetPlayer @Inject constructor(
                 }
 
                 if (!played) {
-                    _state.update { it.copy(isPlaying = false, failed = true) }
+                    _state.update {
+                        it.copy(isPlaying = false, waiting = false, buffering = false, speakingTts = false, failed = true)
+                    }
                     return@launch
                 }
                 index++
@@ -354,7 +376,7 @@ class PresetPlayer @Inject constructor(
      */
     private suspend fun awaitAudio(cue: PresetCue.Recite, index: Int): Boolean {
         val voice = cue.reciterKey?.let { voiceResolver(it) } ?: reciter ?: return false
-        val url = resolveReciteUrl(voice, cue)
+        val url = resolveReciteUrl(voice, cue, index)
         return playUrl(
             url = url,
             surah = cue.surah,
@@ -378,15 +400,32 @@ class PresetPlayer @Inject constructor(
      * skipped silently.
      */
     private suspend fun playSpeak(cue: PresetCue.Speak, index: Int): Boolean {
+        val pinnedLocal = cue.audioEditionKey?.ifBlank { null }?.let { editionKey ->
+            audio.current().find(editionKey, "", cue.surah, cue.ayah)
+        }
         val contentType = if (cue.tafsir) MediaContentType.TAFSIR else MediaContentType.TRANSLATION
-        // Disk first, then download-and-wait, then stream — the same promise the recited step
-        // gets. The wait is one budget (`DEFAULT_BUDGET_MS`), not the ten seconds this used to
-        // cost per spoken cue: a narration that has not arrived by then is streamed while its
-        // download finishes behind the run, which is the difference between a pause and a stall.
-        val provisioned = mediaProvisioner.provision(
-            contentType, cue.textKey, cue.audioEditionKey, cue.surah, cue.ayah,
-            VerseAudioProvisioner.DEFAULT_BUDGET_MS,
-        )
+        val provisioned = if (pinnedLocal != null) {
+            pinnedLocal
+        } else {
+            val slowNotice = scope.launch {
+                delay(LOCAL_RESOLVE_GRACE_MS)
+                _state.update {
+                    if (it.index == index && !it.audioPrepared && !it.speakingTts) {
+                        it.copy(buffering = true)
+                    } else {
+                        it
+                    }
+                }
+            }
+            try {
+                mediaProvisioner.provision(
+                    contentType, cue.textKey, cue.audioEditionKey, cue.surah, cue.ayah,
+                    VerseAudioProvisioner.DEFAULT_BUDGET_MS,
+                )
+            } finally {
+                slowNotice.cancel()
+            }
+        }
         val origins = if (provisioned != null) {
             listOf(FILE_SCHEME + provisioned)
         } else {
@@ -396,6 +435,7 @@ class PresetPlayer @Inject constructor(
         if (url == null) {
             // A text-only cue has no audio to report: clear the engine so the page's wave reads
             // "no duration" (sweep) instead of the previous cue's stale position, then speak.
+            _state.update { it.copy(buffering = false, speakingTts = true, audioPrepared = false) }
             withContext(main) { engine.clear() }
             speech.speak(cue.text, cue.languageCode, cue.speed)
             return true
@@ -449,6 +489,18 @@ class PresetPlayer @Inject constructor(
             engine.setSpeed(PlaybackSpeed.fromValue(speed))
             engine.setQueue(listOf(track), startIndex = 0, playWhenReady = true)
         }
+        val armedState = engine.state.value
+        _state.update {
+            if (it.index == index) {
+                it.copy(
+                    audioPrepared = true,
+                    buffering = armedState.buffering,
+                    isPlaying = armedState.sounding,
+                )
+            } else {
+                it
+            }
+        }
         val terminal = engine.state
             .onEach { playback -> mirrorAudio(playback, index) }
             .first { playback -> playback.ended || playback.failed }
@@ -469,7 +521,14 @@ class PresetPlayer @Inject constructor(
     private fun mirrorAudio(playback: PlaybackState, index: Int) {
         if (audioStartedFor != index) return
         val sounding = playback.sounding
-        if (_state.value.isPlaying != sounding) _state.update { it.copy(isPlaying = sounding) }
+        val buffering = playback.buffering
+        _state.update {
+            if (it.isPlaying == sounding && it.buffering == buffering) {
+                it
+            } else {
+                it.copy(isPlaying = sounding, buffering = buffering)
+            }
+        }
     }
 
     /**
@@ -480,9 +539,12 @@ class PresetPlayer @Inject constructor(
      * that cannot be provided (no per-ayah edition, offline, timed out) still plays by streaming
      * rather than stalling the run: provisioning may speed playback up, never break it.
      */
-    private suspend fun resolveReciteUrl(voice: Reciter, cue: PresetCue.Recite): String {
+    private suspend fun resolveReciteUrl(voice: Reciter, cue: PresetCue.Recite, index: Int): String {
         val remote = voice.urlFor(cue.surah, cue.ayah, cue.globalAyah)
         audio.current().find(voice.key, voice.style, cue.surah, cue.ayah)?.let { return FILE_SCHEME + it }
+        _state.update {
+            if (it.index == index && !it.audioPrepared) it.copy(buffering = true) else it
+        }
         val provisioned = provisioner.provision(
             reciterKey = voice.key,
             style = voice.style,
@@ -507,5 +569,6 @@ class PresetPlayer @Inject constructor(
 
     private companion object {
         const val FILE_SCHEME = "file://"
+        const val LOCAL_RESOLVE_GRACE_MS = 40L
     }
 }

@@ -44,6 +44,13 @@ class MediaGuyaAudioSource @Inject constructor(
         ayah: Int,
         editionKey: String?,
     ): List<String> {
+        // Check disk first for a pinned edition key so an already-downloaded file answers without
+        // waiting on catalogue I/O.
+        if (!editionKey.isNullOrBlank()) {
+            audio.current().find(reciterKey = editionKey, style = "", surah = surah, ayah = ayah)
+                ?.let { return listOf(FILE_SCHEME + it) }
+        }
+
         // A step may pin its audio version (plan 03 D37); a pinned edition that is not verified, not
         // ayah-granular, or not of this step's content type is refused here and the step falls back to
         // the text's edition.
