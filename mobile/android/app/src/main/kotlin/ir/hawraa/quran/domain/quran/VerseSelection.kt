@@ -32,6 +32,14 @@ data class VerseElement(
 }
 
 /**
+ * A seal's "active" claim survives a pause so the same seal can resume the run, but a run that
+ * has finished releases it: the seal is a play button again and its next tap starts a fresh
+ * one-verse listen. Without this, an ended one-item queue is still "active" and the tap routes to
+ * resume an ExoPlayer that is already at the end of its media item — a silent, dead press.
+ */
+fun VerseElement?.orNullWhenEnded(ended: Boolean): VerseElement? = if (ended) null else this
+
+/**
  * The one element the reader has picked, if any.
  *
  * A selection is **single** (round 8 follow-up): tapping another verse/layer replaces the
