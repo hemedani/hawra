@@ -880,8 +880,15 @@ class PresetPlayerTest {
                 null
             },
         )
+        val pinnedVerse = verse(1, 1).let { item ->
+            item.copy(
+                verse = item.verse.copy(
+                    translations = listOf(VerseTranslation("fa.ansarian", "ترجمه")),
+                ),
+            )
+        }
         player.load(
-            sequence = PresetSequenceBuilder.build(pinnedRecipe, listOf(verse(1, 1))),
+            sequence = PresetSequenceBuilder.build(pinnedRecipe, listOf(pinnedVerse)),
             presetName = pinnedRecipe.name,
             reciter = reciter,
             speed = PlaybackSpeed.NORMAL,
