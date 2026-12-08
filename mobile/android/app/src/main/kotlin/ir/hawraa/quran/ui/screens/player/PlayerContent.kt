@@ -20,6 +20,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -68,6 +70,7 @@ import ir.hawraa.quran.ui.components.GlassElevation
 import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.components.Icon
+import ir.hawraa.quran.ui.components.TransportIcons
 import ir.hawraa.quran.ui.components.player.LevelSliderRow
 import ir.hawraa.quran.ui.components.player.PlaybackStatusLine
 import ir.hawraa.quran.ui.components.player.PlayerChipRow
@@ -219,24 +222,23 @@ fun PlayerContent(
         } else {
             ExitTransition.None
         }
-        val zenEnter = if (motion) {
-            fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 12 }
-        } else {
-            EnterTransition.None
-        }
-        val zenExit = if (motion) fadeOut(tween(140)) else ExitTransition.None
 
-        AnimatedVisibility(
-            visible = !zen,
-            enter = chromeEnter,
-            exit = headerExit,
-        ) {
-            PlayerHeader(
-                title = title,
-                onClose = onClose,
-                dragState = headerDragState,
-                onDragStopped = { velocity -> if (pulled()) pullEnd(velocity) },
-            )
+        // The frame is the top of the player now (plan 18, D91). A whole-juz run has no verse to
+        // feature and so no frame to move the title and the way out into — it keeps the chrome
+        // header, which is also where its pull-to-dismiss handle lives (D97).
+        if (ui.featuredVerse == null) {
+            AnimatedVisibility(
+                visible = !zen,
+                enter = chromeEnter,
+                exit = headerExit,
+            ) {
+                PlayerHeader(
+                    title = title,
+                    onClose = onClose,
+                    dragState = headerDragState,
+                    onDragStopped = { velocity -> if (pulled()) pullEnd(velocity) },
+                )
+            }
         }
 
         Column(
@@ -256,28 +258,19 @@ fun PlayerContent(
                 if (zen) geometry.spacing.md else geometry.spacing.lg,
             ),
         ) {
-            AnimatedVisibility(visible = zen, enter = zenEnter, exit = zenExit) {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                    BubbleButton(
-                        icon = ICON_GLYPHS.getValue("close"),
-                        contentDescription = stringResource(R.string.player_zen_exit),
-                        onClick = { zen = false },
-                        size = geometry.controls.lg,
-                        iconSize = geometry.icons.md,
-                        modifier = Modifier.testTag("player-zen-close"),
-                    )
-                }
-            }
-
-            // The verse and its translation come first: this is a reading surface, not a
-            // control panel. In zen mode this one card takes the space the chrome gives back.
+            // The verse and its translation come first: this is a reading surface, not a control
+            // panel. In zen mode this one card takes the space the chrome gives back, and it carries
+            // its own bar — the actions inside the frame, not floating above it (D93).
             ui.featuredVerse?.let { verse ->
                 FeaturedVerseCard(
                     verse = verse,
+                    title = title,
                     fontSizeSp = ui.fontSizeSp,
                     persian = persian,
                     zen = zen,
                     onEnterZen = { zen = true },
+                    onExitZen = { zen = false },
+                    onClose = onClose,
                     modifier = if (zen) Modifier.weight(1f, fill = true) else Modifier,
                 )
             }
@@ -439,19 +432,36 @@ private fun PlayerHeader(
  * verse arrives and when the chrome gives the screen back — and the text inside one surface
  * gives way to the next instead of cutting.
  */
+/**
+ * The featured verse on the opaque reading surface, and now the player's whole top edge.
+ *
+ * Glass frames it; the verse itself never sits on glass (DESIGN §16). The translation is separated by
+ * the mushaf's own hairline. One bar belongs to the frame: the actions at its start edge, the surah
+ * beside its verse marker at the other — the chrome header they used to live in is gone (plan 18, D91).
+ *
+ * The card is the one thing zen mode keeps. Its frame animates its own size — both when a new
+ * verse arrives and when the chrome gives the screen back — and the text inside one surface
+ * gives way to the next instead of cutting. In zen the bar stays pinned while the verse scrolls
+ * under it, because a verse plus its translation can be taller than a phone (D94).
+ */
 @Composable
 private fun FeaturedVerseCard(
     verse: PlayerVerse,
+    title: String,
     fontSizeSp: Int,
     persian: Boolean,
     zen: Boolean = false,
     onEnterZen: () -> Unit = {},
+    onExitZen: () -> Unit = {},
+    onClose: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val quran = LocalQuranColors.current
     val geometry = LocalHawraaGeometry.current
     val motion = useMotionEnabled()
     val contentKey = Triple(verse.surah, verse.ayah, verse.translation)
+    val zenScroll = rememberScrollState()
+    LaunchedEffect(contentKey, zen) { if (zen) zenScroll.scrollTo(0) }
     GlassSurface(
         modifier = modifier
             .fillMaxWidth()
@@ -475,24 +485,57 @@ private fun FeaturedVerseCard(
                 .background(quran.page)
                 .padding(geometry.spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = if (zen) Arrangement.Center else Arrangement.Top,
         ) {
-            AnimatedVisibility(
-                visible = !zen,
-                enter = if (motion) fadeIn(tween(200)) else EnterTransition.None,
-                exit = if (motion) fadeOut(tween(140)) else ExitTransition.None,
+            // The frame's bar. It is chrome, so it mirrors with the locale rather than pinning left
+            // the way a verse block does (D92): actions at start, the surah and its marker at end.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                if (zen) {
+                    // Leaving zen collapses the frame back into the player, so it says collapse
+                    // rather than drawing a second `close` that would mean something else.
                     BubbleButton(
-                        icon = ICON_GLYPHS.getValue("zen"),
-                        contentDescription = stringResource(R.string.player_zen_enter),
-                        onClick = onEnterZen,
+                        icon = TransportIcons.ChevronDown,
+                        contentDescription = stringResource(R.string.player_zen_exit),
+                        onClick = onExitZen,
                         size = geometry.controls.sm,
-                        iconSize = geometry.icons.xs,
-                        modifier = Modifier.testTag("player-zen-enter"),
+                        iconSize = geometry.icons.sm,
+                        modifier = Modifier.testTag("player-zen-close"),
                     )
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs)) {
+                        BubbleButton(
+                            icon = ICON_GLYPHS.getValue("zen"),
+                            contentDescription = stringResource(R.string.player_zen_enter),
+                            onClick = onEnterZen,
+                            size = geometry.controls.sm,
+                            iconSize = geometry.icons.xs,
+                            modifier = Modifier.testTag("player-zen-enter"),
+                        )
+                        BubbleButton(
+                            icon = ICON_GLYPHS.getValue("close"),
+                            contentDescription = stringResource(R.string.player_close),
+                            onClick = onClose,
+                            size = geometry.controls.sm,
+                            iconSize = geometry.icons.sm,
+                            modifier = Modifier.testTag("player-close"),
+                        )
+                    }
                 }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = Estedad),
+                    color = quran.letter,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                // The marker nearest the edge, as in the reader, with the name beside it.
+                Spacer(Modifier.width(geometry.spacing.xs))
+                AyahOrnament(number = verse.ayah, size = geometry.icons.lg)
             }
+            Spacer(Modifier.height(geometry.spacing.lg))
             AnimatedContent(
                 targetState = contentKey,
                 transitionSpec = {
@@ -504,57 +547,86 @@ private fun FeaturedVerseCard(
                         ContentTransform(enter, exit, sizeTransform = SizeTransform(clip = false))
                     }
                 },
+                // Pinned above the scroll: the way out of the frame must never slide away with the
+                // text that takes the screen in zen mode. The scroll itself lives below, where the
+                // height is known — a scrollable measured with infinite height is refused.
+                modifier = if (zen) Modifier.weight(1f) else Modifier,
                 label = "featuredVerse",
-            ) { key ->
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    AyahOrnament(number = key.second, highlight = quran.accent)
-                    Spacer(Modifier.height(geometry.spacing.md))
-                    QuranText(
-                        text = verse.arabic,
-                        letterColor = quran.letter,
-                        diacriticColor = quran.diacritic,
-                        fontSize = fontSizeSp.sp,
-                        lineHeight = quranLineHeight(fontSizeSp),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (!verse.translation.isNullOrBlank()) {
-                        Spacer(Modifier.height(geometry.spacing.lg))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(geometry.glass.hairline)
-                                .background(quran.hairline),
+            ) {
+                // Zen gives the frame the whole screen, so a verse taller than a phone has to move —
+                // and a short one still sits in the middle of it, which is what the mode is for (D94).
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("player-verse-scroll")
+                            .then(
+                                if (zen) Modifier.height(maxHeight).verticalScroll(zenScroll) else Modifier,
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = if (zen) Arrangement.Center else Arrangement.Top,
+                    ) {
+                        QuranText(
+                            text = verse.arabic,
+                            letterColor = quran.letter,
+                            diacriticColor = quran.diacritic,
+                            fontSize = fontSizeSp.sp,
+                            lineHeight = quranLineHeight(fontSizeSp),
+                            modifier = Modifier.fillMaxWidth(),
                         )
-                        Spacer(Modifier.height(geometry.spacing.md))
-                        val name = if (persian) verse.translationNameFa else verse.translationNameEn
-                        if (!name.isNullOrBlank()) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
-                            ) {
-                                Icon(
-                                    name = "translationName",
-                                    contentDescription = stringResource(R.string.player_translation_name),
-                                    tint = quran.translation,
-                                    size = geometry.icons.sm,
-                                )
-                                Text(
-                                    text = name,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = Estedad),
-                                    color = quran.translation,
-                                )
+                        if (!verse.translation.isNullOrBlank()) {
+                            Spacer(Modifier.height(geometry.spacing.lg))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(geometry.glass.hairline)
+                                    .background(quran.hairline),
+                            )
+                            Spacer(Modifier.height(geometry.spacing.md))
+                            val name = if (persian) verse.translationNameFa else verse.translationNameEn
+                            if (!name.isNullOrBlank()) {
+                                // The layer's own name, in the accent: the text under it is whose words
+                                // they are, and that used to be said in the same ink as the words (D95).
+                                // The mark is the name's glyph, so it stays unlabelled for a reader.
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+                                ) {
+                                    Icon(
+                                        name = "translationName",
+                                        contentDescription = null,
+                                        tint = quran.accent,
+                                        size = geometry.icons.sm,
+                                    )
+                                    Text(
+                                        text = name,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = Estedad),
+                                        color = quran.accent,
+                                    )
+                                }
+                                Spacer(Modifier.height(geometry.spacing.xs))
                             }
-                            Spacer(Modifier.height(geometry.spacing.xs))
+                            Text(
+                                text = verse.translation,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = quran.translation,
+                                textAlign = TextAlign.Center,
+                            )
                         }
-                        Text(
-                            text = verse.translation,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = quran.translation,
-                            textAlign = TextAlign.Center,
-                        )
+                        if (verse.pageEnd) {
+                            // The frame's one contextual note, and only where the mushaf turns a page
+                            // (D96): a marker on 6236 verses would be wallpaper, one per page is news.
+                            Spacer(Modifier.height(geometry.spacing.lg))
+                            val page =
+                                if (persian) verse.page.toPersianDigits() else verse.page.toString()
+                            Text(
+                                text = stringResource(R.string.player_page_end, page),
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = Estedad),
+                                color = quran.letterMuted,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.testTag("player-page-end"),
+                            )
+                        }
                     }
                 }
             }

@@ -4,6 +4,12 @@ import ir.hawraa.quran.data.quran.MushafIndexCodec
 import ir.hawraa.quran.domain.quran.MushafIndex
 import ir.hawraa.quran.domain.recitation.AyahNumbering
 import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -119,6 +125,29 @@ class MushafIndexTest {
         assertNull(index.hizbContaining(0, 0))
         assertNull(index.quarterContaining(1, 8))
     }
+
+    /**
+     * The player's page-end note (plan 18, D96) is answered from the content the reader actually
+     * displays, while `playUntil(PAGE)` is answered from this partition. Two sources for one fact is
+     * only safe while they cannot drift, so every page is pinned against its span, verse for verse.
+     */
+    @Test
+    fun the_partition_and_the_bundled_pages_end_on_the_same_verse() {
+        val pages = Json.parseToJsonElement(File("src/main/assets/quran/pages-v2.json").readText())
+            .jsonObject.getValue("pages").jsonArray
+        assertEquals(index.pageCount, pages.size)
+        for (span in index.pages) {
+            val verses = pages[span.index - 1].jsonObject.getValue("verses").jsonArray
+            val first = verses.first().jsonObject
+            val last = verses.last().jsonObject
+            assertEquals("page ${span.index} start", "${span.fromSurah}:${span.fromAyah}", verseKey(first))
+            assertEquals("page ${span.index} end", "${span.toSurah}:${span.toAyah}", verseKey(last))
+            assertEquals("page ${span.index} count", span.ayahCount, verses.size)
+        }
+    }
+
+    private fun verseKey(verse: JsonObject): String =
+        "${verse.getValue("surah").jsonPrimitive.int}:${verse.getValue("ayah").jsonPrimitive.int}"
 
     @Test
     fun out_of_range_divisions_have_no_span() {

@@ -156,6 +156,7 @@
     <string name="player_translation_name">نام ترجمه</string>
     <string name="player_zen_enter">حالت آرامش</string>
     <string name="player_zen_exit">بازگشت از حالت آرامش</string>
+    <string name="player_page_end">پایان صفحۀ %1$s</string>
     <string name="player_enhancer_title">بهبود صدا</string>
     <string name="player_enhancer_short">بهبود</string>
     <string name="player_enhancer_enabled">بهبود صدا</string>

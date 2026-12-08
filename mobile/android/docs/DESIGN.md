@@ -515,9 +515,11 @@ rely on the platform flag alone.
   distance (`pullDismiss = 105 dp`) or velocity (`pullFling = 520 dp`), normalised over at least
   `pullFloor = 420 dp`.
 - **`WavyProgress` drift** (`rememberWavePhase`, the mini-player's ambient wave) and the player header's
-  **playing equaliser** (`PlayingPulse`) are the only unbounded animations. The wave's callers pass
-  `0f` under reduced motion so it holds its resting phase; the equaliser holds `pulseStaticPhase`.
-  Everything else is bounded.
+   **playing equaliser** (`PlayingPulse`) are the only unbounded animations. The wave's callers pass
+   `0f` under reduced motion so it holds its resting phase; the equaliser holds `pulseStaticPhase`.
+   `PlayingPulse` itself is retired with the header it lived in (plan 18 D91), so on a verse run the
+   wave is the only unbounded animation left; `pulseStaticPhase` stays for whatever names it next.
+   Everything else is bounded.
 - **No travel motion on the dock indicator itself** — a tab tap is a press spring
   (1 → 0.92 → 1.05 → 1) and a haptic, nothing more.
 - **Haptics** via `Haptics.trigger(HapticIntent)` / `rememberHaptics()` (`HapticIntent`: tap, select,
@@ -755,14 +757,20 @@ geometry cannot disagree.
   one row, or a calligraphic «۱» at 19 sp, both read as mistakes.
 - **FeaturedVerseCard** (`ui/screens/player/PlayerContent.kt`): the verse on an opaque `quran.page`
   inside a glass frame; the translation is separated by the mushaf hairline and carries its layer's
-  short name in Estedad beside `translationName`, the drawn book-and-nameplate mark. The frame
-  animates its own size and crossfades its text when the verse or translation changes, and a drawn
-  `zen` mark in its corner opens zen mode. A juz track has no featured verse.
-- **Zen mode** (plan 16 D87): a state of the full player, not a screen. The featured card grows into
-  the space the chrome gives back; header, status, origin, transport, sound rows and options fade
-  and slide out together. Only the verse, the translation currently sounding, the progress bar and
-  a close button remain; that button returns to the normal player with the reverse motion. Every
-  transition is gated by `useMotionEnabled()`.
+  short name in Estedad beside `translationName`, the drawn book-and-nameplate mark — both in the
+  **accent**, because the sounding layer is the current thing and the name used to be set in the same
+  ink as the words under it (plan 18 D95). The frame has its own bar: `zen` and `close` bubbles at the
+  start edge, the surah's name beside its ayah marker at the other, marker nearest the edge as in the
+  reader (D92). The frame animates its own size and crossfades its text when the verse or translation
+  changes. A juz track has no featured verse, and so keeps the chrome header (D97).
+- **Zen mode** (plan 16 D87, framed by plan 18 D93/D94): a state of the full player, not a screen. The
+  featured card grows into the space the chrome gives back; header, status, origin, transport, sound
+  rows and options fade and slide out together. Only the verse, the translation currently sounding, the
+  progress bar and a way back remain — and the way back now sits **inside the frame**, in the bar the
+  enter mark used to occupy, drawn as the collapse chevron rather than a second `close` (a `close` that
+  means two different things is two bugs). The bar stays pinned while the verse scrolls under it, so a
+  verse taller than the phone is reachable and a short one stays centred. Every transition is gated by
+  `useMotionEnabled()`.
 - **LevelSliderRow / GainSliderRow** (`ui/components/player/PlayerParts.kt`): the sound controls.
   Both draw the `WaveSlider` track; the level row is a 0…100 percentage (volume, ambient bed), the
   gain row a signed dB band for the enhancer. Values read out on the header row. A level row whose
@@ -1036,17 +1044,24 @@ Owned by the shell (`ui/HawraaShell.kt` → `ui/screens/player/NowPlayingSheet.k
 sweep) and reads `NowPlayingStore`. The player is the dock's mini half **unfolding**, not a second
 surface appearing over it.
 
-- **Header:** close bubble (start) and one name centred — the surah (a juz track says «جزء N»).
-  There is no hero tile, numeral or playing equaliser: the reciter, preset and audio origin already
-  appear where they act, so repeating them here only pushed the name off-centre.
-- **Body:** optional featured verse card (opaque page inside glass, the translation under the mushaf
-  hairline with its layer's name and drawn mark), the wave scrubber with its clocks, status line,
+- **No header band on a verse run** (plan 18 D91): the verse frame is the top of the player and carries
+  its own bar — actions at the start edge, the surah's name beside its ayah marker at the other. A juz
+  track has no verse to feature and therefore keeps the header: close bubble (start) and one name
+  centred, «جزء N». There is no hero tile, numeral or playing equaliser either way: the reciter, preset
+  and audio origin already appear where they act, so repeating them only pushed the name off-centre.
+- **Body:** the featured verse card (opaque page inside glass, the translation under the mushaf hairline
+  with its layer's name and drawn mark in the accent), the wave scrubber with its clocks, status line,
   transport, then the sound controls: the volume `WaveSlider` and an ambient-bed row that names the
   sounding bed and opens the seven-tone picker. The action chips are speed alone, then enhancer +
    download; presets and "پخش تا" follow. There is **no reciter list and no repeat-verse chip** here —
    those controls were meaningless in the player (plan 15 D80). "پخش تا" is absent on a juz track,
-   which has no verse to stop at. The `zen` mark in the card opens zen mode, which leaves only that
-   card, the progress bar and a close button that returns here (plan 16 D87).
+   which has no verse to stop at. The `zen` mark in the frame's bar opens zen mode, which leaves only
+   that frame, the progress bar and the collapse chevron in the same bar that returns here
+   (plan 16 D87, plan 18 D93).
+- **One contextual note lives in the frame:** when the sounding verse is the last one its page carries,
+  a quiet line under the translation says «پایان صفحۀ ۲۵» (D96). Nothing else about the verse's place in
+  the mushaf is repeated here — the page, juz and hizb are the header's and the atlas' job, and a frame
+  annotated on every verse is a form, not a page.
 - **The card follows the voice.** The featured translation is the layer currently sounding
   (`activeTextKey`), defaulting to Ansarian; text and audio never disagree.
 - **Audio enhancement** is cross-cutting (`data/audio/AudioEffectsController`, the `PlaybackEffects`

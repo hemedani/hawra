@@ -102,6 +102,14 @@ data class PlayerVerse(
     /** The layer's short name in both scripts, beside the drawn name mark. */
     val translationNameFa: String? = null,
     val translationNameEn: String? = null,
+    /**
+     * True when this verse is the last one the page carries, so the mushaf turns here (plan 18, D96).
+     *
+     * Resolved from the content the reader is displaying, which `MushafIndexTest` pins verse for verse
+     * against the bundled partition; the page-end note is the frame's only contextual marker, and a note
+     * on every verse would be wallpaper.
+     */
+    val pageEnd: Boolean = false,
 )
 
 /**

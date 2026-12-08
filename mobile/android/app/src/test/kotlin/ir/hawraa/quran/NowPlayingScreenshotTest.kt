@@ -11,7 +11,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -77,6 +79,15 @@ class NowPlayingScreenshotTest {
             .first { it.second.surah == 1 && it.second.ayah == 3 }
     }
 
+    /**
+     * 1:7 is the verse that closes page 1, so it is the one the frame's single contextual note is owed
+     * (plan 18, D96). Claiming the note on 1:3 would prove nothing about when it appears.
+     */
+    private val pageClosingVerse by lazy {
+        content.pages.flatMap { p -> p.verses.map { p.page to it } }
+            .first { it.second.surah == 1 && it.second.ayah == 7 }
+    }
+
     private val store = NowPlayingStore().apply {
         bindPositionProvider { 7_400 to 21_000 }
     }
@@ -87,8 +98,10 @@ class NowPlayingScreenshotTest {
         juz: Int? = null,
         activePreset: Boolean = false,
         origin: AudioOrigin? = null,
+        pageEnd: Boolean = false,
     ): PlayerUi {
-        val v = verse.second
+        val v = if (pageEnd) pageClosingVerse.second else verse.second
+        val at = if (pageEnd) pageClosingVerse else verse
         val presetName = if (persian) "آیه، ترجمه، آیه" else "Verse, translation, verse"
         return PlayerUi(
             surahNumber = 1,
@@ -121,7 +134,7 @@ class NowPlayingScreenshotTest {
                 PlayerVerse(
                     surah = v.surah,
                     ayah = v.ayah,
-                    page = verse.first,
+                    page = at.first,
                     arabic = v.textUthmani,
                     translationNameFa = "انصاریان",
                     translationNameEn = "Ansarian",
@@ -131,9 +144,10 @@ class NowPlayingScreenshotTest {
                         } else {
                             "Praise belongs to the Lord of all the worlds."
                         },
+                    pageEnd = pageEnd,
                 )
             },
-            downloadablePage = verse.first,
+            downloadablePage = at.first,
             fontSizeSp = 30,
             origin = origin,
             ambientToneId = "forest",
@@ -148,6 +162,7 @@ class NowPlayingScreenshotTest {
         juz: Int? = null,
         activePreset: Boolean = false,
         origin: AudioOrigin? = null,
+        pageEnd: Boolean = false,
     ) {
         composeRule.setContent {
             HawraaTheme(themeMode = mode) {
@@ -157,7 +172,7 @@ class NowPlayingScreenshotTest {
                         LocalMotionPreference provides MotionPreference.Reduced,
                     ) {
                         PlayerContent(
-                            ui = player(persian, isPlaying, juz, activePreset, origin),
+                            ui = player(persian, isPlaying, juz, activePreset, origin, pageEnd),
                             store = store,
                             onClose = {},
                         )
@@ -192,6 +207,23 @@ class NowPlayingScreenshotTest {
     fun player_normal_origin_has_no_label() {
         render(ThemeMode.DARK, persian = false, isPlaying = true, origin = AudioOrigin.SELF)
         capture("player-origin-self-en.png")
+    }
+
+    /**
+     * Plan 18 D96: the frame's one contextual note, shown on the verse that earns it. The ordinary
+     * `player-light-fa.png` is the negative half of the same claim — 1:3 sits mid-page and says nothing.
+     */
+    @Test
+    fun player_page_end_fa() {
+        render(ThemeMode.LIGHT, persian = true, isPlaying = true, pageEnd = true)
+        capture("player-page-end-fa.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun player_page_end_en() {
+        render(ThemeMode.DARK, persian = false, isPlaying = true, pageEnd = true)
+        capture("player-page-end-en.png")
     }
 
     private fun capture(name: String) {
@@ -439,6 +471,16 @@ class NowPlayingScreenshotTest {
         render(mode, persian, isPlaying = true)
         composeRule.onNodeWithTag("player-zen-enter").performClick()
         composeRule.waitForIdle()
+        // Plan 18 D94: in zen the frame owns the only scroll on the axis. Proved here rather than
+        // eyeballed, because a verse taller than the screen is the case that has to work.
+        composeRule.onNodeWithTag("player-verse-scroll").assert(hasScrollAction())
+    }
+
+    /** The normal player scrolls in its body, so the frame must not also claim the axis (D94). */
+    @Test
+    fun player_frame_does_not_scroll_outside_zen() {
+        render(ThemeMode.LIGHT, persian = true, isPlaying = true)
+        composeRule.onNodeWithTag("player-verse-scroll").assert(hasScrollAction().not())
     }
 
     @Test

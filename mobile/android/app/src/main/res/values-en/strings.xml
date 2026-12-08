@@ -151,6 +151,7 @@
     <string name="player_translation_name">Translation name</string>
     <string name="player_zen_enter">Zen mode</string>
     <string name="player_zen_exit">Leave zen mode</string>
+    <string name="player_page_end">End of page %1$s</string>
     <string name="player_enhancer_title">Sound enhancement</string>
     <string name="player_enhancer_short">Enhance</string>
     <string name="player_enhancer_enabled">Sound enhancement</string>

@@ -1765,6 +1765,11 @@ class ReaderViewModel @Inject constructor(
                         translation = item.verse.layerText(translationKey)
                             ?: item.verse.layerText(TranslationKeys.ANSARIAN)
                             ?: item.verse.translations.firstOrNull()?.text,
+                        // The page the reader is looking at answers this, not a second partition
+                        // (plan 18 D96; `MushafIndexTest` pins the two against each other).
+                        pageEnd = pageByNumber[item.page]?.verses?.lastOrNull()
+                            ?.let { it.surah == item.verse.surah && it.ayah == item.verse.ayah }
+                            ?: false,
                     )
                 },
                 downloadablePage = lastVisiblePage.takeIf { it > 0 } ?: featured?.page,
