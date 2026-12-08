@@ -32,6 +32,7 @@ import ir.hawraa.quran.di.ApplicationScope
 import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.domain.audio.AudioEffectsState
 import ir.hawraa.quran.domain.download.DownloadScope
+import ir.hawraa.quran.domain.download.EditionGranularity
 import ir.hawraa.quran.domain.download.LocalAudioSource
 import ir.hawraa.quran.domain.download.VerseAudioProvisioner
 import ir.hawraa.quran.domain.media.MediaContentType
@@ -311,10 +312,31 @@ class ReaderViewModel @Inject constructor(
      * the previous attempt rather than let two coroutines arm the engine in an order nobody controls.
      */
     private var armJob: Job? = null
+    private var speakArmJob: Job? = null
     private var prefetchJob: Job? = null
+
+    /**
+     * Synchronous tap-claim guards: `true` from the tap frame until `engine.setQueue` or
+     * `presetPlayer.load` takes over. Monotonic tokens prevent a cancelled older job's `finally`
+     * from clearing a newer tap's guard.
+     */
+    private var armingPending: Boolean = false
+    private var armToken: Long = 0L
+    private var speakArmPending: Boolean = false
+    private var speakArmTts: Boolean = false
+    private var speakToken: Long = 0L
 
     /** The queue index the prefetcher was last started for, so a re-emitted state is not a re-fetch. */
     private var lastPrefetchedIndex: Int = -1
+
+    /** Last spoken cue handed to [mediaAutoCache.ensure], so buffering/playing ticks don't re-ask. */
+    private var lastEnsuredMediaToken: String? = null
+
+    /** Pre-indexed verse & page lookup tables built once when content loads (O(1) on play taps). */
+    private var pageByNumber: Map<Int, QuranPage> = emptyMap()
+    private var verseByKey: Map<Int, VerseItem> = emptyMap()
+    private var versesBySurah: Map<Int, List<VerseItem>> = emptyMap()
+    private var allVerseItems: List<VerseItem> = emptyList()
 
     /** The inputs of the page-layout projection; any change recomputes [refreshLayout]. */
     private var allPresets: List<Preset> = emptyList()
@@ -344,6 +366,11 @@ class ReaderViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val content = contentRepository.content()
+                val indexed = withContext(Dispatchers.Default) { indexPages(content.pages) }
+                pageByNumber = indexed.pageByNumber
+                verseByKey = indexed.verseByKey
+                versesBySurah = indexed.versesBySurah
+                allVerseItems = indexed.allVerseItems
                 _state.update {
                     it.copy(
                         isLoading = false,
@@ -420,7 +447,11 @@ class ReaderViewModel @Inject constructor(
             onProbeEnhancer = { effectsController.probe() },
         )
         nowPlaying.bindPositionProvider {
-            currentPositionMs().toPositionInt() to currentDurationMs().toPositionInt()
+            if (armingPending || speakArmPending) {
+                0 to 0
+            } else {
+                currentPositionMs().toPositionInt() to currentDurationMs().toPositionInt()
+            }
         }
         viewModelScope.launch {
             settingsRepository.recitationSettings.collect { settings ->
@@ -483,9 +514,13 @@ class ReaderViewModel @Inject constructor(
             }
         }
         // Which layers have narrated audio (guya): the rail's audio/text icon (plan 03 D40).
-        // A cold-cache miss is simply "text layers" — the server catalogue answers next time.
+        // A cold-cache miss triggers one background refresh so cached/server guya editions are
+        // known on the Reader without needing a detour to Downloads first.
         viewModelScope.launch {
-            guyaAudioKeys = mediaCatalogue.cached()
+            val cached = mediaCatalogue.cached().ifEmpty {
+                mediaCatalogue.refresh().getOrNull().orEmpty()
+            }
+            guyaAudioKeys = cached
                 .filter { it.isVerified && it.contentType != MediaContentType.RECITATION }
                 .mapNotNull { it.textKey }
                 .toSet()
@@ -551,7 +586,7 @@ class ReaderViewModel @Inject constructor(
      * so the trigger is a real scroll, exactly as the pager settle used to be.
      */
     fun onPageVisible(page: Int) {
-        val quranPage = _state.value.pages.firstOrNull { it.page == page } ?: return
+        val quranPage = pageByNumber[page] ?: _state.value.pages.firstOrNull { it.page == page } ?: return
         val first = quranPage.verses.firstOrNull() ?: return
         val last = quranPage.verses.lastOrNull() ?: return
         lastVisiblePage = page
@@ -585,7 +620,7 @@ class ReaderViewModel @Inject constructor(
      * so it is what keeps the reading clock alive — there is no ticking timer anywhere.
      */
     fun onReadingActivity(page: Int) {
-        val quranPage = _state.value.pages.firstOrNull { it.page == page } ?: return
+        val quranPage = pageByNumber[page] ?: _state.value.pages.firstOrNull { it.page == page } ?: return
         val first = quranPage.verses.firstOrNull() ?: return
         val last = quranPage.verses.lastOrNull() ?: return
         viewModelScope.launch {
@@ -629,6 +664,17 @@ class ReaderViewModel @Inject constructor(
             )
             return
         }
+        if (armingPending || speakArmPending) {
+            armToken++
+            speakToken++
+            armJob?.cancel()
+            speakArmJob?.cancel()
+            armingPending = false
+            speakArmPending = false
+            speakArmTts = false
+            withdrawLoading()
+            return
+        }
         val playback = engine.state.value
         if (playback.isPlaying) {
             engine.pause()
@@ -648,8 +694,8 @@ class ReaderViewModel @Inject constructor(
         // on screen. A queue of the same surah is *resumed* rather than rebuilt, so a pause keeps
         // the reader's place to the verse (D31). A paused exact (seal) queue is resumed as that
         // one-verse listen — only a fresh verse tap replaces it.
-        val visibleFirst = _state.value.pages.firstOrNull { it.page == visiblePage }?.verses
-            ?.firstOrNull()
+        val visibleFirst = (pageByNumber[visiblePage] ?: _state.value.pages.firstOrNull { it.page == visiblePage })
+            ?.verses?.firstOrNull()
             ?: _state.value.pages.firstOrNull()?.verses?.firstOrNull()
         val targetSurah = focused?.first ?: visibleFirst?.surah
         if (playback.hasQueue && (
@@ -723,9 +769,16 @@ class ReaderViewModel @Inject constructor(
     fun stopPlayback() {
         // A run that is still fetching its first verse must not arm the engine after the reader
         // stopped: that would be a stop button that starts the audio a second later.
+        armToken++
+        speakToken++
         armJob?.cancel()
+        speakArmJob?.cancel()
+        armingPending = false
+        speakArmPending = false
+        speakArmTts = false
         prefetchJob?.cancel()
         lastPrefetchedIndex = -1
+        lastEnsuredMediaToken = null
         if (activePreset != null) {
             presetPlayer.stop()
             val wasAdHoc = adHocRun
@@ -817,13 +870,30 @@ class ReaderViewModel @Inject constructor(
      * The page's wave border reads this while it plays; -1 means "sweep, do not claim a fraction".
      */
     fun progressFraction(): Float {
-        // A preset cue's audio (a recitation or a guya narration) still runs through the shared
-        // engine, so its clock is the truth while the cue sounds; a declared gap has no position to
-        // report, and a text-only (TTS) cue leaves the engine cleared — both sweep. The seal must
-        // read a real fraction as soon as the cue is loaded, not sweep like a stuck loader.
-        if (activePreset != null && presetPlayer.state.value.waiting) return -1f
+        // While a newly tapped verse or spoken cue is being armed, the engine still holds the
+        // previous item's position/duration; return a clean reset (0f for disk-backed local audio,
+        // -1f sweep for network loading or TTS).
+        if (armingPending || speakArmPending) {
+            return if (speakArmTts || _state.value.recitation.buffering) -1f else 0f
+        }
+        if (activePreset != null) {
+            val preset = presetPlayer.state.value
+            if (preset.waiting || preset.speakingTts) return -1f
+            if (!preset.audioPrepared) {
+                return if (preset.buffering || _state.value.recitation.buffering) -1f else 0f
+            }
+            val duration = currentDurationMs()
+            if (duration <= 0L) {
+                return if (preset.buffering || _state.value.recitation.buffering) -1f else 0f
+            }
+            return (currentPositionMs().toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+        }
         val duration = currentDurationMs()
-        if (duration <= 0L) return -1f
+        if (duration <= 0L) {
+            // A local file opens in a couple frames without showing a loading sweep; only network
+            // buffering returns -1f so the loading animation only runs when genuinely waiting.
+            return if (_state.value.recitation.buffering) -1f else 0f
+        }
         return (currentPositionMs().toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     }
 
@@ -858,7 +928,8 @@ class ReaderViewModel @Inject constructor(
      * on, so the two can never disagree about what "this page" means for this voice.
      */
     fun downloadCurrentPage() {
-        val page = _state.value.pages.firstOrNull { it.page == lastVisiblePage }
+        val page = pageByNumber[lastVisiblePage]
+            ?: _state.value.pages.firstOrNull { it.page == lastVisiblePage }
             ?: _state.value.pages.firstOrNull()
             ?: return
         lastCachedPage = null // an explicit request must not be swallowed by the once-per-page rule
@@ -931,73 +1002,81 @@ class ReaderViewModel @Inject constructor(
     ) {
         if (items.isEmpty()) {
             // The gesture already claimed the seal; an empty run has to give it back.
+            armToken++
+            armingPending = false
             withdrawLoading()
             return
         }
-        // **The first thing a play gesture does, before any check.** Everything below can take a
-        // moment — provisioning a verse, building a 286-track queue, opening the player on a cold
-        // session — and a reader who sees nothing happen presses play again, which cancels the run
-        // they just started. Publishing the spinner *and the element it belongs to* here, on the
-        // same frame as the tap, is the whole difference between "loading" and "the button is broken".
-        if (play) showLoading(startAyah?.first, startAyah?.second)
+        // **The first thing a play gesture does, before any check.** Stop the previous verse
+        // synchronously (D75), publish the claim with disk-aware buffering (D76), and guard the UI
+        // until the new queue lands in the engine.
+        if (play) {
+            speakToken++
+            speakArmJob?.cancel()
+            speakArmPending = false
+            speakArmTts = false
+            armingPending = true
+            if (engine.state.value.sounding) engine.pause()
+            showLoading(startAyah?.first, startAyah?.second)
+        }
+        val token = ++armToken
         // A second press of play while the first is still fetching must replace it, not race it.
         armJob?.cancel()
         armJob = viewModelScope.launch {
-            if (startAyah != null) {
-                provisioner.provision(
-                    reciterKey = current.key,
-                    style = current.style,
-                    surah = startAyah.first,
-                    ayah = startAyah.second,
-                    budgetMs = VerseAudioProvisioner.DEFAULT_BUDGET_MS,
+            try {
+                if (startAyah != null) {
+                    provisioner.provision(
+                        reciterKey = current.key,
+                        style = current.style,
+                        surah = startAyah.first,
+                        ayah = startAyah.second,
+                        budgetMs = VerseAudioProvisioner.DEFAULT_BUDGET_MS,
+                    )
+                }
+                val tracks = if (items.size <= INLINE_TRACK_LIMIT) {
+                    buildTracks(current, items)
+                } else {
+                    withContext(Dispatchers.Default) { buildTracks(current, items) }
+                }
+                if (armToken != token) return@launch
+                if (tracks.isEmpty()) {
+                    // Nothing to play: withdraw the claim `showLoading` made, or the dock would sit on a
+                    // verse that will never sound.
+                    armingPending = false
+                    withdrawLoading()
+                    return@launch
+                }
+                val start = RecitationQueue.startIndex(tracks, startAyah)
+                queue = tracks
+                queueSurah = surah
+                queueIsExact = surah == null
+                // Claim the index before arming: the engine's state emission for this very queue would
+                // otherwise start the same prefetch a second time, one manifest call per verse.
+                lastPrefetchedIndex = start
+                AudioTrace.event(
+                    "run ${current.key} ${startAyah?.let { "${it.first}:${it.second}" } ?: "first"} " +
+                        "queue=${tracks.size} start=$start local=${tracks.count { it.url.startsWith("file://") }}",
                 )
+                armingPending = false
+                engine.setQueue(tracks, start, play)
+                prefetchAhead(start)
+            } finally {
+                if (armToken == token) armingPending = false
             }
-            // Building the queue is pure computation over up to 286 verses, and it used to run
-            // inline on the main thread — on a *disk hit* the provisioner above returns without ever
-            // suspending, so the tap handler went straight from "set the spinner" to "build 286
-            // tracks and open the player" without giving the frame a chance to draw. That is exactly
-            // why a translated verse showed its spinner and a recited one looked unresponsive.
-            val tracks = withContext(Dispatchers.Default) { buildTracks(current, items) }
-            if (tracks.isEmpty()) {
-                // Nothing to play: withdraw the claim `showLoading` made, or the dock would sit on a
-                // verse that will never sound.
-                withdrawLoading()
-                return@launch
-            }
-            val start = RecitationQueue.startIndex(tracks, startAyah)
-            queue = tracks
-            queueSurah = surah
-            queueIsExact = surah == null
-            // Claim the index before arming: the engine's state emission for this very queue would
-            // otherwise start the same prefetch a second time, one manifest call per verse.
-            lastPrefetchedIndex = start
-            AudioTrace.event(
-                "run ${current.key} ${startAyah?.let { "${it.first}:${it.second}" } ?: "first"} " +
-                    "queue=${tracks.size} start=$start local=${tracks.count { it.url.startsWith("file://") }}",
-            )
-            engine.setQueue(tracks, start, play)
-            prefetchAhead(start)
         }
     }
 
-    /**
-     * Says "working on it" — synchronously, before anything else in a play gesture.
-     *
-     * Two things have to happen on the tap's own frame, and only the first used to:
-     *
-     *  1. **`buffering`** — the spinner. Guarded by [PlaybackState.sounding] only for a gesture that
-     *     names no verse, so a voice change while audio is already coming out of the speaker does
-     *     not drop a spinner over it. Naming a verse always claims, sounding or not.
-     *  2. **The element itself.** The dock decides whether to draw a row at all from `playingVerse`
-     *     (`publishNowPlaying` publishes nothing without a surah), and the page's seal is "active"
-     *     only when `playingElement` matches. So setting `buffering` alone had **nowhere to show**:
-     *     the spinner appeared only once the queue was armed, a second or two later. A spoken cue
-     *     never had this problem — the preset player names its element immediately — which is
-     *     exactly why a translation looked instant and a verse looked dead.
-     *
-     * `failed` is cleared here too: pressing play is the retry, so the failure badge must not
-     * survive the gesture that is answering it.
-     */
+    private fun isVerseOnDisk(current: Reciter?, surah: Int, ayah: Int): Boolean {
+        if (current == null) return false
+        val index = audio.current()
+        return if (current.servesPerAyahPlayback) {
+            index.find(current.key, current.style, surah, ayah) != null
+        } else {
+            val juz = AyahNumbering.juzOf(surah, ayah) ?: return false
+            index.findJuz(current.key, current.style, juz) != null
+        }
+    }
+
     private fun showLoading(surah: Int? = null, ayah: Int? = null) {
         val verse = surah?.let { s -> ayah?.let { a -> s to a } }
         // Audio already coming out of the speaker keeps the floor when the gesture names **no**
@@ -1012,10 +1091,12 @@ class ReaderViewModel @Inject constructor(
             ?.takeIf { reciter?.servesPerAyahPlayback == false }
             ?.let { AyahNumbering.juzOf(it.first, it.second) }
         val claimed = verse?.takeIf { juz == null }
+        // D76: a verse/juz already on disk is never claimed with `buffering = true`.
+        val onDisk = verse != null && isVerseOnDisk(reciter, verse.first, verse.second)
         _state.update { state ->
             state.copy(
                 recitation = state.recitation.copy(
-                    buffering = true,
+                    buffering = !onDisk,
                     failed = false,
                     hasQueue = claimed != null || state.recitation.hasQueue,
                     isPlaying = claimed != null || state.recitation.isPlaying,
@@ -1127,40 +1208,93 @@ class ReaderViewModel @Inject constructor(
         }
         // A layer with no key has nothing to speak; a dead seal is better than the wrong audio.
         if (element.key.isBlank()) return
-        viewModelScope.launch {
-            val item = verseItemFor(element.surah, element.ayah) ?: return@launch
-            val step = when (element.layer) {
-                VerseLayer.TRANSLATION -> PresetStep.translation(element.key)
-                VerseLayer.COMMENTARY -> PresetStep.tafsir(element.key)
-                VerseLayer.VERSE -> return@launch
-            }
-            val recipe = Preset(clientId = AD_HOC_CLIENT_ID, name = "", steps = listOf(step))
-            val speed = engine.state.value.speed
-            val sequence = PresetSequenceBuilder.build(recipe, listOf(item), speed.value)
-            if (sequence.isEmpty) return@launch
-
-            // The voice: the reader's current one if it can recite verse-by-verse, else the
-            // catalogue's per-ayah default — the same rule `presetVoice` applies to saved
-            // recipes, because a whole-juz file cannot be a per-verse step.
-            val voice = reciter?.takeIf { it.servesPerAyahPlayback }
-                ?: catalog?.reciters?.firstOrNull { it.servesPerAyahPlayback }
-            // A verse seal that is still provisioning must not arm over this spoken cue.
-            armJob?.cancel()
-            engine.pause()
-            activePreset = recipe
-            activeSequence = sequence
-            adHocRun = true
-            presetPlayer.load(
-                sequence = sequence,
-                presetName = recipe.name,
-                reciter = voice,
-                speed = speed,
-                startIndex = 0,
-                listener = presetListener,
-                voiceResolver = ::resolvePinnedVoice,
+        armToken++
+        armJob?.cancel()
+        armingPending = false
+        if (engine.state.value.sounding) engine.pause()
+        val contentType = if (element.layer == VerseLayer.COMMENTARY) {
+            MediaContentType.TAFSIR
+        } else {
+            MediaContentType.TRANSLATION
+        }
+        val edition = mediaCatalogue.cachedEditionFor(contentType, element.key)
+        val onDisk = edition != null &&
+            edition.granularity == EditionGranularity.AYAH &&
+            audio.current().find(edition.key, "", verse.first, verse.second) != null
+        val willUseTts = element.key !in guyaAudioKeys
+        val token = ++speakToken
+        speakArmPending = true
+        speakArmTts = willUseTts
+        _state.update { state ->
+            state.copy(
+                recitation = state.recitation.copy(
+                    buffering = !onDisk && !willUseTts,
+                    failed = false,
+                    hasQueue = true,
+                    isPlaying = true,
+                    playingVerse = verse,
+                    playingElement = element,
+                    playingJuz = null,
+                ),
             )
-            presetPlayer.play()
-            markListening()
+        }
+        speakArmJob?.cancel()
+        speakArmJob = viewModelScope.launch {
+            try {
+                val item = verseItemFor(element.surah, element.ayah)
+                if (item == null) {
+                    if (speakToken == token) {
+                        speakArmPending = false
+                        speakArmTts = false
+                        withdrawLoading()
+                    }
+                    return@launch
+                }
+                val step = when (element.layer) {
+                    VerseLayer.TRANSLATION -> PresetStep.translation(element.key)
+                    VerseLayer.COMMENTARY -> PresetStep.tafsir(element.key)
+                    VerseLayer.VERSE -> return@launch
+                }
+                val recipe = Preset(clientId = AD_HOC_CLIENT_ID, name = "", steps = listOf(step))
+                val speed = engine.state.value.speed
+                val sequence = PresetSequenceBuilder.build(recipe, listOf(item), speed.value)
+                if (sequence.isEmpty) {
+                    if (speakToken == token) {
+                        speakArmPending = false
+                        speakArmTts = false
+                        withdrawLoading()
+                    }
+                    return@launch
+                }
+
+                // The voice: the reader's current one if it can recite verse-by-verse, else the
+                // catalogue's per-ayah default — the same rule `presetVoice` applies to saved
+                // recipes, because a whole-juz file cannot be a per-verse step.
+                val voice = reciter?.takeIf { it.servesPerAyahPlayback }
+                    ?: catalog?.reciters?.firstOrNull { it.servesPerAyahPlayback }
+                if (speakToken != token) return@launch
+                activePreset = recipe
+                activeSequence = sequence
+                adHocRun = true
+                presetPlayer.load(
+                    sequence = sequence,
+                    presetName = recipe.name,
+                    reciter = voice,
+                    speed = speed,
+                    startIndex = 0,
+                    listener = presetListener,
+                    voiceResolver = ::resolvePinnedVoice,
+                )
+                presetPlayer.play()
+                speakArmPending = false
+                speakArmTts = false
+                markListening()
+            } finally {
+                if (speakToken == token) {
+                    speakArmPending = false
+                    speakArmTts = false
+                }
+            }
         }
     }
 
@@ -1182,11 +1316,13 @@ class ReaderViewModel @Inject constructor(
 
     /** Every bundled verse of [surah], in mushaf order, with the page each one sits on. */
     private fun surahVerseItems(surah: Int): List<VerseItem> =
-        _state.value.pages.sortedBy { it.page }.flatMap { page ->
-            page.verses.filter { it.surah == surah }.map { VerseItem(page.page, it) }
-        }
+        versesBySurah[surah]
+            ?: _state.value.pages.sortedBy { it.page }.flatMap { page ->
+                page.verses.filter { it.surah == surah }.map { VerseItem(page.page, it) }
+            }
 
     private fun verseItemFor(surah: Int, ayah: Int): VerseItem? {
+        verseByKey[verseKey(surah, ayah)]?.let { return it }
         for (page in _state.value.pages) {
             val verse = page.verses.firstOrNull { it.surah == surah && it.ayah == ayah }
             if (verse != null) return VerseItem(page.page, verse)
@@ -1210,7 +1346,7 @@ class ReaderViewModel @Inject constructor(
         val current = reciter ?: return
         if (page == null || page == lastCachedPage) return
         lastCachedPage = page
-        val quranPage = _state.value.pages.firstOrNull { it.page == page } ?: return
+        val quranPage = pageByNumber[page] ?: _state.value.pages.firstOrNull { it.page == page } ?: return
         val first = quranPage.verses.firstOrNull() ?: return
         val last = quranPage.verses.lastOrNull() ?: return
         val scopes = if (current.servesPerAyahPlayback) {
@@ -1240,15 +1376,23 @@ class ReaderViewModel @Inject constructor(
     fun onPlayPreset(clientId: String, from: Pair<Int, Int>? = null) {
         val preset = _state.value.recitation.presets.firstOrNull { it.clientId == clientId } ?: return
         suppressMini = false
-        // A plain run still arming would otherwise hand its queue to the engine after the preset
-        // took it — two owners of one player, and the loser is whatever the reader asked for last.
+        // A plain run or seal tap still arming would otherwise hand its queue to the engine after
+        // the preset took it — two owners of one player, and the loser is whatever the reader asked for last.
+        armToken++
+        speakToken++
         armJob?.cancel()
+        speakArmJob?.cancel()
+        armingPending = false
+        speakArmPending = false
+        speakArmTts = false
         viewModelScope.launch {
             val full = presetRepository.preset(clientId) ?: return@launch
             val pages = _state.value.pages
             if (pages.isEmpty()) return@launch
 
-            val verses = pages.flatMap { page -> page.verses.map { VerseItem(page.page, it) } }
+            val verses = allVerseItems.ifEmpty {
+                pages.flatMap { page -> page.verses.map { VerseItem(page.page, it) } }
+            }
             val start = from ?: verses.firstOrNull()?.let { it.verse.surah to it.verse.ayah } ?: return@launch
             val speed = engine.state.value.speed
 
@@ -1267,7 +1411,7 @@ class ReaderViewModel @Inject constructor(
             adHocRun = false
 
             val startIndex = sequence.indexOfAyah(start.first, start.second) ?: 0
-            val page = verses.firstOrNull { it.verse.surah == start.first && it.verse.ayah == start.second }?.page
+            val page = verseItemFor(start.first, start.second)?.page
 
             presetSittings.start(
                 preset = full,
@@ -1306,10 +1450,15 @@ class ReaderViewModel @Inject constructor(
 
     /** Leaves preset mode and closes the sitting. Plain recitation resumes on the next play. */
     fun onExitPreset() {
+        speakToken++
+        speakArmJob?.cancel()
+        speakArmPending = false
+        speakArmTts = false
         if (activePreset == null) return
         presetPlayer.stop()
         activePreset = null
         activeSequence = null
+        lastEnsuredMediaToken = null
         val wasAdHocRun = adHocRun
         adHocRun = false
         _state.update {
@@ -1414,7 +1563,7 @@ class ReaderViewModel @Inject constructor(
                 recitation = it.recitation.copy(
                     isPlaying = playback.isPlaying,
                     failed = playback.failed,
-                    buffering = playback.waiting,
+                    buffering = playback.waiting || playback.buffering,
                     playingVerse = playback.currentAyah,
                     playingElement = element,
                     hasQueue = playback.size > 0,
@@ -1424,18 +1573,21 @@ class ReaderViewModel @Inject constructor(
             )
         }
         // A spoken cue is a guya verse: queue its narration so the next listen plays from disk
-        // (plan 10 MD7). Fire-and-forget and deduped in `MediaAutoCache`; it never gates playback —
-        // the cue already streams (or falls back to TTS) whether or not the cache lands.
+        // (plan 10 MD7). Fire-and-forget and deduped per cue so buffering/playing ticks don't re-ask.
         val cue = playback.cue
         if (playback.isPlaying && cue is PresetCue.Speak) {
             val contentType = if (cue.tafsir) MediaContentType.TAFSIR else MediaContentType.TRANSLATION
-            viewModelScope.launch {
-                mediaAutoCache.ensure(
-                    contentType,
-                    cue.textKey,
-                    cue.audioEditionKey,
-                    DownloadScope.Ayah(cue.surah, cue.ayah),
-                )
+            val mediaToken = "$contentType|${cue.textKey}|${cue.audioEditionKey}|${cue.surah}:${cue.ayah}"
+            if (mediaToken != lastEnsuredMediaToken) {
+                lastEnsuredMediaToken = mediaToken
+                viewModelScope.launch {
+                    mediaAutoCache.ensure(
+                        contentType,
+                        cue.textKey,
+                        cue.audioEditionKey,
+                        DownloadScope.Ayah(cue.surah, cue.ayah),
+                    )
+                }
             }
         }
         // Listening is activity: each ayah the preset reaches feeds the open reading session
@@ -1452,11 +1604,10 @@ class ReaderViewModel @Inject constructor(
 
     /** Mirrors engine state into the UI and bills listening time to the open session. */
     private fun onPlaybackChanged(playback: PlaybackState) {
-        // While a preset is running it drives this same engine, and its own collector
-        // (`onPresetPlaybackChanged`) owns the UI. Mirroring the plain queue here would read a
-        // stale `queue` and blank the highlight/dock the preset just published — so the preset
-        // wins while it is active.
-        if (activePreset != null) return
+        // While a preset is running, or while a new verse/spoken tap is provisioning/arming, the
+        // tap claim owns the UI. Mirroring the paused previous verse's engine emissions during that
+        // window would clobber the claim and re-expose the old verse's progress/element (D75).
+        if (activePreset != null || armingPending || speakArmPending) return
         val verse = queue.getOrNull(playback.index)
         // Every verse the run reaches is kept, and the ones just behind it are kept too, so the next
         // cue is already a file. Guarded by the index so a buffering/playing flicker does not restart
@@ -1550,7 +1701,7 @@ class ReaderViewModel @Inject constructor(
             return
         }
 
-        val featured = state.currentVerse()
+        val featured = verse?.let { verseItemFor(it.first, it.second) } ?: state.currentVerse()
         val ayah = if (juz != null) {
             AyahNumbering.juzStart(juz)?.second ?: 0
         } else {
@@ -1653,6 +1804,9 @@ class ReaderViewModel @Inject constructor(
         /** Identity for a seal's ad-hoc recipe (round 8). It is never persisted. */
         const val AD_HOC_CLIENT_ID = "seal"
 
+        /** Small runs (1–4 verses) build tracks inline to skip thread-hop latency on tap. */
+        const val INLINE_TRACK_LIMIT = 4
+
         /**
          * How many verses past the one sounding are fetched ahead.
          *
@@ -1662,6 +1816,33 @@ class ReaderViewModel @Inject constructor(
          */
         const val PREFETCH_AHEAD = 3
     }
+}
+
+private class ReaderContentIndex(
+    val pageByNumber: Map<Int, QuranPage>,
+    val verseByKey: Map<Int, VerseItem>,
+    val versesBySurah: Map<Int, List<VerseItem>>,
+    val allVerseItems: List<VerseItem>,
+)
+
+private fun verseKey(surah: Int, ayah: Int): Int = (surah shl 16) or ayah
+
+private fun indexPages(pages: List<QuranPage>): ReaderContentIndex {
+    val sorted = pages.sortedBy { it.page }
+    val pageByNumber = HashMap<Int, QuranPage>(sorted.size)
+    val verseByKey = HashMap<Int, VerseItem>(6240)
+    val versesBySurah = HashMap<Int, MutableList<VerseItem>>(114)
+    val allItems = ArrayList<VerseItem>(6240)
+    for (page in sorted) {
+        pageByNumber[page.page] = page
+        for (verse in page.verses) {
+            val item = VerseItem(page.page, verse)
+            allItems += item
+            verseByKey[verseKey(verse.surah, verse.ayah)] = item
+            versesBySurah.getOrPut(verse.surah) { mutableListOf() }.add(item)
+        }
+    }
+    return ReaderContentIndex(pageByNumber, verseByKey, versesBySurah, allItems)
 }
 
 /**
