@@ -22,8 +22,21 @@ interface PresetSessionDao {
     @Query("SELECT * FROM preset_sessions WHERE endedAt IS NULL")
     suspend fun openSittings(): List<PresetSessionEntity>
 
-    /** History for the History screen, newest first. */
-    @Query("SELECT * FROM preset_sessions WHERE endedAt IS NOT NULL ORDER BY startedAt DESC")
+    /**
+     * History for the History screen, newest first.
+     *
+     * `completed = 1` is the whole "one item per finished recitation" rule (D121): a row is only
+     * written when an automatic cycle played to its end or the reader marked a manual point, so
+     * the filter is a belt-and-braces guard against rows written by older builds and against a
+     * recovered (abandoned) sitting, which is evidence for a crash report, not a recitation.
+     */
+    @Query(
+        """
+        SELECT * FROM preset_sessions
+        WHERE endedAt IS NOT NULL AND completed = 1
+        ORDER BY startedAt DESC
+        """,
+    )
     fun observeHistory(): Flow<List<PresetSessionEntity>>
 
     @Query("SELECT * FROM preset_sessions WHERE endedAt IS NOT NULL ORDER BY startedAt DESC LIMIT :limit")

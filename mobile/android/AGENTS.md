@@ -106,20 +106,38 @@ Non-negotiables it encodes:
   (D112/D120) so the reader keeps their own tempo. A manual pattern is never a page layout — the
   layout sheet filters it out.
 - **A manual session is a sitting, not a run, and the reader's ruler is the only way it becomes
-  history** (round 12, D120). `manualPreset` is a field of its own; `activePreset` is **strictly** an
-  automatic run, so play, pause, stop, a verse's play seal and the end of a run cannot end a manual
-  session — only `onCloseManualPreset` (the bar's close button) or choosing another pattern does.
-  `ReadUpToBar` draws a 1 px page-ink rule at the vertical middle and a glass tab at the physical
-  right edge; a tap marks **the verse the rule is crossing** (never the sounding one), **closes** the
-  sitting there and opens the next one at that verse. An automatic run needs no bar: its own
-  completed cycle is the statement.
-- **A history item is a snapshot of a session, sound included** (round 11, D115/D116/D117). Each row
-  stores the pattern (name + mode), reciter, speed, and the `PlaybackConditions` it was heard in —
-  ambient bed and level, volume, enhancer curve — plus whether it was completed or marked. History is
-  **segmented by pattern** (only patterns that have history; plain reading appears only under «همه»),
-  and resuming restores that sound and lands on the **verse**, as a new sitting; the old row is never
-  mutated. A manual row's duration is **wall clock** (nothing plays, so `activeSec` is billed from the
-  mark), and a manual tail that never became anything is deleted, not shown as a 0-second row (D119).
+  history** (round 12, D120; round 13, D121). `manualPreset` is a field of its own; `activePreset` is
+  **strictly** an automatic run, so play, pause, stop, a verse's play seal and the end of a run cannot
+  end a manual session — only a **successful mark**, `onCloseManualPreset` (the bar's close button) or
+  choosing another pattern does. `ReadUpToBar` draws a 1 px page-ink rule at the vertical middle and a
+  glass tab at the physical right edge; the rule is a **boundary**, so a tap marks the verse **above**
+  it (never the sounding one), and it is refused unless that verse is at or after the one the session
+  opened on — one full verse must be behind the reader. After a mark the tab reads «ثبت شد» / "Saved"
+  for the hold and the bar leaves with the session. An automatic run needs no bar: its own completed
+  cycle is the statement.
+- **History is written by a finished pattern, and by nothing else** (round 11 D115–D117, round 13
+  D121). Opening the mushaf and turning pages is **browsing**: it feeds the reading ledger (home's
+  minutes, streak, "continue reading") and never the history list. A row exists only when an automatic
+  recipe played to its end (`finish(completed = false)` **deletes** the sitting) or a manual session
+  was marked with a verse behind it; `observeHistory` filters `completed = 1` as well. Each row stores
+  the pattern (name + mode), reciter, speed, and the `PlaybackConditions` it was heard in — ambient bed
+  and level, volume, enhancer curve. History is **segmented by pattern** (only patterns that have
+  history), and "continue" restores that sound, lands on the **verse** and **starts the pattern**
+  (`reader?…&preset=`), as a new sitting; the old row is never mutated. A manual row's duration is
+  **wall clock** (nothing plays, so `activeSec` is billed from the mark).
+- **Every sitting teardown names its own row** (round 14, D122). `PresetSittingRepository.finish`
+  takes a **required** `clientId`; a mismatch is a no-op, and there is deliberately no
+  "close whatever is open" overload. Every teardown is asynchronous (a translation one-shot ending, a
+  stop, a pattern change, the screen being popped), so an unnamed close can run *after* the reader
+  opened a different pattern and delete it — that was a real defect: the manual bar vanished once
+  without a tap and filed no history. `ReaderViewModel` owns `runSittingId`/`manualSittingId`; a
+  pattern replacement closes the old row by name inside the same suspend sequence that `start`s the
+  new one (`closeOpenSittings()`), and `forgetManualSession` keeps the id so the caller can name it.
+  **Never** add a `finish(completed)` call without an id.
+- **The selection box asks one question and closes on the answer** (round 14, D123). Any preset tap
+  dismisses it; the first control is a **close** bubble at the start edge (right in RTL, left in
+  LTR) behind a hairline; there is **no download bubble** in it — downloading is a page task the
+  player sheet owns. `SelectionActionBox(presets, onClose)` has no action list any more.
 - **The dock is one glass panel with two halves** (mini-player + nav), owned by the app shell
   (`ui/HawraaShell.kt`). Screens owe it `LocalShellInsets.current.bottom` of bottom padding and
   nothing else; no screen draws its own bottom bar.

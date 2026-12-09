@@ -5,10 +5,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,25 +21,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ir.hawraa.quran.R
 import ir.hawraa.quran.domain.preset.PresetMode
 import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
-
-/**
- * One thing the reader can do with the current selection besides playing it — today, download
- * the page's audio. Rendered icon-only; the box is small and the label lives on the node.
- */
-data class SelectionAction(
-    val key: String,
-    val label: String,
-    val icon: ImageVector,
-    val onClick: () -> Unit,
-)
 
 /**
  * One preset the floating box can start for the selected verse.
@@ -65,6 +57,13 @@ data class SelectionPreset(
  * presets themselves are the action row. Any saved preset can be started from here, and the
  * preset's own recipe decides what sounds (recitation, translations, tafsir).
  *
+ * **The box has exactly two kinds of control** (round 14): a close button at the *beginning* of
+ * the row, then the presets. A trailing download bubble used to sit at the far end, and it read
+ * as one more thing to do with *this verse* — but downloading is a page-scoped, offline task that
+ * the player already offers, and a reader who has just decided to recite was being handed an
+ * unrelated errand. The box's job ends when a preset is picked, and picking one **closes it**: a
+ * row that stays open after the choice invites a second tap on a pattern that is already running.
+ *
  * It is a **[FrostedSurface]**, not a [GlassSurface] (round 5, D53): the header and the dock are
  * frosted, and a box that appears *over the page* while looking like flat plastic read as a piece
  * of another app. The caller must therefore draw it outside the screen body's backdrop source —
@@ -77,10 +76,11 @@ data class SelectionPreset(
 @Composable
 fun SelectionActionBox(
     presets: List<SelectionPreset>,
-    actions: List<SelectionAction>,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (presets.isEmpty() && actions.isEmpty()) return
+    if (presets.isEmpty()) return
+    val glass = LocalGlassColors.current
     val geometry = LocalHawraaGeometry.current
     val shape = RoundedCornerShape(geometry.radius.panel)
     val scroll = rememberScrollState()
@@ -102,22 +102,30 @@ fun SelectionActionBox(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
         ) {
+            // The way out sits first, at the start edge — the physical right in RTL — so the row
+            // reads "leave, or pick a pattern", and the exit is never at the end of a scroll.
+            BubbleButton(
+                icon = ICON_GLYPHS.getValue("close"),
+                contentDescription = stringResource(R.string.action_close),
+                onClick = onClose,
+                size = geometry.controls.md,
+                iconSize = 17.dp,
+                modifier = Modifier.testTag("selection-close"),
+            )
+            // A hairline keeps the close from reading as one more preset pill: it separates
+            // chrome from actions without adding a second surface.
+            Box(
+                modifier = Modifier
+                    .width(geometry.glass.borderWidth)
+                    .height(geometry.controls.sm * 0.6f)
+                    .background(glass.glassBorder),
+            )
             presets.forEach { preset ->
                 PresetPlayPill(
                     label = preset.label,
                     mode = preset.mode,
                     onClick = preset.onClick,
                     modifier = Modifier.testTag("selection-preset-${preset.key}"),
-                )
-            }
-            actions.forEach { action ->
-                BubbleButton(
-                    icon = action.icon,
-                    contentDescription = action.label,
-                    onClick = action.onClick,
-                    size = geometry.controls.md,
-                    iconSize = 17.dp,
-                    modifier = Modifier.testTag("selection-${action.key}"),
                 )
             }
         }

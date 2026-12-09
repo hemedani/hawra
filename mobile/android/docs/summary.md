@@ -273,6 +273,8 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | **Plan 16 D90 — `zen` redrawn:** the sun is 230° of a true circle sunk into the horizon with one ripple under it; the first mark was a bare `quadTo`, which is a parabola and read as a hill | ✅ done |
 | **Plan 20 — two kinds of pattern, and a history that remembers its sound:** a preset has a **stored** mode (automatic recipe / manual session — never inferred from an empty step list), the manual pattern is a name + description, and every history row keeps a **snapshot** of the pattern, mode, reciter, speed and the sound it was heard in (bed + level, volume, enhancer curve) so a resume restores the session and lands on the **verse**; history is **segmented by pattern** (only patterns with rows), with a fact-labelled detail sheet and a drawn `recite` mark beside `presetAuto` | ✅ done (owner: on-device; backend: plan 05 only) |
 | **Plan 20 round 12 — the ruler (D120):** the manual session owns a sitting, not a run, so a play tap no longer tears it down; the round seal became a **glass tab** (`FrostedSurface`) at the physical right edge with a **close** button beside it and a **1 px rule** in page ink running to the middle of the screen — the verse the rule crosses is what a tap marks | ✅ done |
+| **Plan 20 round 13 — history is only patterns (D121):** browsing no longer writes history at all (the reading ledger is one session per visit and feeds home's stats only), an automatic row needs its **whole cycle** (`finish(completed = false)` deletes the sitting), a manual row needs **one full verse behind the rule** (the mark is refused otherwise and the bar stays), a successful mark **ends the session** so the bar leaves after its "saved" stamp, and "continue" carries the **pattern** in the route so it starts playing (automatic) or opens the bar (manual) | ✅ done (owner: on-device) |
+| **Plan 20 round 14 — named teardowns, and a box that closes on the answer (D122/D123):** `PresetSittingRepository.finish` now **requires** the row's `clientId` (no "close whatever is open"), which removes the race behind the bar vanishing once without a tap and filing no history; `onExitPreset` no longer touches a manual session at all, and `closeOpenSittings()` replaces a pattern by name. The selection box **dismisses itself** on any preset tap and leads with a **close** bubble instead of trailing a **download** one | ✅ done (owner: on-device) |
 | Shakernejad per-ayah audio (no public source — see D13), background playback, Persian tafsir drop-file | ⬜ next |
 
 ## 3. Tech stack (pinned, verified stable Nov 2026)
@@ -473,7 +475,8 @@ mobile/android/
         │   │       ├── recitation/         # NowPlayingStore (app-scoped PlayerUi + transport binding)
         │   │       └── screens/            # home/, reader/ (+ReaderViewModel, MushafAtlas,
         │   │                               #   QuickMoveSheet, ReadUpToBar = the manual pattern's ruler),
-        │   │                               #   history/ (pattern rail + fact-labelled detail sheet),
+        │   │                               #   history/ (pattern rail + fact-labelled detail sheet;
+        │   │                               #   patterns only — the reading ledger is not history),
         │   │                               #   settings/, downloads/ (4 scopes, grouped holdings), presets/,
         │   │                               #   player/ (NowPlayingSheet, PlayerContent, mini player)
         │   └── res/
@@ -724,7 +727,12 @@ style from the cached catalogue instead, which avoided a schema bump for a field
   the **snapshot** a history item needs (plan 20 D115): `mode`, `reciterName`, `ambientTone` +
   `ambientLevel`, `volume`, the enhancer curve, `completed` and `markedManually`. `reciterName` sits
   beside `reciterKey` for the same reason `presetName` sits beside the preset relation — history must
-  survive a rename in the catalogue.
+  survive a rename in the catalogue. Since D121 this table is the **only** source of history: a
+  sitting closed unfinished is deleted rather than archived, and `observeHistory` filters
+  `completed = 1`, so the row set is exactly "patterns that finished".
+- `reading_sessions` — the **reading ledger**, not history (D121). It records one row per *visit*
+  (opening the mushaf and turning pages no longer closes and reopens it per page) and feeds the home
+  card's minutes, the streak and "continue reading". Nothing in the history screen reads it.
 - `preset_ayah_progress` — composite PK `(presetClientId, globalAyah)`; a high-water-mark ledger
   (`plays`, `listenedSec`, `firstAt`, `lastAt`), so a retried sync cannot double-count.
 - `downloads` — composite PK `(editionKey, fileKey)`; `scope`/`scopeKey` (batch identity), `surah`/
@@ -1062,21 +1070,50 @@ shadda of the `uni0647.fina.allah` ligature).
   separate `manualPreset` field, and `activePreset` stays strictly "an automatic run".
 - **A mark is a *close*, not a widening.** Every other event widens the range (that is what makes
   "how far did I get" monotonic), but the mark is a statement that an interval ended — so it sets the
-  end and finalizes. Reusing the widening rule would have kept growing a row the reader had already
-  declared finished, and the next stretch would have had nowhere to be recorded.
+  end and finalizes, and the session ends with it. Reusing the widening rule would have kept growing a
+  row the reader had already declared finished.
 - **A manual row's duration is wall clock, not playback time.** Nothing ever plays in a manual
   session, so `finalize`'s running-gap billing is zero and a twenty-minute recitation would be filed
-  as «۰ ثانیه». `mark` bills the span between the row's start and the mark instead; the empty-tail
-  rule is unaffected, because a tail is never marked.
+  as «۰ ثانیه». `mark` bills the span between the row's start and the mark instead.
 - **The manual mark's target is a position, not a playback fact.** The rule is fixed and the page
   moves under it, so the view model takes the verse the screen says the line is crossing. Preferring
   the sounding verse (round 11) made the control contradict itself: the reader could line up a verse
   and have a different one recorded because audio happened to be running.
+- **The rule is a boundary: mark the verse *above* it.** Handing `mark` the verse under the line
+  records one verse too many, and — worse — makes "select the pattern and tap" look like a recitation.
+  The screen passes the previous verse (`previousVerseItem`, indexed off the flat verse list so it
+  crosses surah and page edges correctly), and `mark` returns `null` when that verse is before the
+  session's start. One full verse behind the reader is the whole gate (D121).
+- **Only a finished pattern is a history row.** Two leaks made the list unusable: a page turn opened a
+  *reading session* row, and a preset run that was stopped half way was archived as "partial". Now the
+  reader's ledger is one session per visit and never reaches history, and `finish(completed = false)`
+  **deletes** the sitting. `observeHistory` filters `completed = 1` as a second line of defence —
+  older rows and recovered (abandoned) sittings are evidence for a crash report, not recitations.
+- **"Continue" must resume the *pattern*, not the page.** A route carrying only `page`/`surah`/`ayah`
+  lands the reader on the right verse with nothing playing, which is not continuing anything. The
+  route carries `preset=…` and `ReaderViewModel.resumePattern` starts it — and it reads the preset
+  from the repository, because a route-driven resume can run before the UI's preset list is collected.
 - **Deleting a synced history row locally does not delete it on the server.** `preset_sessions` rows
   are pushed by `PresetSync`, and `presetSession/delete` is still only a plan (backend plan 05 BD8).
-  This is invisible today because nothing pulls preset history *down* — History reads the two local
-  DAOs — but the moment a history-restore read lands, a locally deleted row reappears. Ship the delete
-  act before the restore act.
+  This is invisible today because nothing pulls preset history *down* — History reads one local DAO —
+  but the moment a history-restore read lands, a locally deleted row reappears. Ship the delete act
+  before the restore act.
+- **"Close the open sitting" is not a safe operation — close the *named* one.** Every teardown is
+  asynchronous: a translation one-shot finishing, a stop, a pattern change, the screen being popped.
+  A `finish` that acts on "whatever is open" reaches the row that is open *when it runs*, not the one
+  the caller meant, so a late close from a session the reader already replaced deletes the newer row —
+  and, because an unfinished sitting is deleted rather than archived, the history with it. That was
+  the real cause of the manual bar vanishing once without a tap. `finish` now **requires** the
+  `clientId`; the reader keeps `runSittingId`/`manualSittingId` and replaces a pattern by closing the
+  old row *by name* in the same suspend sequence as the new `start` (`closeOpenSittings()`).
+- **A "hand the engine over" path must not end the *other* kind of session.** `onPlayElement` calls
+  `onExitPreset()` when it arms a translation one-shot; while that call also ended the manual session,
+  tapping a translation's play button could silently conclude the reader's manual recitation. Leaving
+  a *run* says nothing about a *session*: they are separate fields with separate lifetimes.
+- **The selection box is a question, not a toolbar.** It closes on the answer (any preset tap) and its
+  only other control is a close button at the start edge. Adding a second kind of action to it (the
+  old trailing download bubble) made a verse-scoped question look like a page-scoped toolbar, and the
+  row stayed on screen over the verse the reader had just chosen.
 
 ## 11. Conventions (condensed — full rules in `../AGENTS.md`)
 

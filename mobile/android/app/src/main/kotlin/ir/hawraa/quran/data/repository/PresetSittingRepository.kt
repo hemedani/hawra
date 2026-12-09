@@ -99,21 +99,23 @@ class PresetSittingRepository @Inject constructor(
     }
 
     /**
-     * The reader's seal on a manual run (D113): "I recited up to this verse".
+     * The reader's mark on a manual session (D113/D120): "I recited up to this verse".
      *
-     * The open row is **closed** at the marked point and a fresh one is opened at that same point,
-     * so the reader's next stretch has a row of its own and history gets one item per mark. If the
-     * reader leaves without marking again, [finish] drops the empty tail rather than showing a
-     * zero-second row.
+     * The open row is **closed** at the marked point and the session ends there — the bar leaves
+     * with it, because a declared end is a conclusion rather than a checkpoint. Nothing is
+     * reopened: continuing after a mark is a new session, started from the selection box.
      *
-     * Returns the row that was closed, or null when no manual sitting is open (the seal is then a
-     * no-op — a stray tap after the run ended must not invent history).
+     * [surah]:[ayah] is the **last verse read**, which the caller resolves as the verse before the
+     * one the rule crosses. Returns the closed row, or null when no manual sitting is open *or*
+     * when the mark describes nothing (see [PresetSittingTracker.mark]) — a stray tap must never
+     * invent history.
      */
     suspend fun markReadUpTo(surah: Int, ayah: Int, page: Int? = null): PresetSitting? =
         mutex.withLock {
             val open = sitting?.takeIf { it.isOpen && it.mode.isManual } ?: return@withLock null
             val now = clock.nowMillis()
             val marked = PresetSittingTracker.mark(open, now, surah, ayah, page)
+                ?: return@withLock null
             sitting = null
 
             dao.finalizeMarked(
@@ -125,15 +127,6 @@ class PresetSittingRepository @Inject constructor(
                 toPage = marked.toPage,
                 now = now,
             )
-
-            // The next stretch starts where the mark landed, carrying the pattern and the sound.
-            val next = PresetSittingTracker.reopen(
-                clientId = newClientId(now),
-                after = marked,
-                at = now,
-            )
-            sitting = next
-            dao.upsert(next.toEntity(now))
             syncScheduler.requestImmediate()
             marked
         }
@@ -173,20 +166,35 @@ class PresetSittingRepository @Inject constructor(
         )
     }
 
-    /** Closes the open sitting. [completed] is the caller's judgement, never guessed here. */
-    suspend fun finish(completed: Boolean) = mutex.withLock {
-        val open = sitting?.takeIf { it.isOpen }
+    /**
+     * Closes the sitting named [clientId]. [completed] is the caller's judgement, never guessed
+     * here.
+     *
+     * **Every teardown names its own row** (D122). `finish` used to act on "whatever is open", and
+     * that was a real defect: the reader can open a *different* pattern between the moment a
+     * teardown was decided and the moment this suspending call runs, and a stale caller would then
+     * close — and, by the delete rule below, erase — the row that replaced it. That is how a
+     * manual session's bar could vanish and its history go missing. The name is therefore not
+     * optional: a mismatch is a no-op, and there is no way left to close a row you cannot name.
+     * Replacing a pattern is done by closing the old row by name *before* [start] opens the new
+     * one, in the same suspend sequence.
+     *
+     * **Only a completed cycle is history** (D121): a sitting closed unfinished is *deleted*, not
+     * archived. The row exists from the first play so events have somewhere to land, but a run the
+     * reader abandoned half way is not a shorter recitation — it is no recitation, and filing it
+     * would put a row in history for every attempt. A manual session ends either with a mark (which
+     * closes it completed, in [markReadUpTo]) or here, with nothing to show.
+     */
+    suspend fun finish(completed: Boolean, clientId: String) = mutex.withLock {
+        val open = sitting?.takeIf { it.isOpen && it.clientId == clientId } ?: return@withLock
         sitting = null
-        if (open == null) return@withLock
 
         val now = clock.nowMillis()
-        val closed = PresetSittingTracker.finalize(open, now, completed)
-        // A manual tail that never became anything is deleted, not archived (D119): a mark opens
-        // the next row eagerly, and a reader who walks away must not leave a 0-second row behind.
-        if (PresetSittingTracker.isEmptyTail(closed)) {
-            dao.deleteOpen(closed.clientId)
+        if (!completed) {
+            dao.delete(open.clientId)
             return@withLock
         }
+        val closed = PresetSittingTracker.finalize(open, now, completed = true)
         dao.finalize(
             clientId = closed.clientId,
             endedAt = closed.endedAt ?: now,

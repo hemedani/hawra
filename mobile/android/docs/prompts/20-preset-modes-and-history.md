@@ -89,3 +89,37 @@ Three findings, one decision (**D120**):
    `onExitPreset()` to hand the engine over, which tore the session down. A manual pattern is now a
    **sitting plus a place** (`manualPreset`), never a run (`activePreset`), so playback cannot end it.
    Only the close button — or choosing another pattern — does.
+
+## Round 13 addendum — history is only patterns (D121)
+
+The owner's report: *"we are currently generating too many unnecessary history items! For instance, a
+history item is currently created every time the Quran page is opened."* Plus two completion rules and
+one interaction rule.
+
+| Question | Answer | Decision |
+| --- | --- | --- |
+| Does opening a page create a history item? | **No.** History reads pattern sittings only; the reading ledger records one session per *visit* and feeds the home card, never the list | D121 |
+| When does an automatic preset create an item? | Only when the **whole recipe** played to its end; a run stopped half way is deleted, not archived as "partial" | D121 |
+| When does a manual preset create an item? | Only when the mark has **one full verse behind it** — the rule is a boundary, so the recorded verse is the one *above* the line, and a mark on the opening verse is refused | D121 |
+| What happens to the bar after a successful mark? | It shows «ثبت شد» / "Saved" for the hold, then **leaves** — the session is over | D121 |
+| What does "Continue from here" do? | Restores the sound, lands on the verse and **starts the pattern**: playing for an automatic one, a session plus its bar for a manual one | D121 |
+
+## Round 14 addendum — named teardowns, and a box that closes on the answer (D122/D123)
+
+Two notes from the owner's next on-device pass:
+
+> "While I was navigating the Quran page using a manual preset—tapping the play button for verses and
+> translations, listening, and reading—the 'Read up to here' button suddenly disappeared (without me
+> tapping it), and it failed to record the entry in the history. This happened only once and didn't
+> recur; please ensure there isn't a bug here and that this never happens."
+
+> "I would like this window to close automatically once a preset is selected. Also, please remove the
+> redundant button at the end of this window and add a 'Close' button at the beginning instead."
+
+| Question | Answer | Decision |
+| --- | --- | --- |
+| Was the vanished bar a real bug or a one-off? | A real race, and it was reachable by exactly the path described: tapping a verse/translation's play button calls `onExitPreset()` to hand the engine over, and that call still ended the manual session | D122 |
+| Why did the history go missing too? | Because an unfinished sitting is **deleted** (D121), and the teardown that ran was *unnamed*: it closed "whatever is open" at the moment it ran — possibly the row the reader had opened since | D122 |
+| How is that prevented now? | `finish` **requires** the row's `clientId`; a mismatch is a no-op. `onExitPreset` touches no manual state, and every teardown names its own row (`runSittingId` / `manualSittingId`) | D122 |
+| What happens to the selection box after choosing a preset? | It **closes** — the choice was the only question it asks | D123 |
+| What controls does the box have? | A **close** button at the **beginning** of the row (start edge: right in RTL, left in LTR), a hairline, then the preset pills. The trailing **download** bubble is **removed** — downloading is a page task the player sheet owns | D123 |

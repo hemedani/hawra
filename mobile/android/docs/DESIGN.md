@@ -667,33 +667,40 @@ geometry cannot disagree.
   for an automatic recipe, `recite` for a manual one — and the two are offered together, because the
   reader is choosing *how* to recite, not browsing a settings list. Tapping a **manual** pill does
   not start a run: it opens a manual session (see `ReadUpToBar` below) and sets no layout, since a
-  manual pattern has no layers to arrange. The download action stays
-  icon-only at the end. The preset row scrolls horizontally inside the box and never overflows the
-  page. It appears when something is selected and disappears when cleared; the reader anchors it
-  above the verse, flips it below when there is no room, and keeps it clear of the dock. It
-  replaces the old permanent bottom bar. It is a **`FrostedSurface`** — real blur, the same glass
-  as the header and the dock (round 5, D53) — and the reader mounts it in `ScreenFrame`'s `overlay`
-  slot, **not** inside the scrolling body: a `backdropSource` descendant would composite a copy of
-  the page that contains itself, so a frosted pane nested in the content can never match the
+  manual pattern has no layers to arrange. **Round 14 (D123):** the box asks exactly one question,
+  so it **closes on the answer** — any pill, including the default one, dismisses it — and its
+  first control is a **close** bubble at the *beginning* of the row (physical right in RTL, left in
+  LTR) behind a hairline, so the exit is not at the end of a scroll. The trailing **download**
+  bubble is gone: downloading is a *page* task that the player sheet owns, and in this row it read
+  as one more thing to do with *this verse*. The preset row scrolls horizontally inside the box and
+  never overflows the page. It appears when something is selected and disappears when cleared; the
+  reader anchors it above the verse, flips it below when there is no room, and keeps it clear of the
+  dock. It replaces the old permanent bottom bar. It is a **`FrostedSurface`** — real blur, the same
+  glass as the header and the dock (round 5, D53) — and the reader mounts it in `ScreenFrame`'s
+  `overlay` slot, **not** inside the scrolling body: a `backdropSource` descendant would composite a
+  copy of the page that contains itself, so a frosted pane nested in the content can never match the
   header no matter how its fill is tuned.
 - **ReadUpToBar** (`ui/screens/reader/ReadUpToBar.kt`, round 12 **D120** — supersedes round 11's
   `MarkSeal`): the manual pattern's **ruler**. A hairline held at the **vertical middle of the
   screen**, a **glass tab** at the **physical right edge** carrying the drawn `recite` mark and the
   words «تا اینجا خواندم», and a small glass **close** button beside it. The reader scrolls the
   mushaf until the verse they finished sits on the line, then taps the tab: the verse the rule is
-  *crossing* is what gets marked — never the sounding verse, because a manual pattern is self-paced
-  and the reader may be listening to something else or to nothing at all. It **closes** the history
-  item there and opens the next one at that verse (D113/D114).
+  *crossing* is a **boundary**, so the one that gets recorded is the verse **above** it — never the
+  sounding verse, because a manual pattern is self-paced and the reader may be listening to something
+  else or to nothing at all. It **closes** the history item at that verse, and the session with it.
   **Three rules, all earned:** (1) it is glass — a `FrostedSurface` tab and close button, the same
   real-blur pane as the header, the dock and the selection box, because the round-11 opaque disc
-  with an accent rim read as a piece of another app floating over scripture; (2) **it never leaves
-  on its own** — only the close button ends it, not a play tap, a pause, a stop or the end of a run
-  (the seal used to be torn down by any verse play, which made it useless for exactly the statement
-  it exists for); (3) **the rule is page ink, not chrome** — it fades from `quran.hairline` at the
+  with an accent rim read as a piece of another app floating over scripture; (2) **playback never
+  takes it away** — a play tap, a pause, a stop and the end of a run all leave it alone (the seal
+  used to be torn down by any verse play, which made it useless for exactly the statement it exists
+  for); a **mark** is the one thing that does end it, because the recitation is over (D121);
+  (3) **the rule is page ink, not chrome** — it fades from `quran.hairline` at the
   far end to `quran.accent` under the tab, because a white chrome hairline is invisible on
   parchment. It is mounted in `ScreenFrame`'s overlay (the blur must not sample itself) and is
   centred, which is where the rule sits. `testTag`s: `reader_mark_tab`, `reader_mark_close`. After a
-  tap the tab flashes a bounded 1.6 s stamp (motion-gated) and returns to "mark".
+  tap the tab reads «ثبت شد» / "Saved" for the hold (1.6 s), then the bar leaves with it — a
+  confirmation that flips back to the action label on its way out is a control that looks like it
+  failed.
 - **MahiMark** (`ui/quran/MahiMark.kt`, round 7 **D56**): the **verse-number element** — a completely
   new, **drawn** marker replacing the licensed Rub-el-Hizb shamsa **on the reading surface**. A Persian
   numeral (Estedad, `tnum`, `toPersianDigits`) in a clear **rounded chamber** framed by **khatam corner
@@ -910,8 +917,8 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
 │ ┆        ⋮  (scrolls under the header)  ┆│
 │ └───────────────────────────────────────┘│  ← double jadval frame, fixed (D51)
 │         ╭─────────────────────╮         │
-│         │ ▶ پیش‌تنظیم ۱  ▶ پیش‌تنظیم ۲  ⤓ │         │  ← SelectionActionBox (floating)
-│         ╰─────────────────────╯         │
+│         │ ✕ │ ▶ پیش‌تنظیم ۱  ▶ پیش‌تنظیم ۲ │         │  ← SelectionActionBox (floating)
+│         ╰─────────────────────╯         │     close first (RTL start), no download (D123)
 │  ╭───────────────────────────────────╮  │  ← AppDock
 │  │ ▢ بقره · آیۀ ۳         (▶)  (⏭)  │  │
 │  │   ⌂     ▤      ◷      ⚙          │  │
@@ -984,22 +991,28 @@ pane edge.
 **The rail is a choice, not a filter** — it is segmented by **recitation pattern**, and it uses
 `GlassSegments`' selected treatment (filled accent) rather than a chip's quiet outline. Segments are
 **only the patterns that actually have history**, newest-used first, each carrying its mode mark and
-its row count; «همه» leads and is the only place plain reading appears, because a plain reading has
-no pattern to belong to. A pattern whose preset was deleted keeps its **snapshot name** in the rail,
-so history never loses the ability to name what it is showing; a segment that loses its last row
-falls back to «همه» instead of showing an empty screen under a filter that no longer exists. An
-empty preset is never offered — a filter that answers "nothing" is a dead end.
+its row count; «همه» leads and shows every pattern. A pattern whose preset was deleted keeps its
+**snapshot name** in the rail, so history never loses the ability to name what it is showing; a
+segment that loses its last row falls back to «همه» instead of showing an empty screen under a filter
+that no longer exists. An empty preset is never offered — a filter that answers "nothing" is a dead
+end.
 
-A **row** leads with the outcome rule (accent when the session reached a declared end — a finished
-run or the reader's seal — muted when it simply stopped), then the mode mark, the pattern name (or
-the surah, for plain reading), the surah and ayah span, the listened time and the status in words.
-Colour alone is not a status a reader can quote, so the row says «نشان‌گذاری‌شده» / «کامل» / «ناتمام».
+**History is patterns only (round 13, D121).** Opening the mushaf and turning pages is *browsing*,
+not recitation: it feeds the home card's minutes and "continue reading", and it never appears here.
+A row exists only where a pattern was actually used to its end — an automatic recipe that played
+through, or a manual session the reader closed with a mark that had at least one full verse behind
+it. That is why there is no plain-reading row and no "partial" status left to see.
+
+A **row** leads with the outcome rule (accent when the session reached a declared end), then the mode
+mark, the pattern name, the surah and ayah span, the listened time and the status in words. Colour
+alone is not a status a reader can quote, so the row says «نشان‌گذاری‌شده» / «کامل».
 
 The **detail sheet** (`GlassSheet`) is a *record*, not a paragraph: icon-labelled `Fact` rows for
 the pattern, its mode, listened time, speed, reciter, ambient bed, volume, enhancer curve and
 status, then one accent **resume** action, a delete bubble and a quiet «از ابتدا» text action. Every
 value is the **snapshot** the row was heard with (D115) — renaming a preset or changing the ambient
-bed never rewrites the past. Resume restores that sound and lands on the **verse** (D117) as a
+bed never rewrites the past. Resume restores that sound, lands on the **verse** (D117) and **starts
+the pattern** (D121) — playing for an automatic one, a session plus its bar for a manual one — as a
 **new** sitting; the old row is never mutated, which is the same rule that keeps play/pause from
 creating rows.
 

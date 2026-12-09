@@ -32,6 +32,10 @@ Round 11 (the eleventh owner round, after the player-motion round 10). Two reque
 | D118 | **Each mode has its own drawn mark**: `presetAuto` (alias of the existing `preset` mark) and the new **`recite`** — a two-segment check landing on a filled khatam seal. It appears on the selection-box pill, the preset card, the history segment, the history row and the detail sheet. | "Each preset should have its own distinct icon so they can be easily differentiated." A text badge is not an icon, and at 13 dp the difference has to survive without reading. The pair also states the difference correctly: one mark means *a recipe runs itself*, the other *the reader recites and marks the point*. | One more drawn glyph in the family (`ICONS.md`), pinned by `IconCatalogTest`. |
 | D119 | **A manual tail that never became anything is deleted, not archived.** `isEmptyTail` = manual, not marked, no ayah/step completed, `< 3 s`, and the range never moved; `finish` deletes it via `deleteOpen`. | A mark opens the next row immediately so events have somewhere to land. If the reader leaves without marking again and nothing played, that row describes nothing — showing it would put "0 seconds" rows in history, which reads as a bug. Scoped to manual: an untouched *automatic* row is still history, because the reader did start that pattern. | A 3-second floor; a deleted row is a real local delete, so it must also be deleted server-side (plan 05, `presetSession/delete`). |
 | D120 | **The manual affordance is a *ruler*, not a seal, and a manual session owns a sitting rather than a run.** `MarkSeal` (D113) is retired. `ReadUpToBar`: a **1 px rule** held at the vertical middle of the screen, a **glass tab** (`FrostedSurface`, `recite` mark, «تا اینجا خواندم») at the **physical right edge**, and a glass **close** button beside it. The target is the verse the rule is **crossing** — never the sounding one. The session is a separate `manualPreset` field; `activePreset` is strictly an automatic run, so play/pause/stop/a verse tap cannot end it. Only the close button (or choosing another pattern) does. | Three owner findings, one cause: the round-11 seal was an **opaque disc** (it read as a piece of another app over scripture), it was **on the left** (the owner wants the right, with the line pointing inward at the page), and — the real bug — it **vanished the moment a verse's play seal was tapped**, because `onPlayElement` had to call `onExitPreset()` to hand the engine over: the manual session *was* a loaded run, so a play tap tore it down. A control that disappears when the reader listens to a verse cannot be used to say where they got to. Modelling the session as a sitting removes the conflict entirely; a fixed rule plus "the verse it crosses" also removes the last inference from the design — the mark is a position, not a playback fact. | `MarkSeal.kt` deleted, `ReadUpToBar.kt` added; `ReaderViewModel` gained `manualPreset` + `onCloseManualPreset` and lost the loaded sequence, the sounding-verse preference and the `manualPresetActive` clears in `stopPlayback`/`onFinished`. `mark` now bills the **wall clock** into `activeSec` (nothing ever plays, so the running-gap rule filed every manual row as «۰ ثانیه»). The rule's length needs the tab's measured width, so it is drawn one frame after first composition (the bar animates in, so it is invisible). |
+| D121 | **History is written by a *finished pattern*, and by nothing else.** Three rules, one decision: (a) **browsing is not history** — the History screen reads pattern sittings only; a page turn no longer writes a row at all, because the reading ledger is a *visit* (one session per visit, widening across pages) that feeds the home statistics and "continue reading", never the list; (b) **an automatic row needs its whole cycle** — `finish(completed = false)` **deletes** the sitting instead of archiving it, so a half-played recipe leaves no trace; (c) **a manual row needs one full verse behind the rule** — the screen hands over the verse *before* the one the line crosses, and `mark` refuses a target before the session's opening verse, so "select the pattern and tap immediately" files nothing. A successful mark also **ends the session**: the bar stays just long enough to show «ثبت شد» / "Saved", then leaves. "Continue from here" now carries the **pattern** in the route (`reader?…&preset=`), so resuming starts the recitation — playing for an automatic pattern, a session plus its bar for a manual one — instead of merely opening the page. | The owner's report was precise: *"we are currently generating too many unnecessary history items! For instance, a history item is currently created every time the Quran page is opened"*, plus the two completion rules and *"the button itself should disappear, as the reading session has concluded"*. Every one of them is the same principle: a history item is evidence that a recitation happened, and only a completed unit (a full recipe, or a marked stretch with something behind it) is that evidence. A page open is evidence of browsing. | `HistoryKind`/`readingClientId` are gone from the row model; `PresetSittingTracker` lost `reopen`, `isEmptyTail` and `MIN_TAIL_SEC` (a mark no longer reopens a tail, and an unfinished sitting is deleted outright); `mark` returns `PresetSitting?` so "refused" is expressible; `PresetSessionDao.observeHistory` filters `completed = 1` as a guard against older rows and recovered (abandoned) sittings; `ReadingSessionRepository` keeps one open session per visit (`onPageVisible` no longer closes on a page change) so the ledger stops writing a row per page; `Routes.reader` gained `preset` and `ReaderViewModel.resumePattern` is the single path the selection box, the dock and a history resume share. |
+
+| D122 | **Every teardown names its own row.** `PresetSittingRepository.finish(completed, clientId)` takes the id as a **required** argument; a mismatch is a no-op. There is no longer any way to close "whatever is open". Replacing a pattern closes the old row *by name* inside the same suspend sequence that `start`s the new one, and the reader screen keeps `runSittingId`/`manualSittingId` as the only source of a name. | The owner reported the bar vanishing **once**, without a tap, and no entry in history — a one-in-N race, which is exactly what "close whatever is open" produces. `onExitPreset` (the engine hand-over when a translation one-shot is armed) still ended the manual session, and *every* teardown is asynchronous, so a close decided for row A could run after row B had opened and delete B — the bar's flag went with the session, and the marked history with the row. Naming the row removes the class of bug instead of the instance: a stale close now finds nothing to close. | `finish`'s `clientId` lost its `null` default, so the compiler lists every teardown; `ReaderViewModel` gained `manualSittingId`, `closeOpenSittings()` and named closes in `stopPlayback`/`onCloseManualPreset`/`onCleared`/`onFinished`; `forgetManualSession` deliberately **keeps** the id so the caller can name it. Pinned by `PresetSittingRepositoryTest.a_stale_teardown_cannot_close_the_row_that_replaced_it`. |
+| D123 | **The selection box asks one question and closes on the answer.** Choosing a preset — automatic, manual or the bare default — **dismisses the box**. Its first control is a **close** button at the *beginning* of the row (the right edge in RTL, the left in LTR), separated from the pills by a hairline; the trailing **download** bubble is gone. | Two owner notes: *"I would like this window to close automatically once a preset is selected"* and *"remove the redundant button at the end of this window and add a 'Close' button at the beginning instead."* A row that survives the choice invites a second tap on a pattern that is already running, and it covers the verse just chosen. Download was never a property of the selection: it is a **page** task, it already lives in the player sheet (`downloadCurrentPage`), and at the end of this row it read as one more thing to do with *this verse*. | `SelectionActionBox(presets, onClose)` — the `actions` list and the `SelectionAction` type are deleted, `ReaderScreen` lost its `onDownloadPage` parameter and clears `selection` after every preset tap. Pinned by `choosing_a_preset_closes_the_box`, `the_close_button_dismisses_the_box_without_playing` and `the_box_offers_no_download_bubble`. |
 
 ## Tasks
 
@@ -131,28 +135,77 @@ Round 11 (the eleventh owner round, after the player-motion round 10). Two reque
   close sits on the outer edge, the label fits in both locales.
   **Verified:** `assembleDebug` green; `testDebugUnitTest` **807 tests, 0 failures, 0 errors, 0
   skipped** (804 + 3 captures).
+- **2026-12-09** — Round 13 (owner: *"we are currently generating too many unnecessary history
+  items"*, decision **D121**). Four changes:
+  1. **Browsing is not history.** `HistoryViewModel` reads `preset_sessions` only; the reading ledger
+     (today's minutes, streak, "continue reading") stays for the home card but is no longer a source
+     of history rows. The row model lost `HistoryKind` and `readingClientId`.
+  2. **One session per visit, not per page.** `onPageVisible` no longer closes the open session when
+     the page changes — that finalize was what wrote a row per page turn. `onReadingActivity` and
+     the preset's playback progress no longer require the session to have opened on *that* page.
+  3. **Only a finished pattern is a row.** `PresetSittingRepository.finish(completed = false)` now
+     **deletes** the sitting (`isEmptyTail`/`MIN_TAIL_SEC`/`reopen` deleted); a manual `mark` refuses
+     a target before the session's start (`mark` returns `PresetSitting?`) and the screen hands it the
+     verse *before* the rule, so one full verse must be behind it; `observeHistory` also filters
+     `completed = 1`.
+  4. **A mark ends the session**, and **continue resumes the pattern.** The bar holds for
+     `MARK_HOLD_MS` (1.6 s) showing «ثبت شد» / "Saved", then leaves; `Routes.reader` carries
+     `preset=…`, and `ReaderViewModel.resumePattern` starts it — playing for an automatic pattern, a
+     session (and its bar) for a manual one. `onPlayPreset` now reads the preset from the repository
+     instead of the UI projection, so a route-driven resume cannot race the list.
+  Also fixed while capturing: the History screen printed Persian digits in the English UI
+  (`durationLabel`/pages/streak were hard-coded to `toPersianDigits`); both locales now use their own
+  digits. Captures re-inspected: `history-{light,dark}-{fa,en}` show pattern rows only, correct
+  numerals, the rail and the summary card intact.
+  **Verified:** `assembleDebug` green; `testDebugUnitTest` **805 tests, 0 failures, 0 errors, 0
+  skipped** (807 − 4 removed tracker tests for `reopen`/`isEmptyTail` + 2 new mark-gate tests).
+- **2026-12-09** — Round 14 (owner: the bar vanished **once** without a tap and filed no history;
+  the box should close on choice and swap its trailing download for a leading close; decisions
+  **D122**/**D123**).
+  1. **The disappearing bar was a real race, not a one-off.** `onPlayElement` hands the engine over
+     when a translation one-shot is armed, and that path called `onExitPreset()` — which still ended
+     the manual session (round 12 fixed the *run* teardown but left this call in place). Worse, the
+     teardown it launched was **unnamed**: `finish` closed "whatever is open", so a close decided
+     for the old row could delete the row the reader had opened since. `finish` now *requires* the
+     id, `onExitPreset` touches no manual state at all, and every teardown (`stopPlayback`,
+     `onFinished`, `onCloseManualPreset`, `onCleared`, pattern replacement via `closeOpenSittings()`)
+     names its row. `manualSittingId` is the manual counterpart of `runSittingId`.
+  2. **The box closes on the answer** and leads with a close button; the download bubble is gone
+     (it is a page task, and the player sheet still owns it). Captures inspected:
+     `reader-shell-{light,dark}` and the new `reader-shell-selection-en` — the close sits at the
+     start edge in both locales, the hairline separates it from the pills, nothing clips.
+  3. **New tests.** `PresetSittingRepositoryTest` (5, against the real Room schema): a stale
+     teardown cannot close the row that replaced it, an abandoned sitting is deleted not archived, a
+     marked manual sitting is the only manual history (and is billed by wall clock), a mark behind
+     the opening verse is refused, a completed automatic run is history. Plus 3 Compose tests on the
+     box and 2 new captures (`reader-shell-selection-en` proves the close sits at the start edge in
+     LTR too).
+  **Verified:** `assembleDebug` green; `testDebugUnitTest` **814 tests, 0 failures, 0 errors, 0
+  skipped** (805 + 5 repository + 3 box tests + 1 capture).
 
 **Done** pending the owner's on-device pass — the ruler under a real thumb, a manual session across
 backgrounding, and the history rail with a real (non-seeded) database.
 
 ## Open questions for the owner
 
-1. **A mark behind the start.** Marking a verse *before* the sitting's opening verse keeps the row's
-   range and records the mark (it would otherwise describe an empty stretch). With the ruler this is
-   easier to hit than it was with the seal — the line can sit on any verse, and the session may have
-   opened below it. If the owner would rather the row move backwards (re-anchor its `from`), the
-   range rule in `PresetSittingTracker.mark` is the single place.
-2. **The tab's ink.** The label is `glass.text` (white) on the frosted tab, which is what the header,
+1. **The tab's ink.** The label is `glass.text` (white) on the frosted tab, which is what the header,
    the dock and the selection box do — but over the light page the pane is a light sage, so the
    contrast is low (~1.7:1). Switching the tab to `quran.letter` would fix it and make the control
    read as a page annotation; it would also make it the only chrome element that does not use the
    chrome ink. Owner's call.
-3. **Replay.** The detail sheet offers «از ابتدا» (replay from the row's opening verse) for every
-   row. For a plain reading row it is a plain page open — fine, but worth confirming it should exist
-   there at all.
-4. **A history delete is local-only until the backend catches up.** `presetSession/delete` is planned
+2. **Does "one full verse" mean the verse under the line, or the one above it?** D121 reads the rule
+   as a *boundary*: the verse above the line is read, the one at the line is next, so the row ends at
+   the previous verse and a mark with the line still on the opening verse is refused. If the owner
+   meant "the line marks the last verse read, but at least one verse must have passed", the change is
+   one line in `onMarkReadUpTo` (hand `surah`/`ayah` straight through instead of the previous verse)
+   plus the gate in `PresetSittingTracker.mark`.
+3. **A history delete is local-only until the backend catches up.** `presetSession/delete` is planned
    (plan 05, BD8) and not implemented, so removing a row that was already synced leaves the server's
    copy behind. That is harmless *today* only because nothing pulls preset history down yet
-   (`HistoryViewModel` reads the two local DAOs; server-side history restore is still on the "not yet"
+   (`HistoryViewModel` reads one local DAO; server-side history restore is still on the "not yet"
    list in `docs/summary.md`). When that restore lands, the delete act must land first — otherwise a
    deleted row comes back on the next fetch.
+4. **The reading ledger is now invisible.** It still records a visit (one row, widening across pages)
+   and still feeds the home card and "continue reading", but nothing in the UI shows it. If the owner
+   wants a "reading time" figure somewhere later, that table is the source — it is no longer history
+   and must not be merged back into the list.

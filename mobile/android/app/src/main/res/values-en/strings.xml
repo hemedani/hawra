@@ -423,7 +423,7 @@
     <string name="preset_mode_manual">Manual pattern</string>
     <string name="preset_manual_summary">Manual recitation; no playback recipe</string>
     <string name="reader_mark_action">Read up to here</string>
-    <string name="reader_mark_done">Marked</string>
+    <string name="reader_mark_done">Saved</string>
     <string name="reader_mark_close">Close</string>
     <string name="reader_mark_hint">Tap the tab beside the line wherever you reach.</string>
     <string name="history_segment_all">All</string>

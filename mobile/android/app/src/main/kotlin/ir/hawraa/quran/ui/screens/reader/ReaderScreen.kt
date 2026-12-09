@@ -102,10 +102,8 @@ import ir.hawraa.quran.ui.components.GlassSheet
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.components.LocalShellInsets
 import ir.hawraa.quran.ui.components.ScreenFrame
-import ir.hawraa.quran.ui.components.SelectionAction
-import ir.hawraa.quran.ui.components.SelectionPreset
 import ir.hawraa.quran.ui.components.SelectionActionBox
-import ir.hawraa.quran.ui.components.TransportIcons
+import ir.hawraa.quran.ui.components.SelectionPreset
 import ir.hawraa.quran.ui.quran.BoundarySeparator
 import ir.hawraa.quran.ui.quran.BoundaryText
 import ir.hawraa.quran.ui.quran.PageFrame
@@ -197,7 +195,6 @@ fun ReaderScreen(
             onMarkReadUpTo = viewModel::onMarkReadUpTo,
             onCloseManualPreset = viewModel::onCloseManualPreset,
             progressFraction = viewModel::progressFraction,
-            onDownloadPage = viewModel::downloadCurrentPage,
             onSetLayout = viewModel::setLayoutPreset,
         )
         // Audio that could not be kept gets one line, not a dialog: the verse still plays (it
@@ -232,7 +229,6 @@ internal fun ReaderContent(
     /** Ends a manual session. The bar's close button is the only affordance that does. */
     onCloseManualPreset: () -> Unit = {},
     progressFraction: () -> Float = { -1f },
-    onDownloadPage: () -> Unit = {},
     onSetLayout: (String?) -> Unit = {},
 ) {
     val themeQuran = LocalQuranColors.current
@@ -594,9 +590,15 @@ internal fun ReaderContent(
                             // switches the page layout to that preset so the reading surface and the
                             // sound agree. The bare **default** (round 8, second pass) is offered
                             // first, mirroring the layout sheet: it restores the default arrangement
-                            // and plays the built-in default recipe. Download is the explicit half
-                            // of "keep this offline": the same page scope the player and the silent
-                            // auto-cache use, so the three can never disagree.
+                            // and plays the built-in default recipe.
+                            //
+                            // Round 14: choosing a preset **dismisses the box**. The reader has
+                            // answered the only question it asks, and a row left open over the page
+                            // invites a second tap on a pattern that is already running. The
+                            // trailing download bubble is gone with it — downloading is a page
+                            // task the player owns, and it read as one more thing to do with *this
+                            // verse*.
+                            val dismiss = { selection = selection.clear() }
                             val presets = buildList {
                                 add(
                                     SelectionPreset(
@@ -608,6 +610,7 @@ internal fun ReaderContent(
                                                 BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID,
                                                 active.surah to active.ayah,
                                             )
+                                            dismiss()
                                         },
                                     ),
                                 )
@@ -633,19 +636,8 @@ internal fun ReaderContent(
                                                         active.surah to active.ayah,
                                                     )
                                                 }
+                                                dismiss()
                                             },
-                                        ),
-                                    )
-                                }
-                            }
-                            val actions = buildList {
-                                if (state.recitation.available) {
-                                    add(
-                                        SelectionAction(
-                                            key = "download",
-                                            label = stringResource(R.string.player_download_page),
-                                            icon = TransportIcons.Download,
-                                            onClick = onDownloadPage,
                                         ),
                                     )
                                 }
@@ -653,7 +645,7 @@ internal fun ReaderContent(
 
                             SelectionActionBox(
                                 presets = presets,
-                                actions = actions,
+                                onClose = dismiss,
                                 modifier = Modifier
                                     .offset { IntOffset(0, y.roundToInt().coerceAtLeast(0)) }
                                     .onGloballyPositioned { boxHeight = it.size.height },
@@ -664,8 +656,9 @@ internal fun ReaderContent(
                     // ---- the manual pattern's ruler (D120) ----
                     // A hairline held at the middle of the screen and a glass tab at the physical
                     // right edge: the reader scrolls until the verse they finished sits on the
-                    // line, then taps. It leaves only when its own close button is tapped — a play
-                    // or pause tap must never take it away, which is what the old seal did.
+                    // line, then taps. A play or pause tap must never take it away — that is what
+                    // the old seal did. It leaves on its own only after a **mark**, because the
+                    // recitation it was recording is over (D121), or when its close button is used.
                     AnimatedVisibility(
                         visible = state.recitation.manualPresetActive,
                         // A small slide, not a full-width one: the bar spans the screen but its
@@ -1267,4 +1260,11 @@ private fun ReaderMessage(text: String) {
 }
 
 /** How long the seal says "marked" before it invites the next mark. */
-private const val MARK_FLASH_MS = 1_600L
+/**
+ * How long the tab reads "saved" after a mark.
+ *
+ * Deliberately **longer** than the view model's hold (`MARK_HOLD_MS`), which is when the bar
+ * leaves: the confirmation has to still be on the tab while it animates out, or the last frame the
+ * reader sees is the action label coming back after they already acted (D121).
+ */
+private const val MARK_FLASH_MS = 2_400L

@@ -64,9 +64,10 @@ import ir.hawraa.quran.ui.theme.LocalQuranColors
  *  - **It is glass.** The tab and the close button are [FrostedSurface]s, the same real-blur pane
  *    the header, the dock and the selection box are made of. The round-11 seal was an opaque disc
  *    with an accent rim, and it read as a piece of another app floating over scripture.
- *  - **It does not leave on its own.** Nothing but the close button ends it — not a play tap, not
- *    a pause, not a stop, not the end of a run. A control that vanishes when the reader listens to
- *    a verse cannot be used to say where they got to.
+ *  - **It does not leave on its own — except after a mark.** A play tap, a pause, a stop and the
+ *    end of a run all leave it alone: a control that vanishes when the reader listens to a verse
+ *    cannot be used to say where they got to. But a successful mark **is** the end of the session
+ *    (D121), so the bar goes with it, once its "saved" stamp has been read.
  *  - **The line is page ink, not chrome.** It fades from `quran.hairline` at the middle to
  *    `quran.accent` under the tab, so it reads on parchment and on the night page alike — a white
  *    chrome hairline would be invisible on the light page.

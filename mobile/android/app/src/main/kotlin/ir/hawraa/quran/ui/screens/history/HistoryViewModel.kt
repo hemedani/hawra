@@ -4,8 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hawraa.quran.data.audio.AudioEffectsRepository
-import ir.hawraa.quran.data.local.ReadingSessionDao
-import ir.hawraa.quran.data.local.ReadingSessionEntity
 import ir.hawraa.quran.data.quran.QuranContentRepository
 import ir.hawraa.quran.data.repository.PresetRepository
 import ir.hawraa.quran.data.repository.PresetSittingRepository
@@ -25,10 +23,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** What kind of record a row is: a pattern sitting, or a plain reading session. */
-enum class HistoryKind { PRESET, READING }
-
-/** The unfiltered segment: every row, pattern or not. */
+/** The unfiltered segment: every row, whatever pattern produced it. */
 const val ALL_SEGMENT = "all"
 
 /**
@@ -47,7 +42,6 @@ data class HistorySegment(
 /** One row of the history list, already resolved for display. */
 data class HistoryRow(
     val key: String,
-    val kind: HistoryKind,
     val surahNameFa: String,
     val surahNameEn: String,
     val ayahSpan: String,
@@ -55,7 +49,7 @@ data class HistoryRow(
     val durationSec: Int,
     val completed: Boolean,
     val marked: Boolean,
-    val mode: PresetMode?,
+    val mode: PresetMode,
     val presetName: String?,
     val conditions: PlaybackConditions?,
     val reciterName: String?,
@@ -67,10 +61,8 @@ data class HistoryRow(
     val fromPage: Int?,
     val toPage: Int?,
     val pages: Int,
-    /** The full sitting, for resume/delete; null for a plain reading row. */
-    val sitting: PresetSitting?,
-    /** The reading session's id, for delete; null for a pattern row. */
-    val readingClientId: String?,
+    /** The full sitting, for resume/delete. */
+    val sitting: PresetSitting,
 )
 
 data class HistoryDay(
@@ -97,18 +89,19 @@ data class HistoryUiState(
 /**
  * History, segmented by **recitation pattern** (round 11, D116).
  *
- * Two streams feed one list: pattern sittings (`preset_sessions`, the rows the seal and a finished
- * automatic run produce) and plain reading sessions. The segments are the patterns that actually
- * have history — an empty preset is not offered as a filter, because a filter that answers "nothing"
- * is a dead end. A preset segment shows only its own sittings; `all` shows everything, which is the
- * only place plain reading appears (it has no pattern to belong to).
+ * It reads **one** stream: pattern sittings (`preset_sessions`). Browsing the mushaf is not
+ * history — opening a page is not a recitation, and filing a row for it is what filled the list
+ * with items nobody asked for (D121). A row exists only where a pattern was actually used to its
+ * end: an automatic recipe played through, or a manual session the reader closed with a mark.
  *
- * The row is a *snapshot*: name, mode and sound are what they were when it was heard, so renaming a
- * preset or changing the ambient bed never rewrites the past.
+ * The segments are the patterns that actually have history — an empty preset is not offered as a
+ * filter, because a filter that answers "nothing" is a dead end.
+ *
+ * The row is a *snapshot*: name, mode and sound are what they were when it was heard, so renaming
+ * a preset or changing the ambient bed never rewrites the past.
  */
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
-    private val readingSessionDao: ReadingSessionDao,
     private val presetSittings: PresetSittingRepository,
     private val presetRepository: PresetRepository,
     private val settings: SettingsRepository,
@@ -125,17 +118,10 @@ class HistoryViewModel @Inject constructor(
     private val controls = kotlinx.coroutines.flow.MutableStateFlow(Controls())
 
     private val rows = combine(
-        readingSessionDao.observeHistory(),
         presetSittings.observeHistory(),
         content,
-    ) { reading, sittings, quran ->
-        val readingRows = reading.map { it.toRow(quran) }
-        val sittingRows = sittings.map { it.toRow(quran) }
-        // Newest first; a tie keeps the pattern row above the plain one, which is the more specific
-        // record of the same minute.
-        (sittingRows + readingRows).sortedWith(
-            compareByDescending<HistoryRow> { it.startedAt }.thenBy { it.kind.ordinal },
-        )
+    ) { sittings, quran ->
+        sittings.map { it.toRow(quran) }.sortedByDescending { it.startedAt }
     }
 
     val state: StateFlow<HistoryUiState> = combine(
@@ -147,10 +133,10 @@ class HistoryViewModel @Inject constructor(
         // that used it, so a deleted preset still names its segment; a live preset's current name
         // wins, because a rename should be reflected in the filter.
         val byId = presets.associateBy { it.clientId }
-        val used = all.filter { it.kind == HistoryKind.PRESET && it.sitting?.presetClientId != null }
         val segments = buildList {
             add(HistorySegment(ALL_SEGMENT, null, null, all.size))
-            used.groupBy { it.sitting!!.presetClientId!! }
+            all.filter { it.sitting.presetClientId != null }
+                .groupBy { it.sitting.presetClientId!! }
                 .map { (id, list) ->
                     val newest = list.maxBy { it.startedAt }
                     val live = byId[id]
@@ -162,16 +148,17 @@ class HistoryViewModel @Inject constructor(
                     )
                 }
                 .sortedByDescending { segment ->
-                    used.first { it.sitting?.presetClientId == segment.key }.startedAt
+                    all.first { it.sitting.presetClientId == segment.key }.startedAt
                 }
                 .forEach(::add)
         }
         // A segment that lost its last row (the reader deleted it) falls back to "all" rather than
         // showing an empty screen under a filter that no longer exists.
         val selected = control.selected.takeIf { key -> segments.any { it.key == key } } ?: ALL_SEGMENT
-        val visible = all.filter { row ->
-            selected == ALL_SEGMENT ||
-                (row.kind == HistoryKind.PRESET && row.sitting?.presetClientId == selected)
+        val visible = if (selected == ALL_SEGMENT) {
+            all
+        } else {
+            all.filter { it.sitting.presetClientId == selected }
         }
         HistoryUiState(
             isLoading = false,
@@ -203,55 +190,59 @@ class HistoryViewModel @Inject constructor(
     }
 
     /**
-     * Restores the sound and the pattern of [row], then reports where the reader should land.
+     * Continues [row]: restores the sound it was heard in and the pattern that produced it, then
+     * reports where the reader should land — and **which pattern to resume**.
      *
-     * [fromStart] replays the session's opening verse; otherwise it resumes at the point it reached.
-     * Both are a **new** sitting — the old row is history and is never mutated, which is the same
-     * rule that keeps play/pause from creating rows.
+     * [fromStart] replays the session's opening verse; otherwise it resumes at the point it
+     * reached. Both are a **new** sitting — the old row is history and is never mutated, which is
+     * the same rule that keeps play/pause from creating rows.
      *
-     * A manual pattern does not become the page layout (it has no layers), so only an automatic
-     * pattern is activated; the reader can start the manual session again from the selection box.
+     * The reader does the rest: an automatic pattern starts playing from the verse, a manual one
+     * opens a session and offers its bar. That is the whole point of "continue from here" — landing
+     * on the page without the pattern would just be reading.
      */
-    fun resume(row: HistoryRow, fromStart: Boolean, onTarget: (page: Int, surah: Int, ayah: Int) -> Unit) {
+    fun resume(
+        row: HistoryRow,
+        fromStart: Boolean,
+        onTarget: (page: Int, surah: Int, ayah: Int, presetClientId: String?) -> Unit,
+    ) {
         viewModelScope.launch {
-            row.sitting?.let { sitting ->
-                val conditions = sitting.conditions
-                audioEffects.setVolume(conditions.volume)
-                if (conditions.ambientTone == PlaybackConditions.NO_TONE) {
-                    audioEffects.setToneLevel(0)
-                } else {
-                    audioEffects.setTone(conditions.ambientTone)
-                    audioEffects.setToneLevel(conditions.ambientLevel)
-                }
-                audioEffects.setEnhancer(
-                    enabled = conditions.enhancerEnabled,
-                    boostDb = conditions.enhancerBoostDb,
-                    bassDb = conditions.enhancerBassDb,
-                    trebleDb = conditions.enhancerTrebleDb,
-                )
-                settings.setReciter(sitting.reciterKey)
-                settings.setPlaybackSpeed(PlaybackSpeed.fromValue(sitting.speed))
-                val preset = sitting.presetClientId?.let { id -> presetRepository.preset(id) }
-                if (preset != null && !preset.mode.isManual) {
-                    settings.setLayoutPreset(preset.clientId)
-                }
+            val sitting = row.sitting
+            val conditions = sitting.conditions
+            audioEffects.setVolume(conditions.volume)
+            if (conditions.ambientTone == PlaybackConditions.NO_TONE) {
+                audioEffects.setToneLevel(0)
+            } else {
+                audioEffects.setTone(conditions.ambientTone)
+                audioEffects.setToneLevel(conditions.ambientLevel)
+            }
+            audioEffects.setEnhancer(
+                enabled = conditions.enhancerEnabled,
+                boostDb = conditions.enhancerBoostDb,
+                bassDb = conditions.enhancerBassDb,
+                trebleDb = conditions.enhancerTrebleDb,
+            )
+            settings.setReciter(sitting.reciterKey)
+            settings.setPlaybackSpeed(PlaybackSpeed.fromValue(sitting.speed))
+            val preset = sitting.presetClientId?.let { id -> presetRepository.preset(id) }
+            // Only an automatic pattern arranges the page; a manual one has no layers.
+            if (preset != null && !preset.mode.isManual) {
+                settings.setLayoutPreset(preset.clientId)
             }
 
             val surah = if (fromStart) row.fromSurah else row.toSurah
             val ayah = if (fromStart) row.fromAyah else row.toAyah
             val page = if (fromStart) row.fromPage else row.toPage
-            onTarget(page ?: 0, surah, ayah)
+            // A deleted pattern cannot be resumed: it has no recipe any more, so the reader is
+            // taken to the place and the pattern is simply not re-activated.
+            onTarget(page ?: 0, surah, ayah, preset?.clientId)
             controls.value = controls.value.copy(detail = null)
         }
     }
 
     fun delete(row: HistoryRow) {
         viewModelScope.launch {
-            if (row.kind == HistoryKind.PRESET) {
-                row.sitting?.let { presetSittings.delete(it.clientId) }
-            } else {
-                row.readingClientId?.let { readingSessionDao.delete(it) }
-            }
+            presetSittings.delete(row.sitting.clientId)
             controls.value = controls.value.copy(detail = null)
         }
     }
@@ -262,7 +253,6 @@ class HistoryViewModel @Inject constructor(
         val span = ayahSpan(fromSurah, fromAyah, toSurah, toAyah)
         return HistoryRow(
             key = clientId,
-            kind = HistoryKind.PRESET,
             surahNameFa = quran.surahs[fromSurah]?.nameFa ?: fromSurah.toString(),
             surahNameEn = quran.surahs[fromSurah]?.nameEn ?: fromSurah.toString(),
             ayahSpan = span,
@@ -283,36 +273,6 @@ class HistoryViewModel @Inject constructor(
             toPage = toPage,
             pages = pageCount(fromPage, toPage),
             sitting = this,
-            readingClientId = null,
-        )
-    }
-
-    private fun ReadingSessionEntity.toRow(quran: ir.hawraa.quran.domain.quran.QuranContent): HistoryRow {
-        val span = ayahSpan(surah, fromAyah, surah, toAyah)
-        return HistoryRow(
-            key = clientId,
-            kind = HistoryKind.READING,
-            surahNameFa = quran.surahs[surah]?.nameFa ?: surah.toString(),
-            surahNameEn = quran.surahs[surah]?.nameEn ?: surah.toString(),
-            ayahSpan = span,
-            startedAt = startedAt,
-            durationSec = durationReadSec,
-            completed = completed,
-            marked = false,
-            mode = null,
-            presetName = null,
-            conditions = null,
-            reciterName = null,
-            speed = 1f,
-            fromSurah = surah,
-            fromAyah = fromAyah,
-            toSurah = surah,
-            toAyah = toAyah,
-            fromPage = fromPage,
-            toPage = toPage,
-            pages = pageCount(fromPage, toPage),
-            sitting = null,
-            readingClientId = clientId,
         )
     }
 

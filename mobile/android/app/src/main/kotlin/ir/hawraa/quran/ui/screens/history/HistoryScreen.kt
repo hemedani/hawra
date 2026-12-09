@@ -62,7 +62,8 @@ import java.util.Date
 
 @Composable
 fun HistoryScreen(
-    onOpenReader: (page: Int, surah: Int, ayah: Int) -> Unit = { _, _, _ -> },
+    onOpenReader: (page: Int, surah: Int, ayah: Int, presetClientId: String?) -> Unit =
+        { _, _, _, _ -> },
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -136,6 +137,7 @@ internal fun HistoryContent(
                             totalSeconds = state.totalSeconds,
                             pages = state.pagesTouched,
                             streak = state.streakDays,
+                            persian = persian,
                             modifier = Modifier.oceanEntrance(0),
                         )
                     }
@@ -164,6 +166,7 @@ internal fun HistoryContent(
                         item(key = "day-${day.day}") {
                             DayHeader(
                                 day = day,
+                                persian = persian,
                                 modifier = Modifier.oceanEntrance(dayIndex * 8 + 1),
                             )
                         }
@@ -242,6 +245,7 @@ private fun SummaryCard(
     totalSeconds: Int,
     pages: Int,
     streak: Int,
+    persian: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val geometry = LocalHawraaGeometry.current
@@ -261,17 +265,17 @@ private fun SummaryCard(
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             Stat(
-                value = durationLabel(totalSeconds),
+                value = durationLabel(totalSeconds, persian),
                 label = stringResource(R.string.history_total_time),
                 accent = tokens.accent,
             )
             Stat(
-                value = pages.toPersianDigits(),
+                value = digits(pages, persian),
                 label = stringResource(R.string.history_pages),
                 accent = tokens.accent,
             )
             Stat(
-                value = streak.toPersianDigits(),
+                value = digits(streak, persian),
                 label = stringResource(R.string.history_streak),
                 accent = tokens.accent,
             )
@@ -298,7 +302,7 @@ private fun Stat(value: String, label: String, accent: Color) {
 }
 
 @Composable
-private fun DayHeader(day: HistoryDay, modifier: Modifier = Modifier) {
+private fun DayHeader(day: HistoryDay, persian: Boolean, modifier: Modifier = Modifier) {
     val geometry = LocalHawraaGeometry.current
     val tokens = LocalHawraaTokens.current
     val today = LocalDate.now()
@@ -326,7 +330,7 @@ private fun DayHeader(day: HistoryDay, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.width(geometry.spacing.sm))
         Text(
-            text = durationLabel(day.durationSec),
+            text = durationLabel(day.durationSec, persian),
             style = MaterialTheme.typography.labelMedium,
             color = tokens.textSecondary,
         )
@@ -380,13 +384,7 @@ private fun HistoryRowCard(
             Spacer(Modifier.width(geometry.spacing.md))
 
             Icon(
-                imageVector = ICON_GLYPHS.getValue(
-                    when {
-                        row.mode == null -> "read"
-                        row.mode.isManual -> "recite"
-                        else -> "presetAuto"
-                    },
-                ),
+                imageVector = ICON_GLYPHS.getValue(if (row.mode.isManual) "recite" else "presetAuto"),
                 contentDescription = null,
                 tint = if (row.completed) tokens.accent else tokens.textTertiary,
                 modifier = Modifier.size(geometry.icons.sm),
@@ -403,11 +401,7 @@ private fun HistoryRowCard(
                 )
                 Spacer(Modifier.height(geometry.spacing.xxs))
                 Text(
-                    text = if (row.presetName != null) {
-                        "$surahName · ${stringResource(R.string.history_ayah_span, span)}"
-                    } else {
-                        stringResource(R.string.history_ayah_span, span)
-                    },
+                    text = "$surahName · ${stringResource(R.string.history_ayah_span, span)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = tokens.textSecondary,
                     maxLines = 1,
@@ -416,7 +410,7 @@ private fun HistoryRowCard(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = durationLabel(row.durationSec),
+                    text = durationLabel(row.durationSec, persian),
                     style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                     color = tokens.text,
                 )
@@ -465,17 +459,13 @@ private fun HistoryDetailSheet(
         icon = "history",
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(LocalHawraaGeometry.current.spacing.md)) {
-            if (row.presetName != null) {
-                Fact("presetAuto", stringResource(R.string.history_detail_pattern), row.presetName)
-                row.mode?.let { mode ->
-                    Fact(
-                        if (mode.isManual) "recite" else "presetAuto",
-                        stringResource(R.string.history_detail_mode),
-                        stringResource(if (mode.isManual) R.string.preset_mode_manual else R.string.preset_mode_auto),
-                    )
-                }
-            }
-            Fact("time", stringResource(R.string.history_detail_listened), durationLabel(row.durationSec))
+            Fact("presetAuto", stringResource(R.string.history_detail_pattern), row.presetName ?: title)
+            Fact(
+                if (row.mode.isManual) "recite" else "presetAuto",
+                stringResource(R.string.history_detail_mode),
+                stringResource(if (row.mode.isManual) R.string.preset_mode_manual else R.string.preset_mode_auto),
+            )
+            Fact("time", stringResource(R.string.history_detail_listened), durationLabel(row.durationSec, persian))
             Fact(
                 "speed",
                 stringResource(R.string.history_detail_speed),
@@ -616,27 +606,36 @@ private fun enhancerLabel(conditions: PlaybackConditions, persian: Boolean): Str
     return if (persian) text.toPersianDigits() else text
 }
 
-/** "45 s" / "12 min" / "1 h 20 min", in the reader's digits. */
+/** "45 s" / "12 min" / "1 h 20 min", in the reader's own digits. */
 @Composable
-private fun durationLabel(totalSeconds: Int): String {
+private fun durationLabel(totalSeconds: Int, persian: Boolean): String {
     val minutes = totalSeconds / 60
     val hours = minutes / 60
     return when {
         totalSeconds < 60 -> stringResource(
             R.string.history_duration_seconds,
-            totalSeconds.toPersianDigits(),
+            digits(totalSeconds, persian),
         )
         hours < 1 -> stringResource(
             R.string.history_duration_minutes,
-            minutes.toPersianDigits(),
+            digits(minutes, persian),
         )
         else -> stringResource(
             R.string.history_duration_hours,
-            hours.toPersianDigits(),
-            (minutes % 60).toPersianDigits(),
+            digits(hours, persian),
+            digits(minutes % 60, persian),
         )
     }
 }
+
+/**
+ * A number in the language's own digits.
+ *
+ * The Persian UI writes ۱۲ and the English one 12: mixing them (a Persian ۴ beside the word "min")
+ * is the giveaway of a string table that was only ever checked in one language.
+ */
+private fun digits(value: Int, persian: Boolean): String =
+    if (persian) value.toPersianDigits() else value.toString()
 
 /** The bed ids the catalogue ships, so a stored snapshot can be named in either language. */
 private val TONE_LABELS: Map<String, Int> = mapOf(

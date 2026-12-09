@@ -44,11 +44,20 @@ object Routes {
      * A history row also knows the *verse* it stopped at (round 11, D117): resuming a session
      * must land on the verse, not merely somewhere on its page, so `surah`/`ayah` are optional
      * and absent means "just open the page".
+     *
+     * `preset` is the **pattern to resume** (D121): "continue from here" is not a page open, it is
+     * the same recitation again from that point. An automatic pattern starts playing; a manual one
+     * opens its session so the reader's bar is there. Empty means a plain open.
      */
-    const val READER = "reader?page={page}&surah={surah}&ayah={ayah}"
+    const val READER = "reader?page={page}&surah={surah}&ayah={ayah}&preset={preset}"
 
-    fun reader(pageIndex: Int = 0, surah: Int? = null, ayah: Int? = null): String =
-        "reader?page=$pageIndex&surah=${surah ?: -1}&ayah=${ayah ?: -1}"
+    fun reader(
+        pageIndex: Int = 0,
+        surah: Int? = null,
+        ayah: Int? = null,
+        presetClientId: String? = null,
+    ): String = "reader?page=$pageIndex&surah=${surah ?: -1}&ayah=${ayah ?: -1}" +
+        "&preset=${presetClientId.orEmpty()}"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
 
@@ -107,6 +116,10 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                     type = NavType.IntType
                     defaultValue = -1
                 },
+                navArgument("preset") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
             ),
         ) {
             ReaderScreen(
@@ -115,9 +128,10 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
         }
         composable(Routes.HISTORY) {
             HistoryScreen(
-                onOpenReader = { page, surah, ayah ->
-                    // A new reading of the same place: the old row stays history (D117).
-                    navController.navigate(Routes.reader(page, surah, ayah)) {
+                onOpenReader = { page, surah, ayah, presetClientId ->
+                    // A new reading of the same place: the old row stays history (D117), and the
+                    // pattern comes back with it so "continue" resumes the recitation, not the page.
+                    navController.navigate(Routes.reader(page, surah, ayah, presetClientId)) {
                         launchSingleTop = true
                     }
                 },

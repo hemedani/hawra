@@ -80,6 +80,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -381,6 +382,27 @@ class ReaderViewModel @Inject constructor(
     private var manualPreset: Preset? = null
 
     /**
+     * Bumped whenever a manual session opens or closes.
+     *
+     * A mark closes the session immediately but keeps the bar on screen for [MARK_HOLD_MS] so its
+     * stamp can be read; the delayed hide compares this token, so a session the reader opened in the
+     * meantime is not torn down by the previous one's timer.
+     */
+    private var manualToken: Int = 0
+
+    /**
+     * The rows the reader currently owns, so a close can name what it closes.
+     *
+     * Every teardown is asynchronous: a translation one-shot finishing, a stop, a pattern change.
+     * A close that names no row reaches "whatever is open" at the moment it *runs*, not at the
+     * moment it was decided, and can therefore erase the row that replaced it — which is how a
+     * manual session could vanish without a mark (D122). `finish` now requires the name, and these
+     * two fields are the only source of one: exactly one of them is set while a pattern is open.
+     */
+    private var runSittingId: String? = null
+    private var manualSittingId: String? = null
+
+    /**
      * The page at the top of the screen, as last reported by the scroll.
      *
      * The dock's play button has no verse context — it is chrome, not a tap on a pane — so it
@@ -403,6 +425,15 @@ class ReaderViewModel @Inject constructor(
             ?.let { surah ->
                 savedStateHandle.get<Int>("ayah")?.takeIf { it > 0 }?.let { ayah -> surah to ayah }
             }
+
+    /**
+     * The pattern a history row asked to resume, or null for a plain open (D121).
+     *
+     * "Continue from here" is a *recitation* again, not a page open: the route names the preset and
+     * the reader starts it — playing, for an automatic recipe; as a session, for a manual one.
+     */
+    private val requestedPreset: String? =
+        savedStateHandle.get<String>("preset")?.takeIf { it.isNotBlank() }
 
     init {
         // Seed the built-in presets before anything reads the list (plan 10 MD2). The layout flow
@@ -432,6 +463,9 @@ class ReaderViewModel @Inject constructor(
                 }
                 contentLayers = content.layers
                 refreshLayout()
+                // A history resume starts the pattern it came from (D121). Done here, after the
+                // index is built, because both paths need the verse list to compile a sequence.
+                requestedPreset?.let { id -> resumePattern(id, requestedFocusVerse) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -624,13 +658,18 @@ class ReaderViewModel @Inject constructor(
     // ---- reading ----------------------------------------------------------------
 
     /**
-     * [page] is now the one at the top of the screen. Moving to a different page means the
-     * previous one was read through, so its session closes as completed and a new one
-     * opens.
+     * [page] is now the one at the top of the screen.
      *
-     * This is the only place sessions are opened: no timer ever starts one. With
-     * continuous scrolling the caller is the lazy list reporting its first visible item,
-     * so the trigger is a real scroll, exactly as the pager settle used to be.
+     * A **visit** is one session, not one page (D121). Page turns used to close a session and open
+     * the next, which wrote a row per page — that is what filled the history list with items for
+     * merely turning pages. The session now stays open across the whole visit and widens its range
+     * as the reader scrolls; it closes when they leave the reader or the app goes to the
+     * background. The ledger it feeds is a *statistics* record (today's minutes, the streak,
+     * "continue reading"), never a history item — history is patterns only.
+     *
+     * This is the only place sessions are opened: no timer ever starts one. With continuous
+     * scrolling the caller is the lazy list reporting its first visible item, so the trigger is a
+     * real scroll, exactly as the pager settle used to be.
      */
     fun onPageVisible(page: Int) {
         val quranPage = pageByNumber[page] ?: _state.value.pages.firstOrNull { it.page == page } ?: return
@@ -640,10 +679,6 @@ class ReaderViewModel @Inject constructor(
 
         viewModelScope.launch {
             val listening = engine.state.value.isPlaying
-            val openPage = sessions.activePage
-            if (openPage != null && openPage != quranPage.page) {
-                sessions.finish(completed = true)
-            }
             // D31: a scroll no longer re-queues the audio. The running queue is a *run* — to the
             // end of the surah, or a single sealed verse — and following the page would cut it
             // short at every boundary. Follow-along scrolling keeps the reciting ayah in view.
@@ -671,7 +706,9 @@ class ReaderViewModel @Inject constructor(
         val first = quranPage.verses.firstOrNull() ?: return
         val last = quranPage.verses.lastOrNull() ?: return
         viewModelScope.launch {
-            if (sessions.activePage != quranPage.page) return@launch
+            // Any page of the visit belongs to the one open session, so activity on a page other
+            // than the one it opened on still keeps the clock running (D121).
+            if (sessions.activePage == null) return@launch
             sessions.progress(first.toRef(quranPage.page), last.toRef(quranPage.page))
         }
     }
@@ -849,7 +886,13 @@ class ReaderViewModel @Inject constructor(
                     ),
                 )
             }
-            if (!wasAdHoc) viewModelScope.launch { presetSittings.finish(completed = false) }
+            if (!wasAdHoc) {
+                // Name the row: a stop is decided now and runs later, and by then the reader may
+                // have opened another pattern. See D122.
+                val id = runSittingId
+                runSittingId = null
+                if (id != null) viewModelScope.launch { presetSittings.finish(completed = false, clientId = id) }
+            }
         } else {
             engine.clear()
             queue = emptyList()
@@ -1380,6 +1423,20 @@ class ReaderViewModel @Inject constructor(
         return null
     }
 
+    /**
+     * The verse immediately before [surah]:[ayah] in mushaf order, or null at the very start.
+     *
+     * The manual bar's rule is a *boundary*: it sits on the next verse, so the previous one is the
+     * last verse read (D121). Indexing the flat list is what makes the answer cross surah and page
+     * boundaries correctly — a `ayah - 1` would be wrong at 1:7, 2:1 and every page edge.
+     */
+    private fun previousVerseItem(surah: Int, ayah: Int): VerseItem? {
+        val list = allVerseItems
+        if (list.isEmpty()) return null
+        val index = list.indexOfFirst { it.verse.surah == surah && it.verse.ayah == ayah }
+        return if (index > 0) list[index - 1] else null
+    }
+
     private fun verseItemFor(surahAyah: Pair<Int, Int>): VerseItem? =
         verseItemFor(surahAyah.first, surahAyah.second)
 
@@ -1418,14 +1475,28 @@ class ReaderViewModel @Inject constructor(
     /**
      * Starts a preset run from [from] (a `surah to ayah` pair), or from the page on screen.
      *
-     * The whole *visible range* is compiled into one cue list up front, not just the page:
-     * a preset's recipe spans several cues per ayah, and compiling lazily would mean
-     * re-deriving gaps and repeats at every boundary. The range is what the reader can
-     * scroll through, which is what "play the mushaf with this preset" means.
+     * The preset is read from the repository rather than from the UI's list: the list is a
+     * projection, and a resume that arrives with a route argument must work even before the list
+     * has been collected.
      */
     fun onPlayPreset(clientId: String, from: Pair<Int, Int>? = null) {
-        val preset = _state.value.recitation.presets.firstOrNull { it.clientId == clientId } ?: return
         suppressMini = false
+        viewModelScope.launch { resumePattern(clientId, from) }
+    }
+
+    /**
+     * Starts [clientId] at [from] — the one path shared by the selection box, the dock and a
+     * history resume (D121).
+     *
+     * A manual pattern is a session, not a run: it opens paused and offers the bar. An automatic
+     * one starts playing, which is what "continue from here" means for it.
+     */
+    private suspend fun resumePattern(clientId: String, from: Pair<Int, Int>?) {
+        val full = presetRepository.preset(clientId) ?: return
+        if (full.mode.isManual) openManualPreset(full, from) else startAutomaticPreset(full, from)
+    }
+
+    private suspend fun startAutomaticPreset(full: Preset, from: Pair<Int, Int>?) {
         // A plain run or seal tap still arming would otherwise hand its queue to the engine after
         // the preset took it — two owners of one player, and the loser is whatever the reader asked for last.
         armToken++
@@ -1435,78 +1506,77 @@ class ReaderViewModel @Inject constructor(
         armingPending = false
         speakArmPending = false
         speakArmTts = false
-        viewModelScope.launch {
-            val full = presetRepository.preset(clientId) ?: return@launch
-            // A manual pattern is a session, not a run: it is loaded paused and the seal is offered.
-            if (full.mode.isManual) {
-                openManualPreset(full, from)
-                return@launch
-            }
-            val pages = _state.value.pages
-            if (pages.isEmpty()) return@launch
 
-            val verses = allVerseItems.ifEmpty {
-                pages.flatMap { page -> page.verses.map { VerseItem(page.page, it) } }
-            }
-            val start = from ?: verses.firstOrNull()?.let { it.verse.surah to it.verse.ayah } ?: return@launch
-            val speed = engine.state.value.speed
+        val pages = _state.value.pages
+        if (pages.isEmpty()) return
 
-            val sequence = PresetSequenceBuilder.build(full, verses, speed.value)
-            if (sequence.isEmpty) return@launch
+        val verses = allVerseItems.ifEmpty {
+            pages.flatMap { page -> page.verses.map { VerseItem(page.page, it) } }
+        }
+        val start = from ?: verses.firstOrNull()?.let { it.verse.surah to it.verse.ayah } ?: return
+        val speed = engine.state.value.speed
 
-            // The voice is the preset's, not the reader's current selection: "which reciter's
-            // version is to be played" must be explicit, and a verse-by-verse preset can only be
-            // driven by a per-ayah edition.
-            val voice = presetVoice(full.reciterKey, catalog, reciter)
+        val sequence = PresetSequenceBuilder.build(full, verses, speed.value)
+        if (sequence.isEmpty) return
 
-            // Plain recitation and a preset run must not both hold the engine.
-            engine.pause()
-            // A manual session is replaced by the run the reader just chose: its sitting closes
-            // before the new one opens, so one recitation never straddles two rows (D120).
-            if (manualPreset != null) onCloseManualPreset()
-            // The previous pattern's row is closed before a new one opens, so no sitting is left
-            // open behind a run the reader has already replaced.
-            presetSittings.finish(completed = false)
-            activePreset = full
-            activeSequence = sequence
-            adHocRun = false
+        // The voice is the preset's, not the reader's current selection: "which reciter's
+        // version is to be played" must be explicit, and a verse-by-verse preset can only be
+        // driven by a per-ayah edition.
+        val voice = presetVoice(full.reciterKey, catalog, reciter)
 
-            val startIndex = sequence.indexOfAyah(start.first, start.second) ?: 0
-            val page = verseItemFor(start.first, start.second)?.page
+        // Plain recitation and a preset run must not both hold the engine.
+        engine.pause()
+        // A manual session is replaced by the run the reader just chose: its sitting closes
+        // before the new one opens, so one recitation never straddles two rows (D120). The session
+        // is forgotten *without* closing the sitting here — the single `finish` below does it, and a
+        // launched second one could outlive the `start` and delete the row it just opened.
+        if (manualPreset != null) forgetManualSession()
+        // The previous pattern's row is closed before a new one opens, so no sitting is left
+        // open behind a run the reader has already replaced. Both are closed **by name** (D122):
+        // an unnamed close here would be the one call that could delete the row the `start`
+        // below is about to open, if another teardown ran in between.
+        closeOpenSittings()
+        activePreset = full
+        activeSequence = sequence
+        adHocRun = false
 
-            presetSittings.start(
-                preset = full,
-                surah = start.first,
-                ayah = start.second,
-                page = page,
-                reciterKey = voice?.key,
-                speed = speed.value,
+        val startIndex = sequence.indexOfAyah(start.first, start.second) ?: 0
+        val page = verseItemFor(start.first, start.second)?.page
+
+        presetSittings.start(
+            preset = full,
+            surah = start.first,
+            ayah = start.second,
+            page = page,
+            reciterKey = voice?.key,
+            speed = speed.value,
+            reciterName = voice?.nameFa,
+            conditions = PlaybackConditions.capture(audioEffects.state.value),
+        ).let { runSittingId = it.clientId }
+        presetPlayer.load(
+            sequence = sequence,
+            presetName = full.name,
+            reciter = voice,
+            speed = speed,
+            startIndex = startIndex,
+            listener = presetListener,
+            voiceResolver = ::resolvePinnedVoice,
+        )
+        presetPlayer.play()
+        recordPresetEvent(PresetEventKind.PLAY, sequence.cueAt(startIndex))
+        markListening()
+        _state.update {
+            it.copy(
+                recitation = it.recitation.copy(
+                    missingTextKeys = sequence.missingTextKeys,
+                    activePresetName = full.name,
+                    manualPresetActive = false,
+                    // The dock and sheet name the voice that is actually sounding, which is
+                    // the preset's, not necessarily the reader's standing selection.
+                    reciterNameFa = voice?.nameFa.orEmpty(),
+                    reciterNameEn = voice?.nameEn.orEmpty(),
+                ),
             )
-            presetPlayer.load(
-                sequence = sequence,
-                presetName = full.name,
-                reciter = voice,
-                speed = speed,
-                startIndex = startIndex,
-                listener = presetListener,
-                voiceResolver = ::resolvePinnedVoice,
-            )
-            presetPlayer.play()
-            recordPresetEvent(PresetEventKind.PLAY, sequence.cueAt(startIndex))
-            markListening()
-            _state.update {
-                it.copy(
-                    recitation = it.recitation.copy(
-                        missingTextKeys = sequence.missingTextKeys,
-                        activePresetName = full.name,
-                        manualPresetActive = false,
-                        // The dock and sheet name the voice that is actually sounding, which is
-                        // the preset's, not necessarily the reader's standing selection.
-                        reciterNameFa = voice?.nameFa.orEmpty(),
-                        reciterNameEn = voice?.nameEn.orEmpty(),
-                    ),
-                )
-            }
         }
     }
 
@@ -1527,26 +1597,44 @@ class ReaderViewModel @Inject constructor(
     }
 
     /**
-     * "I recited up to here" (D113/D120).
+     * "I recited up to here" (D113/D120, tightened by D121).
      *
-     * The target is the verse **the rule is crossing**, which the screen computes from the scroll
-     * position — not the sounding verse. A manual pattern is self-paced: the reader may be
-     * listening to something else, or to nothing, and the line is the only honest statement of
-     * where they stopped.
+     * [surah]:[ayah] is the verse **the rule is crossing**, which the screen computes from the
+     * scroll position — not the sounding verse. The rule marks a *boundary*, so the verse that was
+     * actually read is the one **before** it: the reader moves the line onto the next verse and the
+     * one above it is what they finished. That is also the "at least one full verse" gate — with
+     * the line still on the verse the session opened at, there is nothing behind it, the mark is
+     * refused and the bar stays.
+     *
+     * A successful mark **ends the session**. The bar lingers just long enough for its stamp to be
+     * read, then leaves: a declared end is a conclusion, not a checkpoint, and a control that stays
+     * after the recitation is over invites a second, meaningless mark.
      */
     fun onMarkReadUpTo(surah: Int, ayah: Int) {
-        if (manualPreset == null) return
+        val preset = manualPreset ?: return
+        val lastRead = previousVerseItem(surah, ayah) ?: return
+        val token = manualToken
         viewModelScope.launch {
-            val marked = presetSittings.markReadUpTo(
-                surah = surah,
-                ayah = ayah,
-                page = verseItemFor(surah, ayah)?.page,
-            )
-            if (marked != null) {
+            presetSittings.markReadUpTo(
+                surah = lastRead.verse.surah,
+                ayah = lastRead.verse.ayah,
+                page = lastRead.page,
+            ) ?: return@launch
+            // The repository closed the row at the marked verse; this screen no longer owns it.
+            manualSittingId = null
+            _state.update {
+                it.copy(recitation = it.recitation.copy(markCount = it.recitation.markCount + 1))
+            }
+            markListening()
+            delay(MARK_HOLD_MS)
+            // Only if this is still the session that was marked: the reader may have closed it or
+            // chosen another pattern while the stamp was on screen.
+            if (manualToken == token && manualPreset === preset) {
+                manualPreset = null
+                manualToken++
                 _state.update {
-                    it.copy(recitation = it.recitation.copy(markCount = it.recitation.markCount + 1))
+                    it.copy(recitation = it.recitation.copy(manualPresetActive = false))
                 }
-                markListening()
             }
         }
     }
@@ -1555,17 +1643,52 @@ class ReaderViewModel @Inject constructor(
      * Ends the manual session — the bar's close button, and the dock's "plain" chip.
      *
      * This is the *only* way a manual session ends early: play, pause, stop, a verse tap and the
-     * end of a run all leave it alone (D120). The sitting closes uncompleted, because a session the
-     * reader walked away from is not a completed recitation; an untouched tail is discarded by the
-     * repository rather than shown as a zero-second row.
+     * end of a run all leave it alone (D120). The sitting closes uncompleted, and the repository
+     * deletes it rather than archiving a row for a recitation that never finished (D121).
      */
     fun onCloseManualPreset() {
         if (manualPreset == null) return
         manualPreset = null
+        manualToken++
         _state.update {
             it.copy(recitation = it.recitation.copy(manualPresetActive = false))
         }
-        viewModelScope.launch { presetSittings.finish(completed = false) }
+        // Named, so a close decided here can never reach a row the reader opened in between.
+        val id = manualSittingId
+        manualSittingId = null
+        if (id != null) viewModelScope.launch { presetSittings.finish(completed = false, clientId = id) }
+    }
+
+    /**
+     * Clears the manual session **without** touching the sitting.
+     *
+     * The caller is about to close that sitting itself, in the same suspend sequence as the `start`
+     * that replaces it, and it does so **by name** — which is why the name is left in
+     * [manualSittingId] here: [closeOpenSittings] reads it. Clearing it first would leave the row
+     * unnamed, and an unnamed close is exactly what could delete the row the new `start` opens.
+     */
+    private fun forgetManualSession() {
+        manualPreset = null
+        manualToken++
+        _state.update {
+            it.copy(recitation = it.recitation.copy(manualPresetActive = false))
+        }
+    }
+
+    /**
+     * Closes the rows this screen opened, **by name**, before a new pattern opens its own (D122).
+     *
+     * Called only inside the suspend sequence that is about to `start` a new sitting, so "the row
+     * this screen owns" is precisely the row to replace. Both names are cleared: whatever `start`
+     * opens next is a different row, and a later teardown must not name a dead one.
+     */
+    private suspend fun closeOpenSittings() {
+        val run = runSittingId
+        val manual = manualSittingId
+        runSittingId = null
+        manualSittingId = null
+        if (manual != null) presetSittings.finish(completed = false, clientId = manual)
+        if (run != null) presetSittings.finish(completed = false, clientId = run)
     }
 
     private suspend fun openManualPreset(preset: Preset, from: Pair<Int, Int>?) {
@@ -1593,14 +1716,18 @@ class ReaderViewModel @Inject constructor(
         val speed = engine.state.value.speed
 
         // An automatic run and a manual session cannot both be open: the reader has just chosen a
-        // different pattern, and two open sittings would split one recitation across two rows.
-        if (activePreset != null) onExitPreset()
-        presetSittings.finish(completed = false)
+        // different pattern, and two open sittings would split one recitation across two rows. The
+        // run is torn down **without** closing its sitting here — the single `finish` below does
+        // that, so no second coroutine can delete the sitting this method is about to open.
+        if (activePreset != null) onExitPreset(closeSitting = false)
+        if (manualPreset != null) forgetManualSession()
+        closeOpenSittings()
 
         // Note what is *not* done here: the plain engine is not paused. A manual pattern owns no
         // audio, so opening one must not silence a verse the reader is already listening to — that
         // was only necessary when the pattern had a run of its own (D120).
         manualPreset = preset
+        manualToken++
         val page = verseItemFor(start.first, start.second)?.page
 
         presetSittings.start(
@@ -1615,7 +1742,7 @@ class ReaderViewModel @Inject constructor(
             reciterName = null,
             speed = speed.value,
             conditions = PlaybackConditions.capture(audioEffects.state.value),
-        )
+        ).let { manualSittingId = it.clientId }
         _state.update {
             it.copy(
                 recitation = it.recitation.copy(
@@ -1628,15 +1755,24 @@ class ReaderViewModel @Inject constructor(
         markListening()
     }
 
-    /** Leaves preset mode and closes the sitting. Plain recitation resumes on the next play. */
-    fun onExitPreset() {
+    /**
+     * Leaves **pattern playback** — an automatic run or an ad-hoc one-shot — and closes its sitting.
+     * Plain recitation resumes on the next play.
+     *
+     * **A manual session is not touched** (D122). It owns no run and no audio, so leaving a run
+     * says nothing about it: the reader may have been listening to a translation while reciting by
+     * hand, and that must not end the session they are marking. Only the bar's close button, a
+     * mark, or choosing another pattern ends it.
+     *
+     * [closeSitting] is false when the caller is about to close the sitting itself as part of a
+     * single suspend sequence (see [forgetManualSession]): a launched `finish` there could outlive
+     * the `start` that follows it and delete the new row.
+     */
+    fun onExitPreset(closeSitting: Boolean = true) {
         speakToken++
         speakArmJob?.cancel()
         speakArmPending = false
         speakArmTts = false
-        // A manual session has no run to stop, but leaving pattern mode means leaving it too —
-        // the dock's "plain" chip is the second way out of a manual pattern (D120).
-        if (manualPreset != null) onCloseManualPreset()
         if (activePreset == null) return
         presetPlayer.stop()
         activePreset = null
@@ -1644,6 +1780,10 @@ class ReaderViewModel @Inject constructor(
         lastEnsuredMediaToken = null
         val wasAdHocRun = adHocRun
         adHocRun = false
+        // A close deferred to the caller keeps its name: the caller is about to replace this row
+        // in one suspend sequence and needs to be able to say *which* row it is closing (D122).
+        val id = runSittingId
+        if (closeSitting) runSittingId = null
         _state.update {
             it.copy(
                 recitation = it.recitation.copy(
@@ -1651,7 +1791,6 @@ class ReaderViewModel @Inject constructor(
                     activeStep = null,
                     playingElement = null,
                     missingTextKeys = emptySet(),
-                    manualPresetActive = false,
                     // Back to the reader's standing voice now that the preset's is no longer sounding.
                     reciterNameFa = reciter?.nameFa.orEmpty(),
                     reciterNameEn = reciter?.nameEn.orEmpty(),
@@ -1659,7 +1798,9 @@ class ReaderViewModel @Inject constructor(
             )
         }
         // An ad-hoc seal run never opened a sitting, so there is nothing to close.
-        if (!wasAdHocRun) viewModelScope.launch { presetSittings.finish(completed = false) }
+        if (closeSitting && !wasAdHocRun && id != null) {
+            viewModelScope.launch { presetSittings.finish(completed = false, clientId = id) }
+        }
     }
 
     /**
@@ -1700,8 +1841,15 @@ class ReaderViewModel @Inject constructor(
         override fun onFinished() {
             // Only an automatic run reaches here (a manual pattern owns no run), and an automatic
             // run that plays to its last cue *is* a completed recitation — the row closes completed,
-            // which is the "a full cycle was completed" rule the automatic mode was built on.
-            if (!adHocRun) viewModelScope.launch { presetSittings.finish(completed = true) }
+            // which is the "a full cycle was completed" rule the automatic mode was built on. The id
+            // is named so a late callback cannot close a row that replaced this run (D122).
+            if (!adHocRun) {
+                val id = runSittingId
+                runSittingId = null
+                viewModelScope.launch {
+                    if (id != null) presetSittings.finish(completed = true, clientId = id)
+                }
+            }
             _state.update {
                 it.copy(
                     recitation = it.recitation.copy(
@@ -1785,7 +1933,9 @@ class ReaderViewModel @Inject constructor(
         val page = playback.cue?.page ?: return
         if (!playback.isPlaying) return
         viewModelScope.launch {
-            if (sessions.activePage != page) return@launch
+            // The visit's session covers every page it touches, so the preset's own ayah only has
+            // to find an open session — not one that opened on this very page (D121).
+            if (sessions.activePage == null) return@launch
             val ref = VerseRef(verse.first, verse.second, page)
             sessions.progress(ref, ref)
         }
@@ -1988,9 +2138,16 @@ class ReaderViewModel @Inject constructor(
         presetPlayer.stop()
         engine.pause()
         engine.release()
+        // Named teardowns, captured here because the fields are gone once the scope is cancelled
+        // and a *new* reader screen may already be opening its own row (D122).
+        val run = runSittingId
+        val manual = manualSittingId
+        runSittingId = null
+        manualSittingId = null
         appScope.launch {
             sessions.finish(completed = false)
-            presetSittings.finish(completed = false)
+            if (manual != null) presetSittings.finish(completed = false, clientId = manual)
+            if (run != null) presetSittings.finish(completed = false, clientId = run)
         }
     }
 
@@ -2026,6 +2183,13 @@ private class ReaderContentIndex(
 )
 
 private fun verseKey(surah: Int, ayah: Int): Int = (surah shl 16) or ayah
+
+/**
+ * How long the manual bar stays after a mark, so its "saved" stamp can be read before the session
+ * leaves with it (D121). Shorter than the screen's own stamp timer, so the tab is still showing
+ * the confirmation as it animates out rather than flipping back to the action label.
+ */
+private const val MARK_HOLD_MS = 1_600L
 
 private fun indexPages(pages: List<QuranPage>): ReaderContentIndex {
     val sorted = pages.sortedBy { it.page }

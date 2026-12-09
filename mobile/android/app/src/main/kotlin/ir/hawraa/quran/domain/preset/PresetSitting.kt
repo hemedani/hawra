@@ -11,6 +11,12 @@ import ir.hawraa.quran.domain.audio.PlaybackConditions
  * So the granular things — a pause, a seek, a repeated step — are **counters and events
  * inside one row**, and a row is opened when the sitting starts and closed when it ends.
  *
+ * D121 adds the second half of that rule: **only a completed cycle is history.** A sitting that
+ * is abandoned half way is not a shorter recitation, it is no recitation — the repository deletes
+ * it rather than filing a row for every attempt. An automatic row therefore exists only when the
+ * recipe played to its end; a manual row only when the reader declared a point with at least one
+ * verse behind it.
+ *
  * Pure Kotlin: no Android, no clock, no I/O. Every function takes `at` explicitly so the
  * whole machine is deterministic and testable, exactly like `ReadingSessionTracker`.
  */
@@ -142,9 +148,6 @@ object PresetSittingTracker {
      */
     const val MAX_EVENTS = 200
 
-    /** A manual tail shorter than this (and with no progress) is noise, not history (D119). */
-    const val MIN_TAIL_SEC = 3
-
     /**
      * Opens a sitting at [at], positioned at [surah]:[ayah] on [page].
      *
@@ -181,39 +184,6 @@ object PresetSittingTracker {
         running = false,
         mode = preset.mode,
         conditions = conditions,
-    )
-
-    /**
-     * Opens the sitting that follows a manual mark (D113).
-     *
-     * A mark closes one history item at the verse the reader reached and the next stretch has to
-     * be recorded somewhere, or the reader's continued recitation would vanish from history. The
-     * new row inherits the pattern, the voice, the sound and the place — everything except the
-     * counters, which start at zero because nothing has happened in this stretch yet.
-     */
-    fun reopen(
-        clientId: String,
-        after: PresetSitting,
-        at: Long,
-    ): PresetSitting = PresetSitting(
-        clientId = clientId,
-        presetClientId = after.presetClientId,
-        presetName = after.presetName,
-        startedAt = at,
-        fromSurah = after.toSurah,
-        fromAyah = after.toAyah,
-        toSurah = after.toSurah,
-        toAyah = after.toAyah,
-        fromPage = after.toPage,
-        toPage = after.toPage,
-        lastEventAt = at,
-        status = PresetSittingStatus.ACTIVE,
-        reciterKey = after.reciterKey,
-        reciterName = after.reciterName,
-        speed = after.speed,
-        running = after.running,
-        mode = after.mode,
-        conditions = after.conditions,
     )
 
     /**
@@ -279,8 +249,9 @@ object PresetSittingTracker {
      * Closes the sitting at [at].
      *
      * [completed] is the caller's judgement (the run reached its last ayah), never guessed
-     * here — the same discipline as the reading tracker. A sitting that never played is
-     * still recorded: it explains a row in the history the user can recognise.
+     * here — the same discipline as the reading tracker. It is also the **only** thing that makes
+     * the row history: the repository deletes a sitting closed with `completed = false`, so an
+     * abandoned run leaves no trace and cannot inflate the list (D121).
      */
     fun finalize(
         sitting: PresetSitting,
@@ -301,12 +272,17 @@ object PresetSittingTracker {
     }
 
     /**
-     * The reader's seal: "I have recited up to this verse" (D113/D114).
+     * The reader's mark: "I have recited up to this verse" (D113/D114, tightened by D121).
      *
      * This **closes** the sitting at the marked verse — a manual row's whole meaning is the point
-     * the reader declared, so the mark sets the end of the range rather than widening it the way
-     * a playback event does. Marking *behind* the sitting's own start would describe an empty
-     * stretch, so that case keeps the range the row already had; the mark is still recorded.
+     * the reader declared, so the mark sets the end of the range rather than widening it the way a
+     * playback event does. The mark also **ends the session**: the bar leaves once the stamp has
+     * been read, because "I am done up to here" is a conclusion, not a checkpoint.
+     *
+     * [ayah] is the **last verse read**, which the reader resolves as the verse before the one the
+     * rule is crossing. A mark that lands *before* the verse the session opened on describes
+     * nothing — nothing was recited — so it returns `null` and the caller keeps the session open.
+     * That is what stops "select the pattern, tap immediately" from filing a history item.
      *
      * [page] is the page the marked verse sits on; a null page keeps the row's current end page.
      */
@@ -316,18 +292,21 @@ object PresetSittingTracker {
         surah: Int,
         ayah: Int,
         page: Int? = null,
-    ): PresetSitting {
-        if (!sitting.isOpen) return sitting
-        val target = ir.hawraa.quran.domain.recitation.AyahNumbering.globalAyah(surah, ayah)
+    ): PresetSitting? {
+        if (!sitting.isOpen) return null
+        val target = ir.hawraa.quran.domain.recitation.AyahNumbering.globalAyah(surah, ayah) ?: return null
         val start = ir.hawraa.quran.domain.recitation.AyahNumbering.globalAyah(
             sitting.fromSurah,
             sitting.fromAyah,
-        )
-        val ahead = target == null || start == null || target >= start
+        ) ?: return null
+        // Nothing was read: the mark is behind the verse the session opened on. Keeping the row
+        // would file an empty stretch as a recitation, which is the clutter D121 removes.
+        if (target < start) return null
+
         val ranged = sitting.copy(
-            toSurah = if (ahead) surah else sitting.toSurah,
-            toAyah = if (ahead) ayah else sitting.toAyah,
-            toPage = if (ahead) (page ?: sitting.toPage) else sitting.toPage,
+            toSurah = surah,
+            toAyah = ayah,
+            toPage = page ?: sitting.toPage,
             markedManually = true,
         )
         val closed = finalize(ranged, at, completed = true)
@@ -338,22 +317,6 @@ object PresetSittingTracker {
         // the server's `activeSec` both show.
         return closed.copy(activeSec = maxOf(closed.activeSec, closed.wallClockSec))
     }
-
-    /**
-     * Whether a manual sitting is worth keeping (D119).
-     *
-     * A mark opens the next sitting immediately so playback events have somewhere to land. If the
-     * reader leaves without marking again and nothing was played, that tail describes nothing —
-     * it is deleted rather than shown as an empty "0 seconds" row in history.
-     */
-    fun isEmptyTail(sitting: PresetSitting): Boolean =
-        sitting.mode.isManual &&
-            !sitting.markedManually &&
-            sitting.ayahsCompleted == 0 &&
-            sitting.stepsCompleted == 0 &&
-            sitting.activeSec < MIN_TAIL_SEC &&
-            sitting.toSurah == sitting.fromSurah &&
-            sitting.toAyah == sitting.fromAyah
 
     /**
      * The process died with the sitting open. End it at the last event we actually saw —
