@@ -232,7 +232,7 @@ class ReaderScreenshotTest {
         capture("reader-shell.png")
     }
 
-    /** The preset chooser must read in the dark too: pills, play glyphs and the download bubble. */
+    /** The preset chooser must read in the dark too: the close bubble and the preset pills. */
     @Test
     fun reader_shell_with_dock_and_selection_dark() {
         stage(theme = ThemeMode.DARK, nowPlaying = nowPlaying()) {
@@ -241,7 +241,24 @@ class ReaderScreenshotTest {
         composeRule.onNodeWithTag("verse-1:3").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("selection-actions").assertIsDisplayed()
+        composeRule.onNodeWithTag("selection-close").assertIsDisplayed()
         capture("reader-shell-dark.png")
+    }
+
+    /**
+     * Round 14, captured in the **English** chrome: the box's close button sits at the *beginning*
+     * of the row, which is the left edge in LTR and the right edge in RTL — the same position in
+     * the reader's reading order, not a mirrored afterthought.
+     */
+    @Test
+    fun reader_shell_with_selection_en() {
+        stage(language = AppLanguage.ENGLISH, theme = ThemeMode.LIGHT) {
+            ReaderContent(state = state(ReadingSettings()))
+        }
+        composeRule.onNodeWithTag("verse-1:3").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("selection-close").assertIsDisplayed()
+        capture("reader-shell-selection-en.png")
     }
 
     /**
@@ -933,6 +950,63 @@ class ReaderScreenshotTest {
 
         org.junit.Assert.assertNull(layout)
         org.junit.Assert.assertEquals("builtin.dual" to (1 to 3), played)
+    }
+
+    /**
+     * Round 14: the box asks exactly one question and **closes on the answer**. A row left open
+     * over the page after the pattern has started invites a second tap on something already
+     * running, and it covers the verse the reader just chose.
+     */
+    @Test
+    fun choosing_a_preset_closes_the_box() {
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(state = state(ReadingSettings()))
+        }
+        composeRule.onNodeWithTag("verse-1:3").performClick()
+        composeRule.onNodeWithTag("selection-preset-builtin.dual").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("selection-actions").assertDoesNotExist()
+    }
+
+    /**
+     * Round 14: the way out sits at the **beginning** of the row and closes the box without
+     * choosing anything — nothing plays, no layout changes.
+     */
+    @Test
+    fun the_close_button_dismisses_the_box_without_playing() {
+        var played: Pair<String, Pair<Int, Int>>? = null
+        var layout: String? = "unset"
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(
+                state = state(ReadingSettings()),
+                onPlayPreset = { clientId, from -> played = clientId to from },
+                onSetLayout = { layout = it },
+            )
+        }
+        composeRule.onNodeWithTag("verse-1:3").performClick()
+        composeRule.onNodeWithTag("selection-close").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("selection-actions").assertDoesNotExist()
+        org.junit.Assert.assertNull(played)
+        org.junit.Assert.assertEquals("unset", layout)
+    }
+
+    /**
+     * Round 14: the trailing download bubble is gone. Downloading is a page task the player owns;
+     * in this row it read as one more thing to do with *this verse*.
+     */
+    @Test
+    fun the_box_offers_no_download_bubble() {
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(state = state(ReadingSettings()))
+        }
+        composeRule.onNodeWithTag("verse-1:3").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("selection-actions").assertIsDisplayed()
+        composeRule.onNodeWithTag("selection-download").assertDoesNotExist()
     }
 
     private fun playingState(

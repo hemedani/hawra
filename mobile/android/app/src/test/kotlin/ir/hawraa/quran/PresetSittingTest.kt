@@ -225,8 +225,8 @@ class PresetSittingTest {
     }
 
     @Test
-    fun the_seal_closes_the_row_at_the_marked_verse_and_counts_as_complete() {
-        val sitting = PresetSittingTracker.mark(startManual(), at = t0 + 60_000, surah = 2, ayah = 9, page = 4)
+    fun the_mark_closes_the_row_at_the_marked_verse_and_counts_as_complete() {
+        val sitting = PresetSittingTracker.mark(startManual(), at = t0 + 60_000, surah = 2, ayah = 9, page = 4)!!
 
         assertFalse(sitting.isOpen)
         assertEquals(PresetSittingStatus.FINALIZED, sitting.status)
@@ -243,63 +243,26 @@ class PresetSittingTest {
     }
 
     @Test
-    fun marking_behind_the_start_records_the_mark_without_inverting_the_range() {
-        val sitting = PresetSittingTracker.mark(startManual(), at = t0 + 5_000, surah = 2, ayah = 1, page = 1)
+    fun a_mark_on_the_opening_verse_is_one_verse_and_counts() {
+        // The screen passes the verse *before* the rule, so a rule sitting on 2:6 hands over 2:5 —
+        // the verse the session opened at. One verse behind the reader is enough (D121).
+        val sitting = PresetSittingTracker.mark(startManual(), at = t0 + 30_000, surah = 2, ayah = 5, page = 3)!!
 
         assertEquals(5, sitting.fromAyah)
         assertEquals(5, sitting.toAyah)
-        assertEquals(3, sitting.fromPage)
         assertTrue(sitting.markedManually)
         assertTrue(sitting.completed)
     }
 
     @Test
-    fun a_seal_on_a_closed_row_changes_nothing() {
+    fun a_mark_behind_the_opening_verse_is_refused() {
+        // Nothing was recited: the mark describes an empty stretch, so it must not become history.
+        assertNull(PresetSittingTracker.mark(startManual(), at = t0 + 5_000, surah = 2, ayah = 1, page = 1))
+    }
+
+    @Test
+    fun a_mark_on_a_closed_row_is_refused() {
         val closed = PresetSittingTracker.finalize(startManual(), at = t0 + 1_000, completed = false)
-        assertEquals(closed, PresetSittingTracker.mark(closed, t0 + 9_000, 2, 20, 6))
-    }
-
-    @Test
-    fun the_row_after_a_mark_inherits_the_pattern_but_no_progress() {
-        val marked = PresetSittingTracker.mark(startManual(), at = t0 + 60_000, surah = 2, ayah = 9, page = 4)
-        val next = PresetSittingTracker.reopen("sm2", after = marked, at = t0 + 60_000)
-
-        assertEquals("sm2", next.clientId)
-        assertEquals(marked.presetClientId, next.presetClientId)
-        assertEquals(marked.presetName, next.presetName)
-        assertEquals(PresetMode.MANUAL, next.mode)
-        assertEquals(marked.reciterName, next.reciterName)
-        assertEquals(marked.speed, next.speed)
-        assertEquals(marked.conditions, next.conditions)
-        // The next stretch starts where the mark landed and has nothing behind it yet.
-        assertEquals(2, next.fromSurah)
-        assertEquals(9, next.fromAyah)
-        assertEquals(4, next.fromPage)
-        assertEquals(0, next.activeSec)
-        assertEquals(0, next.playCount)
-        assertFalse(next.markedManually)
-        assertFalse(next.completed)
-        assertTrue(next.isOpen)
-    }
-
-    @Test
-    fun an_untouched_manual_tail_is_not_worth_keeping() {
-        val marked = PresetSittingTracker.mark(startManual(), at = t0 + 60_000, surah = 2, ayah = 9, page = 4)
-        val next = PresetSittingTracker.reopen("sm2", after = marked, at = t0 + 60_000)
-        assertTrue(PresetSittingTracker.isEmptyTail(next))
-
-        // Playing a verse, or marking again, makes the tail real history.
-        val played = PresetSittingTracker.event(next, PresetEventKind.AYAH, t0 + 62_000, 2, 9)
-        assertFalse(PresetSittingTracker.isEmptyTail(played))
-
-        val remarked = PresetSittingTracker.mark(next, at = t0 + 61_000, surah = 2, ayah = 9, page = 4)
-        assertFalse(PresetSittingTracker.isEmptyTail(remarked))
-    }
-
-    @Test
-    fun an_automatic_sitting_is_never_treated_as_an_empty_tail() {
-        // Even an untouched automatic row is history: its own run is the statement, so the
-        // "delete the empty tail" rule is scoped to manual sessions only.
-        assertFalse(PresetSittingTracker.isEmptyTail(start()))
+        assertNull(PresetSittingTracker.mark(closed, t0 + 9_000, 2, 20, 6))
     }
 }
