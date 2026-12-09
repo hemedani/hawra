@@ -380,6 +380,39 @@ data class PlayerMorph(
     val pulseIdle: Float = 0.28f,
 )
 
+/**
+ * The player loader (DESIGN.md §9.6, plan 19 D99): a glider with a twin wake circling a
+ * rippling current, knocked out of the accent disc. Every number lives here so the loader
+ * draws no dp literal in UI code (§11).
+ */
+@Immutable
+data class LoaderGeometry(
+    /** The current's radius as a fraction of the disc, and the stroke that draws it. */
+    val ringRadiusScale: Float = 0.30f,
+    val ringStroke: Dp = 1.6.dp,
+    val ringAlpha: Float = 0.30f,
+    /** The ring is a *wavy* circle: this many crests around it, and how tall they ride. */
+    val ringCrests: Int = 7,
+    val ringAmplitude: Dp = 1.4.dp,
+    /** The glider's head, its soft halo, and the tail that streams behind it. */
+    val headRadius: Dp = 3.0.dp,
+    val haloRadius: Dp = 7.5.dp,
+    val haloAlpha: Float = 0.26f,
+    val tailLength: Dp = 11.dp,
+    val tailStroke: Dp = 2.2.dp,
+    /** The wake: dots falling off the head along the ring, thinning and fading behind it. */
+    val wakeArcDeg: Float = 74f,
+    val wakeDots: Int = 9,
+    val wakeAlpha: Float = 0.5f,
+    val wakeDot: Dp = 1.7.dp,
+    /** One full lap, and one wobble of the current. */
+    val orbitMs: Int = 1_500,
+    val wobbleMs: Int = 2_600,
+    /** The angle the glider holds, and the current its phase holds, under reduced motion. */
+    val staticAngleDeg: Float = -55f,
+    val staticWobbleDeg: Float = 0f,
+)
+
 /** Skeleton loading rows. */
 @Immutable
 data class SkeletonGeometry(
@@ -581,6 +614,7 @@ data class HawraaGeometry(
     val sheet: SheetGeometry = SheetGeometry(),
     val downloads: DownloadsGeometry = DownloadsGeometry(),
     val playerMorph: PlayerMorph = PlayerMorph(),
+    val loader: LoaderGeometry = LoaderGeometry(),
     val skeleton: SkeletonGeometry = SkeletonGeometry(),
     val reader: ReaderGeometry = ReaderGeometry(),
     val atlas: AtlasGeometry = AtlasGeometry(),

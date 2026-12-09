@@ -99,6 +99,7 @@ class NowPlayingScreenshotTest {
         activePreset: Boolean = false,
         origin: AudioOrigin? = null,
         pageEnd: Boolean = false,
+        busy: Boolean = false,
     ): PlayerUi {
         val v = if (pageEnd) pageClosingVerse.second else verse.second
         val at = if (pageEnd) pageClosingVerse else verse
@@ -114,7 +115,7 @@ class NowPlayingScreenshotTest {
             presetNameFa = if (activePreset) presetName else null,
             stepKind = if (activePreset) PresetStepKind.TRANSLATION else null,
             isPlaying = isPlaying,
-            busy = false,
+            busy = busy,
             failed = false,
             speed = PlaybackSpeed.ONE_AND_QUARTER,
             repeatAyah = true,
@@ -163,6 +164,7 @@ class NowPlayingScreenshotTest {
         activePreset: Boolean = false,
         origin: AudioOrigin? = null,
         pageEnd: Boolean = false,
+        busy: Boolean = false,
     ) {
         composeRule.setContent {
             HawraaTheme(themeMode = mode) {
@@ -172,7 +174,7 @@ class NowPlayingScreenshotTest {
                         LocalMotionPreference provides MotionPreference.Reduced,
                     ) {
                         PlayerContent(
-                            ui = player(persian, isPlaying, juz, activePreset, origin, pageEnd),
+                            ui = player(persian, isPlaying, juz, activePreset, origin, pageEnd, busy),
                             store = store,
                             onClose = {},
                         )
@@ -224,6 +226,37 @@ class NowPlayingScreenshotTest {
     fun player_page_end_en() {
         render(ThemeMode.DARK, persian = false, isPlaying = true, pageEnd = true)
         capture("player-page-end-en.png")
+    }
+
+    /**
+     * Plan 19 D99: the player loader is a `SwimmerLoader`, not a Material arc. These captures run
+     * under reduced motion, so they prove the mark renders as a still fish on a still current and
+     * never crashes the Robolectric render — the animated orbit is the owner's on-device check.
+     */
+    @Test
+    fun player_loading_light_fa() {
+        render(ThemeMode.LIGHT, persian = true, isPlaying = true, busy = true)
+        capture("player-loading-light-fa.png")
+    }
+
+    @Test
+    fun player_loading_dark_fa() {
+        render(ThemeMode.DARK, persian = true, isPlaying = true, busy = true)
+        capture("player-loading-dark-fa.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun player_loading_light_en() {
+        render(ThemeMode.LIGHT, persian = false, isPlaying = true, busy = true)
+        capture("player-loading-light-en.png")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun player_loading_dark_en() {
+        render(ThemeMode.DARK, persian = false, isPlaying = true, busy = true)
+        capture("player-loading-dark-en.png")
     }
 
     private fun capture(name: String) {
