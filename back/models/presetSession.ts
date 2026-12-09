@@ -1,6 +1,7 @@
 import { coreApp } from "../mod.ts";
 import {
   array,
+  boolean,
   defaulted,
   enums,
   number,
@@ -74,6 +75,36 @@ export const presetSession_pure = {
   /** Which edition was used, and at what speed — the "with which settings" record. */
   reciterKey: optional(string()),
   speed: optional(number()),
+  /**
+   * Snapshot of the pattern's **kind** (BD3). Kept on the row so a sitting still says what
+   * produced it after the preset is edited, archived or deleted; never re-derived at read time.
+   */
+  mode: defaulted(enums(["automatic", "manual"]), "automatic"),
+  /** Snapshot of the reciter's display name at start (BD7); the catalogue renames voices. */
+  reciterName: optional(string()),
+  /**
+   * The sound the sitting was heard in (BD4/BD5) — seven **snapshot** fields, not the reader's
+   * current preferences, so a resume on another device reproduces the session, not just its place.
+   * `ambientTone` is a bed id or the sentinel `"none"`; `ambientLevel: 0` means no bed. The server
+   * stores the pair exactly as sent and never normalises it (BD5) — normalising history is
+   * rewriting it.
+   */
+  ambientTone: defaulted(string(), "none"),
+  ambientLevel: defaulted(number(), 0),
+  /** Recitation volume, 0…100 (`VOLUME_MAX` on the device). */
+  volume: defaulted(number(), 100),
+  enhancerEnabled: defaulted(boolean(), false),
+  /** Tone gains in dB; negative is a cut. A flat curve is indistinguishable from off. */
+  enhancerBoostDb: defaulted(number(), 0),
+  enhancerBassDb: defaulted(number(), 0),
+  enhancerTrebleDb: defaulted(number(), 0),
+  /**
+   * The pattern reached its own end (BD6). Merged with `$max` because `true` is terminal and a
+   * retried `finalize` must not flip a completed sitting back to partial.
+   */
+  completed: defaulted(boolean(), false),
+  /** The reader closed the row with the read-up-to mark (BD6). Merged with `$max` like `completed`. */
+  markedManually: defaulted(boolean(), false),
   /** Capped detail log (last 200 events). */
   events: defaulted(array(presetEvent_pure), []),
   ...createUpdateAt,

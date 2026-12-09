@@ -31,6 +31,7 @@ export const addFn: ActFn = async (body) => {
       clientId,
       name: set.name,
       description: set.description,
+      mode: set.mode,
       steps: set.steps,
       reciterKey: set.reciterKey,
       autoAdvance: set.autoAdvance,

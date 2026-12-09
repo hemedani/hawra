@@ -28,6 +28,11 @@ export const finalizeFn: ActFn = async (body) => {
       ...(set.stepsCompleted !== undefined
         ? { stepsCompleted: set.stepsCompleted }
         : {}),
+      // Plan 05 BD6: completion flags are monotonic — a double finalize must not clear them.
+      ...(set.completed !== undefined ? { completed: set.completed } : {}),
+      ...(set.markedManually !== undefined
+        ? { markedManually: set.markedManually }
+        : {}),
     },
   };
 
@@ -42,6 +47,8 @@ export const finalizeFn: ActFn = async (body) => {
       endedAt: 1,
       activeSec: 1,
       ayahsCompleted: 1,
+      completed: 1,
+      markedManually: 1,
       playCount: 1,
       pauseCount: 1,
     },

@@ -37,6 +37,7 @@ export const updateFn: ActFn = async (body) => {
     const key of [
       "name",
       "description",
+      "mode",
       "steps",
       "reciterKey",
       "autoAdvance",

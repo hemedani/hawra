@@ -34,6 +34,11 @@ export const presetStepInput = object(presetStepFields);
 export const presetFields = {
   name: string(),
   description: optional(string()),
+  /**
+   * `automatic` | `manual` (plan 05 BD1/BD9). A mode change never touches `steps`: switching to
+   * manual to try it must not destroy the recipe the reader built.
+   */
+  mode: defaulted(enums(["automatic", "manual"]), "automatic"),
   steps: defaulted(array(presetStepInput), []),
   reciterKey: optional(string()),
   autoAdvance: defaulted(boolean(), true),
@@ -47,6 +52,7 @@ export const presetInput = object(presetFields);
 export const presetPatchFields = {
   name: optional(string()),
   description: optional(string()),
+  mode: optional(enums(["automatic", "manual"])),
   steps: optional(array(presetStepInput)),
   reciterKey: optional(string()),
   autoAdvance: optional(boolean()),

@@ -76,6 +76,15 @@ export const preset_pure = {
   clientId: optional(string()),
   name: string(),
   description: optional(string()),
+  /**
+   * Which kind of pattern this is (plan 05 BD1). An `automatic` pattern is an ordered recipe the
+   * player runs by itself; a `manual` one is only a name/description and the reader's own
+   * recitation at their own pace.
+   *
+   * Stored, never inferred from `steps.length === 0` (BD2): a manual pattern legitimately has no
+   * steps, and a half-built automatic one may briefly have none too.
+   */
+  mode: defaulted(enums(["automatic", "manual"]), "automatic"),
   /** The pattern, applied to each ayah of whatever range is played. */
   steps: defaulted(array(presetStep_pure), []),
   /** Edition key for `ayah` steps (`parhizgar-ayah-48`); absent = the user's current one. */

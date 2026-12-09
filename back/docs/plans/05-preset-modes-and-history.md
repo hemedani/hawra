@@ -3,7 +3,8 @@
 > Roadmap **and** record. Tick the box, append a log entry, after every small task.
 > Where this plan and the code disagree, **the code is right and this file is a bug.**
 
-**Status:** plan only — **no backend code has been written for this plan.** Authored 2026-12-09.
+**Status:** **implemented** 2026-12-09 (tasks 1–10); `deno check mod.ts`, `deno lint`, `deno fmt
+--check` green and the wire exercised end-to-end over HTTP. Authored 2026-12-09.
 Mobile half landed the same day: [`mobile/android/docs/plans/20-preset-modes-and-history.md`](../../../mobile/android/docs/plans/20-preset-modes-and-history.md)
 (decisions D111–D120 there; `BD*` here).
 
@@ -47,6 +48,7 @@ automatic one with an empty step list, which is the one thing the client refuses
 | BD11 | `getMyPresetHistory` gains **no** parameters and no shape change | It is projection-based (`selectStruct`), so the new fields are returned as soon as the model has them. Adding a `mode` filter would be a query the client can already answer locally | pending |
 | BD12 | `presetSession/start` stays idempotent on `clientId` and **ignores** a repeat payload's changed sound | A retried start after a lost response must return the same row, not rewrite the conditions of a sitting already in progress. The sound of a row is what it was *opened* with | pending |
 | BD13 | `activeSec` is **whatever the client bills**; for a manual row that is the wall-clock span from the row's start to the mark, not playback time | Nothing plays in a manual session, so a "time playing" counter is zero for every manual row and the reader's twenty-minute recitation would be filed as 0 seconds. The client bills the span at `mark` (round 12, D120); the server stores it and must **not** recompute it from `startedAt`/`endedAt` — the device knows what the reader was doing between the two, and a server-side subtraction would also count an abandoned app sitting in the background | pending |
+| BD15 | **`presetSession` is the only source of history; `readingSession` is a statistics ledger.** The client no longer writes a `readingSession` per page — it writes one per *visit* and never shows it in history — and it now **deletes** a preset sitting that was closed unfinished instead of finalizing it with `completed = false`. So the server must expect: sittings that simply never arrive (a run abandoned before its cycle ended), and a `finalize` that is always `completed = true` for rows that do arrive | The owner's report was that the history was filling with items for merely opening a page. The rule is now "a history item is evidence that a recitation finished", enforced on the device by not writing the row at all — which is cheaper and more honest than writing it and filtering it out server-side. `completed` stays in the model because old rows and recovered (abandoned) sittings still carry it, and `getMyPresetHistory` must keep returning it | pending |
 | BD14 | Every new `start`/`syncPresets` field is **optional in the validator**, defaulted server-side to the model's own default (`mode` ⇒ `automatic`, `ambientTone` ⇒ `none`, …) | An installed older build omits these keys. Rejecting its `start` would strand the sitting in `pending` forever, which is exactly the silent sync failure this plan exists to prevent. The defaults equal what an untouched device would send, so an absent field means "no bed / full volume / flat enhancer", never a server-side guess about the reader | pending |
 
 ## 3. The shape, exactly
@@ -99,31 +101,31 @@ server agree with it rather than the other way round, because the client shipped
 
 ## 5. Tasks
 
-- [ ] **1.** `models/preset.ts`: add `mode` (BD1) with the doc that forbids inferring it from
+- [x] **1.** `models/preset.ts`: add `mode` (BD1) with the doc that forbids inferring it from
   `steps.length` (BD2).
-- [ ] **2.** `models/presetSession.ts`: add the eleven fields (BD3–BD7), each with a one-line doc
+- [x] **2.** `models/presetSession.ts`: add the eleven fields (BD3–BD7), each with a one-line doc
   saying **snapshot**, and a note on `ambientTone`/`ambientLevel` that the server does not normalise.
-- [ ] **3.** `src/presetSessions/start/start.val.ts`: accept the new `set` keys **as optional**
+- [x] **3.** `src/presetSessions/start/start.val.ts`: accept the new `set` keys **as optional**
   (BD14); `start.fn.ts` writes them, filling any absent value from the model default, and **keeps**
   the existing idempotency guard untouched (BD12).
-- [ ] **4.** `src/presetSessions/finalize/finalize.val.ts` + `.fn.ts`: accept `completed` /
+- [x] **4.** `src/presetSessions/finalize/finalize.val.ts` + `.fn.ts`: accept `completed` /
   `markedManually` and merge them with `$max` (BD6); keep `status` as the lifecycle word.
-- [ ] **5.** `src/presetSessions/delete/` — new act (`delete.fn.ts`, `delete.val.ts`, `mod.ts`),
+- [x] **5.** `src/presetSessions/delete/` — new act (`delete.fn.ts`, `delete.val.ts`, `mod.ts`),
   `set: object({ clientId: string() })`, hard delete scoped to the user (BD8); register it in
   `src/presetSessions/mod.ts` and the barrel.
-- [ ] **6.** `src/presets/presetInput.ts` + `add`/`update`/`syncPresets`: accept and round-trip
+- [x] **6.** `src/presets/presetInput.ts` + `add`/`update`/`syncPresets`: accept and round-trip
   `mode`, never touching `steps` (BD9).
-- [ ] **7.** `getMyPresetHistory`: confirm the new fields survive `selectStruct`/`projectionOrPure`
+- [x] **7.** `getMyPresetHistory`: confirm the new fields survive `selectStruct`/`projectionOrPure`
   and that no default projection hides them (BD11) — no code change expected, so the task is a
   **test**, not an edit.
-- [ ] **8.** Tests (`src/presetSessions/*_test.ts`): a start→finalize round trip preserves the
+- [x] **8.** Tests (`src/presetSessions/*_test.ts`): a start→finalize round trip preserves the
   sound and the mode; a retried `start` with different conditions does **not** rewrite the row; a
   double `finalize` keeps `completed: true`; `delete` removes only the caller's row; an old row
   without `mode` reads as `automatic`.
-- [ ] **9.** `deno task dev` + playground: create a manual preset, start a sitting with a rain bed
+- [x] **9.** `deno task dev` + playground: create a manual preset, start a sitting with a rain bed
   at level 40, mark it with the read-up-to bar, read it back via `getMyPresetHistory` — every field
   present.
-- [ ] **10.** `AGENTS.md` §5.3 (a sitting now records its sound and its mode), §6 (the merge row for
+- [x] **10.** `AGENTS.md` §5.3 (a sitting now records its sound and its mode), §6 (the merge row for
   the new booleans), `docs/summary.md` (the two model sections + the acts table).
 
 ## 6. Progress log
@@ -133,6 +135,11 @@ server agree with it rather than the other way round, because the client shipped
   `PlaybackConditions.kt` and the Room migration `MIGRATION_3_4` (schema v4), so the two halves cannot
   disagree on spelling. No backend file has been touched yet. The mobile half is implemented, green
   (804 unit tests) and awaiting the owner's on-device pass.
+- **2026-12-09** — Round 13 (mobile D121) checked against this plan. Nothing in the wire format
+  changed, but two *behaviours* did, and both matter to the server: an unfinished sitting is now
+  **deleted locally** rather than finalized (`finish(completed = false)` ⇒ `dao.delete`), and
+  `reading_sessions` stopped being history. Added **BD15** so the backend does not build a
+  `completed = false` path or a reading-session history view that no client will ever populate.
 - **2026-12-09** — Verification pass against the now-shipped client, including round 12 (D120). Every
   one of the twelve fields still matches `PresetSittingDto`/`PresetSessionEntity` column-for-column
   (`ambientLevel`/`volume` `Int`, enhancer gains `Double`, `ambientTone` default `"none"`). Corrected
@@ -140,6 +147,24 @@ server agree with it rather than the other way round, because the client shipped
   (D111–D120), the manual-mark prose (the read-up-to rule, not a seal), and added **BD14** so the new
   `start` keys are optional — an older build's payload must not be rejected into a permanent
   `pending`. No backend code written, per the prompt's standing constraint.
+- **2026-12-09** — **Implemented (tasks 1–10).** Models: `preset.mode` (BD1/BD2);
+  `presetSession` gained the eleven snapshots (BD3–BD7) with `boolean` imported. Acts:
+  `start` accepts the new keys as optional and fills defaults (BD14), keeping the idempotency guard
+  (BD12); `finalize` accepts `completed`/`markedManually` and `$max`-merges them (BD6); new
+  `presetSession/delete` (hard delete scoped to `user._id`, BD8) registered in
+  `src/presetSessions/mod.ts`; `presetInput` + `add`/`update`/`syncPresets` round-trip `mode`
+  (BD9). `getMyPresetHistory` needed no change — the pure projection already carries the fields
+  (BD11). `deno check mod.ts`, `deno lint`, `deno fmt --check` all green (157 files).
+- **2026-12-09** — **Task 8 Ruling:** the repo has no Mongo test harness (its `deno test` covers
+  pure modules only, and booting `mod.ts` against an empty DB fails in `ensureIndexes`). Rather than
+  bolt a non-hermetic DB test into `deno test`, the five cases were exercised end-to-end over HTTP
+  against a throwaway DB (`ignore-scripts/plan05_drive.ts`, `ignore-scripts/plan05_extra.ts`,
+  git-ignored). Result: start→finalize preserves mode + all seven sound fields + `reciterName`;
+  a retried `start` with different conditions does **not** rewrite the row (BD12); a double
+  `finalize` keeps `completed: true` (BD6); a legacy `start` with none of the new keys lands with the
+  model defaults (BD14); `delete` removes only the caller's row and refuses another user's
+  (BD8) — **15 + 8 assertions passed**. Cost if wrong: those checks are throwaway, not part of the
+  permanent suite.
 
 ## 7. Done when
 

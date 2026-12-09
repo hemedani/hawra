@@ -49,7 +49,18 @@ export const startFn: ActFn = async (body) => {
       lastEventAt: set.startedAt,
       status: "open",
       reciterKey: set.reciterKey,
+      reciterName: set.reciterName,
       speed: set.speed,
+      // Plan 05 (BD3–BD5, BD14): the mode and the sound are snapshots, filled from the model's
+      // defaults when an older client omits them, and stored exactly as sent otherwise.
+      mode: set.mode ?? "automatic",
+      ambientTone: set.ambientTone ?? "none",
+      ambientLevel: set.ambientLevel ?? 0,
+      volume: set.volume ?? 100,
+      enhancerEnabled: set.enhancerEnabled ?? false,
+      enhancerBoostDb: set.enhancerBoostDb ?? 0,
+      enhancerBassDb: set.enhancerBassDb ?? 0,
+      enhancerTrebleDb: set.enhancerTrebleDb ?? 0,
       events: [],
       createdAt: new Date(),
       updatedAt: new Date(),

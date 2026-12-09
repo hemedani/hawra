@@ -21,6 +21,8 @@ type SyncRow = {
   clientId: string;
   name: string;
   description?: string;
+  /** `automatic` | `manual` (plan 05 BD9); a mode change never touches `steps`. */
+  mode: "automatic" | "manual";
   steps: SyncStep[];
   reciterKey?: string;
   autoAdvance: boolean;
@@ -67,6 +69,7 @@ export const syncPresetsFn: ActFn = async (body) => {
           $set: {
             name: row.name,
             description: row.description,
+            mode: row.mode,
             steps: row.steps,
             reciterKey: row.reciterKey,
             autoAdvance: row.autoAdvance,
@@ -91,6 +94,7 @@ export const syncPresetsFn: ActFn = async (body) => {
           clientId: row.clientId,
           name: row.name,
           description: row.description,
+          mode: row.mode,
           steps: row.steps,
           reciterKey: row.reciterKey,
           autoAdvance: row.autoAdvance,

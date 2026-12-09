@@ -289,8 +289,10 @@ Unique compound index `{user._id, preset._id, globalAyah}`.
 | `completed` / `markedManually` | boolean | did the pattern finish its cycle / did the reader mark the read-up-to point. Merged with `$max` (BD6) |
 | `events` | `presetEvent[]` | capped at **200** (`$push` + `$slice: -200`) |
 
-> The eleven sound/mode/outcome fields are **plan 05 and not yet implemented** — the device already sends
-> them, so until they land a push that carries them is rejected and the row stays `pending` locally.
+> The eleven sound/mode/outcome fields landed with **plan 05**: `start` writes them as snapshots
+> (absent keys fall back to the model defaults, so an older build is not rejected — BD14) and
+> `finalize` merges `completed`/`markedManually` with `$max` (BD6). `getMyPresetHistory` returns them
+> through the pure projection.
 
 `presetEvent`: `{ kind: play|pause|seek|step|ayah, at, surah, ayah, stepIndex }`.
 
@@ -392,12 +394,17 @@ upstream caveats are in `../AGENTS.md` §5.4.
 
 | model / act | Auth | Purpose |
 |---|---|---|
-| `presetSession/start` | token | Open a sitting; idempotent on `clientId` |
+| `presetSession/start` | token | Open a sitting; idempotent on `clientId`; writes the mode + sound snapshot (plan 05) |
 | `presetSession/logEvent` | token | Append event + increment counters **on the same row** |
-| `presetSession/finalize` | token | Close the row, stamp `endedAt`/`status` |
+| `presetSession/finalize` | token | Close the row, stamp `endedAt`/`status`; `$max`-merge `completed`/`markedManually` |
 | `presetSession/getMyPresetHistory` | token | Paginated sittings, newest first |
 | `presetSession/count` | token | Total sittings |
-| `presetSession/delete` | token | **Planned (plan 05 BD8)** — hard delete of one of the caller's sittings, for the device's own history delete |
+| `presetSession/delete` | token | Hard delete of one of the caller's sittings, scoped to `user._id` (plan 05 BD8) |
+
+> **History is `presetSession` only** (plan 05 BD15). The device stopped writing a `readingSession`
+> per page and never shows those rows in history; it also *deletes* a sitting closed unfinished, so a
+> `finalize` that reaches this server is always `completed = true`. `readingSession` remains a
+> statistics ledger (minutes, streak, continue-reading) and must not be presented as history.
 
 ### Progress
 

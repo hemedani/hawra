@@ -348,9 +348,9 @@ is one more reason messages are for developers rather than for display.
 | `recitationEdition` | one *audio edition* of a reciter | `key` (unique), `style`, `granularity` (`ayah\|surah\|juz`), `urlTemplate`, `bitrateKbps`, `totalFiles`, `availability`, `sourceName`, `verifiedAt` | `reciter` |
 | `mediaEdition` | one *verse-tied media edition* that is not a reciter's tilāwa — guya audio now, video/images later (D27) | `key` (unique), `contentType` (`recitation\|translation\|tafsir\|video\|image`), `granularity`, `urlTemplate`, `language`, `textKey` (the text it narrates — a key, never content), `narrator`, `mirrorTemplate` (where *this* server serves it once bootstrapped; absent = stream `urlTemplate`), `availability` (default `unverified`), `isDefault` | — (keyed by edition key; reuses the `audioFile` mirror + `buildManifest` via `resolveEditionDescriptor`) |
 | `audioFile` | one **mirrored** audio file (the server's own copy) | (`editionKey`,`fileKey`) unique, `kind`, `surah/ayah/juz/globalAyah`, `relativePath`, `sourceUrl`, `bytes` (measured), `sha256`, `status` (`stored\|failed`), `attempts`, `fetchedAt` | — (keyed by edition key, not a relation) |
-| `preset` | a user's recitation **pattern** (the "how I want to listen" recipe) | `clientId` (unique sparse), `name`, `steps[]`, `reciterKey`, `autoAdvance`, `isDefault`, `isArchived`, `revision`, `updatedAtMs` | `user` |
+| `preset` | a user's recitation **pattern** (the "how I want to listen" recipe) | `clientId` (unique sparse), `name`, `mode` (`automatic\|manual`), `steps[]`, `reciterKey`, `autoAdvance`, `isDefault`, `isArchived`, `revision`, `updatedAtMs` | `user` |
 | `presetAyahProgress` | coverage ledger: one row per (user, preset, ayah) | `surah/ayah/globalAyah/page`, `plays`, `listenedSec`, `firstAt/lastAt`, `lastKind` | `user`, `preset` (both **without** reverse arrays) |
-| `presetSession` | **one history row per sitting** — play/pause updates it, never creates a new row | `clientId`, `presetName`, `startedAt/endedAt`, `activeSec`, range, `ayahsCompleted`, `playCount/pauseCount/seekCount`, `events[]` (capped), `status` | `user`, `preset` |
+| `presetSession` | **one history row per sitting** — play/pause updates it, never creates a new row | `clientId`, `presetName`, `mode`, `startedAt/endedAt`, `activeSec`, range, `ayahsCompleted`, `completed`/`markedManually`, sound snapshot (`ambientTone/ambientLevel/volume/enhancer*`), `reciterKey/reciterName/speed`, `playCount/pauseCount/seekCount`, `events[]` (capped), `status` | `user`, `preset` |
 
 ### 5.1 `preset.steps[]` — the pattern language
 
@@ -389,6 +389,16 @@ user presses play or pause."* So a session row is created once (`start`) and eve
 play/pause/seek/step **updates** it: counters increment, `lastEventAt` moves, the range extends, and
 the event is appended to a capped `events[]` array for forensic detail. `finalize` closes it. A new
 row is only ever created when there is no open row — i.e. a genuinely new sitting.
+
+**A sitting also remembers the sound it was heard in, and what kind of pattern produced it**
+(plan 05, D111/D115). `mode`, `reciterName` and the seven `PlaybackConditions` fields
+(`ambientTone`, `ambientLevel`, `volume`, `enhancerEnabled`, `enhancerBoostDb`, `enhancerBassDb`,
+`enhancerTrebleDb`) are **snapshots** written at `start`, never re-read from the reader's current
+preferences, so a resume on another device reproduces the session rather than just its position.
+`completed` and `markedManually` record *how* it ended; both merge with `$max` (true is terminal) so
+a repeated `finalize` cannot clear them. History is `presetSession` only (BD15): `readingSession` is
+a statistics ledger (one row per visit), and an unfinished sitting is deleted on the device rather
+than synced as a partial row.
 
 ### 5.4 The audio mirror (`src/recitationAudio/`, `tools/mirrorAudio.ts`)
 
@@ -599,6 +609,8 @@ ejected from a working app.
 | `readingSession` | `clientId` | server filters known ids before insert; unique sparse index is the backstop |
 | `preset` | `clientId` | last-write-wins on `updatedAtMs`; server never overwrites a newer local edit |
 | `presetSession` | `clientId` | insert-if-absent; events merge by `clientId`, never by count |
+| `presetSession.completed` / `markedManually` | — | booleans merged with `$max`; `true` is terminal, so a double `finalize` cannot clear them (plan 05 BD6) |
+| `presetSession/delete` | `clientId` | hard delete scoped to `user._id`; the row is device-owned and never shared (BD8) |
 | `presetAyahProgress` | (`user`,`preset`,`globalAyah`) | monotonic `$max`/`$min` merge; deltas are **absolute** values, not increments |
 | `presetSession.events[]` | capped at 200 | `$push` + `$slice: -200`; the oldest detail is dropped, the counters remain exact |
 
