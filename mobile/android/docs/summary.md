@@ -269,6 +269,7 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | **Phase 9 round 4:** rail retired — layer names horizontal on the rule above their pane (aligned, kind word stripped); custom drawn mark set replaces Phosphor; tazhib surah cartouche, pointed boundary cartouche, fixed double-jadval page frame | ✅ done |
 | **Plan 10:** two built-in presets (single/dual, stable ids) with the **dual default-active**; Maleki bundled via the drop-file contract; presets editor downloads a translation's text inline; Downloads MEDIA = one card per translation (text + audio separate); guya auto-cache on playback (closes D27c) | ✅ done (owner: drop `fa.maleki.txt` + on-device) |
 | **Plan 18 — the verse frame takes the top of the player:** no chrome header on a verse run, the frame's own bar carries `zen` + `close` at start and the surah beside its ayah marker at end, zen mode's way back lives inside that bar as the collapse chevron and scrolls its own verse, the sounding layer's name is in the accent, and one quiet line says «پایان صفحۀ N» where the page ends | ✅ done |
+| **Plan 19 — the player's motion, made seamless:** the loader is a `SwimmerLoader` (a glider with a twin wake circling a current, the `WaveSweep` fish at 64 dp) that fades in through an `AnimatedContent` instead of a Material arc appearing in one frame; the verse/translation glitch is fixed by giving the card **one** height owner (`animateContentSize`) and reducing the text swap to a pure crossfade (supersedes D86); the status spinner becomes an inline wave; the **Zen-open is re-architected** (D105) so the card height is one explicit animated value with `weight` reserving the slot (scrubber pinned, never pushed off-screen) and the chrome/card fades matched to one 420 ms swell | ✅ done (owner: on-device) |
 | **Plan 16 D90 — `zen` redrawn:** the sun is 230° of a true circle sunk into the horizon with one ripple under it; the first mark was a bare `quadTo`, which is a parabola and read as a hill | ✅ done |
 | Shakernejad per-ayah audio (no public source — see D13), background playback, Persian tafsir drop-file | ⬜ next |
 
@@ -1001,6 +1002,31 @@ shadda of the `uni0647.fina.allah` ligature).
   **page** — cream in light mode. Frost tints alone leave white text on a pale sage field (~2:1); the
   notice card therefore adds `scrim` *under* its content. `GlassSurface` has no scrim to fall back on
   and would have been wrong for a card that must be read in four seconds.
+- **`animateContentSize` + `weight` + `fillMaxSize` do not compose into a smooth resize.** The featured
+  verse card stacked all three (plan 16 D86, then plan 19 D98/D103): the card held small, then **snapped**
+  to full, the content **collapsed toward zero**, and the card's growth **pushed its scrubber sibling off
+  the bottom edge** (the owner's two hypotheses, both real). `animateContentSize` lays content out at the
+  *final* size and only reveals the box at the animating size, so a centred verse snapped and clipped; and
+  a `weight`'d node that also animates its own size fights itself. The fix (plan 19 D105) is **one explicit
+  `animateFloatAsState` height** on the glass (`contentHeightPx → slotHeightPx`), with `weight` used **only
+  to reserve the slot** (so the scrubber is pinned and rides the card's bottom), the content measured with
+  `wrapContentHeight(unbounded)` (so it never collapses to the clamped height), and the verse read from the
+  **top** (D103). Match the chrome fade to the same duration so the whole open is one motion.
+- **A `weight` slot only opens smoothly if the sibling it displaces collapses its HEIGHT.** Two residual
+  Zen-open glitches, both caught by sampling frames (plan 19 D106): (1) on the first zen frame the
+  `weight`'d box is measured *after* the flip, so `slotHeightPx` is still `0` and the card animates
+  `content → 0` — a sudden shrink; fixed by a `slotHeightPx > 0f` guard that holds the natural height until
+  the slot is known. (2) `AnimatedVisibility` with `fadeOut + slideOutVertically` fades the chrome but
+  leaves its **layout height** until it is removed, so the card's `weight` slot stays fixed, then snaps —
+  the card crawls then jumps. Fixed by adding `shrinkVertically`/`expandVertically` so the chrome's height
+  animates and the slot opens smoothly, with the card tracking it (`animateFloatAsState` toward the slot).
+  After this the card interpolates 740→772→1152→1944→2320→2412 — monotonic, no shrink, no flat hold.
+- **To debug a Compose transition, drive it on the JVM and sample frames** — `mainClock.autoAdvance = false`,
+  `advanceTimeBy(n)`, `captureToImage()` per step, then read the frames. Reasoning about modifiers missed
+  what three captured frames showed in seconds (the hold-then-snap and the vanishing scrubber). A static
+  reduced-motion capture proves the *resting* layout only; it cannot show a mid-animation glitch.
+- A loader that "appears abruptly" is the same class of bug in time rather than space — an `if (waiting)`
+  cutting one frame from a play triangle to a spinner; wrap the swap in `AnimatedContent` so it fades (D100).
 
 ## 11. Conventions (condensed — full rules in `../AGENTS.md`)
 

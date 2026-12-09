@@ -520,6 +520,18 @@ rely on the platform flag alone.
    `PlayingPulse` itself is retired with the header it lived in (plan 18 D91), so on a verse run the
    wave is the only unbounded animation left; `pulseStaticPhase` stays for whatever names it next.
    Everything else is bounded.
+- **The player loader is a bounded-by-motion unbounded animation** (plan 19 D99): the `SwimmerLoader`
+   orbits a circular current only while a source resolves, and under reduced motion it holds a static
+   ring with one glider at a fixed angle — never an idle loop. It is the third permitted unbounded
+   animation, with the wave drift and the pulse; every other player motion (the play↔loader swap, the
+   chrome/zen fades, the verse crossfade) is bounded.
+- **One owner per animated property** (plan 19 D98/D103/D105): a surface must not animate the same dimension twice.
+   The featured verse card's height is a **single explicit `animateFloatAsState` value** (D105) — not
+   `animateContentSize`, which does not interpolate when combined with `weight`/`fillMaxSize` and lays
+   content out at the *final* size; the text inside crossfades with `AnimatedContent` and carries **no**
+   `SizeTransform` and **no** slide, so the two cannot fight the way plan 16 D86 combined them. The verse
+   reads from the **top** (D103) so the zen grow is smooth, and `weight(1f, fill=true)` only reserves the
+   card's slot so the scrubber is pinned (D105), never pushed off-screen.
 - **No travel motion on the dock indicator itself** — a tab tap is a press spring
   (1 → 0.92 → 1.05 → 1) and a haptic, nothing more.
 - **Haptics** via `Haptics.trigger(HapticIntent)` / `rememberHaptics()` (`HapticIntent`: tap, select,
@@ -747,8 +759,13 @@ geometry cannot disagree.
 - **Scrubber** (`ui/components/player/Scrubber.kt`): a wave-shaped seeker with a glowing head and
   `tnum` clocks; indeterminate while waiting. **WavyProgress** is the dock's ambient wave.
 - **TransportControls** (`ui/components/player/Transport.kt`): previous / play-pause / next; play is
-  the 64 dp filled bubble (a `SpinnerRing` while waiting), the others 48 dp outlined bubbles.
-- **PlaybackStatusLine**: waiting/error state under the scrubber; never a bare caption.
+  the 64 dp filled bubble, the others 48 dp outlined bubbles. While a source resolves the filled bubble
+  becomes a **`SwimmerLoader`** (plan 19 D99) — the same accent disc, but a glider with a twin wake circling
+  a current instead of a Material arc (the `WaveSweep` fish at 64 dp), and the play⇄loader swap runs through
+  an `AnimatedContent` so the loader fades in rather than appearing in one frame (D100). The press ("stop
+  waiting") and the disc's size are unchanged.
+- **PlaybackStatusLine**: waiting/error state under the scrubber; never a bare caption. Its waiting mark is
+  an inline **wave**, not a second Material spinner (plan 19 D101), so the player speaks one water language.
 - **PaletteTile** (`ui/components/PaletteTile.kt`): the identity tile. Hawraa ships no bundled cover
   imagery and fetches none, so identity is a deterministic aurora gradient from the number, with the
   numeral in the UI face. It is 40 dp on the dock row; the full player names the surah instead of
@@ -761,15 +778,30 @@ geometry cannot disagree.
   **accent**, because the sounding layer is the current thing and the name used to be set in the same
   ink as the words under it (plan 18 D95). The frame has its own bar: `zen` and `close` bubbles at the
   start edge, the surah's name beside its ayah marker at the other, marker nearest the edge as in the
-  reader (D92). The frame animates its own size and crossfades its text when the verse or translation
-  changes. A juz track has no featured verse, and so keeps the chrome header (D97).
-- **Zen mode** (plan 16 D87, framed by plan 18 D93/D94): a state of the full player, not a screen. The
-  featured card grows into the space the chrome gives back; header, status, origin, transport, sound
-  rows and options fade and slide out together. Only the verse, the translation currently sounding, the
-  progress bar and a way back remain — and the way back now sits **inside the frame**, in the bar the
-  enter mark used to occupy, drawn as the collapse chevron rather than a second `close` (a `close` that
-  means two different things is two bugs). The bar stays pinned while the verse scrolls under it, so a
-  verse taller than the phone is reachable and a short one stays centred. Every transition is gated by
+  reader (D92). The frame animates its own **size** with `animateContentSize` and **crossfades** its text
+  with an `AnimatedContent` that carries no competing `SizeTransform` (plan 19 D98, superseding plan 16
+  D86) — one height owner, so a verse swap settles instead of glitching — and its bar **crossfades** the
+  enter/exit icons rather than cutting them (D104). The verse reads from the **top** in both modes (D103),
+  and the card's height is a single **explicit animated value** (D105), not `animateContentSize` — one
+  height owner, so a verse swap settles instead of glitching. A juz track has no featured verse, and so
+  keeps the chrome header (D97).
+- **Zen mode** (plan 16 D87, framed by plan 18 D93/D94, re-timed by plan 19 D102/D103/D104/D105/D106): a state
+  of the full player, not a screen. The featured card grows into the space the chrome gives back; header,
+  status, origin, transport, sound rows and options fade, slide **and shrink their own height**
+  (`shrinkVertically`/`expandVertically`) together on `OceanSwellEasing`, all matched to the **same 420 ms**
+  as the grow so the whole thing is one motion (D105/D106). The chrome's height must animate, not just its
+  opacity: a fading-but-still-laid-out chrome holds the card's `weight` slot fixed until it is removed, then
+  snaps, and the card can only crawl-then-jump behind it. Only the verse, the
+  translation currently sounding, the progress bar and a way back remain — and the way back now sits
+  **inside the frame**, in the bar the enter mark used to occupy, drawn as the collapse chevron rather than
+  a second `close` (a `close` that means two different things is two bugs). The grow is smooth because the
+  card is sized by one `animateFloatAsState` height (D105): `weight(1f, fill=true)` only **reserves the
+  slot** so the scrubber is pinned and rides the card's bottom (it is no longer pushed off-screen), the
+  glass is measured against the animating height, and the verse reads from the **top** (D103) so it never
+  snaps to a centred full-screen position mid-grow. A `slotHeightPx > 0f` guard holds the natural height on
+  the first zen frame (the `weight`'d box is measured only after the flip) so the card never collapses to
+  zero (D106). The verse scrolls under the pinned bar (bounded by the
+  content's `weight`, so a scrollable is never measured with infinite height). Every transition is gated by
   `useMotionEnabled()`.
 - **LevelSliderRow / GainSliderRow** (`ui/components/player/PlayerParts.kt`): the sound controls.
   Both draw the `WaveSlider` track; the level row is a 0…100 percentage (volume, ambient bed), the
