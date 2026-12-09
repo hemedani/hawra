@@ -4,9 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hawraa.quran.data.local.ReadingSessionDao
+import ir.hawraa.quran.data.local.toSummary
 import ir.hawraa.quran.data.quran.QuranContentRepository
 import ir.hawraa.quran.domain.session.SessionStats
-import ir.hawraa.quran.ui.screens.history.toSummary
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted

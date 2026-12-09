@@ -412,4 +412,46 @@
     <string name="reader_layout_create_new">Create new layout</string>
     <string name="audio_not_saved_title">Audio not saved</string>
     <string name="audio_not_saved_body">Playback continues, but it will be fetched again next time.</string>
+
+    <!-- Round 11: manual patterns, the reader's seal, and history context. -->
+    <string name="editor_description">Description (optional)</string>
+    <string name="editor_mode">Recitation mode</string>
+    <string name="editor_mode_auto">Automatic</string>
+    <string name="editor_mode_manual">Manual</string>
+    <string name="editor_manual_hint">In manual mode nothing plays by itself: you recite, bring the guide line to the verse you reached, and tap “Read up to here” to record it in history.</string>
+    <string name="preset_mode_auto">Automatic pattern</string>
+    <string name="preset_mode_manual">Manual pattern</string>
+    <string name="preset_manual_summary">Manual recitation; no playback recipe</string>
+    <string name="reader_mark_action">Read up to here</string>
+    <string name="reader_mark_done">Marked</string>
+    <string name="reader_mark_close">Close</string>
+    <string name="reader_mark_hint">Tap the tab beside the line wherever you reach.</string>
+    <string name="history_segment_all">All</string>
+    <string name="history_segment_reading">Reading</string>
+    <string name="history_row_marked">Read up to here</string>
+    <string name="history_row_manual">Manual</string>
+    <string name="history_detail_title">Session details</string>
+    <string name="history_detail_pattern">Pattern</string>
+    <string name="history_detail_mode">Mode</string>
+    <string name="history_detail_range">Verse range</string>
+    <string name="history_detail_listened">Listening time</string>
+    <string name="history_detail_speed">Speed</string>
+    <string name="history_detail_reciter">Reciter</string>
+    <string name="history_detail_ambience">Ambience</string>
+    <string name="history_detail_volume">Volume</string>
+    <string name="history_detail_enhancer">Enhancer</string>
+    <string name="history_detail_marks">Marks</string>
+    <string name="history_detail_status">Status</string>
+    <string name="history_status_marked">Completed with your mark</string>
+    <string name="history_status_completed">Read to the end</string>
+    <string name="history_status_partial">Interrupted</string>
+    <string name="history_resume">Resume from here</string>
+    <string name="history_replay">Replay this session</string>
+    <string name="history_delete">Delete this session</string>
+    <string name="history_ambience_off">Off</string>
+    <string name="history_enhancer_off">Off</string>
+    <string name="history_no_conditions">No special settings</string>
+
+    <string name="history_enhancer_bass">bass</string>
+    <string name="history_enhancer_treble">treble</string>
 </resources>

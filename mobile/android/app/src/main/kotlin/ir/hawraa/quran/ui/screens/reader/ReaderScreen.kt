@@ -10,7 +10,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -125,6 +127,7 @@ import ir.hawraa.quran.ui.theme.LocalQuranColors
 import ir.hawraa.quran.ui.theme.useMotionEnabled
 import ir.hawraa.quran.ui.theme.withReadingSettings
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -190,6 +193,9 @@ fun ReaderScreen(
             onPlayPause = viewModel::onPlayPause,
             onPlayElement = viewModel::onPlayElement,
             onPlayPreset = viewModel::onPlayPreset,
+            onStartManualPreset = viewModel::onStartManualPreset,
+            onMarkReadUpTo = viewModel::onMarkReadUpTo,
+            onCloseManualPreset = viewModel::onCloseManualPreset,
             progressFraction = viewModel::progressFraction,
             onDownloadPage = viewModel::downloadCurrentPage,
             onSetLayout = viewModel::setLayoutPreset,
@@ -219,6 +225,12 @@ internal fun ReaderContent(
     onPlayPause: (Pair<Int, Int>?, Int) -> Unit = { _, _ -> },
     onPlayElement: (VerseElement) -> Unit = {},
     onPlayPreset: (String, Pair<Int, Int>) -> Unit = { _, _ -> },
+    /** A manual pattern: open the session at this verse; nothing starts playing (D112). */
+    onStartManualPreset: (String, Pair<Int, Int>) -> Unit = { _, _ -> },
+    /** The verse the manual pattern's rule is crossing — the only honest "read up to here". */
+    onMarkReadUpTo: (Int, Int) -> Unit = { _, _ -> },
+    /** Ends a manual session. The bar's close button is the only affordance that does. */
+    onCloseManualPreset: () -> Unit = {},
     progressFraction: () -> Float = { -1f },
     onDownloadPage: () -> Unit = {},
     onSetLayout: (String?) -> Unit = {},
@@ -261,6 +273,16 @@ internal fun ReaderContent(
     // The atlas (round 5, D54): one thumb on a map of the whole book.
     var moveSheetOpen by remember { mutableStateOf(false) }
 
+    // The seal's confirmation (D113): a stamp lands, then the seal returns to "mark" — the flash is
+    // driven by the view model's mark counter so a recomposition cannot replay an old one.
+    var markFlash by remember { mutableStateOf(false) }
+    LaunchedEffect(state.recitation.markCount) {
+        if (state.recitation.markCount == 0) return@LaunchedEffect
+        markFlash = true
+        delay(MARK_FLASH_MS)
+        markFlash = false
+    }
+
         val visiblePageNumber by remember(items) {
             derivedStateOf {
                 items.getOrNull(listState.firstVisibleItemIndex)?.page ?: 0
@@ -284,12 +306,21 @@ internal fun ReaderContent(
             }
         }
 
-        // Restore "continue reading" once: scroll to the first item of the stored page.
+        // Restore "continue reading" once: scroll to the first item of the stored page — or to the
+        // verse a history resume named (D117), which is more precise than its page.
         var restored by remember(items) { mutableStateOf(false) }
-        LaunchedEffect(items, state.startPageIndex) {
+        LaunchedEffect(items, state.startPageIndex, state.focusVerse) {
             if (restored || items.isEmpty()) return@LaunchedEffect
-            val page = state.pages.getOrNull(state.startPageIndex)?.page
-            val index = page?.let { ReaderItems.indexOfPage(items, it) } ?: -1
+            val focus = state.focusVerse
+            val verseIndex = focus?.let { (surah, ayah) ->
+                ReaderItems.indexOfVerse(items, surah, ayah)
+            } ?: -1
+            val index = if (verseIndex >= 0) {
+                verseIndex
+            } else {
+                val page = state.pages.getOrNull(state.startPageIndex)?.page
+                page?.let { ReaderItems.indexOfPage(items, it) } ?: -1
+            }
             if (index > 0) listState.scrollToItem(index)
             restored = true
         }
@@ -470,7 +501,11 @@ internal fun ReaderContent(
                                                 layoutSheetOpen = false
                                             },
                                         )
-                                        state.recitation.presets.forEach { preset ->
+                                        // A manual pattern has no layers, so it can never arrange the
+                                        // page; offering it here would blank the translations (D112).
+                                        state.recitation.presets
+                                            .filterNot { it.mode.isManual }
+                                            .forEach { preset ->
                                             LayoutRow(
                                                 label = preset.nameFa.ifBlank { preset.clientId },
                                                 caption = if (preset.stepCount > 0) {
@@ -493,8 +528,7 @@ internal fun ReaderContent(
                                             caption = "+",
                                             selected = false,
                                             onClick = { createLayoutOpen = true },
-                                        )
-                                    }
+                                        )                                    }
                                 }
                             }
                         }
@@ -582,12 +616,23 @@ internal fun ReaderContent(
                                         SelectionPreset(
                                             key = preset.clientId,
                                             label = preset.nameFa.ifBlank { preset.clientId },
+                                            mode = preset.mode,
                                             onClick = {
-                                                onSetLayout(preset.clientId)
-                                                onPlayPreset(
-                                                    preset.clientId,
-                                                    active.surah to active.ayah,
-                                                )
+                                                if (preset.mode.isManual) {
+                                                    // A manual pattern is a session, not a recipe: it
+                                                    // does not become the page layout (it has no
+                                                    // layers), and nothing starts playing (D112).
+                                                    onStartManualPreset(
+                                                        preset.clientId,
+                                                        active.surah to active.ayah,
+                                                    )
+                                                } else {
+                                                    onSetLayout(preset.clientId)
+                                                    onPlayPreset(
+                                                        preset.clientId,
+                                                        active.surah to active.ayah,
+                                                    )
+                                                }
                                             },
                                         ),
                                     )
@@ -614,6 +659,42 @@ internal fun ReaderContent(
                                     .onGloballyPositioned { boxHeight = it.size.height },
                             )
                         }
+                    }
+
+                    // ---- the manual pattern's ruler (D120) ----
+                    // A hairline held at the middle of the screen and a glass tab at the physical
+                    // right edge: the reader scrolls until the verse they finished sits on the
+                    // line, then taps. It leaves only when its own close button is tapped — a play
+                    // or pause tap must never take it away, which is what the old seal did.
+                    AnimatedVisibility(
+                        visible = state.recitation.manualPresetActive,
+                        // A small slide, not a full-width one: the bar spans the screen but its
+                        // content sits at the edge, so a `it / 4` travel would fling the rule
+                        // across the page. It only needs to read as "arriving from the rim".
+                        enter = if (motion) {
+                            fadeIn() + slideInHorizontally { it / 20 }
+                        } else {
+                            EnterTransition.None
+                        },
+                        exit = if (motion) {
+                            fadeOut() + slideOutHorizontally { it / 20 }
+                        } else {
+                            ExitTransition.None
+                        },
+                        modifier = Modifier.align(Alignment.Center),
+                    ) {
+                        val ruleY = constraints.maxHeight / 2f
+                        ReadUpToBar(
+                            marked = markFlash,
+                            onMark = {
+                                // The target is a *position*: whatever verse the rule is crossing
+                                // now. Playback state is deliberately not consulted (D120).
+                                verseAtRule(items, listState, ruleY)?.let { verse ->
+                                    onMarkReadUpTo(verse.verse.surah, verse.verse.ayah)
+                                }
+                            },
+                            onClose = onCloseManualPreset,
+                        )
                     }
                 }
             },
@@ -710,6 +791,34 @@ private fun visibleRange(state: androidx.compose.foundation.lazy.LazyListState):
     val info = state.layoutInfo.visibleItemsInfo
     if (info.isEmpty()) return IntRange.EMPTY
     return info.first().index..info.last().index
+}
+
+/**
+ * The verse the manual pattern's rule is crossing, at [y] in the scroll's own coordinates.
+ *
+ * The rule is a fixed line at the middle of the screen and the page moves under it, so the target
+ * is a **position**, never a playback fact (D120). When the line lands on furniture — a surah
+ * plate, a juz band, the basmala — the nearest verse wins, so a tap always names a verse instead
+ * of quietly doing nothing.
+ */
+private fun verseAtRule(
+    items: List<ReaderItem>,
+    state: androidx.compose.foundation.lazy.LazyListState,
+    y: Float,
+): VerseItem? {
+    val visible = state.layoutInfo.visibleItemsInfo
+    val crossed = visible
+        .firstOrNull { y >= it.offset && y < it.offset + it.size }
+        ?.let { items.getOrNull(it.index) as? VerseItem }
+    if (crossed != null) return crossed
+    return visible
+        .mapNotNull { info ->
+            val verse = items.getOrNull(info.index) as? VerseItem ?: return@mapNotNull null
+            val centre = info.offset + info.size / 2f
+            verse to kotlin.math.abs(centre - y)
+        }
+        .minByOrNull { it.second }
+        ?.first
 }
 
 /** One translation/commentary row inside the verse's single layers frame (round 8, D72). */
@@ -1156,3 +1265,6 @@ private fun ReaderMessage(text: String) {
         )
     }
 }
+
+/** How long the seal says "marked" before it invites the next mark. */
+private const val MARK_FLASH_MS = 1_600L

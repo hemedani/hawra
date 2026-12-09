@@ -40,10 +40,15 @@ object Routes {
     /**
      * The reader takes the page **index** (0-based) to open on, so "continue reading" can
      * land on the right page without a second source of truth.
+     *
+     * A history row also knows the *verse* it stopped at (round 11, D117): resuming a session
+     * must land on the verse, not merely somewhere on its page, so `surah`/`ayah` are optional
+     * and absent means "just open the page".
      */
-    const val READER = "reader?page={page}"
+    const val READER = "reader?page={page}&surah={surah}&ayah={ayah}"
 
-    fun reader(pageIndex: Int = 0): String = "reader?page=$pageIndex"
+    fun reader(pageIndex: Int = 0, surah: Int? = null, ayah: Int? = null): String =
+        "reader?page=$pageIndex&surah=${surah ?: -1}&ayah=${ayah ?: -1}"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
 
@@ -94,6 +99,14 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                     type = NavType.IntType
                     defaultValue = 0
                 },
+                navArgument("surah") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                },
+                navArgument("ayah") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                },
             ),
         ) {
             ReaderScreen(
@@ -101,7 +114,14 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
             )
         }
         composable(Routes.HISTORY) {
-            HistoryScreen()
+            HistoryScreen(
+                onOpenReader = { page, surah, ayah ->
+                    // A new reading of the same place: the old row stays history (D117).
+                    navController.navigate(Routes.reader(page, surah, ayah)) {
+                        launchSingleTop = true
+                    }
+                },
+            )
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(

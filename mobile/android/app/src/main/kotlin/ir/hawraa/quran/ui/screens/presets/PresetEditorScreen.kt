@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hawraa.quran.R
+import ir.hawraa.quran.domain.preset.PresetMode
 import ir.hawraa.quran.domain.preset.PresetStep
 import ir.hawraa.quran.domain.preset.PresetStepKind
 import ir.hawraa.quran.domain.quran.toPersianDigits
@@ -46,6 +47,7 @@ import ir.hawraa.quran.ui.appLocale
 import ir.hawraa.quran.ui.components.BubbleButton
 import ir.hawraa.quran.ui.components.GlassChip
 import ir.hawraa.quran.ui.components.GlassHeader
+import ir.hawraa.quran.ui.components.GlassSegments
 import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.components.LocalShellInsets
@@ -76,6 +78,8 @@ fun PresetEditorScreen(
         state = state,
         onBack = onBack,
         onName = viewModel::onName,
+        onDescription = viewModel::onDescription,
+        onMode = viewModel::onMode,
         onAddStep = viewModel::addStep,
         onRemoveStep = viewModel::removeStep,
         onChangeRepeat = viewModel::changeRepeat,
@@ -97,6 +101,8 @@ internal fun PresetEditorContent(
     state: PresetEditorUiState,
     onBack: () -> Unit,
     onName: (String) -> Unit = {},
+    onDescription: (String) -> Unit = {},
+    onMode: (PresetMode) -> Unit = {},
     onAddStep: (EditorStep) -> Unit = {},
     onRemoveStep: (Int) -> Unit = {},
     onChangeRepeat: (Int, Int) -> Unit = { _, _ -> },
@@ -134,6 +140,8 @@ internal fun PresetEditorContent(
         PresetEditorBody(
             state = state,
             onName = onName,
+            onDescription = onDescription,
+            onMode = onMode,
             onAddStep = onAddStep,
             onRemoveStep = onRemoveStep,
             onChangeRepeat = onChangeRepeat,
@@ -169,6 +177,8 @@ internal fun PresetEditorContent(
 internal fun PresetEditorBody(
     state: PresetEditorUiState,
     onName: (String) -> Unit = {},
+    onDescription: (String) -> Unit = {},
+    onMode: (PresetMode) -> Unit = {},
     onAddStep: (EditorStep) -> Unit = {},
     onRemoveStep: (Int) -> Unit = {},
     onChangeRepeat: (Int, Int) -> Unit = { _, _ -> },
@@ -192,63 +202,106 @@ internal fun PresetEditorBody(
             onValueChange = onName,
             label = { Text(stringResource(R.string.editor_name)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth().testTag("editor_name"),
         )
 
+        Spacer(Modifier.height(geometry.spacing.sm))
+        OutlinedTextField(
+            value = state.description,
+            onValueChange = onDescription,
+            label = { Text(stringResource(R.string.editor_description)) },
+            minLines = 2,
+            maxLines = 3,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            modifier = Modifier.fillMaxWidth().testTag("editor_description"),
+        )
+
+        // The mode is a choice, not a filter: automatic runs a recipe, manual records the
+        // reader's own recitation (D111). It sits above everything else because it changes what
+        // the rest of this form even is.
         Spacer(Modifier.height(geometry.spacing.lg))
         Text(
-            text = stringResource(R.string.editor_hint),
+            text = stringResource(R.string.editor_mode),
             style = MaterialTheme.typography.labelSmall,
             color = glass.textTertiary,
         )
+        Spacer(Modifier.height(geometry.spacing.xs))
+        GlassSegments(
+            options = PresetMode.entries,
+            selected = state.mode,
+            onSelect = onMode,
+            label = { mode ->
+                stringResource(
+                    if (mode.isManual) R.string.editor_mode_manual else R.string.editor_mode_auto,
+                )
+            },
+            testTagOf = { mode -> "editor_mode_${mode.wire}" },
+            modifier = Modifier.testTag("editor_mode"),
+        )
 
-        Spacer(Modifier.height(geometry.spacing.md))
-        if (state.steps.isEmpty()) {
+        Spacer(Modifier.height(geometry.spacing.lg))
+        if (state.mode.isManual) {
             Text(
-                text = stringResource(R.string.editor_no_steps),
+                text = stringResource(R.string.editor_manual_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = glass.textSecondary,
+                modifier = Modifier.testTag("editor_manual_hint"),
             )
         } else {
-            state.steps.forEachIndexed { index, step ->
-                StepRow(
-                    index = index,
-                    step = step,
-                    persian = persian,
-                    state = state,
-                    onChangeRepeat = { delta -> onChangeRepeat(index, delta) },
-                    onChangeKey = { key -> onChangeKey(index, key) },
-                    onChangeReciter = { key -> onChangeReciter(index, key) },
-                    onChangeAudio = { key -> onChangeAudio(index, key) },
-                    onTogglePause = { onTogglePauseFromVerse(index) },
-                    onChangeGap = { delta -> onChangeGap(index, delta) },
-                    onDownloadPack = onDownloadPack,
-                    onRemove = { onRemoveStep(index) },
-                )
-                Spacer(Modifier.height(geometry.spacing.sm))
-            }
-        }
+            Text(
+                text = stringResource(R.string.editor_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = glass.textTertiary,
+            )
 
-        Spacer(Modifier.height(geometry.spacing.md))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
-        ) {
-            EditorStep.entries.forEach { option ->
-                GlassChip(
-                    label = stringResource(
-                        when (option) {
-                            EditorStep.AYAH -> R.string.editor_add_ayah
-                            EditorStep.TRANSLATION -> R.string.editor_add_translation
-                            EditorStep.TAFSIR -> R.string.editor_add_tafsir
-                            EditorStep.SILENCE -> R.string.editor_add_silence
-                        },
-                    ),
-                    selected = false,
-                    onClick = { onAddStep(option) },
-                    modifier = Modifier.testTag("editor_add_${option.name}"),
+            Spacer(Modifier.height(geometry.spacing.md))
+            if (state.steps.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.editor_no_steps),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = glass.textSecondary,
                 )
+            } else {
+                state.steps.forEachIndexed { index, step ->
+                    StepRow(
+                        index = index,
+                        step = step,
+                        persian = persian,
+                        state = state,
+                        onChangeRepeat = { delta -> onChangeRepeat(index, delta) },
+                        onChangeKey = { key -> onChangeKey(index, key) },
+                        onChangeReciter = { key -> onChangeReciter(index, key) },
+                        onChangeAudio = { key -> onChangeAudio(index, key) },
+                        onTogglePause = { onTogglePauseFromVerse(index) },
+                        onChangeGap = { delta -> onChangeGap(index, delta) },
+                        onDownloadPack = onDownloadPack,
+                        onRemove = { onRemoveStep(index) },
+                    )
+                    Spacer(Modifier.height(geometry.spacing.sm))
+                }
+            }
+
+            Spacer(Modifier.height(geometry.spacing.md))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+            ) {
+                EditorStep.entries.forEach { option ->
+                    GlassChip(
+                        label = stringResource(
+                            when (option) {
+                                EditorStep.AYAH -> R.string.editor_add_ayah
+                                EditorStep.TRANSLATION -> R.string.editor_add_translation
+                                EditorStep.TAFSIR -> R.string.editor_add_tafsir
+                                EditorStep.SILENCE -> R.string.editor_add_silence
+                            },
+                        ),
+                        selected = false,
+                        onClick = { onAddStep(option) },
+                        modifier = Modifier.testTag("editor_add_${option.name}"),
+                    )
+                }
             }
         }
 

@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -192,6 +194,18 @@ private fun PresetCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
+                // The mode mark leads the name: a manual preset is not a recipe, and the list
+                // must say so before the reader opens it (D118).
+                Icon(
+                    imageVector = ICON_GLYPHS.getValue(if (preset.mode.isManual) "recite" else "presetAuto"),
+                    contentDescription = stringResource(
+                        if (preset.mode.isManual) R.string.preset_mode_manual else R.string.preset_mode_auto,
+                    ),
+                    tint = glass.accent,
+                    modifier = Modifier
+                        .padding(end = geometry.spacing.xs)
+                        .size(geometry.icons.sm),
+                )
                 Text(
                     text = preset.name,
                     style = MaterialTheme.typography.titleMedium,
@@ -209,13 +223,23 @@ private fun PresetCard(
 
             Spacer(Modifier.height(geometry.spacing.xs))
             Text(
-                text = recipeSummary(preset.steps, persian),
+                text = if (preset.mode.isManual) {
+                    preset.description?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.preset_manual_summary)
+                } else {
+                    recipeSummary(preset.steps, persian)
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = glass.textSecondary,
             )
 
-            Spacer(Modifier.height(geometry.spacing.md))
-            CoverageBlock(coverage = coverage, persian = persian)
+            // Coverage answers "how much of the Quran have I heard with this recipe" — a question
+            // a manual pattern does not ask, because it plays no recipe. Its card ends at the
+            // description instead of showing a permanently empty bar.
+            if (!preset.mode.isManual) {
+                Spacer(Modifier.height(geometry.spacing.md))
+                CoverageBlock(coverage = coverage, persian = persian)
+            }
 
             Spacer(Modifier.height(geometry.spacing.sm))
             Row(

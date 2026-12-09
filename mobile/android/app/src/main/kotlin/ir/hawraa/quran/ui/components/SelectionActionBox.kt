@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ir.hawraa.quran.domain.preset.PresetMode
 import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
@@ -44,10 +45,15 @@ data class SelectionAction(
  * Tapping plays **immediately** from the selected verse: the box only exists while something is
  * selected, so the reader has already named the verse and does not need a second confirmation.
  * The label is the preset's own name, so the pill says exactly which recipe will sound.
+ *
+ * [mode] decides the mark on the pill and what a tap means (round 11, D118): an automatic preset
+ * starts its recipe, a manual one opens a self-paced session and offers the seal — so the two must
+ * never look alike in the same row.
  */
 data class SelectionPreset(
     val key: String,
     val label: String,
+    val mode: PresetMode = PresetMode.AUTOMATIC,
     val onClick: () -> Unit,
 )
 
@@ -99,6 +105,7 @@ fun SelectionActionBox(
             presets.forEach { preset ->
                 PresetPlayPill(
                     label = preset.label,
+                    mode = preset.mode,
                     onClick = preset.onClick,
                     modifier = Modifier.testTag("selection-preset-${preset.key}"),
                 )
@@ -118,14 +125,17 @@ fun SelectionActionBox(
 }
 
 /**
- * A preset as a tappable pill: a play triangle, then the preset's name.
+ * A preset as a tappable pill: its mode's mark, then the preset's name.
  *
  * Deliberately *not* a [GlassChip] — a chip is a filter, and this is an action ("play now with
- * this recipe"). The play glyph and the label together say what a tap will do.
+ * this recipe", or "recite with this pattern"). The mark and the label together say what a tap
+ * will do: `preset` (a saved recipe carrying its play) for automatic, `recite` (a check landing on
+ * a seal) for manual.
  */
 @Composable
 private fun PresetPlayPill(
     label: String,
+    mode: PresetMode,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -145,7 +155,7 @@ private fun PresetPlayPill(
         horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
     ) {
         Icon(
-            imageVector = TransportIcons.Play,
+            imageVector = ICON_GLYPHS.getValue(if (mode.isManual) "recite" else "presetAuto"),
             contentDescription = null,
             tint = glass.accent,
             modifier = Modifier.size(geometry.icons.xs),

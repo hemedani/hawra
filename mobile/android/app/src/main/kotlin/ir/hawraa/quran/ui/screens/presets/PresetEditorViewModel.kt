@@ -11,6 +11,7 @@ import ir.hawraa.quran.data.quran.RecitationRepository
 import ir.hawraa.quran.data.repository.PresetRepository
 import ir.hawraa.quran.domain.media.MediaContentType
 import ir.hawraa.quran.domain.preset.Preset
+import ir.hawraa.quran.domain.preset.PresetMode
 import ir.hawraa.quran.domain.preset.PresetStep
 import ir.hawraa.quran.domain.preset.PresetStepKind
 import ir.hawraa.quran.domain.quran.ContentLayer
@@ -38,6 +39,9 @@ data class EditorChoice(
 
 data class PresetEditorUiState(
     val name: String = "",
+    val description: String = "",
+    /** Automatic (a recipe) or manual (the reader recites and marks). */
+    val mode: PresetMode = PresetMode.AUTOMATIC,
     val steps: List<PresetStep> = emptyList(),
     val isNew: Boolean = true,
     val loading: Boolean = true,
@@ -60,9 +64,14 @@ data class PresetEditorUiState(
     /** A pack install/remove failed — the screen shows a generic, localized line, not the raw error. */
     val packFailed: Boolean = false,
 ) {
-    /** A preset with no name or no playable step cannot recite anything, so saving is blocked. */
+    /**
+     * A preset with no name cannot recite anything. A **manual** preset needs no steps — the
+     * reader recites and the app only records — so the recipe requirement applies to automatic
+     * mode alone (D111).
+     */
     val canSave: Boolean
-        get() = !loading && !saving && name.isNotBlank() && steps.any { it.isPlayable }
+        get() = !loading && !saving && name.isNotBlank() &&
+            (mode.isManual || steps.any { it.isPlayable })
 
     val playable: List<PresetStep> get() = steps.filter { it.isPlayable }
 }
@@ -123,6 +132,8 @@ class PresetEditorViewModel @Inject constructor(
                     } else {
                         current.copy(
                             name = preset.name,
+                            description = preset.description.orEmpty(),
+                            mode = preset.mode,
                             steps = preset.steps,
                             isNew = false,
                             loading = false,
@@ -222,6 +233,18 @@ class PresetEditorViewModel @Inject constructor(
 
     fun onName(value: String) = _state.update { it.copy(name = value) }
 
+    /** The optional note under the name; a manual preset's only content besides its name. */
+    fun onDescription(value: String) = _state.update {
+        it.copy(description = value.take(MAX_DESCRIPTION))
+    }
+
+    /**
+     * Switches the pattern's mode. The step list is **kept** when moving to manual: the reader may
+     * be trying the other mode, and throwing away a recipe they wrote would make the choice
+     * destructive. Playback ignores steps in manual mode, so a kept recipe is never played.
+     */
+    fun onMode(mode: PresetMode) = _state.update { it.copy(mode = mode) }
+
     /**
      * Appends a step. A spoken step is created with the first bundled key for its kind so the
      * new step is playable immediately — a step that needs a key nobody has is a step that
@@ -293,7 +316,12 @@ class PresetEditorViewModel @Inject constructor(
 
         viewModelScope.launch {
             if (clientId == null) {
-                val created = repository.create(name = current.name.trim(), steps = current.steps)
+                val created = repository.create(
+                    name = current.name.trim(),
+                    steps = current.steps,
+                    description = current.description.trim().ifBlank { null },
+                    mode = current.mode,
+                )
                 _state.update { it.copy(createdClientId = created.clientId) }
             } else {
                 // Read back and edit through the repository, which owns the revision bump and the
@@ -304,6 +332,8 @@ class PresetEditorViewModel @Inject constructor(
                     repository.update(
                         existing.copy(
                             name = current.name.trim().ifBlank { existing.name },
+                            description = current.description.trim().ifBlank { null },
+                            mode = current.mode,
                             steps = current.steps,
                         ),
                     )
@@ -316,5 +346,8 @@ class PresetEditorViewModel @Inject constructor(
     private companion object {
         /** Long enough to hear as a pause, short enough not to feel like a hang. */
         const val DEFAULT_SILENCE_MS = 1_000
+
+        /** A description is a note under a name, not a second screen. */
+        const val MAX_DESCRIPTION = 200
     }
 }

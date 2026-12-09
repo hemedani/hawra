@@ -279,11 +279,52 @@ private val ZenMark: ImageVector = ImageVector.Builder(
     }
 }.build()
 
+/**
+ * The manual pattern's mark (round 11, D118): a check that lands on a **seal**.
+ *
+ * A manual preset does not play a recipe — the reader recites and says where they got to. So its
+ * mark is not a play triangle: it is the reader's own stroke, ending in the small solid khatam that
+ * means "this point is marked". Paired with `preset` (a saved recipe carrying its play) it gives the
+ * two modes two marks that cannot be confused at 13 dp.
+ *
+ * Two parts only, and the check's vertex sits at 9.6 so the filled knot at the tip has 2 dp of air
+ * from the stroke that arrives at it.
+ */
+private val ReciteMark: ImageVector = ImageVector.Builder(
+    name = "recite",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).apply {
+    val ink = SolidColor(Color.Black)
+    path(
+        stroke = ink,
+        strokeLineWidth = 1.7f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ) {
+        moveTo(4.4f, 13.2f)
+        lineTo(9.4f, 18f)
+        lineTo(17.2f, 8.2f)
+    }
+    // The seal: a filled khatam at the point the stroke reached.
+    path(fill = ink) {
+        moveTo(18.6f, 4.4f)
+        lineTo(20.9f, 6.7f)
+        lineTo(18.6f, 9f)
+        lineTo(16.3f, 6.7f)
+        close()
+    }
+}.build()
+
 val ICON_GLYPHS: Map<String, ImageVector> = mapOf(
     "play" to Icons.Rounded.PlayArrow,
     "pause" to Icons.Rounded.Pause,
     "playUntil" to PlayUntilMark,
     "preset" to PresetMark,
+    "presetAuto" to PresetMark,
+    "recite" to ReciteMark,
     "next" to Icons.Rounded.SkipNext,
     "previous" to Icons.Rounded.SkipPrevious,
     "forward30" to Icons.Rounded.Forward30,

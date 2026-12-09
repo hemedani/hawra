@@ -420,4 +420,46 @@
     <string name="reader_layout_create_new">ساخت چیدمان جدید</string>
     <string name="audio_not_saved_title">فایل صوتی ذخیره نشد</string>
     <string name="audio_not_saved_body">پخش ادامه دارد، اما دفعۀ بعد باید دوباره دریافت شود.</string>
+
+    <!-- Round 11: manual patterns, the reader's seal, and history context. -->
+    <string name="editor_description">توضیح (اختیاری)</string>
+    <string name="editor_mode">شیوهٔ تلاوت</string>
+    <string name="editor_mode_auto">خودکار</string>
+    <string name="editor_mode_manual">دستی</string>
+    <string name="editor_manual_hint">در حالت دستی چیزی خودکار پخش نمی‌شود: خودتان تلاوت می‌کنید و هرجا رسیدید، خطِ نشانه را روی آن آیه می‌آورید و دکمهٔ «تا اینجا خواندم» را می‌زنید تا آن نقطه در تاریخ ثبت شود.</string>
+    <string name="preset_mode_auto">الگوی خودکار</string>
+    <string name="preset_mode_manual">الگوی دستی</string>
+    <string name="preset_manual_summary">تلاوت دستی؛ بدون الگوی پخش</string>
+    <string name="reader_mark_action">تا اینجا خواندم</string>
+    <string name="reader_mark_done">ثبت شد</string>
+    <string name="reader_mark_close">بستن</string>
+    <string name="reader_mark_hint">هرجا رسیدید، دکمهٔ کنار خط را بزنید.</string>
+    <string name="history_segment_all">همه</string>
+    <string name="history_segment_reading">خواندن</string>
+    <string name="history_row_marked">تا اینجا خوانده شد</string>
+    <string name="history_row_manual">دستی</string>
+    <string name="history_detail_title">جزئیات نشست</string>
+    <string name="history_detail_pattern">الگو</string>
+    <string name="history_detail_mode">شیوه</string>
+    <string name="history_detail_range">از آیه تا آیه</string>
+    <string name="history_detail_listened">زمان شنیدن</string>
+    <string name="history_detail_speed">سرعت</string>
+    <string name="history_detail_reciter">قاری</string>
+    <string name="history_detail_ambience">صدای محیط</string>
+    <string name="history_detail_volume">صدا</string>
+    <string name="history_detail_enhancer">بهبود صدا</string>
+    <string name="history_detail_marks">نشانه‌ها</string>
+    <string name="history_detail_status">وضعیت</string>
+    <string name="history_status_marked">با مهر شما کامل شد</string>
+    <string name="history_status_completed">تا پایان خوانده شد</string>
+    <string name="history_status_partial">نیمه‌کاره</string>
+    <string name="history_resume">ادامه از همین‌جا</string>
+    <string name="history_replay">از آغاز همین نشست</string>
+    <string name="history_delete">حذف این نشست</string>
+    <string name="history_ambience_off">خاموش</string>
+    <string name="history_enhancer_off">خاموش</string>
+    <string name="history_no_conditions">بدون تنظیم ویژه</string>
+
+    <string name="history_enhancer_bass">باس</string>
+    <string name="history_enhancer_treble">زیر</string>
 </resources>

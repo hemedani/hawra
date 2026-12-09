@@ -31,6 +31,7 @@ import ir.hawraa.quran.data.repository.SettingsRepository
 import ir.hawraa.quran.di.ApplicationScope
 import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.domain.audio.AudioEffectsState
+import ir.hawraa.quran.domain.audio.PlaybackConditions
 import ir.hawraa.quran.domain.download.DownloadScope
 import ir.hawraa.quran.domain.download.EditionGranularity
 import ir.hawraa.quran.domain.download.LocalAudioSource
@@ -39,6 +40,7 @@ import ir.hawraa.quran.domain.media.MediaContentType
 import ir.hawraa.quran.domain.preset.PageLayer
 import ir.hawraa.quran.domain.preset.PageLayerKind
 import ir.hawraa.quran.domain.preset.Preset
+import ir.hawraa.quran.domain.preset.PresetMode
 import ir.hawraa.quran.domain.preset.PresetCue
 import ir.hawraa.quran.domain.preset.PresetEventKind
 import ir.hawraa.quran.domain.preset.PresetSequence
@@ -144,6 +146,16 @@ data class RecitationUiState(
      * alternative is a reader who believes their own server delivered audio it never saw.
      */
     val origin: AudioOrigin? = null,
+    /**
+     * A **manual** pattern is open (D112): the run is loaded but not playing, and the reader's
+     * seal is offered on the page's edge. False for automatic presets and plain recitation.
+     */
+    val manualPresetActive: Boolean = false,
+    /**
+     * Counts the reader's seals. The screen flashes its confirmation when this changes, so the
+     * feedback needs no timer or extra state in the view model.
+     */
+    val markCount: Int = 0,
 ) {
     fun reciterName(persian: Boolean): String =
         if (persian) reciterNameFa.ifBlank { reciterNameEn } else reciterNameEn.ifBlank { reciterNameFa }
@@ -158,6 +170,8 @@ data class PresetOption(
     val isDefault: Boolean,
     /** Number of steps, shown as a badge so an empty preset is visible before it is played. */
     val stepCount: Int,
+    /** Which mark the picker draws and what a tap means (D118). */
+    val mode: PresetMode = PresetMode.AUTOMATIC,
 )
 
 /** A reciter the full-screen player can switch to: identity plus both scripts. */
@@ -179,6 +193,13 @@ data class ReaderUiState(
     val recitation: RecitationUiState = RecitationUiState(),
     /** 0-based page index to open on (set by "continue reading"). */
     val startPageIndex: Int = 0,
+    /**
+     * The verse to scroll to once the content is ready, as `surah to ayah` (round 11, D117).
+     *
+     * A history resume knows the verse, not just the page, so opening on the page alone would
+     * leave the reader hunting for the line the row is about. Null for a plain open.
+     */
+    val focusVerse: Pair<Int, Int>? = null,
     /** The reciters the player offers to switch between, catalogue order. Empty until loaded. */
     val reciters: List<ReciterChoice> = emptyList(),
     /** The reader's standing reciter key (null = the catalogue default). */
@@ -350,6 +371,16 @@ class ReaderViewModel @Inject constructor(
     private var activeSequence: PresetSequence? = null
 
     /**
+     * The **manual** pattern the reader is reciting with, if any (D120).
+     *
+     * Deliberately not [activePreset]: a manual pattern owns no run. It owns a *sitting* and a
+     * place on the page, so the reader is free to play a verse, a translation, or nothing at all
+     * while it stays open — which is exactly what the previous design got wrong, because a manual
+     * session was modelled as a loaded run and any play tap tore it down.
+     */
+    private var manualPreset: Preset? = null
+
+    /**
      * The page at the top of the screen, as last reported by the scroll.
      *
      * The dock's play button has no verse context — it is chrome, not a tap on a pane — so it
@@ -359,6 +390,19 @@ class ReaderViewModel @Inject constructor(
 
     private val requestedStartPage: Int =
         savedStateHandle.get<Int>("page")?.coerceAtLeast(0) ?: 0
+
+    /**
+     * The verse a history resume asked for, or null for a plain open (D117).
+     *
+     * Both halves must be real verse coordinates: the route defaults them to `-1` so "absent"
+     * and "the first verse" stay distinguishable.
+     */
+    private val requestedFocusVerse: Pair<Int, Int>? =
+        savedStateHandle.get<Int>("surah")
+            ?.takeIf { it > 0 }
+            ?.let { surah ->
+                savedStateHandle.get<Int>("ayah")?.takeIf { it > 0 }?.let { ayah -> surah to ayah }
+            }
 
     init {
         // Seed the built-in presets before anything reads the list (plan 10 MD2). The layout flow
@@ -383,6 +427,7 @@ class ReaderViewModel @Inject constructor(
                         // stale if the bundled page set ever shrinks.
                         startPageIndex = requestedStartPage
                             .coerceIn(0, (content.pages.size - 1).coerceAtLeast(0)),
+                        focusVerse = requestedFocusVerse,
                     )
                 }
                 contentLayers = content.layers
@@ -497,6 +542,7 @@ class ReaderViewModel @Inject constructor(
                                     nameFa = preset.name,
                                     isDefault = preset.isDefault,
                                     stepCount = preset.playableSteps.size,
+                                    mode = preset.mode,
                                 )
                             },
                         ),
@@ -1391,6 +1437,11 @@ class ReaderViewModel @Inject constructor(
         speakArmTts = false
         viewModelScope.launch {
             val full = presetRepository.preset(clientId) ?: return@launch
+            // A manual pattern is a session, not a run: it is loaded paused and the seal is offered.
+            if (full.mode.isManual) {
+                openManualPreset(full, from)
+                return@launch
+            }
             val pages = _state.value.pages
             if (pages.isEmpty()) return@launch
 
@@ -1410,6 +1461,12 @@ class ReaderViewModel @Inject constructor(
 
             // Plain recitation and a preset run must not both hold the engine.
             engine.pause()
+            // A manual session is replaced by the run the reader just chose: its sitting closes
+            // before the new one opens, so one recitation never straddles two rows (D120).
+            if (manualPreset != null) onCloseManualPreset()
+            // The previous pattern's row is closed before a new one opens, so no sitting is left
+            // open behind a run the reader has already replaced.
+            presetSittings.finish(completed = false)
             activePreset = full
             activeSequence = sequence
             adHocRun = false
@@ -1442,6 +1499,7 @@ class ReaderViewModel @Inject constructor(
                     recitation = it.recitation.copy(
                         missingTextKeys = sequence.missingTextKeys,
                         activePresetName = full.name,
+                        manualPresetActive = false,
                         // The dock and sheet name the voice that is actually sounding, which is
                         // the preset's, not necessarily the reader's standing selection.
                         reciterNameFa = voice?.nameFa.orEmpty(),
@@ -1452,12 +1510,133 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Opens a **manual** pattern at [from] (D112).
+     *
+     * Nothing is loaded and nothing is played: a manual pattern is a *sitting* plus a place on the
+     * page, not a run. The reader may then play a verse, a translation, or nothing at all, and the
+     * bar stays where it is. The sitting opens immediately — selecting the pattern is the
+     * deliberate act, unlike an automatic run where pressing play is.
+     */
+    fun onStartManualPreset(clientId: String, from: Pair<Int, Int>? = null) {
+        viewModelScope.launch {
+            val preset = presetRepository.preset(clientId) ?: return@launch
+            if (!preset.mode.isManual) return@launch
+            openManualPreset(preset, from)
+        }
+    }
+
+    /**
+     * "I recited up to here" (D113/D120).
+     *
+     * The target is the verse **the rule is crossing**, which the screen computes from the scroll
+     * position — not the sounding verse. A manual pattern is self-paced: the reader may be
+     * listening to something else, or to nothing, and the line is the only honest statement of
+     * where they stopped.
+     */
+    fun onMarkReadUpTo(surah: Int, ayah: Int) {
+        if (manualPreset == null) return
+        viewModelScope.launch {
+            val marked = presetSittings.markReadUpTo(
+                surah = surah,
+                ayah = ayah,
+                page = verseItemFor(surah, ayah)?.page,
+            )
+            if (marked != null) {
+                _state.update {
+                    it.copy(recitation = it.recitation.copy(markCount = it.recitation.markCount + 1))
+                }
+                markListening()
+            }
+        }
+    }
+
+    /**
+     * Ends the manual session — the bar's close button, and the dock's "plain" chip.
+     *
+     * This is the *only* way a manual session ends early: play, pause, stop, a verse tap and the
+     * end of a run all leave it alone (D120). The sitting closes uncompleted, because a session the
+     * reader walked away from is not a completed recitation; an untouched tail is discarded by the
+     * repository rather than shown as a zero-second row.
+     */
+    fun onCloseManualPreset() {
+        if (manualPreset == null) return
+        manualPreset = null
+        _state.update {
+            it.copy(recitation = it.recitation.copy(manualPresetActive = false))
+        }
+        viewModelScope.launch { presetSittings.finish(completed = false) }
+    }
+
+    private suspend fun openManualPreset(preset: Preset, from: Pair<Int, Int>?) {
+        suppressMini = false
+        // A plain run or seal tap still arming would otherwise hand its queue to the engine after
+        // this pattern took it — two owners of one player, and the loser is what the reader chose.
+        armToken++
+        speakToken++
+        armJob?.cancel()
+        speakArmJob?.cancel()
+        armingPending = false
+        speakArmPending = false
+        speakArmTts = false
+
+        val pages = _state.value.pages
+        val verses = allVerseItems.ifEmpty {
+            pages.flatMap { page -> page.verses.map { VerseItem(page.page, it) } }
+        }
+        val start = from
+            // A manual pattern can also be picked from the dock, which names no verse. The page
+            // on screen is where the reader is, so that is where the session opens — not 1:1.
+            ?: pageByNumber[lastVisiblePage]?.verses?.firstOrNull()?.let { it.surah to it.ayah }
+            ?: verses.firstOrNull()?.let { it.verse.surah to it.verse.ayah }
+            ?: return
+        val speed = engine.state.value.speed
+
+        // An automatic run and a manual session cannot both be open: the reader has just chosen a
+        // different pattern, and two open sittings would split one recitation across two rows.
+        if (activePreset != null) onExitPreset()
+        presetSittings.finish(completed = false)
+
+        // Note what is *not* done here: the plain engine is not paused. A manual pattern owns no
+        // audio, so opening one must not silence a verse the reader is already listening to — that
+        // was only necessary when the pattern had a run of its own (D120).
+        manualPreset = preset
+        val page = verseItemFor(start.first, start.second)?.page
+
+        presetSittings.start(
+            preset = preset,
+            surah = start.first,
+            ayah = start.second,
+            page = page,
+            // No voice is claimed: a manual pattern plays nothing of its own. Whatever the reader
+            // starts afterwards is their standing voice, and the history row must not pretend
+            // otherwise.
+            reciterKey = null,
+            reciterName = null,
+            speed = speed.value,
+            conditions = PlaybackConditions.capture(audioEffects.state.value),
+        )
+        _state.update {
+            it.copy(
+                recitation = it.recitation.copy(
+                    // The dock stays about audio: a manual session has no run of its own, so it
+                    // names no preset there. The bar is its chrome.
+                    manualPresetActive = true,
+                ),
+            )
+        }
+        markListening()
+    }
+
     /** Leaves preset mode and closes the sitting. Plain recitation resumes on the next play. */
     fun onExitPreset() {
         speakToken++
         speakArmJob?.cancel()
         speakArmPending = false
         speakArmTts = false
+        // A manual session has no run to stop, but leaving pattern mode means leaving it too —
+        // the dock's "plain" chip is the second way out of a manual pattern (D120).
+        if (manualPreset != null) onCloseManualPreset()
         if (activePreset == null) return
         presetPlayer.stop()
         activePreset = null
@@ -1472,6 +1651,7 @@ class ReaderViewModel @Inject constructor(
                     activeStep = null,
                     playingElement = null,
                     missingTextKeys = emptySet(),
+                    manualPresetActive = false,
                     // Back to the reader's standing voice now that the preset's is no longer sounding.
                     reciterNameFa = reciter?.nameFa.orEmpty(),
                     reciterNameEn = reciter?.nameEn.orEmpty(),
@@ -1518,6 +1698,9 @@ class ReaderViewModel @Inject constructor(
         }
 
         override fun onFinished() {
+            // Only an automatic run reaches here (a manual pattern owns no run), and an automatic
+            // run that plays to its last cue *is* a completed recitation — the row closes completed,
+            // which is the "a full cycle was completed" rule the automatic mode was built on.
             if (!adHocRun) viewModelScope.launch { presetSittings.finish(completed = true) }
             _state.update {
                 it.copy(
@@ -1568,8 +1751,10 @@ class ReaderViewModel @Inject constructor(
                     isPlaying = playback.isPlaying,
                     failed = playback.failed,
                     buffering = playback.waiting || playback.buffering,
-                    playingVerse = playback.currentAyah,
-                    playingElement = element,
+                    // A loaded-but-not-started run (a manual pattern waiting for the reader) has a
+                    // cue but nothing sounding; claiming it would put a pause seal on a silent verse.
+                    playingVerse = if (playback.isPlaying || playback.audioPrepared) playback.currentAyah else null,
+                    playingElement = if (playback.isPlaying || playback.audioPrepared) element else null,
                     hasQueue = playback.size > 0,
                     activeStep = playback.cue?.kind,
                     activeTextKey = (playback.cue as? PresetCue.Speak)?.textKey,
