@@ -277,6 +277,40 @@ class PresetSequenceTest {
         assertTrue(PresetStep(PresetStepKind.AYAH).isPlayable)
     }
 
+    // ---- the manual pattern (round 11, D111/D112) -------------------------------
+
+    @Test
+    fun a_manual_pattern_plays_one_plain_ayah_and_ignores_any_stored_steps() {
+        // The steps a reader built before switching the pattern to manual are kept in storage
+        // (nothing is destroyed by exploring), but a manual pattern is not a recipe: it must not
+        // start reciting translations the reader never asked for in this mode.
+        val manual = Preset(
+            clientId = "m1",
+            name = "حفظ",
+            steps = listOf(PresetStep.ayah(repeat = 2), PresetStep.translation("ansarian")),
+            mode = ir.hawraa.quran.domain.preset.PresetMode.MANUAL,
+        )
+
+        val sequence = PresetSequenceBuilder.build(preset = manual, verses = listOf(verse(2, 5)))
+
+        assertEquals(1, sequence.cues.size)
+        val cue = sequence.cues.single()
+        assertTrue(cue is PresetCue.Recite)
+        assertEquals(PresetStepKind.AYAH, cue.kind)
+        assertEquals(2, cue.surah)
+        assertEquals(5, cue.ayah)
+        assertEquals(1, cue.repeatCount)
+    }
+
+    @Test
+    fun a_manual_pattern_with_no_steps_is_playable_and_an_automatic_one_with_no_steps_is_not() {
+        val manual = Preset(clientId = "m1", name = "حفظ", mode = ir.hawraa.quran.domain.preset.PresetMode.MANUAL)
+        val automatic = Preset(clientId = "p1", name = "خالی")
+
+        assertTrue(manual.isPlayable)
+        assertTrue(!automatic.isPlayable)
+    }
+
     @Test
     fun sanitize_clamps_repeat_and_gaps_and_drops_impossible_steps() {
         val sanitized = Preset.sanitized(

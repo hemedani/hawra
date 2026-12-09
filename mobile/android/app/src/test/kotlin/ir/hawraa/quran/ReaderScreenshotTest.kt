@@ -409,6 +409,43 @@ class ReaderScreenshotTest {
         capture("reader-shell-idle-en.png")
     }
 
+    /**
+     * The manual pattern's ruler (D120): a glass tab and its close button at the physical right
+     * edge, and a page-ink hairline running from them to the middle of the screen. It must read as
+     * the same glass as the header and the dock, and the rule must be visible on parchment — a
+     * white chrome hairline would vanish on the light page.
+     */
+    @Test
+    fun reader_manual_rule_light() {
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(state = state(ReadingSettings()).withManualRule())
+        }
+        composeRule.onNodeWithTag("reader_mark_tab").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_mark_close").assertIsDisplayed()
+        capture("reader-manual-rule-light.png")
+    }
+
+    @Test
+    fun reader_manual_rule_dark() {
+        stage(theme = ThemeMode.DARK) {
+            ReaderContent(state = state(ReadingSettings()).withManualRule())
+        }
+        composeRule.onNodeWithTag("reader_mark_tab").assertIsDisplayed()
+        capture("reader-manual-rule-dark.png")
+    }
+
+    @Test
+    fun reader_manual_rule_en() {
+        stage(language = AppLanguage.ENGLISH, theme = ThemeMode.LIGHT) {
+            ReaderContent(state = state(ReadingSettings()).withManualRule())
+        }
+        capture("reader-manual-rule-en.png")
+    }
+
+    /** The bar the way the view model publishes it: a manual session is open, nothing is playing. */
+    private fun ReaderUiState.withManualRule(): ReaderUiState =
+        copy(recitation = recitation.copy(manualPresetActive = true))
+
     /** The dock in the dark theme: the fill, border and rim light all invert. */
     @Test
     fun reader_shell_dark() {

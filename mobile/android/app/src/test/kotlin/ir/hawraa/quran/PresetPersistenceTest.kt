@@ -149,7 +149,14 @@ class PresetPersistenceTest {
     @Test
     fun finalizing_closes_the_row_and_further_updates_are_ignored() = runTest {
         sittings.upsert(sittingRow())
-        sittings.finalize("s1", endedAt = t0 + 30_000, activeSec = 30, status = "finalized", now = t0 + 30_000)
+        sittings.finalize(
+            "s1",
+            endedAt = t0 + 30_000,
+            activeSec = 30,
+            status = "finalized",
+            completed = false,
+            now = t0 + 30_000,
+        )
 
         assertNull(sittings.openSitting())
         sittings.updateProgress(

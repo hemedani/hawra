@@ -1,7 +1,9 @@
 package ir.hawraa.quran
 
+import ir.hawraa.quran.domain.audio.PlaybackConditions
 import ir.hawraa.quran.domain.preset.Preset
 import ir.hawraa.quran.domain.preset.PresetEventKind
+import ir.hawraa.quran.domain.preset.PresetMode
 import ir.hawraa.quran.domain.preset.PresetSittingStatus
 import ir.hawraa.quran.domain.preset.PresetSittingTracker
 import ir.hawraa.quran.domain.preset.PresetStep
@@ -185,5 +187,119 @@ class PresetSittingTest {
         assertEquals(255, sitting.toAyah)
         assertEquals(2, sitting.toSurah)
         assertTrue(sitting.reciterKey == null)
+    }
+
+    // ---- round 11: the manual seal (D113/D114/D119) -----------------------------
+
+    private val manual = Preset(
+        clientId = "m1",
+        name = "حفظ",
+        steps = emptyList(),
+        mode = PresetMode.MANUAL,
+    )
+
+    private fun startManual(at: Long = t0) = PresetSittingTracker.start(
+        clientId = "sm1",
+        preset = manual,
+        at = at,
+        surah = 2,
+        ayah = 5,
+        page = 3,
+        reciterKey = "parhizgar-murattal-ayah-48",
+        reciterName = "پرهیزگار",
+        speed = 1.25f,
+        conditions = PlaybackConditions(ambientTone = "rain", ambientLevel = 40, volume = 80),
+    )
+
+    @Test
+    fun a_manual_sitting_carries_its_mode_and_sound() {
+        val sitting = startManual()
+
+        assertEquals(PresetMode.MANUAL, sitting.mode)
+        assertEquals("rain", sitting.conditions.ambientTone)
+        assertEquals(40, sitting.conditions.ambientLevel)
+        assertEquals(80, sitting.conditions.volume)
+        assertEquals("پرهیزگار", sitting.reciterName)
+        assertFalse(sitting.completed)
+        assertFalse(sitting.markedManually)
+    }
+
+    @Test
+    fun the_seal_closes_the_row_at_the_marked_verse_and_counts_as_complete() {
+        val sitting = PresetSittingTracker.mark(startManual(), at = t0 + 60_000, surah = 2, ayah = 9, page = 4)
+
+        assertFalse(sitting.isOpen)
+        assertEquals(PresetSittingStatus.FINALIZED, sitting.status)
+        assertEquals(t0 + 60_000, sitting.endedAt)
+        assertEquals(9, sitting.toAyah)
+        assertEquals(4, sitting.toPage)
+        // The mark is a deliberate statement: it is both "marked" and "complete", and the row
+        // remembers which of the two the reader made.
+        assertTrue(sitting.markedManually)
+        assertTrue(sitting.completed)
+        // A manual session never plays, so the row bills the span the reader spent reciting —
+        // the running-gap rule would file a one-minute recitation as "0 seconds".
+        assertEquals(60, sitting.activeSec)
+    }
+
+    @Test
+    fun marking_behind_the_start_records_the_mark_without_inverting_the_range() {
+        val sitting = PresetSittingTracker.mark(startManual(), at = t0 + 5_000, surah = 2, ayah = 1, page = 1)
+
+        assertEquals(5, sitting.fromAyah)
+        assertEquals(5, sitting.toAyah)
+        assertEquals(3, sitting.fromPage)
+        assertTrue(sitting.markedManually)
+        assertTrue(sitting.completed)
+    }
+
+    @Test
+    fun a_seal_on_a_closed_row_changes_nothing() {
+        val closed = PresetSittingTracker.finalize(startManual(), at = t0 + 1_000, completed = false)
+        assertEquals(closed, PresetSittingTracker.mark(closed, t0 + 9_000, 2, 20, 6))
+    }
+
+    @Test
+    fun the_row_after_a_mark_inherits_the_pattern_but_no_progress() {
+        val marked = PresetSittingTracker.mark(startManual(), at = t0 + 60_000, surah = 2, ayah = 9, page = 4)
+        val next = PresetSittingTracker.reopen("sm2", after = marked, at = t0 + 60_000)
+
+        assertEquals("sm2", next.clientId)
+        assertEquals(marked.presetClientId, next.presetClientId)
+        assertEquals(marked.presetName, next.presetName)
+        assertEquals(PresetMode.MANUAL, next.mode)
+        assertEquals(marked.reciterName, next.reciterName)
+        assertEquals(marked.speed, next.speed)
+        assertEquals(marked.conditions, next.conditions)
+        // The next stretch starts where the mark landed and has nothing behind it yet.
+        assertEquals(2, next.fromSurah)
+        assertEquals(9, next.fromAyah)
+        assertEquals(4, next.fromPage)
+        assertEquals(0, next.activeSec)
+        assertEquals(0, next.playCount)
+        assertFalse(next.markedManually)
+        assertFalse(next.completed)
+        assertTrue(next.isOpen)
+    }
+
+    @Test
+    fun an_untouched_manual_tail_is_not_worth_keeping() {
+        val marked = PresetSittingTracker.mark(startManual(), at = t0 + 60_000, surah = 2, ayah = 9, page = 4)
+        val next = PresetSittingTracker.reopen("sm2", after = marked, at = t0 + 60_000)
+        assertTrue(PresetSittingTracker.isEmptyTail(next))
+
+        // Playing a verse, or marking again, makes the tail real history.
+        val played = PresetSittingTracker.event(next, PresetEventKind.AYAH, t0 + 62_000, 2, 9)
+        assertFalse(PresetSittingTracker.isEmptyTail(played))
+
+        val remarked = PresetSittingTracker.mark(next, at = t0 + 61_000, surah = 2, ayah = 9, page = 4)
+        assertFalse(PresetSittingTracker.isEmptyTail(remarked))
+    }
+
+    @Test
+    fun an_automatic_sitting_is_never_treated_as_an_empty_tail() {
+        // Even an untouched automatic row is history: its own run is the statement, so the
+        // "delete the empty tail" rule is scoped to manual sessions only.
+        assertFalse(PresetSittingTracker.isEmptyTail(start()))
     }
 }
