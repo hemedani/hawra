@@ -25,6 +25,8 @@ data class PresetEntity(
     /** Optional note shown under the name; kept because the server has it and a round trip
      *  through two devices must not silently erase what one of them wrote. */
     val description: String? = null,
+    /** `automatic` (a recipe) or `manual` (the reader recites and marks). See `PresetMode`. */
+    @ColumnInfo(defaultValue = "automatic") val mode: String = "automatic",
     val stepsJson: String,
     val reciterKey: String? = null,
     val autoAdvance: Boolean = true,

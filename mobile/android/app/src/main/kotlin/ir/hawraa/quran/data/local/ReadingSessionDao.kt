@@ -75,6 +75,10 @@ interface ReadingSessionDao {
     @Query("SELECT * FROM reading_sessions WHERE endedAt IS NOT NULL ORDER BY startedAt DESC")
     fun observeHistory(): Flow<List<ReadingSessionEntity>>
 
+    /** A history row the reader removed. */
+    @Query("DELETE FROM reading_sessions WHERE clientId = :clientId")
+    suspend fun delete(clientId: String)
+
     /**
      * Upgrade an open session to a listening session: the reader pressed play, so the
      * mode and the playback part of the settings snapshot change while the row is still

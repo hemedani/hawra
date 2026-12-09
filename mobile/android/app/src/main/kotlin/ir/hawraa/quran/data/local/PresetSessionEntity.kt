@@ -40,7 +40,27 @@ data class PresetSessionEntity(
     /** `active` | `finalized` | `abandoned` — see `PresetSittingStatus`. */
     val status: String = "active",
     val reciterKey: String? = null,
+    /** The reciter's display name at the time; survives a catalogue rename or removal. */
+    val reciterName: String? = null,
     val speed: Float = 1f,
+    /** `automatic` | `manual` — which kind of pattern produced this row (D111). */
+    @ColumnInfo(defaultValue = "automatic") val mode: String = "automatic",
+    /**
+     * The sound this sitting was heard in (D115). Seven columns rather than one JSON blob
+     * because the history screen filters and describes them individually, and because the
+     * server stores them as real fields for the same reason.
+     */
+    @ColumnInfo(defaultValue = "none") val ambientTone: String = "none",
+    @ColumnInfo(defaultValue = "0") val ambientLevel: Int = 0,
+    @ColumnInfo(defaultValue = "100") val volume: Int = 100,
+    @ColumnInfo(defaultValue = "0") val enhancerEnabled: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val enhancerBoostDb: Double = 0.0,
+    @ColumnInfo(defaultValue = "0") val enhancerBassDb: Double = 0.0,
+    @ColumnInfo(defaultValue = "0") val enhancerTrebleDb: Double = 0.0,
+    /** The run reached its own end, or the reader sealed a manual point. */
+    @ColumnInfo(defaultValue = "0") val completed: Boolean = false,
+    /** A manual row closed by the reader's seal, not by the player. */
+    @ColumnInfo(defaultValue = "0") val markedManually: Boolean = false,
     /** Capped at 200 events; see `PresetSittingTracker.MAX_EVENTS`. */
     val eventsJson: String? = null,
     @ColumnInfo(defaultValue = "pending") val syncStatus: String = SyncStatus.PENDING.key,

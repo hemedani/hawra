@@ -133,6 +133,7 @@ class PresetSync @Inject constructor(
         serverId = dto._id ?: row.serverId,
         name = dto.name,
         description = dto.description,
+        mode = dto.mode,
         stepsJson = PresetCodec.encodeSteps(PresetCodec.presetOf(dto).steps),
         reciterKey = dto.reciterKey,
         autoAdvance = dto.autoAdvance,
@@ -201,7 +202,18 @@ class PresetSync @Inject constructor(
                 lastEventAt = row.lastEventAt,
                 status = row.status,
                 reciterKey = row.reciterKey,
+                reciterName = row.reciterName,
                 speed = row.speed,
+                mode = row.mode,
+                ambientTone = row.ambientTone,
+                ambientLevel = row.ambientLevel,
+                volume = row.volume,
+                enhancerEnabled = row.enhancerEnabled,
+                enhancerBoostDb = row.enhancerBoostDb,
+                enhancerBassDb = row.enhancerBassDb,
+                enhancerTrebleDb = row.enhancerTrebleDb,
+                completed = row.completed,
+                markedManually = row.markedManually,
                 events = PresetCodec.eventsOf(row.eventsJson).map(PresetCodec::toDto),
             ),
         )
@@ -215,7 +227,18 @@ class PresetSync @Inject constructor(
             put("ayah", sitting.fromAyah)
             sitting.fromPage?.let { put("page", it) }
             sitting.reciterKey?.let { put("reciterKey", it) }
+            sitting.reciterName?.let { put("reciterName", it) }
             put("speed", sitting.speed)
+            // Plan 05: the pattern's mode and the sound it was heard in travel with the row, so
+            // another device can show and resume the same session (D111/D115).
+            put("mode", sitting.mode.wire)
+            put("ambientTone", sitting.conditions.ambientTone)
+            put("ambientLevel", sitting.conditions.ambientLevel)
+            put("volume", sitting.conditions.volume)
+            put("enhancerEnabled", sitting.conditions.enhancerEnabled)
+            put("enhancerBoostDb", sitting.conditions.enhancerBoostDb)
+            put("enhancerBassDb", sitting.conditions.enhancerBassDb)
+            put("enhancerTrebleDb", sitting.conditions.enhancerTrebleDb)
         }
         client.callAct("presetSession", "start", start, token = token)
             .onFailure { return it }
@@ -251,6 +274,8 @@ class PresetSync @Inject constructor(
             put("activeSec", sitting.activeSec)
             put("ayahsCompleted", sitting.ayahsCompleted)
             put("stepsCompleted", sitting.stepsCompleted)
+            put("completed", sitting.completed)
+            put("markedManually", sitting.markedManually)
             if (sitting.status.wire == "abandoned") put("status", "abandoned")
         }
         client.callAct("presetSession", "finalize", finalize, token = token)
@@ -332,6 +357,7 @@ class PresetSync @Inject constructor(
         clientId = row.clientId,
         name = row.name,
         description = row.description,
+        mode = row.mode,
         steps = PresetCodec.stepsOf(row.stepsJson).map(PresetCodec::toDto),
         reciterKey = row.reciterKey,
         autoAdvance = row.autoAdvance,

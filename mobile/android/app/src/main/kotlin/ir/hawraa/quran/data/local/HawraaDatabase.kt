@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PresetProgressEntity::class,
         DownloadEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class HawraaDatabase : RoomDatabase() {
@@ -162,6 +162,54 @@ abstract class HawraaDatabase : RoomDatabase() {
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `downloads` ADD COLUMN `expectedBytes` INTEGER")
+            }
+        }
+
+        /**
+         * v3 → v4 gives a preset a **mode** and gives a history row its **sound** (D111/D115).
+         *
+         * Additive only: every new column carries the default an old row should read as
+         * (automatic, no bed, full volume, flat enhancer), so the upgrade invents nothing and a
+         * reader's existing presets keep playing exactly as they did. `presets.mode` is stored
+         * even though a manual preset has no steps — inferring the mode from an empty step list
+         * would turn a broken recipe into a manual preset on the next launch.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `presets` ADD COLUMN `mode` TEXT NOT NULL DEFAULT 'automatic'")
+                db.execSQL(
+                    "ALTER TABLE `preset_sessions` ADD COLUMN `reciterName` TEXT",
+                )
+                db.execSQL(
+                    "ALTER TABLE `preset_sessions` ADD COLUMN `mode` TEXT NOT NULL DEFAULT 'automatic'",
+                )
+                db.execSQL(
+                    "ALTER TABLE `preset_sessions` ADD COLUMN `ambientTone` TEXT NOT NULL DEFAULT 'none'",
+                )
+                db.execSQL(
+                    "ALTER TABLE `preset_sessions` ADD COLUMN `ambientLevel` INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `preset_sessions` ADD COLUMN `volume` INTEGER NOT NULL DEFAULT 100",
+                )
+                db.execSQL(
+                    "ALTER TABLE `preset_sessions` ADD COLUMN `enhancerEnabled` INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `preset_sessions` ADD COLUMN `enhancerBoostDb` REAL NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `preset_sessions` ADD COLUMN `enhancerBassDb` REAL NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `preset_sessions` ADD COLUMN `enhancerTrebleDb` REAL NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `preset_sessions` ADD COLUMN `completed` INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `preset_sessions` ADD COLUMN `markedManually` INTEGER NOT NULL DEFAULT 0",
+                )
             }
         }
     }

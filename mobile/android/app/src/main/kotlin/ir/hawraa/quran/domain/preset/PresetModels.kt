@@ -13,6 +13,32 @@ package ir.hawraa.quran.domain.preset
  * chose. That is what lets one preset work over a single verse, a page, a juz or the
  * whole Quran without the user maintaining several copies of it.
  */
+/**
+ * How a preset produces its recitation (round 11, D111).
+ *
+ * [AUTOMATIC] is the recipe the app already had: an ordered list of steps the player runs on its
+ * own, ayah after ayah. [MANUAL] is the reader's own recitation: the preset is a **name and a
+ * description**, nothing is played by itself, and the reader marks the point they reached with
+ * the seal on the reader's edge — each mark closes one history item.
+ *
+ * The mode travels on the wire, so it must never be inferred from `steps.isEmpty()`: a broken
+ * automatic preset that lost its steps is still automatic, and a manual preset is allowed to keep
+ * a recipe it is not using (switching back must not lose it).
+ */
+enum class PresetMode(val wire: String) {
+    AUTOMATIC("automatic"),
+    MANUAL("manual"),
+    ;
+
+    val isManual: Boolean get() = this == MANUAL
+
+    companion object {
+        /** An unknown mode from a newer server degrades to the behaviour every build understands. */
+        fun fromWire(value: String?): PresetMode =
+            entries.firstOrNull { it.wire == value } ?: AUTOMATIC
+    }
+}
+
 data class Preset(
     /**
      * Device-minted id and the server's idempotency key. Stable across renames, so a
@@ -22,6 +48,8 @@ data class Preset(
     val name: String,
     /** Optional note shown under the name in the preset list. */
     val description: String? = null,
+    /** Automatic (a recipe the player runs) or manual (the reader recites and marks). */
+    val mode: PresetMode = PresetMode.AUTOMATIC,
     val steps: List<PresetStep> = emptyList(),
     /** Pins a voice; null means "whatever the reader currently has selected". */
     val reciterKey: String? = null,
@@ -42,8 +70,11 @@ data class Preset(
     /**
      * A preset with no playable step cannot recite anything, so the player must refuse it
      * rather than silently do nothing when the user presses play.
+     *
+     * A **manual** preset is always playable: what it "plays" is the plain per-ayah recitation
+     * that gives the reader a reference voice and the app a position to mark (D111/D112).
      */
-    val isPlayable: Boolean get() = playableSteps.isNotEmpty()
+    val isPlayable: Boolean get() = mode.isManual || playableSteps.isNotEmpty()
 
     /** Every text key this preset will ask for — used to warn about missing translations. */
     val requiredTextKeys: Set<String>
@@ -57,6 +88,7 @@ data class Preset(
     fun edited(
         name: String = this.name,
         description: String? = this.description,
+        mode: PresetMode = this.mode,
         steps: List<PresetStep> = this.steps,
         reciterKey: String? = this.reciterKey,
         autoAdvance: Boolean = this.autoAdvance,
@@ -65,6 +97,7 @@ data class Preset(
     ): Preset = copy(
         name = name.trim().ifBlank { this.name },
         description = description,
+        mode = mode,
         steps = steps,
         reciterKey = reciterKey,
         autoAdvance = autoAdvance,
@@ -87,6 +120,7 @@ data class Preset(
             clientId: String,
             name: String,
             description: String? = null,
+            mode: PresetMode = PresetMode.AUTOMATIC,
             steps: List<PresetStep>,
             reciterKey: String?,
             autoAdvance: Boolean,
@@ -99,6 +133,7 @@ data class Preset(
             clientId = clientId,
             name = name.trim().ifBlank { clientId },
             description = description,
+            mode = mode,
             steps = steps.filter { it.isPlayable }.map { step ->
                 step.copy(
                     repeat = step.repeat.coerceIn(1, PresetStep.MAX_REPEAT),

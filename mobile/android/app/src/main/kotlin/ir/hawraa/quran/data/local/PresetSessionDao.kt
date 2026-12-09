@@ -65,12 +65,55 @@ interface PresetSessionDao {
     @Query(
         """
         UPDATE preset_sessions
-        SET endedAt = :endedAt, activeSec = :activeSec, status = :status,
+        SET endedAt = :endedAt, activeSec = :activeSec, status = :status, completed = :completed,
             lastEventAt = MAX(lastEventAt, :endedAt), syncStatus = 'pending', updatedAt = :now
         WHERE clientId = :clientId AND endedAt IS NULL
         """,
     )
-    suspend fun finalize(clientId: String, endedAt: Long, activeSec: Int, status: String, now: Long)
+    suspend fun finalize(
+        clientId: String,
+        endedAt: Long,
+        activeSec: Int,
+        status: String,
+        completed: Boolean,
+        now: Long,
+    )
+
+    /**
+     * The reader's seal (D113): close the row **at the marked verse** and mark it as a deliberate
+     * completion. Separate from [finalize] because the range moves here — a normal close keeps the
+     * range the events produced.
+     */
+    @Query(
+        """
+        UPDATE preset_sessions
+        SET endedAt = :endedAt, activeSec = :activeSec, status = 'finalized',
+            completed = 1, markedManually = 1,
+            toSurah = :toSurah, toAyah = :toAyah, toPage = COALESCE(:toPage, toPage),
+            lastEventAt = MAX(lastEventAt, :endedAt), syncStatus = 'pending', updatedAt = :now
+        WHERE clientId = :clientId AND endedAt IS NULL
+        """,
+    )
+    suspend fun finalizeMarked(
+        clientId: String,
+        endedAt: Long,
+        activeSec: Int,
+        toSurah: Int,
+        toAyah: Int,
+        toPage: Int?,
+        now: Long,
+    )
+
+    /**
+     * Drops a manual tail that never became anything (D119). Only ever called for a row that is
+     * still open and has no progress, so nothing the reader did is lost.
+     */
+    @Query("DELETE FROM preset_sessions WHERE clientId = :clientId AND endedAt IS NULL")
+    suspend fun deleteOpen(clientId: String)
+
+    /** A history row the reader removed. Local delete first; the server copy is tombstoned by the plan. */
+    @Query("DELETE FROM preset_sessions WHERE clientId = :clientId")
+    suspend fun delete(clientId: String)
 
     /** Finalized sittings still awaiting upload, oldest first. */
     @Query(

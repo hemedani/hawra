@@ -9,6 +9,7 @@ import ir.hawraa.quran.data.sync.SyncScheduler
 import ir.hawraa.quran.domain.Clock
 import ir.hawraa.quran.domain.preset.BuiltInPresets
 import ir.hawraa.quran.domain.preset.Preset
+import ir.hawraa.quran.domain.preset.PresetMode
 import ir.hawraa.quran.domain.preset.PresetStep
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -70,6 +71,7 @@ class PresetRepository @Inject constructor(
         name: String,
         steps: List<PresetStep>,
         description: String? = null,
+        mode: PresetMode = PresetMode.AUTOMATIC,
         reciterKey: String? = null,
         autoAdvance: Boolean = true,
         ayahGapMs: Int = 0,
@@ -79,6 +81,7 @@ class PresetRepository @Inject constructor(
             clientId = newClientId(now),
             name = name,
             description = description,
+            mode = mode,
             steps = steps,
             reciterKey = reciterKey,
             autoAdvance = autoAdvance,
@@ -128,6 +131,7 @@ class PresetRepository @Inject constructor(
         clientId = row.clientId,
         name = row.name,
         description = row.description,
+        mode = PresetMode.fromWire(row.mode),
         steps = PresetCodec.stepsOf(row.stepsJson),
         reciterKey = row.reciterKey,
         autoAdvance = row.autoAdvance,
@@ -148,6 +152,7 @@ class PresetRepository @Inject constructor(
         serverId = existing?.serverId,
         name = preset.name,
         description = preset.description,
+        mode = preset.mode.wire,
         stepsJson = PresetCodec.encodeSteps(preset.steps),
         reciterKey = preset.reciterKey,
         autoAdvance = preset.autoAdvance,

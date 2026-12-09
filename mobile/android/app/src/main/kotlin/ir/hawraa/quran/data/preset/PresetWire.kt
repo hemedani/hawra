@@ -1,9 +1,11 @@
 package ir.hawraa.quran.data.preset
 
+import ir.hawraa.quran.domain.audio.PlaybackConditions
 import ir.hawraa.quran.domain.preset.AyahProgress
 import ir.hawraa.quran.domain.preset.Preset
 import ir.hawraa.quran.domain.preset.PresetEvent
 import ir.hawraa.quran.domain.preset.PresetEventKind
+import ir.hawraa.quran.domain.preset.PresetMode
 import ir.hawraa.quran.domain.preset.PresetSitting
 import ir.hawraa.quran.domain.preset.PresetSittingStatus
 import ir.hawraa.quran.domain.preset.PresetStep
@@ -50,6 +52,8 @@ data class PresetDto(
     val clientId: String,
     val name: String,
     val description: String? = null,
+    /** `automatic` | `manual` (D111). Absent from an older server = automatic. */
+    val mode: String = "automatic",
     val steps: List<PresetStepDto> = emptyList(),
     val reciterKey: String? = null,
     val autoAdvance: Boolean = true,
@@ -97,7 +101,20 @@ data class PresetSittingDto(
     val lastEventAt: Long = 0L,
     val status: String = "finalized",
     val reciterKey: String? = null,
+    val reciterName: String? = null,
     val speed: Float? = null,
+    /** `automatic` | `manual` (D111). */
+    val mode: String = "automatic",
+    /** The sound the row was heard in (D115) — snapshot, never a preference. */
+    val ambientTone: String = "none",
+    val ambientLevel: Int = 0,
+    val volume: Int = 100,
+    val enhancerEnabled: Boolean = false,
+    val enhancerBoostDb: Double = 0.0,
+    val enhancerBassDb: Double = 0.0,
+    val enhancerTrebleDb: Double = 0.0,
+    val completed: Boolean = false,
+    val markedManually: Boolean = false,
     val events: List<PresetEventDto> = emptyList(),
 )
 
@@ -151,6 +168,7 @@ object PresetCodec {
         clientId = preset.clientId,
         name = preset.name,
         description = preset.description,
+        mode = preset.mode.wire,
         steps = preset.steps.map(::toDto),
         reciterKey = preset.reciterKey,
         autoAdvance = preset.autoAdvance,
@@ -196,6 +214,7 @@ object PresetCodec {
         clientId = dto.clientId,
         name = dto.name,
         description = dto.description,
+        mode = PresetMode.fromWire(dto.mode),
         steps = dto.steps.mapNotNull(::stepOf),
         reciterKey = dto.reciterKey,
         autoAdvance = dto.autoAdvance,
@@ -262,7 +281,18 @@ object PresetCodec {
         lastEventAt = sitting.lastEventAt,
         status = sitting.status.wire,
         reciterKey = sitting.reciterKey,
+        reciterName = sitting.reciterName,
         speed = sitting.speed,
+        mode = sitting.mode.wire,
+        ambientTone = sitting.conditions.ambientTone,
+        ambientLevel = sitting.conditions.ambientLevel,
+        volume = sitting.conditions.volume,
+        enhancerEnabled = sitting.conditions.enhancerEnabled,
+        enhancerBoostDb = sitting.conditions.enhancerBoostDb,
+        enhancerBassDb = sitting.conditions.enhancerBassDb,
+        enhancerTrebleDb = sitting.conditions.enhancerTrebleDb,
+        completed = sitting.completed,
+        markedManually = sitting.markedManually,
         events = sitting.events.map(::toDto),
     )
 
@@ -287,7 +317,20 @@ object PresetCodec {
         lastEventAt = dto.lastEventAt,
         status = PresetSittingStatus.fromWire(dto.status),
         reciterKey = dto.reciterKey,
+        reciterName = dto.reciterName,
         speed = dto.speed ?: 1f,
+        mode = PresetMode.fromWire(dto.mode),
+        conditions = PlaybackConditions.sanitized(
+            ambientTone = dto.ambientTone,
+            ambientLevel = dto.ambientLevel,
+            volume = dto.volume,
+            enhancerEnabled = dto.enhancerEnabled,
+            enhancerBoostDb = dto.enhancerBoostDb,
+            enhancerBassDb = dto.enhancerBassDb,
+            enhancerTrebleDb = dto.enhancerTrebleDb,
+        ),
+        completed = dto.completed,
+        markedManually = dto.markedManually,
         events = dto.events.mapNotNull(::eventOf),
     )
 

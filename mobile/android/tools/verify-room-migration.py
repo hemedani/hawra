@@ -49,6 +49,20 @@ def normalise(sql: str) -> str:
     return sql.replace("( ", "(").replace(" )", ")")
 
 
+def default_of(value: str | None) -> str | None:
+    """A column default with its quoting removed.
+
+    Room records a string default **with** its quotes (`"'automatic'"`) because that is what
+    it puts in the `CREATE TABLE`; a hand-written `ALTER` says `DEFAULT 'automatic'`. The
+    quotes are spelling, not meaning — SQLite stores `automatic` either way — so both sides
+    are compared unquoted. Without this, the first string default added to the schema (v4's
+    `mode`) reads as a mismatch on every TEXT column.
+    """
+    if value is None:
+        return None
+    return value.strip().strip("'\"")
+
+
 def load(version: int) -> dict:
     path = SCHEMA_DIR / f"{version}.json"
     if not path.exists():
@@ -89,7 +103,7 @@ def expected_alters(current: dict, previous: dict) -> set[tuple]:
                     field["columnName"],
                     field["affinity"],
                     bool(field.get("notNull")),
-                    field.get("defaultValue"),
+                    default_of(field.get("defaultValue")),
                 )
             )
     return out
@@ -106,7 +120,7 @@ def parse_alter(statement: str) -> tuple | None:
     table, column, affinity, tail = match.groups()
     not_null = bool(re.search(r"\bNOT\s+NULL\b", tail, re.I))
     default = re.search(r"\bDEFAULT\s+(\S+)", tail, re.I)
-    value = default.group(1).strip("'\"") if default else None
+    value = default_of(default.group(1)) if default else None
     return (table, column, affinity.upper(), not_null, value)
 
 

@@ -163,6 +163,15 @@ data class PresetSequence(
 object PresetSequenceBuilder {
 
     /**
+     * The recipe a manual preset is played with: one plain recitation per verse, nothing else.
+     *
+     * It is a recipe rather than a special case in the player so a manual run uses exactly the
+     * same cue machinery (voice resolution, gaps, ambient bed, sitting events) as an automatic
+     * one — only the *choice* of cues differs.
+     */
+    private val MANUAL_RECIPE: List<PresetStep> = listOf(PresetStep.ayah())
+
+    /**
      * @param defaultSpeed the reader's current playback rate; a step's own `speed`
      *   overrides it. Resolved here so no cue ever carries a null speed into the player.
      */
@@ -171,7 +180,11 @@ object PresetSequenceBuilder {
         verses: List<VerseItem>,
         defaultSpeed: Float = 1f,
     ): PresetSequence {
-        val steps = preset.playableSteps
+        // A manual preset has no recipe to run: what sounds is the plain per-ayah recitation,
+        // which gives the reader a reference voice and gives the app the position the mark seal
+        // closes the history item at (D111/D112). Its stored steps are deliberately ignored —
+        // they are kept only so switching the preset back to automatic is lossless.
+        val steps = if (preset.mode.isManual) MANUAL_RECIPE else preset.playableSteps
         if (steps.isEmpty() || verses.isEmpty()) {
             return PresetSequence(verseCount = verses.size)
         }

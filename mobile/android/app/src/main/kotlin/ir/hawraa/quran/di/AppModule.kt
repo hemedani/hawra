@@ -109,7 +109,11 @@ object AppModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): HawraaDatabase =
         Room.databaseBuilder(context, HawraaDatabase::class.java, HawraaDatabase.NAME)
-            .addMigrations(HawraaDatabase.MIGRATION_1_2, HawraaDatabase.MIGRATION_2_3)
+            .addMigrations(
+                HawraaDatabase.MIGRATION_1_2,
+                HawraaDatabase.MIGRATION_2_3,
+                HawraaDatabase.MIGRATION_3_4,
+            )
             .build()
 
     @Provides

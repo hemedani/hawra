@@ -7,8 +7,10 @@ import ir.hawraa.quran.data.local.newClientId
 import ir.hawraa.quran.data.preset.PresetCodec
 import ir.hawraa.quran.data.sync.SyncScheduler
 import ir.hawraa.quran.domain.Clock
+import ir.hawraa.quran.domain.audio.PlaybackConditions
 import ir.hawraa.quran.domain.preset.Preset
 import ir.hawraa.quran.domain.preset.PresetEventKind
+import ir.hawraa.quran.domain.preset.PresetMode
 import ir.hawraa.quran.domain.preset.PresetSitting
 import ir.hawraa.quran.domain.preset.PresetSittingStatus
 import ir.hawraa.quran.domain.preset.PresetSittingTracker
@@ -56,6 +58,7 @@ class PresetSittingRepository @Inject constructor(
                 endedAt = recovered.endedAt ?: orphan.lastEventAt,
                 activeSec = recovered.activeSec,
                 status = PresetSittingStatus.ABANDONED.wire,
+                completed = recovered.completed,
                 now = now,
             )
         }
@@ -74,6 +77,8 @@ class PresetSittingRepository @Inject constructor(
         page: Int?,
         reciterKey: String?,
         speed: Float,
+        reciterName: String? = null,
+        conditions: PlaybackConditions = PlaybackConditions(),
     ): PresetSitting = mutex.withLock {
         val now = clock.nowMillis()
         val fresh = PresetSittingTracker.start(
@@ -84,12 +89,54 @@ class PresetSittingRepository @Inject constructor(
             ayah = ayah,
             page = page,
             reciterKey = reciterKey,
+            reciterName = reciterName,
             speed = speed,
+            conditions = conditions,
         )
         sitting = fresh
         dao.upsert(fresh.toEntity(now))
         fresh
     }
+
+    /**
+     * The reader's seal on a manual run (D113): "I recited up to this verse".
+     *
+     * The open row is **closed** at the marked point and a fresh one is opened at that same point,
+     * so the reader's next stretch has a row of its own and history gets one item per mark. If the
+     * reader leaves without marking again, [finish] drops the empty tail rather than showing a
+     * zero-second row.
+     *
+     * Returns the row that was closed, or null when no manual sitting is open (the seal is then a
+     * no-op — a stray tap after the run ended must not invent history).
+     */
+    suspend fun markReadUpTo(surah: Int, ayah: Int, page: Int? = null): PresetSitting? =
+        mutex.withLock {
+            val open = sitting?.takeIf { it.isOpen && it.mode.isManual } ?: return@withLock null
+            val now = clock.nowMillis()
+            val marked = PresetSittingTracker.mark(open, now, surah, ayah, page)
+            sitting = null
+
+            dao.finalizeMarked(
+                clientId = marked.clientId,
+                endedAt = marked.endedAt ?: now,
+                activeSec = marked.activeSec,
+                toSurah = marked.toSurah,
+                toAyah = marked.toAyah,
+                toPage = marked.toPage,
+                now = now,
+            )
+
+            // The next stretch starts where the mark landed, carrying the pattern and the sound.
+            val next = PresetSittingTracker.reopen(
+                clientId = newClientId(now),
+                after = marked,
+                at = now,
+            )
+            sitting = next
+            dao.upsert(next.toEntity(now))
+            syncScheduler.requestImmediate()
+            marked
+        }
 
     /**
      * Records one transport event on the open row. Does nothing when no sitting is open — a
@@ -134,15 +181,29 @@ class PresetSittingRepository @Inject constructor(
 
         val now = clock.nowMillis()
         val closed = PresetSittingTracker.finalize(open, now, completed)
+        // A manual tail that never became anything is deleted, not archived (D119): a mark opens
+        // the next row eagerly, and a reader who walks away must not leave a 0-second row behind.
+        if (PresetSittingTracker.isEmptyTail(closed)) {
+            dao.deleteOpen(closed.clientId)
+            return@withLock
+        }
         dao.finalize(
             clientId = closed.clientId,
             endedAt = closed.endedAt ?: now,
             activeSec = closed.activeSec,
             status = closed.status.wire,
+            completed = closed.completed,
             now = now,
         )
         // A sitting is history now; ask for a push immediately. The periodic worker is the
         // safety net if this one fails.
+        syncScheduler.requestImmediate()
+    }
+
+    /** Removes one history row the reader asked to forget. */
+    suspend fun delete(clientId: String) = mutex.withLock {
+        if (sitting?.clientId == clientId) sitting = null
+        dao.delete(clientId)
         syncScheduler.requestImmediate()
     }
 
@@ -177,7 +238,18 @@ class PresetSittingRepository @Inject constructor(
         lastEventAt = lastEventAt,
         status = status.wire,
         reciterKey = reciterKey,
+        reciterName = reciterName,
         speed = speed,
+        mode = mode.wire,
+        ambientTone = conditions.ambientTone,
+        ambientLevel = conditions.ambientLevel,
+        volume = conditions.volume,
+        enhancerEnabled = conditions.enhancerEnabled,
+        enhancerBoostDb = conditions.enhancerBoostDb,
+        enhancerBassDb = conditions.enhancerBassDb,
+        enhancerTrebleDb = conditions.enhancerTrebleDb,
+        completed = completed,
+        markedManually = markedManually,
         eventsJson = PresetCodec.encodeEvents(events),
         syncStatus = SyncStatus.PENDING.key,
         createdAt = now,
@@ -210,8 +282,21 @@ class PresetSittingRepository @Inject constructor(
         lastEventAt = lastEventAt,
         status = PresetSittingStatus.fromWire(status),
         reciterKey = reciterKey,
+        reciterName = reciterName,
         speed = speed,
         running = false,
+        mode = PresetMode.fromWire(mode),
+        conditions = PlaybackConditions.sanitized(
+            ambientTone = ambientTone,
+            ambientLevel = ambientLevel,
+            volume = volume,
+            enhancerEnabled = enhancerEnabled,
+            enhancerBoostDb = enhancerBoostDb,
+            enhancerBassDb = enhancerBassDb,
+            enhancerTrebleDb = enhancerTrebleDb,
+        ),
+        completed = completed,
+        markedManually = markedManually,
         events = PresetCodec.eventsOf(eventsJson),
     )
 }
