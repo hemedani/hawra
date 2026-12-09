@@ -2,8 +2,9 @@
 
 The app uses Material Rounded behind `ICON_GLYPHS` (`ui/components/Icon.kt`) for chrome. This file
 records the **drawn** marks that live beside that catalog (`quickMove`, `playUntil`, `preset`,
-`translationName`): they are `ImageVector`s built in `Icon.kt` because no stock glyph carries their
-meaning. Screens never name a drawn mark by its `ImageVector`; they ask for a semantic key.
+`translationName`, `recite`): they are `ImageVector`s built in `Icon.kt` because no stock glyph
+carries their meaning. Screens never name a drawn mark by its `ImageVector`; they ask for a semantic
+key.
 
 ## Origin
 
@@ -11,7 +12,9 @@ The drawn family came from the reading surface's hand-made marks (round 4/D50) a
 Values below were read from those paths in `Icon.kt`, not from a picture. `translationName` (round 9)
 follows them: an open book with a nameplate under it, so a translation's label reads as a name rather
 than another verse. `zen` (round 10, redrawn by D90) is the sun sunk into still water: the entry inside the
-featured verse card. Both are static label marks — neither fills on selection.
+featured verse card. Both are static label marks — neither fills on selection. `recite` (round 11,
+D118) is the manual pattern's mark: a check landing on a filled khatam seal, the reader's own stroke
+and the point it marked.
 
 ## Rules
 
@@ -44,8 +47,19 @@ the dock/preset chips. One drawing serves all those sizes: the 24-unit canvas ke
   over a line. Do not "simplify" it back to a `quadTo` (the first drawing was one, and at 13 dp it read
   as a hill with a corner for a crown), and do not lift the sun clear of the line: that join is the
   meaning. The ripple is 1.35 dp clear of the horizon — the tightest gap in the family.
+- **`recite` is a check with a knot at its tip (round 11, D118).** Two parts and no more: a two-segment
+  check (4.4,13.2 → 9.4,18 → 17.2,8.2) and a **filled** khatam diamond at (18.6, 6.7) — the seal the
+  stroke arrives at. It is the pair to `preset` (`presetAuto` in the catalog): one means "a recipe runs
+  itself", the other "the reader recites and marks the point", and at 13 dp the difference must be
+  visible without reading the label. Do **not** fill the check or stroke the diamond — the filled knot
+  is the only solid in the family that is not a play triangle, which is exactly why the mode reads at a
+  glance. `presetAuto` is an alias of `preset`, not a second drawing, so the two keys cannot drift.
+  Since round 12 (D120) it also labels the manual session's glass tab, so it is the one drawn mark
+  that appears both in a list (13 dp, beside `presetAuto`) and as the primary action of a control
+  (18 dp, white on glass). It keeps its filled knot at both sizes; do not swap in a stock check for
+  the tab, or the tab stops naming the pattern it belongs to.
 - Pejvak's wave chips are Canvas art in the picker, not icons; they are not part of this catalog.
 
 ## Neighbors
 
-Render a new chrome mark beside `quickMove`, `playUntil` and `preset` at 13 dp, light and dark.
+Render a new chrome mark beside `quickMove`, `playUntil`, `preset`/`recite` at 13 dp, light and dark.

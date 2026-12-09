@@ -216,6 +216,7 @@ compose with any surah, any juz, any bookmark.
 |---|---|---|
 | `clientId` | string? | client UUID, **idempotency key**, unique sparse |
 | `name` | string | user-facing label |
+| `mode` | enum | `automatic` \| `manual` (plan 05 BD1). **Stored, never inferred** from an empty `steps` — a manual pattern has none, and switching modes keeps them |
 | `steps` | `presetStep[]` | the recipe, in order |
 | `reciterKey` | string? | optional pin; falls back to the user's current reciter |
 | `autoAdvance` | boolean | default true — move to next ayah by itself |
@@ -273,14 +274,23 @@ Unique compound index `{user._id, preset._id, globalAyah}`.
 | `clientId` | string? | idempotency key |
 | `presetName` | string | snapshot (survives rename/delete) |
 | `startedAt` / `endedAt` | number / number? | epoch millis |
-| `activeSec` | number | listening time, not wall clock |
+| `activeSec` | number | listening time; for a **manual** row, the wall-clock span billed at the mark (BD13 — nothing plays, so "playing time" would be 0) |
 | `fromSurah`/`fromAyah`/`toSurah`/`toAyah` | number | the range traversed |
 | `ayahsCompleted` / `stepsCompleted` | number | counters |
 | `playCount` / `pauseCount` / `seekCount` | number | **counters, incremented in place** |
 | `lastEventAt` | number | heartbeat |
-| `status` | enum | `active` \| `finalized` \| `abandoned` |
+| `status` | enum | `open` \| `finalized` \| `abandoned` |
 | `reciterKey` / `speed` | string? / number? | playback context |
+| `reciterName` | string? | snapshot of the voice's name (plan 05 BD7) — the catalogue renames voices, history must not |
+| `mode` | enum | `automatic` \| `manual` snapshot of the pattern's kind (BD3) |
+| `ambientTone` / `ambientLevel` | string / number | the ambient bed it was heard in; `"none"` + level `0` = silence. **Stored as sent** (BD5) |
+| `volume` | number | 0…100 |
+| `enhancerEnabled` / `enhancerBoostDb` / `enhancerBassDb` / `enhancerTrebleDb` | boolean / number ×3 | the tone curve, dB |
+| `completed` / `markedManually` | boolean | did the pattern finish its cycle / did the reader mark the read-up-to point. Merged with `$max` (BD6) |
 | `events` | `presetEvent[]` | capped at **200** (`$push` + `$slice: -200`) |
+
+> The eleven sound/mode/outcome fields are **plan 05 and not yet implemented** — the device already sends
+> them, so until they land a push that carries them is rejected and the row stays `pending` locally.
 
 `presetEvent`: `{ kind: play|pause|seek|step|ayah, at, surah, ayah, stepIndex }`.
 
@@ -387,6 +397,7 @@ upstream caveats are in `../AGENTS.md` §5.4.
 | `presetSession/finalize` | token | Close the row, stamp `endedAt`/`status` |
 | `presetSession/getMyPresetHistory` | token | Paginated sittings, newest first |
 | `presetSession/count` | token | Total sittings |
+| `presetSession/delete` | token | **Planned (plan 05 BD8)** — hard delete of one of the caller's sittings, for the device's own history delete |
 
 ### Progress
 
@@ -496,7 +507,7 @@ See the plan for the ordered, checkable list. Headlines:
 |---|---|
 | `../AGENTS.md` | sector rules / conventions |
 | `docs/summary.md` | this file — orientation & ground truth |
-| `docs/plans/01-*.md` | roadmap **and** progress record — update after every small task |
+| `docs/plans/NN-*.md` | roadmap **and** progress record — update after every small task (05 = preset modes & the sound of a history item, **planned only**) |
 | `docs/prompts/01-*.md` | the original user brief(s) — the "why" |
 | `../../AGENTS.md` | root product invariants |
 | `../../docs/ROADMAP.md` | cross-sector phased plan |

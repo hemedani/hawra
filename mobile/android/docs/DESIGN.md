@@ -487,6 +487,12 @@ depends on blur.
   rules crossed by a needle with a diamond knot at its crossing — a map with a pin, not a compass and
   not an arrow (both read as "navigate away"). It is built as an `ImageVector` in `Icon.kt` beside the
   imports, because the core set has no glyph for "go to a place in this book".
+- **A preset's mode is told by its mark** (round 11, D118): `presetAuto` (the drawn preset mark, a
+  recipe on a line) for an automatic pattern, and **`recite`** — a check landing on a filled **khatam
+  seal** — for a manual one. The pair appears everywhere a pattern is named: the selection box pill,
+  the preset card, the history segment rail, the history row and the detail sheet. Two patterns the
+  reader distinguishes by *what they do* must be distinguishable *without reading*, so the mode is a
+  mark and never a text badge. Construction rules live in `ICONS.md`.
 
 ---
 
@@ -653,12 +659,16 @@ geometry cannot disagree.
 - **SelectionActionBox** (`ui/components/SelectionActionBox.kt`): the floating action box over the
   current selection. **A selection is single** (round 8 follow-up): one verse, or one of its
   translations/tafsirs, and the box is a **preset chooser** — each saved preset is a labelled pill
-   with a play triangle, and tapping one starts *that preset's recipe* from the selected verse
-   **and switches the page layout to it**, so the reading surface and the sound agree (round 8
-   follow-up, superseding D32's ad-hoc "play selection"). A **default** pill leads the row (round 8
-   second pass), mirroring the layout sheet: it restores the bare default arrangement and plays the
-   built-in default recipe. The download action stays
-   icon-only at the end. The preset row scrolls horizontally inside the box and never overflows the
+  with a play triangle, and tapping one starts *that preset's recipe* from the selected verse
+  **and switches the page layout to it**, so the reading surface and the sound agree (round 8
+  follow-up, superseding D32's ad-hoc "play selection"). A **default** pill leads the row (round 8
+  second pass), mirroring the layout sheet: it restores the bare default arrangement and plays the
+  built-in default recipe. **Round 11 (D118):** a pill's mark is its pattern's **mode** — `presetAuto`
+  for an automatic recipe, `recite` for a manual one — and the two are offered together, because the
+  reader is choosing *how* to recite, not browsing a settings list. Tapping a **manual** pill does
+  not start a run: it opens a manual session (see `ReadUpToBar` below) and sets no layout, since a
+  manual pattern has no layers to arrange. The download action stays
+  icon-only at the end. The preset row scrolls horizontally inside the box and never overflows the
   page. It appears when something is selected and disappears when cleared; the reader anchors it
   above the verse, flips it below when there is no room, and keeps it clear of the dock. It
   replaces the old permanent bottom bar. It is a **`FrostedSurface`** — real blur, the same glass
@@ -666,6 +676,24 @@ geometry cannot disagree.
   slot, **not** inside the scrolling body: a `backdropSource` descendant would composite a copy of
   the page that contains itself, so a frosted pane nested in the content can never match the
   header no matter how its fill is tuned.
+- **ReadUpToBar** (`ui/screens/reader/ReadUpToBar.kt`, round 12 **D120** — supersedes round 11's
+  `MarkSeal`): the manual pattern's **ruler**. A hairline held at the **vertical middle of the
+  screen**, a **glass tab** at the **physical right edge** carrying the drawn `recite` mark and the
+  words «تا اینجا خواندم», and a small glass **close** button beside it. The reader scrolls the
+  mushaf until the verse they finished sits on the line, then taps the tab: the verse the rule is
+  *crossing* is what gets marked — never the sounding verse, because a manual pattern is self-paced
+  and the reader may be listening to something else or to nothing at all. It **closes** the history
+  item there and opens the next one at that verse (D113/D114).
+  **Three rules, all earned:** (1) it is glass — a `FrostedSurface` tab and close button, the same
+  real-blur pane as the header, the dock and the selection box, because the round-11 opaque disc
+  with an accent rim read as a piece of another app floating over scripture; (2) **it never leaves
+  on its own** — only the close button ends it, not a play tap, a pause, a stop or the end of a run
+  (the seal used to be torn down by any verse play, which made it useless for exactly the statement
+  it exists for); (3) **the rule is page ink, not chrome** — it fades from `quran.hairline` at the
+  far end to `quran.accent` under the tab, because a white chrome hairline is invisible on
+  parchment. It is mounted in `ScreenFrame`'s overlay (the blur must not sample itself) and is
+  centred, which is where the rule sits. `testTag`s: `reader_mark_tab`, `reader_mark_close`. After a
+  tap the tab flashes a bounded 1.6 s stamp (motion-gated) and returns to "mark".
 - **MahiMark** (`ui/quran/MahiMark.kt`, round 7 **D56**): the **verse-number element** — a completely
   new, **drawn** marker replacing the licensed Rub-el-Hizb shamsa **on the reading surface**. A Persian
   numeral (Estedad, `tnum`, `toPersianDigits`) in a clear **rounded chamber** framed by **khatam corner
@@ -949,8 +977,31 @@ reading" card showing the real opening verses of the resume page on opaque paper
 ### 10.3 History
 
 Top-level peer, **no back bubble**. `GlassHeader` (title + overline). Summary card (time / pages /
-streak) in `tnum`, then day sections (Today / Yesterday / date) with one glass row per session.
-Rows use an inset hairline that starts at the text, not at the pane edge.
+streak) in `tnum`, then **the pattern rail** (round 11, D116), then day sections (Today / Yesterday /
+date) with one glass row per session. Rows use an inset hairline that starts at the text, not at the
+pane edge.
+
+**The rail is a choice, not a filter** — it is segmented by **recitation pattern**, and it uses
+`GlassSegments`' selected treatment (filled accent) rather than a chip's quiet outline. Segments are
+**only the patterns that actually have history**, newest-used first, each carrying its mode mark and
+its row count; «همه» leads and is the only place plain reading appears, because a plain reading has
+no pattern to belong to. A pattern whose preset was deleted keeps its **snapshot name** in the rail,
+so history never loses the ability to name what it is showing; a segment that loses its last row
+falls back to «همه» instead of showing an empty screen under a filter that no longer exists. An
+empty preset is never offered — a filter that answers "nothing" is a dead end.
+
+A **row** leads with the outcome rule (accent when the session reached a declared end — a finished
+run or the reader's seal — muted when it simply stopped), then the mode mark, the pattern name (or
+the surah, for plain reading), the surah and ayah span, the listened time and the status in words.
+Colour alone is not a status a reader can quote, so the row says «نشان‌گذاری‌شده» / «کامل» / «ناتمام».
+
+The **detail sheet** (`GlassSheet`) is a *record*, not a paragraph: icon-labelled `Fact` rows for
+the pattern, its mode, listened time, speed, reciter, ambient bed, volume, enhancer curve and
+status, then one accent **resume** action, a delete bubble and a quiet «از ابتدا» text action. Every
+value is the **snapshot** the row was heard with (D115) — renaming a preset or changing the ambient
+bed never rewrites the past. Resume restores that sound and lands on the **verse** (D117) as a
+**new** sitting; the old row is never mutated, which is the same rule that keeps play/pause from
+creating rows.
 
 ### 10.4 Settings
 
@@ -1068,6 +1119,28 @@ bubble) adds a **"create new layout"** row; it opens a `GlassSheet` hosting the 
 repeat, per-step reciter, translation/tafsir key + inline pack download, pinned audio, silence +
 pause-from-verse, save). On save it **activates** the new preset as the layout (`createdClientId` →
 `onSetLayout`). Nothing on the presets screen is hidden here.
+
+**Round 11 — a preset has a mode (D111).** The editor opens with a `GlassSegments` choice between
+**خودکار** and **دستی** (automatic / manual), above everything else, because it changes what the rest
+of the form *is*. **Automatic** is the recipe editor described above. **Manual** replaces the step
+list with a hint: the reader names the pattern, writes a **description** (≤ 200 chars, the only other
+field), and recites at their own pace — the pattern contributes a name, a description and a place in
+history, not an order of operations. Switching modes **keeps** the stored steps (nothing is destroyed
+by exploring), but save is enabled for a manual pattern on the **name alone** and for an automatic one
+only when a step is playable. A manual card in the list shows its description in place of the recipe
+line and **no coverage block**: coverage measures a run that a manual pattern never performs.
+
+**Round 11 — the layout sheet offers automatic patterns only.** A manual pattern has no layers, so
+listing it there would blank the page's translations. It is offered where it belongs: the selection
+box (§9.5) — and, since round 12, the dock's pattern chips, which open the same session at the page
+on screen.
+
+**Round 12 — a manual pattern is a sitting, not a run (D120).** Selecting one opens a session that
+owns **no audio**: it starts nothing, pauses nothing, and stays open while the reader plays a verse,
+a translation or nothing at all. Its only chrome is the reader's ruler (§9.5); the dock keeps naming
+the voice that is actually sounding, because a manual pattern has none of its own. A row's duration
+is the **span the reader spent** between opening the session and marking the point — nothing plays,
+so a playback-seconds counter would file every manual row as zero.
 
 ### 10.7 Now Playing — the morph
 

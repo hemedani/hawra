@@ -97,6 +97,29 @@ Non-negotiables it encodes:
   (round 5 D53), mounted in `ScreenFrame`'s `overlay` slot — never inside the scrolling body: a
   frosted pane that descends from the backdrop source samples a copy of the page containing itself
   and shows a halo, not glass. Playback + navigation still live in the dock.
+- **A preset has a mode, and it is stored, never inferred** (round 11, D111/D118). `PresetMode` is
+  `AUTOMATIC` (an ordered recipe that runs itself) or `MANUAL` (a name + description the reader
+  recites at their own pace); it is a column, a wire field and a `Preset` property — **never**
+  `steps.isEmpty()`, because switching modes must not destroy the stored steps. Each mode has its own
+  drawn mark (`presetAuto` / `recite`), and the selection box offers **both kinds together**: an
+  automatic pill starts a run, a manual pill opens a **session** that owns no audio at all
+  (D112/D120) so the reader keeps their own tempo. A manual pattern is never a page layout — the
+  layout sheet filters it out.
+- **A manual session is a sitting, not a run, and the reader's ruler is the only way it becomes
+  history** (round 12, D120). `manualPreset` is a field of its own; `activePreset` is **strictly** an
+  automatic run, so play, pause, stop, a verse's play seal and the end of a run cannot end a manual
+  session — only `onCloseManualPreset` (the bar's close button) or choosing another pattern does.
+  `ReadUpToBar` draws a 1 px page-ink rule at the vertical middle and a glass tab at the physical
+  right edge; a tap marks **the verse the rule is crossing** (never the sounding one), **closes** the
+  sitting there and opens the next one at that verse. An automatic run needs no bar: its own
+  completed cycle is the statement.
+- **A history item is a snapshot of a session, sound included** (round 11, D115/D116/D117). Each row
+  stores the pattern (name + mode), reciter, speed, and the `PlaybackConditions` it was heard in —
+  ambient bed and level, volume, enhancer curve — plus whether it was completed or marked. History is
+  **segmented by pattern** (only patterns that have history; plain reading appears only under «همه»),
+  and resuming restores that sound and lands on the **verse**, as a new sitting; the old row is never
+  mutated. A manual row's duration is **wall clock** (nothing plays, so `activeSec` is billed from the
+  mark), and a manual tail that never became anything is deleted, not shown as a 0-second row (D119).
 - **The dock is one glass panel with two halves** (mini-player + nav), owned by the app shell
   (`ui/HawraaShell.kt`). Screens owe it `LocalShellInsets.current.bottom` of bottom padding and
   nothing else; no screen draws its own bottom bar.

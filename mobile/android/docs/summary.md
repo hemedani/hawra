@@ -271,6 +271,8 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | **Plan 18 — the verse frame takes the top of the player:** no chrome header on a verse run, the frame's own bar carries `zen` + `close` at start and the surah beside its ayah marker at end, zen mode's way back lives inside that bar as the collapse chevron and scrolls its own verse, the sounding layer's name is in the accent, and one quiet line says «پایان صفحۀ N» where the page ends | ✅ done |
 | **Plan 19 — the player's motion, made seamless:** the loader is a `SwimmerLoader` (a glider with a twin wake circling a current, the `WaveSweep` fish at 64 dp) that fades in through an `AnimatedContent` instead of a Material arc appearing in one frame; the verse/translation glitch is fixed by giving the card **one** height owner (`animateContentSize`) and reducing the text swap to a pure crossfade (supersedes D86); the status spinner becomes an inline wave; the **Zen-open is re-architected** (D105) so the card height is one explicit animated value with `weight` reserving the slot (scrubber pinned, never pushed off-screen) and the chrome/card fades matched to one 420 ms swell | ✅ done (owner: on-device) |
 | **Plan 16 D90 — `zen` redrawn:** the sun is 230° of a true circle sunk into the horizon with one ripple under it; the first mark was a bare `quadTo`, which is a parabola and read as a hill | ✅ done |
+| **Plan 20 — two kinds of pattern, and a history that remembers its sound:** a preset has a **stored** mode (automatic recipe / manual session — never inferred from an empty step list), the manual pattern is a name + description, and every history row keeps a **snapshot** of the pattern, mode, reciter, speed and the sound it was heard in (bed + level, volume, enhancer curve) so a resume restores the session and lands on the **verse**; history is **segmented by pattern** (only patterns with rows), with a fact-labelled detail sheet and a drawn `recite` mark beside `presetAuto` | ✅ done (owner: on-device; backend: plan 05 only) |
+| **Plan 20 round 12 — the ruler (D120):** the manual session owns a sitting, not a run, so a play tap no longer tears it down; the round seal became a **glass tab** (`FrostedSurface`) at the physical right edge with a **close** button beside it and a **1 px rule** in page ink running to the middle of the screen — the verse the rule crosses is what a tap marks | ✅ done |
 | Shakernejad per-ayah audio (no public source — see D13), background playback, Persian tafsir drop-file | ⬜ next |
 
 ## 3. Tech stack (pinned, verified stable Nov 2026)
@@ -439,8 +441,11 @@ mobile/android/
         │   │   │   ├── auth/               # Account, AuthState (Restoring|SignedOut|SignedIn), AuthRules
         │   │   │   ├── session/            # SessionModels (+ SessionMode read|listen), ReadingSessionTracker,
         │   │   │   │                       #   SessionStats
-        │   │   │   ├── preset/             # Preset/PresetStep, PageLayout, PresetSequence, PresetCoverage,
-        │   │   │   │                       #   PresetSitting, BuiltInPresets (single/dual, stable ids — plan 10)
+        │   │   │   ├── preset/             # Preset/PresetStep (+ PresetMode), PageLayout, PresetSequence, PresetCoverage,
+        │   │   │   │                       #   PresetSitting (sitting + tracker: mark/reopen/isEmptyTail),
+        │   │   │   │                       #   BuiltInPresets (single/dual, stable ids — plan 10)
+        │   │   │   ├── audio/              # AmbientTone, Enhancer, AudioEffectsState,
+        │   │   │   │                       #   PlaybackConditions (the sound a history row was heard in)
         │   │   │   └── settings/           # ReadingSettings + LetterInk/DiacriticInk, RecitationSettings
         │   │   ├── di/                     # AppModule (DataStore, HttpClient, LesanClient, Room, DAO)
         │   │   │   #   RecitationModule (SimpleCache + engine binding)
@@ -467,8 +472,9 @@ mobile/android/
         │   │       │                       #   incl. pageTurn), PageFrame (jadval), ReaderPlay (play seal; live wavy rim while sounding)
         │   │       ├── recitation/         # NowPlayingStore (app-scoped PlayerUi + transport binding)
         │   │       └── screens/            # home/, reader/ (+ReaderViewModel, MushafAtlas,
-        │   │                               #   QuickMoveSheet), history/, settings/,
-        │   │                               #   downloads/ (4 scopes, grouped holdings), presets/,
+        │   │                               #   QuickMoveSheet, ReadUpToBar = the manual pattern's ruler),
+        │   │                               #   history/ (pattern rail + fact-labelled detail sheet),
+        │   │                               #   settings/, downloads/ (4 scopes, grouped holdings), presets/,
         │   │                               #   player/ (NowPlayingSheet, PlayerContent, mini player)
         │   └── res/
         │       ├── values/strings.xml      # fa (default)
@@ -686,11 +692,17 @@ mobile/android/
 
 ## 8. Data model (local)
 
-**Schema version 3.** `MIGRATION_1_2` creates the four Phase-5 tables; `MIGRATION_2_3` adds
-`downloads.expectedBytes`. Both are verified against Room's generated schema by
-`tools/verify-room-migration.py` — 8 CREATE statements and 1 ALTER, exact match. (The verifier grew an
-ALTER branch for v3: it compares `(table, column, affinity, notNull, default)` tuples rather than SQL
-text, because Room validates the resulting column, not the statement that produced it.)
+**Schema version 4.** `MIGRATION_1_2` creates the four Phase-5 tables; `MIGRATION_2_3` adds
+`downloads.expectedBytes`; `MIGRATION_3_4` gives a preset its `mode` and gives a history row its
+**sound** (plan 20): `presets.mode`, and on `preset_sessions` — `mode`, `reciterName`, `ambientTone`,
+`ambientLevel`, `volume`, `enhancerEnabled`, `enhancerBoostDb`, `enhancerBassDb`, `enhancerTrebleDb`,
+`completed`, `markedManually`. All eleven are additive `ALTER TABLE … DEFAULT` with the old-row
+defaults spelled out (`'automatic'`, `'none'`, `0`, `100`, `0`), so an existing row reads as an
+automatic pattern heard in silence at full volume rather than as `NULL` in a non-null column. All
+three are verified against Room's generated schema by `tools/verify-room-migration.py` — 8 CREATE
+statements and 12 ALTERs, exact match. (The verifier grew an ALTER branch for v3: it compares
+`(table, column, affinity, notNull, default)` tuples rather than SQL text, because Room validates the
+resulting column, not the statement that produced it.)
 
 `expectedBytes` is the size the *server* measured for a mirrored file. It exists because a chunked
 response declares no length, so "the stream ended" is the only signal a download finished — and a
@@ -700,13 +712,19 @@ case for a CDN file and is not a failure.
 The download table deliberately keeps **no** style column: the local audio index reads each edition's
 style from the cached catalogue instead, which avoided a schema bump for a field the UI cannot vary.
 
-- `presets` — `clientId` (PK), `serverId?`, `name`, `description?`, `stepsJson`, `reciterKey?`,
-  `autoAdvance`, `ayahGapMs`, `isDefault`, `isArchived`, `revision`, `updatedAtMs` (the LWW token),
-  `syncStatus`, timestamps. Steps are a JSON column, not a child table: a preset is always read,
-  written and played as a whole, and the same DTOs serve the JSON column *and* the Lesan payload.
+- `presets` — `clientId` (PK), `serverId?`, `name`, `description?`, `mode` (`automatic`/`manual`),
+  `stepsJson`, `reciterKey?`, `autoAdvance`, `ayahGapMs`, `isDefault`, `isArchived`, `revision`,
+  `updatedAtMs` (the LWW token), `syncStatus`, timestamps. Steps are a JSON column, not a child table:
+  a preset is always read, written and played as a whole, and the same DTOs serve the JSON column
+  *and* the Lesan payload. `mode` is **stored**, never derived from `stepsJson` being `[]` (plan 20
+  D111): a manual pattern legitimately has no steps, and switching modes keeps the steps.
 - `preset_sessions` — one row per **sitting**; `playCount`/`pauseCount`/`seekCount` are incremented
   in SQL on the open row (`WHERE endedAt IS NULL`), which is what makes "no new history entry on
-  every play/pause" a property of the database rather than of a caller.
+  every play/pause" a property of the database rather than of a caller. Since v4 a row also carries
+  the **snapshot** a history item needs (plan 20 D115): `mode`, `reciterName`, `ambientTone` +
+  `ambientLevel`, `volume`, the enhancer curve, `completed` and `markedManually`. `reciterName` sits
+  beside `reciterKey` for the same reason `presetName` sits beside the preset relation — history must
+  survive a rename in the catalogue.
 - `preset_ayah_progress` — composite PK `(presetClientId, globalAyah)`; a high-water-mark ledger
   (`plays`, `listenedSec`, `firstAt`, `lastAt`), so a retried sync cannot double-count.
 - `downloads` — composite PK `(editionKey, fileKey)`; `scope`/`scopeKey` (batch identity), `surah`/
@@ -1027,6 +1045,38 @@ shadda of the `uni0647.fina.allah` ligature).
   reduced-motion capture proves the *resting* layout only; it cannot show a mid-animation glitch.
 - A loader that "appears abruptly" is the same class of bug in time rather than space — an `if (waiting)`
   cutting one frame from a play triangle to a spinner; wrap the swap in `AnimatedContent` so it fades (D100).
+- **Room's string defaults are quoted; a hand-written `ALTER` is not — and the migration verifier
+  compared them verbatim.** `4.json` records `defaultValue: "'automatic'"` (quotes included, because
+  that is what `CREATE TABLE` says) while the migration says `DEFAULT 'automatic'`, so v3→v4 reported
+  every TEXT column as both MISSING and EXTRA. The migration was right; the verifier's
+  `(table, column, affinity, notNull, default)` tuple needed the quotes stripped on **both** sides
+  (`default_of`). First string default in the schema, so it had never been exercised.
+- **A data-class default cannot reference a companion of a class defined later in the same file.**
+  `HistoryUiState(selected = ALL_SEGMENT)` failed with `Unresolved reference` while `ALL_SEGMENT` lived
+  in `HistoryViewModel.Companion`; the constant moved to a top-level `const val` in the same package.
+  Cheap to hit, and the error points at the *use*, not the declaration.
+- **A manual session must not "helpfully" autoplay.** A manual pattern owns no run at all: it owns a
+  **sitting** and a place on the page. Loading a run "paused" looked equivalent and was not — it gave
+  the preset a player, so every play tap had to tear the session down to hand the engine over, which
+  is exactly why the seal vanished the moment the reader listened to a verse. The session is now a
+  separate `manualPreset` field, and `activePreset` stays strictly "an automatic run".
+- **A mark is a *close*, not a widening.** Every other event widens the range (that is what makes
+  "how far did I get" monotonic), but the mark is a statement that an interval ended — so it sets the
+  end and finalizes. Reusing the widening rule would have kept growing a row the reader had already
+  declared finished, and the next stretch would have had nowhere to be recorded.
+- **A manual row's duration is wall clock, not playback time.** Nothing ever plays in a manual
+  session, so `finalize`'s running-gap billing is zero and a twenty-minute recitation would be filed
+  as «۰ ثانیه». `mark` bills the span between the row's start and the mark instead; the empty-tail
+  rule is unaffected, because a tail is never marked.
+- **The manual mark's target is a position, not a playback fact.** The rule is fixed and the page
+  moves under it, so the view model takes the verse the screen says the line is crossing. Preferring
+  the sounding verse (round 11) made the control contradict itself: the reader could line up a verse
+  and have a different one recorded because audio happened to be running.
+- **Deleting a synced history row locally does not delete it on the server.** `preset_sessions` rows
+  are pushed by `PresetSync`, and `presetSession/delete` is still only a plan (backend plan 05 BD8).
+  This is invisible today because nothing pulls preset history *down* — History reads the two local
+  DAOs — but the moment a history-restore read lands, a locally deleted row reappears. Ship the delete
+  act before the restore act.
 
 ## 11. Conventions (condensed — full rules in `../AGENTS.md`)
 
@@ -1042,7 +1092,7 @@ repositories/services (screens never touch DB/network directly).
 | `../AGENTS.md` | sector rules / conventions |
 | `docs/summary.md` | this file — orientation & ground truth |
 | **`docs/DESIGN.md`** | **the UI/UX contract — read before any UI work** (colour, type, geometry, glass recipe, motion, every component, Do/Don't, enforcement) |
-| `docs/plans/NN-*.md` | roadmap **and** progress record — update after every small task (04 = audio from our backend, 05 = Inoor voices, 06 = origin fallback) |
+| `docs/plans/NN-*.md` | roadmap **and** progress record — update after every small task (04 = audio from our backend, 05 = Inoor voices, 06 = origin fallback, 20 = preset modes & history) |
 | `docs/prompts/01-*.md` | the original user brief(s) — the "why" |
 | `../../AGENTS.md` | root product invariants |
 | `../../docs/ROADMAP.md` | cross-sector phased plan |
