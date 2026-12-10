@@ -439,7 +439,7 @@ ruleToPane 4           layerSpacing 8         unitGap 12
 dividerHeight 22       dividerMotif 15        basmalaBottom 8
 boundarySpacing 8      quranTextBleed 6
 playSealSize 30        playSealRing 1         playSealTouch 44
-playSealGap 6          layerRuleHeight 44
+layerRuleHeight 44     dividerLabelGap 8      markGap 5
 playSealLiveRing 1.4   playSealWaveAmplitude 0.6
 playSealWaveLength 9   playSealDot 2.4
 ```
@@ -453,9 +453,13 @@ that one frame; the numbered rules are dividers inside it. The numbered rule is 
 
 The **play seal** (round 8, D68) is drawn at 30 dp inside a 44 dp touch square:
 `playSealSize` is the visible disc, `playSealTouch` the hit area. A labelled layer rule grows from
-`dividerHeight` 22 to `layerRuleHeight` 44 to hold that square; a plain rule keeps 22. The verse
-seal sits `playSealGap` 6 below `MahiMark`, and the two share one centred column in the frame's
-left gutter. While sounding, the seal's own rim becomes a sine wave of `playSealWaveAmplitude`
+`dividerHeight` 22 to `layerRuleHeight` 44 to hold that square; a plain rule keeps 22. **Round 19
+(D127):** the verse's number and seal no longer share a vertical column in the frame's left gutter —
+they sit **horizontally at the end of an `AyahRule`** above the Arabic pane, the same rank a layer's
+name + seal hold on their rule. The ayah rule reuses `layerRuleHeight` (44), so the seal keeps its
+full touch target and no new geometry token is minted; `ornamentGap` and `playSealGap` are removed
+with the gutter (the rule uses the layer rules' own `dividerLabelGap` / `markGap`). While sounding,
+the seal's own rim becomes a sine wave of `playSealWaveAmplitude`
 around a `playSealWaveLength` wavelength, with a `playSealDot` at the progress head (D71); the
 `playSealLiveRing` is that live stroke.
 
@@ -769,20 +773,23 @@ geometry cannot disagree.
   numeral and its **width adapts to digit count** (`mahiNumberScale` + `reader.ornamentDigitExtra`), so a
   large verse number (up to 286) **never spills**. Unfilled = `ornamentRing`; selected = `mark`; playing =
   `accent`; **selection outranks playback**; round 2 D44 placement kept — the pair sits at the block's
-  **end, physically left, in both locales**. **Motion** (`useMotionEnabled`, reduced-motion → resting
+  **end, physically left, in both locales** (round 19, D127: set **horizontally at the end of the
+  `AyahRule`**, not a vertical gutter column). **Motion** (`useMotionEnabled`, reduced-motion → resting
   rim): static rim at rest; **only the verse being recited** drifts its rim phase (`rememberWavePhase`);
   no numeral animation, no per-verse infinite animation. **No new colour, no new font.** **`AyahOrnament`**
   (`ui/quran/AyahOrnament.kt`): retained for the **player's featured-verse card**; still the licensed
   Rub-el-Hizb (`res/drawable/ayah_marker.xml`, Delapouite, CC BY 3.0, `assets/licenses/…`); **not** used
   for verse numbers on the reading surface.
 - **VerseBlock / Pane** (`ui/screens/reader/ReaderScreen.kt`): one verse is a Column — the Arabic
-  pane and the verse-number marker share the first Row (so scripture never runs under the number), and
-  every translation/commentary pane below spans the **full width of the page**. The old 26 dp name
+   pane spans the **full width of the frame**, and the verse-number marker + its play seal open it on
+   an **`AyahRule`** above the text (round 19, **D127**; placement above set by **D128**, superseding the
+   end-gutter column of D44/D56/D68).
+  Every translation/commentary pane below spans the **full width of the page**. The old 26 dp name
   column is gone (round 4, D49): the layer's name rides the rule above its own pane. Each pane owns its
   selection state and draws its own wash and `reader.selectionBar` (3 dp) leading-edge bar. **Round 7
-  (D58, revised):** the **verse frame wraps the Arabic pane AND the verse-number marker** as one
-  unit — 1 dp `hairline` + `radius.lg`, **verse number vertically centred**; `MahiMark` sits inside the
-  frame. **Round 3 (D64–D67, supersedes D58-rev's "translations are unframed"):** the verse frame is
+  (D58, revised by D127):** the **verse frame wraps the Arabic pane AND the verse-number marker** as one
+  unit — 1 dp `hairline` + `radius.lg`; `MahiMark` sits inside the frame, **at the end of the `AyahRule`
+  under the Arabic** (not a centred gutter column). **Round 3 (D64–D67, supersedes D58-rev's "translations are unframed"):** the verse frame is
   1 dp `frameEdge` + `radius.lg`, inner **8 dp H / 4 dp V**; the verse's translations/commentaries
   share **one** quiet framed inset — `pageVariant` fill + 1 dp `frameEdge` + **`radius.lg`**, inner
   **8 dp H / 6 dp V** — on the **same 4 dp outer margins as the verse frame** (one full grid).
@@ -806,6 +813,15 @@ geometry cannot disagree.
   medium glyphs are retired: the name already says what the layer is, and the play seal is the one
   action the rule offers. With no label it is the plain ornament: khatam · hairline · three-diamond
   cluster · hairline · boteh (no seal — there is no layer to play).
+  `AyahRule` (round 19, **D127**; placed **above** the Arabic by **D128**, like a layer rule above its
+  pane) is the verse's own rule, set inside the verse frame: the same khatam · hairline · boteh frame
+  as `VerseDivider`, but the caption is the
+  **`MahiMark` number** and the action is the ayah's **play seal** — so the number and the seal sit
+  horizontally at the rule's end, exactly as a layer's name and seal sit at the end of its rule. It
+  carries the **same horizontal padding as the Arabic text below it**, and reuses `layerRuleHeight` for
+  the seal's touch target. The seal is drawn only when the ayah can be played; the number always rides
+  the rule. Ornament hues only (`mark`, `hairline`) — the one accent on it is the play seal, the page's
+  single control.
   `BoundarySeparator`: a **double** hairline with the label centred on it inside a pointed
   **cartouche** (round 4, D51 — a rounded rectangle is an app chip, a cartouche is a heading). It
   takes a `BoundaryText(from, to, context)` rather than a finished string (round 5, D52): a boundary
@@ -824,8 +840,8 @@ geometry cannot disagree.
   on the lighter live ink, and the whole seal fades to **0.92** — a gentle "this is the live one"
   without competing with the page (D71). Tap while sounding to pause; tap again to resume. The
   invisible touch square is `playSealTouch` (44); the visible disc is `playSealSize` (30). One seal
-  per element — under `MahiMark` for the ayah, at the end of each layer rule — and each seal plays
-  **only** its element (D69).
+  per element — beside `MahiMark` at the end of the ayah's `AyahRule` (round 19, D127), at the end of
+  each layer rule — and each seal plays **only** its element (D69).
 - **Seal border = the player** (round 8, D71). While an element sounds, **only its play seal's
   border** animates — never the verse or layer frame, which stay quiet 1 dp `frameEdge` jadval. The
   seal's rim becomes a slow **sine wave**, the played portion of that ring is stroked solid, and a
