@@ -8,11 +8,15 @@ package ir.hawraa.quran.domain.quran
  * them at full strength teaches the wrong pronunciation. Three sources, in order of
  * authority:
  *
- *  1. **The text itself.** The Uthmani encoding marks a silent letter with
- *     U+06DF ARABIC SMALL HIGH ROUNDED ZERO (or U+06E0, the upright rectangular form)
- *     placed after it. That covers the silent wāw of `أُو۟لَٰٓئِكَ` ("ulā'ika") and the
- *     silent alif of the plural ending in `قَالُوا۟` ("qālū"), which is the bulk of the
- *     cases in the first five pages.
+ *  1. **The text itself.** Two encodings, both read here:
+ *     * the KFGQPC text the app bundles marks the silent letter with **U+0652 SUKUN** — the one
+ *       sukun in the Quran that is not a consonant's, because an alef, wāw or yeh carrying it is
+ *       written and not read (`قَالُواْ`, `أُوْلَٰٓئِكَ`, `أَفَإِيْن`). Ordinary sukun in this text is
+ *       U+06E1, so the marker is unambiguous; the rule still checks the letter, because a sukun
+ *       on a consonant is just a closed syllable.
+ *     * the older Tanzil orthography marks it with U+06DF ARABIC SMALL HIGH ROUNDED ZERO (or
+ *       U+06E0, the upright rectangular form) placed after the letter — `أُو۟لَٰٓئِكَ`,
+ *       `قَالُوا۟`. Kept because the drop-file contract can bring another orthography in.
  *  2. **The definite article before a sun letter.** `ٱل` + one of the fourteen ḥurūf
  *     shamsiyya: the lām is assimilated and the connective alif is not read either, so
  *     `ٱلشَّمْس` is "ash-shams", `ٱلصَّلَوٰة` is "aṣ-ṣalāh", `ٱلرَّحْمَٰن` is "ar-Raḥmān".
@@ -35,6 +39,12 @@ object SilentLetters {
 
     /** U+06E0 ARABIC SMALL HIGH UPRIGHT RECTANGULAR ZERO — the rarer variant. */
     private const val SILENT_RECT_ZERO = '\u06E0'
+
+    /** U+0652 SUKUN — in the KFGQPC text, the marker of a written-but-unrecited letter. */
+    private const val SUKUN = '\u0652'
+
+    /** The only three letters that can be silent under a sukun (a consonant's is a closed syllable). */
+    private val SILENT_WITH_SUKUN: Set<Char> = setOf('\u0627', '\u0648', '\u064A')
 
     private const val ALEF_WASLA = '\u0671'
     private const val ALEF = '\u0627'
@@ -89,11 +99,13 @@ object SilentLetters {
     }
 
     private fun collectWord(text: String, start: Int, end: Int, muted: MutableSet<Int>) {
-        // 1. The Uthmani marker: the letter it follows is silent.
+        // 1. The text's own marker: the letter it follows is silent.
         for (i in start until end) {
             val c = text[i]
             if (c == SILENT_ROUNDED_ZERO || c == SILENT_RECT_ZERO) {
                 previousLetter(text, start, i)?.let(muted::add)
+            } else if (c == SUKUN) {
+                previousLetter(text, start, i)?.let { if (text[it] in SILENT_WITH_SUKUN) muted.add(it) }
             }
         }
 

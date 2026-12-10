@@ -3,11 +3,18 @@
 
 Provenance (do not change without recording it in docs/plans/*.md):
 
-  text        Tanzil.net — Uthmani (simple-enhanced, Uthmani orthography)
-              https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt&agree=true
-              Tanzil Quran Text (Uthmani) — Copyright (C) 2007-2025 Tanzil Project.
-              Licensed under the Creative Commons Attribution 3.0 license.
-              VERBATIM copy: the script never normalises, reorders or "fixes" the text.
+  text        Quran.com API v4 — `qpc_hafs`: the **KFGQPC Hafs** (Uthmanic script) text of
+              the Madinah mushaf, https://api.quran.com/api/v4/quran/verses/qpc_hafs
+              © King Fahd Glorious Quran Printing Complex, served through the Quran.com
+              open API. This is the rasm the printed Madinah mushaf uses and the one the
+              owner's reference app (Inoor, quran.inoor.ir) shows: it carries the
+              sajavandi/waqf signs (ۖ ۗ ۘ ۙ ۚ ۛ ۜ) that Tanzil's Uthmani text omits, and it
+              writes the sukun as U+06E1. Two edits only: drop the ayah-number suffix the
+              API appends to every verse (`\u00a0٧٢`), which the reader draws itself, and
+              re-encode the two QPC tanwin signs (U+065E/U+0656) as the open dammatan and
+              open kasratan (U+08F1/U+08F2) that the owner's reference app prints.
+              The old Tanzil Uthmani text is retired: it lacked the waqf layer and spelled
+              rasm words with daggers where the mushaf prints an alef (owner request).
 
   translation Tanzil.net — Persian translations, one file per author:
               fa.ansarian      (Hossein Ansarian)        https://tanzil.net/trans/fa.ansarian
@@ -117,9 +124,9 @@ DROP_TAFSIRS: dict[str, str] = {}
 
 SOURCES = {
     "text": {
-        "name": "Tanzil Quran Text (Uthmani)",
-        "url": "https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt&agree=true",
-        "license": "CC BY 3.0 — Copyright (C) 2007-2025 Tanzil Project",
+        "name": "KFGQPC Hafs Uthmani text (Madinah mushaf) via Quran.com API v4",
+        "url": "https://api.quran.com/api/v4/quran/verses/qpc_hafs",
+        "license": "© King Fahd Glorious Quran Printing Complex — served by the Quran.com open API",
     },
     "translations": {
         "name": "Tanzil Persian translations",
@@ -241,6 +248,38 @@ def parse_tanzil(data: bytes, columns: int) -> dict[tuple[int, int], str]:
 
 TAG_RE = re.compile(r"<[^>]+>")
 
+# The QPC payload appends the ayah number to every verse after a no-break space
+# (`…بَصِيرٌ\u00a0٧٢`). The reader draws its own MahiMark, so the suffix is dropped — and
+# only the suffix: the rasm before it is never touched.
+AYAH_NUMBER_TAIL = re.compile("\u00a0[\u0660-\u0669]+\\s*$")
+
+# The KFGQPC payload writes dammatan as U+065E (ٞ, "fatha with two dots") and kasratan as
+# U+0656 (ٖ, "subscript alef"). The reference mushaf the owner compares against (Inoor /
+# Ketab Mobin) prints the *open* forms U+08F1 (ࣱ) and U+08F2 (ࣲ) for exactly the same
+# marks — 51:6 `لَوَٰقِعࣱ`, 51:8 `قَوۡلࣲ مُّخۡتَلِفࣲ`. Same rasm, same recitation; only the
+# sign's codepoint changes. Fathatan is already the reference U+064B and stays untouched,
+# as does U+06E8 (the small high noon of `نُـۨجِي`, not a tanwin at all).
+OPEN_TANWIN: dict[str, str] = {"\u065e": "\u08f1", "\u0656": "\u08f2"}
+OPEN_TANWIN_TABLE = str.maketrans(OPEN_TANWIN)
+TANWIN_REENCODED: dict[str, int] = {source: 0 for source in OPEN_TANWIN}
+
+
+def parse_qpc_hafs(data: bytes) -> dict[tuple[int, int], str]:
+    """`/quran/verses/qpc_hafs` → {(surah, ayah): text}, reference-encoded and number-free."""
+    out: dict[tuple[int, int], str] = {}
+    for verse in json.loads(data)["verses"]:
+        surah, ayah = (int(x) for x in verse["verse_key"].split(":"))
+        text = AYAH_NUMBER_TAIL.sub("", verse["text_qpc_hafs"]).strip()
+        if not text:
+            sys.exit(f"empty QPC text for {verse['verse_key']}")
+        for source in OPEN_TANWIN:
+            TANWIN_REENCODED[source] += text.count(source)
+        out[(surah, ayah)] = text.translate(OPEN_TANWIN_TABLE)
+    if len(out) != 6236:
+        sys.exit(f"expected 6236 verses, parsed {len(out)} — source changed?")
+    return out
+
+
 # The build host may expose a system HTTP proxy (macOS System Configuration) that is not
 # running; urllib honours it and fails with ECONNREFUSED while curl bypasses it. The builder
 # talks to public APIs directly, so ignore any proxy configuration.
@@ -306,8 +345,8 @@ def main() -> None:
     print("sources:")
     prefetch(page_sources + tafsir_sources, args.offline)
 
-    text_raw = fetch(SOURCES["text"]["url"], "tanzil-uthmani.txt", args.offline)
-    uthmani = parse_tanzil(text_raw, columns=1)
+    text_raw = fetch(SOURCES["text"]["url"], "qpc-hafs.json", args.offline)
+    uthmani = parse_qpc_hafs(text_raw)
 
     content_dir = pathlib.Path(__file__).resolve().parent / "content"
     translations: dict[str, dict[tuple[int, int], str]] = {}
@@ -374,12 +413,14 @@ def main() -> None:
         drop_source_sha[key] = hashlib.sha256(raw).hexdigest()
         print(f"  drop tafsir {key}: {len(tafsirs[key])} verses")
 
-    # Tanzil writes the basmala *inside* the first ayah of every surah that has one.
-    # The reader draws the basmala as its own line, so drop that exact prefix from
-    # ayah 1 — asserted byte-for-byte, never guessed. Al-Fatiha (basmala = ayah 1)
-    # and At-Tawbah (no basmala) are untouched because bismillah_pre is false there.
+    # The QPC text does **not** repeat the basmala inside ayah 1 of a surah (Tanzil did), so
+    # the strip is conditional and asserted the other way round: if a basmala prefix is there
+    # it must be the exact one from 1:1, and if it is not, the verse must not start with it.
+    # Al-Fatiha (basmala = ayah 1) and At-Tawbah (no basmala) are untouched because
+    # bismillah_pre is false there.
     basmala = uthmani[(1, 1)]
     basmala_stripped: list[str] = []
+    basmala_absent: list[str] = []
 
     pages = []
     for page in PAGES:
@@ -399,10 +440,14 @@ def main() -> None:
             text = uthmani[key]
             if ayah == 1 and by_number[surah]["bismillah_pre"]:
                 stripped = strip_basmala(text, basmala)
-                if stripped is None:
-                    sys.exit(f"expected the basmala prefix on {v['verse_key']}, found {text[:40]!r}")
-                text = stripped
-                basmala_stripped.append(v["verse_key"])
+                if stripped is not None:
+                    text = stripped
+                    basmala_stripped.append(v["verse_key"])
+                else:
+                    # Expected with the QPC source: the basmala is simply not there.
+                    if _base_letters(text).startswith(_base_letters(basmala)):
+                        sys.exit(f"half a basmala on {v['verse_key']}: {text[:40]!r}")
+                    basmala_absent.append(v["verse_key"])
             # The base carries only the bundled translations that are actually present (plan 10):
             # Ansarian always, Maleki when its drop file landed. Everything else is a pack.
             bundled = [
@@ -482,6 +527,9 @@ def main() -> None:
         "transformations": {
             # Documented, asserted edits applied on top of the verbatim source.
             "basmalaStrippedFromSurahOpening": basmala_stripped,
+            "basmalaAbsentFromSurahOpening": basmala_absent,
+            "ayahNumberSuffixStripped": 6236,
+            "qpcTanwinReencodedToOpen": dict(TANWIN_REENCODED),
             "tafsirHtmlTagsStripped": stripped_count,
         },
         "layers": layers,
