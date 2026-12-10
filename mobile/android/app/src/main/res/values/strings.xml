@@ -76,6 +76,8 @@
     <string name="face_noto">نسخ</string>
     <string name="face_lateef">لطیف</string>
     <string name="face_harmattan">هرمتان</string>
+    <string name="face_vazeh">واضح</string>
+    <string name="face_vazeh2">واضح ۲</string>
 
     <string name="waqf_hint_stop">وقف</string>
     <string name="waqf_hint_continue">وصل</string>

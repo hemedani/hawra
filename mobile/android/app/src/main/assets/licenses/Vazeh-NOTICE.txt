@@ -1,0 +1,18 @@
+Vazeh App Regular — proprietary font, bundled at the app owner's request.
+
+  Copyright © 2015 by Reza Bakhtiarifard / Bakh. All rights reserved.
+  Designers: Reza Bakhtiarifard, Omid Emamian
+  Vendor URL: http://www.rbakhtiarifard.ir
+  Trademark: "Vazeh is a Trademark of Reza Bakhtiarifard | Bakh"
+
+Source of the bundled copy (the same file Ketab Mobien serves for both
+«واضح» and «واضح ۲»):
+
+  https://ketabmobin.com/_nuxt/s.vazeh.DOtGPuTS.woff2
+
+The WOFF2 was converted to tools/fonts/Vazeh-Regular.ttf with fontTools and
+then split, by tools/build-quran-fonts.py, into the three ink layers the
+reader draws (letters / marks / waqf). That split is a modification of the
+font. Vazeh is NOT under the SIL Open Font License: the owner of this app is
+responsible for securing the right to redistribute and modify it. The other
+mushaf faces in this folder are OFL and do not need that permission.

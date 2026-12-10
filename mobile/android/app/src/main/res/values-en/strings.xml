@@ -70,6 +70,8 @@
     <string name="face_noto">Noto Naskh</string>
     <string name="face_lateef">Lateef</string>
     <string name="face_harmattan">Harmattan</string>
+    <string name="face_vazeh">Vazeh</string>
+    <string name="face_vazeh2">Vazeh 2</string>
 
     <string name="waqf_hint_stop">Stop</string>
     <string name="waqf_hint_continue">Carry on</string>

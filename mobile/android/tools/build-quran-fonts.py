@@ -55,9 +55,17 @@ Run it whenever a source face changes:
 
     python3 tools/build-quran-fonts.py
 
-Every face here is SIL OFL 1.1 (or an OFL-compatible licence) precisely because the split
+Every face but Vazeh is SIL OFL 1.1 (or an OFL-compatible licence) precisely because the split
 *modifies* the font, which the OFL allows and which KFGQPC's EULA forbids — that is why the
 KFGQPC Hafs face the reference app uses is **not** bundled.
+
+Vazeh is an exception the owner asked for explicitly. Ketab Mobien offers two settings, «واضح»
+and «واضح ۲», backed by **one** font file: the second turns off `jalt`, `dlig` and `kern` and
+never justifies the line. Both are derived here, so both get the same three ink layers and the
+same registration guarantee. Vazeh is **not** open source — it is © 2015 Reza Bakhtiarifard /
+Bakh, all rights reserved — so redistribution and this modification require the owner's own
+permission. Its notice ships in `assets/licenses/Vazeh-NOTICE.txt`; do not assume the OFL text
+that covers the other faces applies to it.
 """
 
 from __future__ import annotations
@@ -100,7 +108,8 @@ TEXT_CODEPOINTS = text_codepoints()
 # upstream file in tools/fonts/; `baked` lists contours of a ligature glyph that are really
 # a mark (the shadda of the "Allah" ligature); `aliases` maps a codepoint the face lacks onto
 # one it has (kept for a future face — no current face needs it); `instance` pins a variable
-# font to a static weight, because an ink layer must not be a variable face.
+# font to a static weight, because an ink layer must not be a variable face; `disable_features`
+# is the exact OpenType feature set Ketab Mobien's «واضح ۲» setting switches off.
 FACES = [
     {
         "key": "scheherazade",
@@ -120,6 +129,15 @@ FACES = [
     {
         "key": "harmattan",
         "source": "Harmattan-Regular.ttf",
+    },
+    {
+        "key": "vazeh",
+        "source": "Vazeh-Regular.ttf",
+    },
+    {
+        "key": "vazeh2",
+        "source": "Vazeh-Regular.ttf",
+        "disable_features": {"jalt", "dlig", "kern"},
     },
 ]
 
@@ -193,6 +211,31 @@ def write_contours(glyph, contours: list[list[tuple[int, int, int]]]) -> None:
     glyph.program = Program()
 
 
+def disable_features(font: TTFont, tags: set[str]) -> None:
+    """Remove feature records — not their lookups — so a browser's feature switch is reproduced.
+
+    Ketab Mobien's «واضح ۲» is the same Vazeh file as «واضح» with `jalt`, `dlig` and `kern`
+    turned off (`font-feature-settings:"jalt","dlig","kern" off` in its stylesheet). Dropping the
+    records is the font-level equivalent: HarfBuzz no longer sees those features, while GSUB/GPOS
+    lookups, glyph ids, metrics and every *other* feature stay byte-identical. All three ink
+    layers are derived from the same pruned font, so they still register exactly.
+    """
+    if not tags:
+        return
+    for table_tag in ("GSUB", "GPOS"):
+        if table_tag not in font:
+            continue
+        table = font[table_tag].table
+        features = table.FeatureList
+        kept = [record for record in features.FeatureRecord if record.FeatureTag not in tags]
+        if len(kept) == len(features.FeatureRecord):
+            continue
+        removed = sorted({r.FeatureTag for r in features.FeatureRecord} - {r.FeatureTag for r in kept})
+        features.FeatureRecord = kept
+        features.FeatureCount = len(kept)
+        print(f"  {table_tag}: disabled {', '.join(removed)}")
+
+
 def load_source(config: dict) -> TTFont:
     path = SOURCE_DIR / config["source"]
     if not path.exists():
@@ -203,6 +246,7 @@ def load_source(config: dict) -> TTFont:
         from fontTools.varLib.instancer import instantiateVariableFont
 
         font = instantiateVariableFont(font, instance, inplace=False, updateFontNames=False)
+    disable_features(font, set(config.get("disable_features", ())))
     for missing, present in config.get("aliases", {}).items():
         if missing in font.getBestCmap() or present not in font.getBestCmap():
             continue
@@ -213,12 +257,36 @@ def load_source(config: dict) -> TTFont:
     return font
 
 
+def reachable_lookups(table) -> set[int]:
+    """Lookup indices a shaper can actually reach from a feature.
+
+    The lookups a feature names directly are the substitutions a shaper applies to *any* glyph in
+    the feature's scope. A lookup reached only through a chaining rule applies in that specific
+    letter context, so treating its output as a mark variant is wrong: Vazeh's `rlig` chain, for
+    example, turns the sign `ssin` into `bsin`, a baseline swoosh used in the Bismillah ligature.
+    Following that edge inked the swoosh and the letter pieces around it with the waqf colour
+    under every stop sign. Only the direct feature lookups are used for classification; the full
+    GSUB table stays in the font, so shaping is untouched.
+    """
+    if table is None:
+        return set()
+    indices: set[int] = set()
+    for record in table.FeatureList.FeatureRecord:
+        value = record.Feature.LookupListIndex
+        if isinstance(value, int):
+            indices.add(value)
+        else:
+            indices.update(v for v in value if isinstance(v, int))
+    return indices
+
+
 def gsub_edges(font: TTFont) -> tuple[dict[str, set[str]], list[tuple[tuple[str, ...], str]]]:
     """(single/alternate substitutions, ligatures) as plain glyph-name relations.
 
     A mark is rarely just its cmap glyph: GSUB swaps in contextual variants (`uni064E.medi`,
     `uni0670.fina`, …) that GDEF does not always class as marks. Classifying by *provenance*
     means following those edges, or a dagger alef ends up gold on one face and ink on another.
+    Only feature-reachable lookups count — see [reachable_lookups].
     """
     single: dict[str, set[str]] = {}
     ligatures: list[tuple[tuple[str, ...], str]] = []
@@ -247,8 +315,9 @@ def gsub_edges(font: TTFont) -> tuple[dict[str, set[str]], list[tuple[tuple[str,
                 for entry in entries:
                     ligatures.append(((first, *entry.Component), entry.LigGlyph))
 
-    for lookup in font["GSUB"].table.LookupList.Lookup:
-        for subtable in lookup.SubTable:
+    lookups = font["GSUB"].table.LookupList.Lookup
+    for index in reachable_lookups(font["GSUB"].table):
+        for subtable in lookups[index].SubTable:
             walk(subtable)
     return single, ligatures
 

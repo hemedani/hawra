@@ -302,6 +302,8 @@ internal fun SettingsContent(
                                 QuranFace.NOTO -> stringResource(R.string.face_noto)
                                 QuranFace.LATEEF -> stringResource(R.string.face_lateef)
                                 QuranFace.HARMATTAN -> stringResource(R.string.face_harmattan)
+                                QuranFace.VAZEH -> stringResource(R.string.face_vazeh)
+                                QuranFace.VAZEH2 -> stringResource(R.string.face_vazeh2)
                             }
                         },
                         testTagOf = { face -> "settings_face_${face.key}" },

@@ -35,6 +35,11 @@ import ir.hawraa.quran.domain.settings.QuranFace
  *
  * A face is never drawn as shipped: it is always drawn as its ink layers, so a face that forbids
  * modification (KFGQPC) cannot be bundled at all.
+ *
+ * «واضح» and «واضح ۲» are the two settings Ketab Mobien offers. They use the same Vazeh outline;
+ * the builder prunes `jalt`, `dlig` and `kern` from the second before splitting it, matching that
+ * setting's `font-feature-settings`. Everything else — text, ink colours, waqf hints, spacing —
+ * is identical, and each variant still has all three registered layers.
  */
 class QuranInkLayers(
     val letters: FontFamily,
@@ -66,13 +71,27 @@ private val Harmattan = QuranInkLayers(
     waqf = FontFamily(Font(resId = R.font.quran_harmattan_waqf, weight = FontWeight.Normal)),
 )
 
-/** The two ink layers of [this] face. */
+private val Vazeh = QuranInkLayers(
+    letters = FontFamily(Font(resId = R.font.quran_vazeh_letters, weight = FontWeight.Normal)),
+    marks = FontFamily(Font(resId = R.font.quran_vazeh_marks, weight = FontWeight.Normal)),
+    waqf = FontFamily(Font(resId = R.font.quran_vazeh_waqf, weight = FontWeight.Normal)),
+)
+
+private val Vazeh2 = QuranInkLayers(
+    letters = FontFamily(Font(resId = R.font.quran_vazeh2_letters, weight = FontWeight.Normal)),
+    marks = FontFamily(Font(resId = R.font.quran_vazeh2_marks, weight = FontWeight.Normal)),
+    waqf = FontFamily(Font(resId = R.font.quran_vazeh2_waqf, weight = FontWeight.Normal)),
+)
+
+/** The three ink layers of [this] face. */
 val QuranFace.inkLayers: QuranInkLayers
     get() = when (this) {
         QuranFace.SCHEHERAZADE -> Scheherazade
         QuranFace.NOTO -> Noto
         QuranFace.LATEEF -> Lateef
         QuranFace.HARMATTAN -> Harmattan
+        QuranFace.VAZEH -> Vazeh
+        QuranFace.VAZEH2 -> Vazeh2
     }
 
 /**

@@ -3,10 +3,10 @@ package ir.hawraa.quran.domain.settings
 /**
  * The bundled mushaf typefaces.
  *
- * Every face is SIL OFL 1.1, because the reader does not draw a face as shipped: it draws
- * **two derived ink layers** of it (letters and marks), which is a modification. KFGQPC's
- * Uthmanic Hafs — the face the owner's reference app uses — forbids modification outright, so
- * it is deliberately absent (`tools/build-quran-fonts.py`).
+ * Every face is drawn as **three derived ink layers** (letters, marks, waqf), not as shipped, so
+ * faces that forbid modification (KFGQPC's Uthmanic Hafs) cannot be bundled. Most are SIL OFL 1.1.
+ * Vazeh is the deliberate exception the owner asked for: it is proprietary, and its copyright
+ * notice ships in `assets/licenses/Vazeh-NOTICE.txt` — do not assume the OFL covers it.
  *
  * The key is what DataStore stores; renaming an entry must keep its key.
  */
@@ -22,6 +22,12 @@ enum class QuranFace(val key: String) {
 
     /** Harmattan — wide, airy Naskh with generous counters. */
     HARMATTAN("harmattan"),
+
+    /** واضح — Ketab Mobien's clear Naskh, with its OpenType features left on. */
+    VAZEH("vazeh"),
+
+    /** واضح ۲ — the same face with `jalt`/`dlig`/`kern` off, exactly as Ketab Mobien sets it. */
+    VAZEH2("vazeh2"),
     ;
 
     companion object {
