@@ -77,17 +77,26 @@ export const preset_pure = {
   name: string(),
   description: optional(string()),
   /**
-   * Which kind of pattern this is (plan 05 BD1). An `automatic` pattern is an ordered recipe the
-   * player runs by itself; a `manual` one is only a name/description and the reader's own
-   * recitation at their own pace.
+   * Which kind of pattern this is (plan 05 BD1). An `automatic` pattern is an ordered `steps`
+   * recipe the player runs by itself; a `manual` one is the reader reciting at their own pace,
+   * with `steps` describing the page *arrangement* rather than a recipe (plan 06 BD16).
    *
-   * Stored, never inferred from `steps.length === 0` (BD2): a manual pattern legitimately has no
-   * steps, and a half-built automatic one may briefly have none too.
+   * Stored, never inferred from `steps.length === 0` (BD2): a manual pattern may legitimately
+   * carry steps, and a half-built automatic one may briefly carry none.
    */
   mode: defaulted(enums(["automatic", "manual"]), "automatic"),
-  /** The pattern, applied to each ayah of whatever range is played. */
+  /**
+   * The pattern, applied to each ayah of whatever range is played. When `mode` is `manual` this
+   * is the page **arrangement** (ordered translation/tafsir layers), never a recipe — see plan 06
+   * BD16/BD18. The server stores it verbatim and never infers behaviour from it.
+   */
   steps: defaulted(array(presetStep_pure), []),
-  /** Edition key for `ayah` steps (`parhizgar-ayah-48`); absent = the user's current one. */
+  /**
+   * The pattern's voice, a reciter `key` (`shakernejad`). For an `automatic` pattern it is the
+   * run's default voice for `ayah` steps (a step's own `reciterKey` still wins); for a `manual`
+   * one it is the **voice of the session**, applied to the reader's own play taps (plan 06
+   * BD19). Absent = the device's current voice.
+   */
   reciterKey: optional(string()),
   /** Move to the next ayah after the last step (true) or stop there (false). */
   autoAdvance: defaulted(boolean(), true),

@@ -372,6 +372,15 @@ whole Quran.
 Text is **never** stored here — only the `textKey`. A key the device has not bundled is skipped by
 the client, not rejected by the server (the catalogue of available texts is a content concern).
 
+**`mode` decides what `steps` mean** (plan 06 BD16–BD21). For an `automatic` pattern this list is the
+**recipe** the player runs. For a `manual` pattern it is the page **arrangement** — the ordered
+translation/tafsir layers shown under the verse — and nothing plays by itself; `ayah`/`silence` steps
+may remain from a mode switch and are inert (BD18). The server stores `steps` verbatim in both modes
+and **never** derives behaviour from them without checking `mode` first: it does not strip, reject,
+repair or reorder them, and there is deliberately **no** `layers`/`layout`/`arrangement` field
+(BD17). `reciterKey` is the run's default voice for an `automatic` pattern and the **session's voice**
+for a `manual` one (BD19) — one field, mode-dependent meaning.
+
 ### 5.2 Why coverage is a separate ledger
 
 `presetAyahProgress` exists so "how much of the Quran have I covered with *this* preset" and "which
@@ -413,7 +422,7 @@ and can hand out itself. It exists for three reasons, in order of importance:
 
 ```sh
 deno task audio-mirror --edition=parhizgar-murattal-ayah-48 --scope=surah:1
-deno task audio-mirror --edition=shakernejad-tartil-juz-24   --scope=juz:1
+deno task audio-mirror --edition=shakernejad-murattal-ayah-1014 --scope=surah:1
 deno task audio-mirror --edition=… --scope=surah:2 --limit=10 --dry-run
 ```
 
@@ -514,20 +523,20 @@ appending `/` to a stem gives a 404. The full registry (74 reciters, `IsComplete
 | Edition | Scope | Files | Bytes |
 |---|---|---|---|
 | `parhizgar-murattal-ayah-48` | `range:1:1-2:29` | 36 stored (29 fetched, 7 already present) | 4,474,501 |
-| `shakernejad-tartil-juz-24` | `juz:1` | 1 | 12,651,123 |
+| `shakernejad-murattal-ayah-1014` | `range:1:1-2:29` | 36 | see the manifest |
 
 The first five mushaf pages — 1:1–1:7, 2:1–2:5, 2:6–2:16, 2:17–2:24, 2:25–2:29, **36 ayahs** — all
-fall inside juz 1, so for a juz edition "the first five pages" and "juz 1" are literally the same
-download. The probe confirmed it: `range 1:1-2:29` → `ayahCount 36, fileCount 36,
-mirroredFileCount 36`; `juz 1` → `ayahCount 148, fileCount 1`; and both files served `200` with
-exactly the byte counts above.
+fall inside juz 1. On 2026-11-15 that coverage was mirrored through a **juz** edition of Shakernejad;
+that edition was retired on 2026-11-16 when his verse-by-verse Inoor source was found, and the same
+36 ayahs are now 36 ordinary verse files. **Shakernejad is verse-by-verse — there is no juz edition
+of him to mirror.**
 
 **The upstream certificate for `dl.meshkatsound.com` is expired** (`notAfter` 2026-11-13 14:10:31
-GMT). The payload itself is genuine — `audio/mpeg`, `content-length: 12651123` — so the mirror was
-run with `--unsafely-ignore-certificate-errors=dl.meshkatsound.com`: **scoped to that host, never
-globally**. A future re-mirror of Shakernejad will fail the same way until upstream renews; check the
-bytes before concluding the mirror is broken, and do not "fix" it by disabling verification for every
-host.
+GMT). That host served the retired juz archive and is no longer fetched by anything the app ships;
+the note stays because the file is still on disk. The payload itself was genuine — `audio/mpeg`,
+`content-length: 12651123` — so the mirror was run with
+`--unsafely-ignore-certificate-errors=dl.meshkatsound.com`: **scoped to that host, never
+globally**. Do not "fix" a failing fetch by disabling verification for every host.
 
 **Two acts, deliberately asymmetric.** `getAudioMirrorStatus` is public: it answers a question about
 the server, and it is the one call worth being able to `curl` while a phone misbehaves.

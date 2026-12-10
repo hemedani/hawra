@@ -217,8 +217,8 @@ compose with any surah, any juz, any bookmark.
 | `clientId` | string? | client UUID, **idempotency key**, unique sparse |
 | `name` | string | user-facing label |
 | `mode` | enum | `automatic` \| `manual` (plan 05 BD1). **Stored, never inferred** from an empty `steps` — a manual pattern has none, and switching modes keeps them |
-| `steps` | `presetStep[]` | the recipe, in order |
-| `reciterKey` | string? | optional pin; falls back to the user's current reciter |
+| `steps` | `presetStep[]` | **what this means depends on `mode`** (plan 06 BD16): for `automatic` it is the *recipe* the player runs; for `manual` it is the *page arrangement* — which translations/tafsirs the page shows, in order. Nothing server-side may infer behaviour from it without checking `mode` first, and the server never strips `ayah`/`silence` steps from a manual pattern (BD18: they are what makes a mode switch lossless) |
+| `reciterKey` | string? | optional pin. `automatic`: the run's default voice (a step's own `reciterKey` still wins). `manual`: the **session's voice** — the device applies it to the reader's selected voice, because a manual pattern plays nothing (plan 06 BD19) |
 | `autoAdvance` | boolean | default true — move to next ayah by itself |
 | `ayahGapMs` | number | silence between ayahs, default 0 |
 | `isDefault` | boolean | one per user (enforced by `clearDefaultPresets`) |
@@ -514,7 +514,7 @@ See the plan for the ordered, checkable list. Headlines:
 |---|---|
 | `../AGENTS.md` | sector rules / conventions |
 | `docs/summary.md` | this file — orientation & ground truth |
-| `docs/plans/NN-*.md` | roadmap **and** progress record — update after every small task (05 = preset modes & the sound of a history item, **planned only**) |
+| `docs/plans/NN-*.md` | roadmap **and** progress record — update after every small task (05 = preset modes & the sound of a history item; 06 = a manual pattern's arrangement and voice — **both planned/implemented per their own status line**) |
 | `docs/prompts/01-*.md` | the original user brief(s) — the "why" |
 | `../../AGENTS.md` | root product invariants |
 | `../../docs/ROADMAP.md` | cross-sector phased plan |

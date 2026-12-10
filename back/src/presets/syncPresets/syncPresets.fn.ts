@@ -51,6 +51,9 @@ export const syncPresetsFn: ActFn = async (body) => {
   const now = Date.now();
 
   const incoming = rows as SyncRow[];
+  // The "Pure" projection carries every pure field — including `steps` and `reciterKey`. If this
+  // is ever narrowed to a `selectStruct`, both must stay: a second device adopts this response
+  // verbatim (plan 06 BD20), so dropping the arrangement would silently lose it on the next pull.
   const pureProjection = coreApp.schemas.createProjection("preset", "Pure");
 
   let synced = 0;

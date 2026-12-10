@@ -172,3 +172,8 @@ A manual preset and an automatic one both sync; a sitting opened with a rain bed
 80 and +3 dB of bass comes back from `getMyPresetHistory` on another device with exactly those
 numbers, its mode, its reciter's name, and whether it was completed or marked manually — and the
 device can delete that row and have it stay deleted.
+
+> Continued by [plan 06](06-preset-arrangement-and-voice.md): a manual pattern is no longer only a
+> name and a description — it now carries an **arrangement** (ordered translation/tafsir layers) and
+> a **voice**, both inside the fields this plan already added (`mode`, `steps`, `reciterKey`). Read
+> plan 06 before changing anything that reads `steps`.
