@@ -31,10 +31,10 @@ object DownloadSizing {
      * times too small. The unit for that edition is the *juz*, so the estimate is built from the
      * juz.
      *
-     * Calibrated against the one file that can be measured: the mirrored Shakernejad juz 1 is
-     * 12.65 MB at 24 kbps, which is ~70 minutes. Sixty is used rather than seventy because juz 1
-     * is one of the longest in the mushaf and juz 30 is roughly a third of it — the figure is an
-     * average, and the UI says "about".
+     * Calibrated against a measured whole-juz file: a juz 1 edition at 24 kbps comes to about
+     * 12.65 MB, which is ~70 minutes. Sixty is used rather than seventy because juz 1 is one of the
+     * longest in the mushaf and juz 30 is roughly a third of it — the figure is an average, and the
+     * UI says "about".
      */
     const val NOMINAL_JUZ_SECONDS = 3_600.0
 

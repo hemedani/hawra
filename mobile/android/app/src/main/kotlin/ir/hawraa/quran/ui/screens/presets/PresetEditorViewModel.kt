@@ -43,6 +43,14 @@ data class PresetEditorUiState(
     /** Automatic (a recipe) or manual (the reader recites and marks). */
     val mode: PresetMode = PresetMode.AUTOMATIC,
     val steps: List<PresetStep> = emptyList(),
+    /**
+     * The voice this preset pins for itself (round 15, D124); null = the reader's current voice.
+     *
+     * Shared by both modes: an automatic run sounds in it (per-step pins still win), and a manual
+     * session *becomes* it, because a manual pattern plays nothing of its own and the reader's own
+     * play taps must use the voice the pattern names.
+     */
+    val reciterKey: String? = null,
     val isNew: Boolean = true,
     val loading: Boolean = true,
     val saving: Boolean = false,
@@ -65,15 +73,67 @@ data class PresetEditorUiState(
     val packFailed: Boolean = false,
 ) {
     /**
-     * A preset with no name cannot recite anything. A **manual** preset needs no steps — the
+     * A preset with no name cannot recite anything. A **manual** preset needs no recipe — the
      * reader recites and the app only records — so the recipe requirement applies to automatic
-     * mode alone (D111).
+     * mode alone (D111). Its arrangement is optional too: a pattern that arranges nothing is
+     * "recite from the page as it is, in this voice", which is a legitimate way to recite.
      */
     val canSave: Boolean
         get() = !loading && !saving && name.isNotBlank() &&
             (mode.isManual || steps.any { it.isPlayable })
 
     val playable: List<PresetStep> get() = steps.filter { it.isPlayable }
+
+    /**
+     * The **arrangement** the manual editor edits: the indices of the text steps inside [steps]
+     * (round 15, D124).
+     *
+     * Indices, not a copied list, because the arrangement is not a second field — it *is* the text
+     * steps of the same list. A manual preset may still carry the ayah/silence steps of the recipe
+     * it was switched from (D111: a mode switch is never destructive), and the editor must leave
+     * them exactly where they are while the reader reorders the panes around them.
+     */
+    val arrangementIndices: List<Int>
+        get() = steps.indices.filter { steps[it].arrangesPage }
+
+    val arrangement: List<PresetStep> get() = steps.filter { it.arrangesPage }
+
+    /**
+     * Appends a **pane** to the arrangement, using the first key of that kind the device can
+     * actually show. Returns `this` for a kind that arranges nothing (an ayah, a silence) or when
+     * no layer of that kind is available — a new row must never be an empty pane.
+     */
+    fun withLayer(kind: PresetStepKind): PresetEditorUiState {
+        if (kind == PresetStepKind.AYAH || kind == PresetStepKind.SILENCE) return this
+        val key = if (kind == PresetStepKind.TAFSIR) {
+            tafsirs.firstOrNull { it.available }?.key
+        } else {
+            translations.firstOrNull { it.available }?.key
+        } ?: return this
+        val step = if (kind == PresetStepKind.TAFSIR) PresetStep.tafsir(key) else PresetStep.translation(key)
+        return copy(steps = steps + step)
+    }
+
+    /**
+     * Moves one pane one place up or down **among the panes**, not in the raw step list.
+     *
+     * The two differ whenever the pattern was switched from automatic: its ayah and silence steps
+     * stay in the list (D111) but are not rows here. Swapping the two entries in the full list —
+     * the pane and its nearest pane neighbour — keeps those untouched steps anchored while the
+     * visible order changes, which is the only order the reader can see.
+     */
+    fun movedLayer(index: Int, delta: Int): PresetEditorUiState {
+        val panes = arrangementIndices
+        val position = panes.indexOf(index)
+        val target = position + delta
+        if (position < 0 || target !in panes.indices) return this
+        val other = panes[target]
+        val reordered = steps.toMutableList()
+        val moved = reordered[index]
+        reordered[index] = reordered[other]
+        reordered[other] = moved
+        return copy(steps = reordered)
+    }
 }
 
 /**
@@ -135,6 +195,7 @@ class PresetEditorViewModel @Inject constructor(
                             description = preset.description.orEmpty(),
                             mode = preset.mode,
                             steps = preset.steps,
+                            reciterKey = preset.reciterKey,
                             isNew = false,
                             loading = false,
                         )
@@ -233,15 +294,26 @@ class PresetEditorViewModel @Inject constructor(
 
     fun onName(value: String) = _state.update { it.copy(name = value) }
 
-    /** The optional note under the name; a manual preset's only content besides its name. */
+    /** The optional note under the name. */
     fun onDescription(value: String) = _state.update {
         it.copy(description = value.take(MAX_DESCRIPTION))
     }
 
     /**
+     * The voice the pattern pins for itself (round 15, D124); null = "whatever I am using".
+     *
+     * Offered in **both** modes. In automatic mode it is the run's default voice — a per-step
+     * `reciterKey` still overrides it, exactly as [PresetStep] documents. In manual mode it is the
+     * only place a voice can come from, because there is no step for the reader's own play taps to
+     * inherit one from.
+     */
+    fun onReciter(key: String?) = _state.update { it.copy(reciterKey = key) }
+
+    /**
      * Switches the pattern's mode. The step list is **kept** when moving to manual: the reader may
      * be trying the other mode, and throwing away a recipe they wrote would make the choice
-     * destructive. Playback ignores steps in manual mode, so a kept recipe is never played.
+     * destructive. Playback ignores steps in manual mode, so a kept recipe is never played — and
+     * its text steps *become* the arrangement the page shows while the reader recites (D124).
      */
     fun onMode(mode: PresetMode) = _state.update { it.copy(mode = mode) }
 
@@ -267,6 +339,18 @@ class PresetEditorViewModel @Inject constructor(
         if (index !in current.steps.indices) current
         else current.copy(steps = current.steps.filterIndexed { i, _ -> i != index })
     }
+
+    /**
+     * Appends a **pane** to a manual pattern's arrangement (round 15, D124).
+     *
+     * Only the two display kinds are offered: a manual pattern plays nothing, so a "verse" step
+     * would say nothing the page does not already show, and a silence has no meaning at all when
+     * the reader is the one keeping time. See [PresetEditorUiState.withLayer].
+     */
+    fun addLayer(kind: PresetStepKind) = _state.update { it.withLayer(kind) }
+
+    /** Moves one pane one place up or down among the panes; see [PresetEditorUiState.movedLayer]. */
+    fun moveLayer(index: Int, delta: Int) = _state.update { it.movedLayer(index, delta) }
 
     /** One more or one fewer repetition, clamped to what the player can honour. */
     fun changeRepeat(index: Int, delta: Int) = _state.update { current ->
@@ -321,6 +405,7 @@ class PresetEditorViewModel @Inject constructor(
                     steps = current.steps,
                     description = current.description.trim().ifBlank { null },
                     mode = current.mode,
+                    reciterKey = current.reciterKey,
                 )
                 _state.update { it.copy(createdClientId = created.clientId) }
             } else {
@@ -335,6 +420,7 @@ class PresetEditorViewModel @Inject constructor(
                             description = current.description.trim().ifBlank { null },
                             mode = current.mode,
                             steps = current.steps,
+                            reciterKey = current.reciterKey,
                         ),
                     )
                 }

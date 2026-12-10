@@ -120,7 +120,7 @@ class NowPlayingScreenshotTest {
             speed = PlaybackSpeed.ONE_AND_QUARTER,
             repeatAyah = true,
             reciters = listOf(
-                PlayerReciter("shakernejad", "حامد شاکرنژاد", "Hamed Shakernejad", perAyah = false),
+                PlayerReciter("shakernejad", "حامد شاکرنژاد", "Hamed Shakernejad", perAyah = true),
                 PlayerReciter("parhizgar", "شهریار پرهیزگار", "Shahriar Parhizgar", perAyah = true),
                 PlayerReciter("alafasy", "مشاری العفاسی", "al-Afasy", perAyah = true),
             ),

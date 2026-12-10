@@ -246,7 +246,8 @@ class DownloadDomainTest {
             LocalAudioEntry("parhizgar", "murattal", EditionGranularity.SURAH, 1, null, "/a/001.mp3"),
             LocalAudioEntry("minshawi", "mujawwad", EditionGranularity.AYAH, 2, 3, "/m/002/003.mp3"),
             // A juz file covers surah 2 but must never be returned: it cannot start at an ayah.
-            LocalAudioEntry("shakernejad", "tartil", EditionGranularity.JUZ, 2, null, "/s/juz-01.mp3"),
+            // The key is synthetic on purpose — no shipped voice is juz-only (round 17).
+            LocalAudioEntry("juz-only", "tartil", EditionGranularity.JUZ, 2, null, "/s/juz-01.mp3"),
         ),
     )
 
@@ -296,33 +297,33 @@ class DownloadDomainTest {
 
     @Test
     fun a_juz_file_is_never_offered_for_a_verse() {
-        assertNull(index.find("shakernejad", "tartil", 2, 1))
-        assertTrue(index.hasAny("shakernejad"))
+        assertNull(index.find("juz-only", "tartil", 2, 1))
+        assertTrue(index.hasAny("juz-only"))
     }
 
     @Test
     fun a_downloaded_juz_is_found_by_juz_and_never_by_verse() {
         val withJuz = LocalAudioIndex(
             entries = index.entries,
-            juzFiles = listOf(LocalJuzFile("shakernejad", "tartil", 1, "/s/juz-01.mp3")),
+            juzFiles = listOf(LocalJuzFile("juz-only", "tartil", 1, "/s/juz-01.mp3")),
         )
-        assertEquals("/s/juz-01.mp3", withJuz.findJuz("shakernejad", "tartil", 1))
-        assertNull(withJuz.findJuz("shakernejad", "tartil", 2))
+        assertEquals("/s/juz-01.mp3", withJuz.findJuz("juz-only", "tartil", 1))
+        assertNull(withJuz.findJuz("juz-only", "tartil", 2))
         // The same file must not answer a verse lookup, whatever the juz.
-        assertNull(withJuz.find("shakernejad", "tartil", 2, 1))
-        assertTrue(withJuz.hasAny("shakernejad"))
+        assertNull(withJuz.find("juz-only", "tartil", 2, 1))
+        assertTrue(withJuz.hasAny("juz-only"))
     }
 
     @Test
     fun a_downloaded_juz_is_preferred_over_the_stream() {
         val withJuz = LocalAudioIndex(
-            juzFiles = listOf(LocalJuzFile("shakernejad", "tartil", 3, "/s/juz-03.mp3")),
+            juzFiles = listOf(LocalJuzFile("juz-only", "tartil", 3, "/s/juz-03.mp3")),
         )
         val remote = "https://mirror.test/juz/03.mp3"
-        assertEquals("file:///s/juz-03.mp3", withJuz.urlForJuz("shakernejad", "tartil", 3, remote))
-        assertEquals(remote, withJuz.urlForJuz("shakernejad", "tartil", 4, remote))
+        assertEquals("file:///s/juz-03.mp3", withJuz.urlForJuz("juz-only", "tartil", 3, remote))
+        assertEquals(remote, withJuz.urlForJuz("juz-only", "tartil", 4, remote))
         // A different performance is not substituted here either.
-        assertEquals(remote, withJuz.urlForJuz("shakernejad", "murattal", 3, remote))
+        assertEquals(remote, withJuz.urlForJuz("juz-only", "murattal", 3, remote))
     }
 
     @Test

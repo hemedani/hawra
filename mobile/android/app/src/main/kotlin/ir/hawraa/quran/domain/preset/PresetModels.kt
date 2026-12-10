@@ -14,15 +14,20 @@ package ir.hawraa.quran.domain.preset
  * whole Quran without the user maintaining several copies of it.
  */
 /**
- * How a preset produces its recitation (round 11, D111).
+ * How a preset produces its recitation (round 11, D111; widened in round 15, D124).
  *
  * [AUTOMATIC] is the recipe the app already had: an ordered list of steps the player runs on its
- * own, ayah after ayah. [MANUAL] is the reader's own recitation: the preset is a **name and a
- * description**, nothing is played by itself, and the reader marks the point they reached with
- * the seal on the reader's edge — each mark closes one history item.
+ * own, ayah after ayah. [MANUAL] is the reader's own recitation: nothing is played by itself, and
+ * the reader marks the point they reached with the rule on the reader's edge — each mark closes one
+ * history item.
+ *
+ * Both modes carry the same **components** — a page arrangement, a voice, a speed — and differ only
+ * in **behaviour**: an automatic preset's steps are a recipe the player executes, while a manual
+ * preset's text steps are the *arrangement* the page shows while the reader recites. Nothing plays
+ * a manual preset's steps, ever ([PresetSequenceBuilder] substitutes the plain one-ayah recipe).
  *
  * The mode travels on the wire, so it must never be inferred from `steps.isEmpty()`: a broken
- * automatic preset that lost its steps is still automatic, and a manual preset is allowed to keep
+ * automatic preset that lost its steps is still automatic, and a manual preset legitimately keeps
  * a recipe it is not using (switching back must not lose it).
  */
 enum class PresetMode(val wire: String) {
@@ -66,6 +71,30 @@ data class Preset(
 ) {
     /** Steps that will actually do something, in order. See [PresetStep.isPlayable]. */
     val playableSteps: List<PresetStep> get() = steps.filter { it.isPlayable }
+
+    /**
+     * The **page arrangement** this preset asks for, in display order (round 15, D124).
+     *
+     * For an automatic pattern these are the text layers of its recipe — exactly what
+     * [PageLayout.fromPreset] projects into panes. For a manual pattern they are the *whole point*
+     * of the preset: nothing plays, so the steps exist only to say which translations the page
+     * shows while the reader recites. One field, one order, two behaviours — that is what "both
+     * modes share the components" means here.
+     *
+     * A step that arranges nothing (an ayah, a silence) is skipped; a spoken step with no
+     * `textKey` cannot be displayed either, and is skipped for the same reason
+     * [PresetStep.arrangesPage] exists.
+     */
+    val arrangement: List<PresetStep> get() = steps.filter { it.arrangesPage }
+
+    /** Whether this preset asks the page to show anything besides the verse. */
+    val hasArrangement: Boolean get() = arrangement.isNotEmpty()
+
+    /**
+     * How many panes this preset adds under the verse, distinct by key: the count a list row or a
+     * picker badge shows. Two steps naming the same translation are one pane.
+     */
+    val layerCount: Int get() = arrangement.mapNotNull { it.textKey }.distinct().size
 
     /**
      * A preset with no playable step cannot recite anything, so the player must refuse it
@@ -196,6 +225,17 @@ data class PresetStep(
             PresetStepKind.AYAH, PresetStepKind.SILENCE -> true
             PresetStepKind.TRANSLATION, PresetStepKind.TAFSIR -> !textKey.isNullOrBlank()
         }
+
+    /**
+     * Whether this step puts a **pane on the page** (round 15, D124): a spoken step that names its
+     * text. An ayah step shows the verse (which is always there), a silence shows nothing, and a
+     * spoken step without a key has no text to display — none of the three arranges anything.
+     *
+     * The one predicate both modes read: an automatic preset's panes are the arrangement of its
+     * recipe, a manual preset's panes are the arrangement itself.
+     */
+    val arrangesPage: Boolean
+        get() = kind.isSpoken && !textKey.isNullOrBlank()
 
     companion object {
         /**

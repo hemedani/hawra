@@ -467,7 +467,12 @@ internal fun ReaderContent(
                                     PresetEditorBody(
                                         state = editorState,
                                         onName = editor::onName,
+                                        onDescription = editor::onDescription,
+                                        onMode = editor::onMode,
+                                        onReciter = editor::onReciter,
                                         onAddStep = editor::addStep,
+                                        onAddLayer = editor::addLayer,
+                                        onMoveLayer = editor::moveLayer,
                                         onRemoveStep = editor::removeStep,
                                         onChangeRepeat = editor::changeRepeat,
                                         onChangeKey = editor::changeStepKey,
@@ -497,18 +502,22 @@ internal fun ReaderContent(
                                                 layoutSheetOpen = false
                                             },
                                         )
-                                        // A manual pattern has no layers, so it can never arrange the
-                                        // page; offering it here would blank the translations (D112).
+                                        // A pattern arranges the page if it has panes to show — an
+                                        // automatic one through its recipe, a manual one through
+                                        // its arrangement (round 15, D124). A manual pattern that
+                                        // arranges nothing is a voice plus the reader's own
+                                        // recitation, and choosing it here would blank the
+                                        // translations, so it stays out of this list.
                                         state.recitation.presets
-                                            .filterNot { it.mode.isManual }
+                                            .filter { !it.mode.isManual || it.layerCount > 0 }
                                             .forEach { preset ->
                                             LayoutRow(
                                                 label = preset.nameFa.ifBlank { preset.clientId },
-                                                caption = if (preset.stepCount > 0) {
-                                                    preset.stepCount.toString().toPersianDigits()
+                                                caption = (if (preset.mode.isManual) {
+                                                    preset.layerCount
                                                 } else {
-                                                    ""
-                                                },
+                                                    preset.stepCount
+                                                }).let { if (persian) it.toPersianDigits() else it.toString() },
                                                 selected = state.layoutPresetId == preset.clientId,
                                                 onClick = {
                                                     onSetLayout(preset.clientId)

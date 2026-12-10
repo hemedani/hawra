@@ -224,8 +224,22 @@ private fun PresetCard(
             Spacer(Modifier.height(geometry.spacing.xs))
             Text(
                 text = if (preset.mode.isManual) {
+                    // A manual pattern's card says what it arranges (round 15, D124): the note the
+                    // reader wrote if there is one, else how many panes the page will show — the
+                    // two facts that make one manual pattern different from another.
                     preset.description?.takeIf { it.isNotBlank() }
-                        ?: stringResource(R.string.preset_manual_summary)
+                        ?: if (preset.layerCount > 0) {
+                            stringResource(
+                                R.string.preset_manual_layers,
+                                (if (persian) {
+                                    preset.layerCount.toString().toPersianDigits()
+                                } else {
+                                    preset.layerCount.toString()
+                                }),
+                            )
+                        } else {
+                            stringResource(R.string.preset_manual_summary)
+                        }
                 } else {
                     recipeSummary(preset.steps, persian)
                 },
@@ -235,7 +249,7 @@ private fun PresetCard(
 
             // Coverage answers "how much of the Quran have I heard with this recipe" — a question
             // a manual pattern does not ask, because it plays no recipe. Its card ends at the
-            // description instead of showing a permanently empty bar.
+            // arrangement instead of showing a permanently empty bar.
             if (!preset.mode.isManual) {
                 Spacer(Modifier.height(geometry.spacing.md))
                 CoverageBlock(coverage = coverage, persian = persian)

@@ -6,9 +6,10 @@ import ir.hawraa.quran.domain.quran.toPersianDigits
 /**
  * Whether a reciter's audio is published one file per verse or one file per juz.
  *
- * A property of the *source*, not a preference: Shakernejad's tartil is published juz by juz,
- * Parhizgar's murattal verse by verse. The reader has to know which, because the two produce
- * completely different queues — see [RecitationQueue].
+ * A property of the *source*, not a preference: a source may publish a whole juz as one file,
+ * while another publishes one file per verse. The reader has to know which, because the two produce
+ * completely different queues — see [RecitationQueue]. Every voice the app ships today is per-ayah;
+ * the juz shape stays supported because the catalogue is data and a future source may need it.
  */
 enum class ReciterGranularity(val wire: String) {
     AYAH("ayah"),

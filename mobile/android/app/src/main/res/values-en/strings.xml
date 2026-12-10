@@ -428,7 +428,15 @@
     <string name="editor_mode">Recitation mode</string>
     <string name="editor_mode_auto">Automatic</string>
     <string name="editor_mode_manual">Manual</string>
-    <string name="editor_manual_hint">In manual mode nothing plays by itself: you recite, bring the guide line to the verse you reached, and tap “Read up to here” to record it in history.</string>
+    <string name="editor_manual_hint">In manual mode nothing plays by itself: you recite, and record where you reached with the guide line and “Read up to here”. Choose the page arrangement and reciter here too.</string>
+    <!-- Round 15: the arrangement and the voice every pattern shares. -->
+    <string name="editor_voice">Reciter</string>
+    <string name="editor_voice_current">My current voice</string>
+    <string name="editor_arrangement">Page arrangement</string>
+    <string name="editor_arrangement_empty">No translation or tafsir yet — the page shows the verse only.</string>
+    <string name="editor_layer_up">Move up</string>
+    <string name="editor_layer_down">Move down</string>
+    <string name="preset_manual_layers">%1$s page layers</string>
     <string name="preset_mode_auto">Automatic pattern</string>
     <string name="preset_mode_manual">Manual pattern</string>
     <string name="preset_manual_summary">Manual recitation; no playback recipe</string>

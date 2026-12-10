@@ -10,7 +10,11 @@ import org.junit.Test
 /**
  * The voice a preset run picks. The rule under test is the owner's: a preset recites **verse by
  * verse**, so it must land on a per-ayah edition, and the reciter it pins wins — a pinned juz-only
- * voice (Shakernejad) may never be substituted into a verse-level queue.
+ * voice may never be substituted into a verse-level queue.
+ *
+ * The juz-only voice here is a **synthetic** one. Shakernejad — the catalogue's default and the voice
+ * the shipped presets pin — is published verse by verse (Inoor edition `shakernejad-murattal-ayah-1014`),
+ * so he must never be used as the "juz-only" example; the last test guards exactly that.
  */
 class PresetVoiceTest {
 
@@ -30,9 +34,12 @@ class PresetVoiceTest {
         granularity = ReciterGranularity.JUZ,
     )
 
+    /** A juz-only voice, so the "skip a pin we cannot honour" branch has something to skip. */
+    private val juzOnly = juzReciter("minshawi")
+
     private val catalog = RecitationCatalog(
-        reciters = listOf(juzReciter("shakernejad"), ayahReciter("parhizgar"), ayahReciter("alafasy")),
-        defaultReciterKey = "shakernejad", // the default is juz-only on purpose — the resolver must skip it
+        reciters = listOf(juzOnly, ayahReciter("shakernejad"), ayahReciter("parhizgar"), ayahReciter("alafasy")),
+        defaultReciterKey = "shakernejad",
     )
 
     @Test
@@ -43,7 +50,7 @@ class PresetVoiceTest {
 
     @Test
     fun a_pinned_juz_reciter_falls_back_to_the_per_ayah_selection() {
-        val voice = presetVoice("shakernejad", catalog, selected = ayahReciter("parhizgar"))
+        val voice = presetVoice("minshawi", catalog, selected = ayahReciter("parhizgar"))
         assertEquals("parhizgar", voice?.key)
     }
 
@@ -55,14 +62,25 @@ class PresetVoiceTest {
 
     @Test
     fun when_both_pin_and_selection_are_juz_only_the_per_ayah_default_is_picked() {
-        // Default is shakernejad (juz), so the resolver must reach past it to the first per-ayah reciter.
-        val voice = presetVoice("shakernejad", catalog, selected = juzReciter("shakernejad"))
-        assertEquals("parhizgar", voice?.key)
+        // Both candidates are unusable, so the resolver reaches the catalogue default — which is
+        // per-ayah and therefore honoured.
+        val voice = presetVoice("minshawi", catalog, selected = juzOnly)
+        assertEquals("shakernejad", voice?.key)
     }
 
     @Test
     fun with_no_catalogue_the_selection_is_returned_as_is() {
-        val voice = presetVoice("shakernejad", catalog = null, selected = juzReciter("shakernejad"))
+        val voice = presetVoice("minshawi", catalog = null, selected = juzOnly)
+        assertEquals("minshawi", voice?.key)
+    }
+
+    /**
+     * Round 17: the app's default voice is published verse by verse, so pinning him is not a
+     * degraded case — the preset gets exactly the reciter it asked for.
+     */
+    @Test
+    fun the_default_voice_is_honoured_because_it_is_per_ayah() {
+        val voice = presetVoice("shakernejad", catalog, selected = ayahReciter("alafasy"))
         assertEquals("shakernejad", voice?.key)
     }
 }

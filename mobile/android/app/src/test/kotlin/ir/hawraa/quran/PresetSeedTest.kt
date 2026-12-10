@@ -58,15 +58,18 @@ class PresetSeedTest {
     }
 
     @Test
-    fun seeds_both_builtins_on_an_empty_device() = runTest {
+    fun seeds_all_builtins_on_an_empty_device() = runTest {
         repository.ensureBuiltins()
         val dual = dao.byClientId(BuiltInPresets.DUAL_CLIENT_ID)
+        val manual = dao.byClientId(BuiltInPresets.MANUAL_CLIENT_ID)
         val single = dao.byClientId(BuiltInPresets.SINGLE_CLIENT_ID)
         assertNotNull(dual)
+        assertNotNull("round 16 seeds a manual preset too", manual)
         assertNotNull(single)
         assertTrue("the dual is the default layout", dual!!.isDefault)
+        assertEquals(false, manual!!.isDefault)
         assertEquals(false, single!!.isDefault)
-        assertEquals(2, dao.countActive())
+        assertEquals(3, dao.countActive())
     }
 
     @Test
@@ -74,7 +77,7 @@ class PresetSeedTest {
         repository.ensureBuiltins()
         repository.ensureBuiltins()
         repository.ensureBuiltins()
-        assertEquals(2, dao.countActive())
+        assertEquals(3, dao.countActive())
     }
 
     @Test
@@ -84,6 +87,7 @@ class PresetSeedTest {
         // Only the reader's own preset exists; the built-ins were not resurrected.
         assertEquals(1, dao.countActive())
         assertNull(dao.byClientId(BuiltInPresets.DUAL_CLIENT_ID))
+        assertNull(dao.byClientId(BuiltInPresets.MANUAL_CLIENT_ID))
         assertNull(dao.byClientId(BuiltInPresets.SINGLE_CLIENT_ID))
     }
 

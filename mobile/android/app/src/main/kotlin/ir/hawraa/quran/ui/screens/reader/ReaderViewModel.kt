@@ -173,6 +173,12 @@ data class PresetOption(
     val stepCount: Int,
     /** Which mark the picker draws and what a tap means (D118). */
     val mode: PresetMode = PresetMode.AUTOMATIC,
+    /**
+     * Panes this pattern puts under the verse (round 15, D124): an automatic pattern's text steps,
+     * or a manual pattern's arrangement. Zero means the pattern arranges nothing — the layout
+     * picker leaves those out, because choosing one would blank the page's translations.
+     */
+    val layerCount: Int = 0,
 )
 
 /** A reciter the full-screen player can switch to: identity plus both scripts. */
@@ -577,6 +583,7 @@ class ReaderViewModel @Inject constructor(
                                     isDefault = preset.isDefault,
                                     stepCount = preset.playableSteps.size,
                                     mode = preset.mode,
+                                    layerCount = preset.layerCount,
                                 )
                             },
                         ),
@@ -1446,8 +1453,8 @@ class ReaderViewModel @Inject constructor(
      * Playback keeps the verse it reaches ([prefetchAhead]); this wider scope is for the deliberate
      * gesture, where "the page I am reading" is the unit the reader meant.
      * Fire-and-forget: the outcome never changes what is heard, because the queue streams too. A
-     * juz reciter's scope is the whole juz — 12 MB for Shakernejad — the only file the source
-     * publishes.
+     * juz-granular reciter's scope is the whole juz — one large file, the only thing such a source
+     * publishes — so the page's juz is the smallest thing worth fetching.
      */
     private fun cachePage(page: Int?) {
         val current = reciter ?: return
@@ -1730,16 +1737,29 @@ class ReaderViewModel @Inject constructor(
         manualToken++
         val page = verseItemFor(start.first, start.second)?.page
 
+        // A manual pattern controls two things beyond its name (round 15, D124), and neither can
+        // be handed to a player, because this mode plays nothing of its own:
+        //
+        //  - the **voice** becomes the reader's standing one. The reader's next play tap is what
+        //    sounds in this session, so the pattern's voice has to *be* the selected voice — which
+        //    also means the dock says whose voice it is. `presetVoice` is the same rule an
+        //    automatic run uses (a juz-only voice cannot start at an arbitrary verse, so it is
+        //    never pinned here).
+        //  - the **arrangement** becomes the page layout, the same way an automatic pattern's is
+        //    applied. A pattern that arranges nothing is skipped: setting it would blank the page.
+        val voice = presetVoice(preset.reciterKey, catalog, reciter)
+        if (preset.reciterKey != null && voice != null) settingsRepository.setReciter(voice.key)
+        if (preset.hasArrangement) settingsRepository.setLayoutPreset(preset.clientId)
+
         presetSittings.start(
             preset = preset,
             surah = start.first,
             ayah = start.second,
             page = page,
-            // No voice is claimed: a manual pattern plays nothing of its own. Whatever the reader
-            // starts afterwards is their standing voice, and the history row must not pretend
-            // otherwise.
-            reciterKey = null,
-            reciterName = null,
+            // The voice is claimed now: the row must say which voice this recitation was heard
+            // in, because that is what "continue from here" will restore (D115).
+            reciterKey = voice?.key,
+            reciterName = voice?.nameFa,
             speed = speed.value,
             conditions = PlaybackConditions.capture(audioEffects.state.value),
         ).let { manualSittingId = it.clientId }
@@ -2220,10 +2240,13 @@ private fun indexPages(pages: List<QuranPage>): ReaderContentIndex {
  *  2. else the reader's **current selection**, when that is per-ayah;
  *  3. else the catalogue's **per-ayah default**, else any per-ayah reciter.
  *
- * A pinned **juz-only** voice (Shakernejad) is deliberately *not* used: a whole-juz MP3 cannot
- * start at verse 17, so handing it to a per-ayah preset would play juz 1 from the top and make the
- * follow-along lie. Degrading to a per-ayah voice is the honest choice; surfacing "this reciter has
- * no verse-by-verse audio" is a later UI nicety, not a reason to play the wrong thing.
+ * A pinned **juz-only** voice is deliberately *not* used: a whole-juz MP3 cannot start at verse 17,
+ * so handing it to a per-ayah preset would play juz 1 from the top and make the follow-along lie.
+ * Degrading to a per-ayah voice is the honest choice; surfacing "this reciter has no
+ * verse-by-verse audio" is a later UI nicety, not a reason to play the wrong thing.
+ *
+ * The app's own default voice is not such a case: Shakernejad is published **verse by verse**, so a
+ * preset may pin him and expect him to be honoured.
  */
 internal fun presetVoice(
     pinnedKey: String?,

@@ -9,11 +9,14 @@ import androidx.compose.ui.test.onRoot
 import ir.hawraa.quran.data.repository.PresetCoverageSummary
 import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.ThemeMode
+import ir.hawraa.quran.domain.preset.BuiltInPresets
 import ir.hawraa.quran.domain.preset.CoverageRange
 import ir.hawraa.quran.domain.preset.Preset
+import ir.hawraa.quran.domain.preset.PresetMode
 import ir.hawraa.quran.domain.preset.PresetStep
 import ir.hawraa.quran.domain.quran.TranslationKeys
 import ir.hawraa.quran.ui.LocalizedApp
+import ir.hawraa.quran.ui.screens.presets.EditorChoice
 import ir.hawraa.quran.ui.screens.presets.PresetEditorContent
 import ir.hawraa.quran.ui.screens.presets.PresetEditorUiState
 import ir.hawraa.quran.ui.screens.presets.PresetRow
@@ -169,6 +172,32 @@ class PresetsScreenshotTest {
         name = "presets-dark-en.png",
     )
 
+    /**
+     * Round 16: the list a **fresh install** actually shows — the three shipped presets, no coverage
+     * yet. Captured because their names are longer than the fixtures above and the manual row
+     * carries a layer count instead of a recipe, so "does this still read as one list?" is a real
+     * question rather than an assumption.
+     */
+    @Test
+    fun the_shipped_defaults() {
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.PERSIAN) {
+                HawraaTheme(themeMode = ThemeMode.DARK) {
+                    TestShell(selected = "settings") {
+                        PresetsContent(
+                            state = PresetsUiState(
+                                loading = false,
+                                rows = BuiltInPresets.all.map { PresetRow(preset = it, coverage = null) },
+                            ),
+                            onBack = {},
+                        )
+                    }
+                }
+            }
+        }
+        capture("presets-defaults-fa.png")
+    }
+
     @Test
     fun editor_light_persian() {
         composeRule.setContent {
@@ -189,5 +218,58 @@ class PresetsScreenshotTest {
             }
         }
         capture("preset-editor-light-fa.png")
+    }
+
+    /**
+     * Round 15 (D124): the **manual** editor — the same name/note/mode/voice fields as an
+     * automatic one, then an *arrangement* instead of a recipe. Captured because the two halves
+     * must read as one form: the reader should not be able to tell where the shared part ends
+     * except by what the controls are.
+     */
+    private fun manualState(english: Boolean) = PresetEditorUiState(
+        name = if (english) "Tarteel with Parhizgar" else "تلاوت با پرهیزگار",
+        description = if (english) "Self-paced, two translations" else "با تأنی، دو ترجمه",
+        mode = PresetMode.MANUAL,
+        reciterKey = "parhizgar",
+        steps = listOf(
+            PresetStep.translation(TranslationKeys.ANSARIAN),
+            PresetStep.tafsir("almizan"),
+        ),
+        isNew = false,
+        loading = false,
+        reciters = listOf(
+            EditorChoice("parhizgar", "شهریار پرهیزگار", "Shahriar Parhizgar"),
+            EditorChoice("minshawi", "محمد صدیق منشاوی", "Minshawi"),
+        ),
+        translations = listOf(EditorChoice(TranslationKeys.ANSARIAN, "انصاریان", "Ansarian")),
+        tafsirs = listOf(EditorChoice("almizan", "المیزان", "al-Mizan")),
+    )
+
+    @Test
+    fun editor_manual_persian() {
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.PERSIAN) {
+                HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                    TestShell(selected = "settings") {
+                        PresetEditorContent(state = manualState(english = false), onBack = {})
+                    }
+                }
+            }
+        }
+        capture("preset-editor-manual-fa.png")
+    }
+
+    @Test
+    fun editor_manual_english() {
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.ENGLISH) {
+                HawraaTheme(themeMode = ThemeMode.DARK) {
+                    TestShell(selected = "settings") {
+                        PresetEditorContent(state = manualState(english = true), onBack = {})
+                    }
+                }
+            }
+        }
+        capture("preset-editor-manual-en.png")
     }
 }

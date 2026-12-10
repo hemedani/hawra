@@ -5,12 +5,13 @@ import ir.hawraa.quran.domain.quran.LayerKind
 import ir.hawraa.quran.domain.quran.shortLayerName
 
 /**
- * What the arranged page shows, in display order (plan 03 D36).
+ * What the arranged page shows, in display order (plan 03 D36; widened in round 15, D124).
  *
- * A **preset is a page layout**: its ordered steps say both what the reader sees under each
- * verse and what play says after it. This is the *display projection* of the same recipe —
- * repeats collapse to one pane, silence displays nothing, and the verse itself always leads,
- * because scripture is never optional on the page.
+ * A **preset is a page layout**: its ordered text steps say what the reader sees under each verse.
+ * For an automatic preset those steps are also a recipe, so the same list says what play does after
+ * the verse; for a manual preset nothing plays, and the list is *only* the arrangement. This is the
+ * display projection either way — repeats collapse to one pane, silence displays nothing, and the
+ * verse itself always leads, because scripture is never optional on the page.
  *
  * Pure Kotlin: the registry (bundled content) answers names and kinds; the audio-verified key
  * set (server catalogue) answers the rail's audio/text icon. Nothing here knows Compose or IO.
@@ -73,7 +74,7 @@ object PageLayout {
             nameEn = "",
             hasAudio = true, // the reciter catalogue is what gates play at all, not this flag
         )
-        preset.playableSteps.forEach { step ->
+        preset.arrangement.forEach { step ->
             val key = step.textKey ?: return@forEach
             if (layers.any { it.key == key }) return@forEach
             val layer = byKey[key] ?: return@forEach

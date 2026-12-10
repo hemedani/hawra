@@ -34,9 +34,12 @@ data class RecitationCatalog(
  * of a remote config.
  *
  * One exception to "the asset holds absolute URLs": a template that begins with `/` is
- * **server-relative** and is resolved here against [serverUrl]. Shakernejad's tartil exists only as
- * juz files on this project's own mirror, so his entry points at `/uploads/recitation/…` rather
- * than hard-coding a host that differs between a laptop on the LAN and an emulator on loopback.
+ * **server-relative** and is resolved here against [serverUrl]. Shakernejad — the catalogue's
+ * `defaultReciter` and the voice the shipped presets pin — is served per ayah from this project's
+ * own mirror, so his entry points at `/uploads/recitation/…` rather than hard-coding a host that
+ * differs between a laptop on the LAN and an emulator on loopback. His `granularity` is `ayah`
+ * precisely because the reader must be able to start at any verse; the upstream Inoor file is the
+ * fallback template, not the primary.
  */
 @Singleton
 class RecitationRepository @Inject constructor(

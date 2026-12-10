@@ -436,7 +436,15 @@
     <string name="editor_mode">شیوهٔ تلاوت</string>
     <string name="editor_mode_auto">خودکار</string>
     <string name="editor_mode_manual">دستی</string>
-    <string name="editor_manual_hint">در حالت دستی چیزی خودکار پخش نمی‌شود: خودتان تلاوت می‌کنید و هرجا رسیدید، خطِ نشانه را روی آن آیه می‌آورید و دکمهٔ «تا اینجا خواندم» را می‌زنید تا آن نقطه در تاریخ ثبت شود.</string>
+    <string name="editor_manual_hint">در حالت دستی چیزی خودکار پخش نمی‌شود: خودتان تلاوت می‌کنید و با خطِ نشانه و دکمهٔ «تا اینجا خواندم» نقطهٔ پایانی را ثبت می‌کنید. چیدمان صفحه و صدای قاری را هم همین‌جا انتخاب کنید.</string>
+    <!-- Round 15: the arrangement and the voice every pattern shares. -->
+    <string name="editor_voice">صدای قاری</string>
+    <string name="editor_voice_current">صدای فعلی من</string>
+    <string name="editor_arrangement">چیدمان صفحه</string>
+    <string name="editor_arrangement_empty">هنوز ترجمه یا تفسیری اضافه نشده؛ صفحه فقط آیه را نشان می‌دهد.</string>
+    <string name="editor_layer_up">بالا بردن</string>
+    <string name="editor_layer_down">پایین آوردن</string>
+    <string name="preset_manual_layers">%1$s لایه در صفحه</string>
     <string name="preset_mode_auto">الگوی خودکار</string>
     <string name="preset_mode_manual">الگوی دستی</string>
     <string name="preset_manual_summary">تلاوت دستی؛ بدون الگوی پخش</string>

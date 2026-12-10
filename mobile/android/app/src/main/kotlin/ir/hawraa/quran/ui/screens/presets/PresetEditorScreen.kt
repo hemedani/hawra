@@ -80,7 +80,10 @@ fun PresetEditorScreen(
         onName = viewModel::onName,
         onDescription = viewModel::onDescription,
         onMode = viewModel::onMode,
+        onReciter = viewModel::onReciter,
         onAddStep = viewModel::addStep,
+        onAddLayer = viewModel::addLayer,
+        onMoveLayer = viewModel::moveLayer,
         onRemoveStep = viewModel::removeStep,
         onChangeRepeat = viewModel::changeRepeat,
         onChangeKey = viewModel::changeStepKey,
@@ -103,7 +106,10 @@ internal fun PresetEditorContent(
     onName: (String) -> Unit = {},
     onDescription: (String) -> Unit = {},
     onMode: (PresetMode) -> Unit = {},
+    onReciter: (String?) -> Unit = {},
     onAddStep: (EditorStep) -> Unit = {},
+    onAddLayer: (PresetStepKind) -> Unit = {},
+    onMoveLayer: (Int, Int) -> Unit = { _, _ -> },
     onRemoveStep: (Int) -> Unit = {},
     onChangeRepeat: (Int, Int) -> Unit = { _, _ -> },
     onChangeKey: (Int, String) -> Unit = { _, _ -> },
@@ -142,7 +148,10 @@ internal fun PresetEditorContent(
             onName = onName,
             onDescription = onDescription,
             onMode = onMode,
+            onReciter = onReciter,
             onAddStep = onAddStep,
+            onAddLayer = onAddLayer,
+            onMoveLayer = onMoveLayer,
             onRemoveStep = onRemoveStep,
             onChangeRepeat = onChangeRepeat,
             onChangeKey = onChangeKey,
@@ -171,6 +180,13 @@ internal fun PresetEditorContent(
  * hosted both by [PresetEditorScreen] (a full page) and by the reader's layout sheet (round 7:
  * create a new playback preset directly from the Quran page, with every configuration option the
  * dedicated settings page offers). Same state, same callbacks; only the surrounding surface differs.
+ *
+ * Since round 15 (D124) the two modes share the fields above the list — name, note, mode and
+ * **voice** — and differ only below it: an automatic pattern edits a *recipe* (steps with repeats,
+ * gaps, silences and per-step voices), a manual one edits an *arrangement* (which translations the
+ * page shows, in what order). Neither mode offers the other's controls, because neither would mean
+ * anything there: a silence has no place in a recitation the reader times themselves, and a repeat
+ * count has no place in a pane.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -179,7 +195,10 @@ internal fun PresetEditorBody(
     onName: (String) -> Unit = {},
     onDescription: (String) -> Unit = {},
     onMode: (PresetMode) -> Unit = {},
+    onReciter: (String?) -> Unit = {},
     onAddStep: (EditorStep) -> Unit = {},
+    onAddLayer: (PresetStepKind) -> Unit = {},
+    onMoveLayer: (Int, Int) -> Unit = { _, _ -> },
     onRemoveStep: (Int) -> Unit = {},
     onChangeRepeat: (Int, Int) -> Unit = { _, _ -> },
     onChangeKey: (Int, String) -> Unit = { _, _ -> },
@@ -241,6 +260,30 @@ internal fun PresetEditorBody(
         )
 
         Spacer(Modifier.height(geometry.spacing.lg))
+        // The voice belongs to the pattern, not to a step (round 15, D124) — which is why it sits
+        // above the list and is offered in both modes. An automatic run uses it for every ayah
+        // step that does not pin its own; a manual session *becomes* it, because the reader's play
+        // taps have no step to inherit a voice from.
+        Text(
+            text = stringResource(R.string.editor_voice),
+            style = MaterialTheme.typography.labelSmall,
+            color = glass.textTertiary,
+        )
+        Spacer(Modifier.height(geometry.spacing.xs))
+        ChoiceChips(
+            choices = listOf(
+                EditorChoice(
+                    key = "",
+                    labelFa = stringResource(R.string.editor_voice_current),
+                    labelEn = stringResource(R.string.editor_voice_current),
+                ),
+            ) + state.reciters,
+            selected = state.reciterKey ?: "",
+            onPick = { key -> onReciter(key.ifBlank { null }) },
+            persian = persian,
+        )
+
+        Spacer(Modifier.height(geometry.spacing.lg))
         if (state.mode.isManual) {
             Text(
                 text = stringResource(R.string.editor_manual_hint),
@@ -248,6 +291,62 @@ internal fun PresetEditorBody(
                 color = glass.textSecondary,
                 modifier = Modifier.testTag("editor_manual_hint"),
             )
+
+            Spacer(Modifier.height(geometry.spacing.md))
+            Text(
+                text = stringResource(R.string.editor_arrangement),
+                style = MaterialTheme.typography.labelSmall,
+                color = glass.textTertiary,
+            )
+
+            Spacer(Modifier.height(geometry.spacing.xs))
+            if (state.arrangementIndices.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.editor_arrangement_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = glass.textSecondary,
+                    modifier = Modifier.testTag("editor_arrangement_empty"),
+                )
+            } else {
+                state.arrangementIndices.forEachIndexed { position, index ->
+                    LayerRow(
+                        position = position,
+                        count = state.arrangementIndices.size,
+                        step = state.steps[index],
+                        persian = persian,
+                        state = state,
+                        onChangeKey = { key -> onChangeKey(index, key) },
+                        onMove = { delta -> onMoveLayer(index, delta) },
+                        onDownloadPack = onDownloadPack,
+                        onRemove = { onRemoveStep(index) },
+                    )
+                    Spacer(Modifier.height(geometry.spacing.sm))
+                }
+            }
+
+            Spacer(Modifier.height(geometry.spacing.md))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+            ) {
+                // Only the display kinds: a manual pattern plays nothing, so a verse step would
+                // say nothing the page does not already show, and silence has no meaning when the
+                // reader keeps their own time (round 15, D124).
+                listOf(EditorStep.TRANSLATION, EditorStep.TAFSIR).forEach { option ->
+                    GlassChip(
+                        label = stringResource(
+                            if (option == EditorStep.TAFSIR) {
+                                R.string.editor_add_tafsir
+                            } else {
+                                R.string.editor_add_translation
+                            },
+                        ),
+                        selected = false,
+                        onClick = { onAddLayer(option.kind) },
+                        modifier = Modifier.testTag("editor_add_${option.name}"),
+                    )
+                }
+            }
         } else {
             Text(
                 text = stringResource(R.string.editor_hint),
@@ -319,6 +418,117 @@ internal fun PresetEditorBody(
         }
         SaveAction(enabled = state.canSave, busy = state.saving, onClick = onSave)
     }
+}
+
+/**
+ * One **pane** of a manual pattern's arrangement (round 15, D124).
+ *
+ * Deliberately not [StepRow]: the two rows look alike but answer different questions. A step asks
+ * "how many times, how long a gap, in whose voice"; a pane asks "which translation, and where in
+ * the stack" — so this row carries an order control and a key choice, and no repeat, gap, voice or
+ * audio picker at all. Reusing one row for both would have meant a row whose controls are mostly
+ * meaningless half the time.
+ *
+ * The order arrows are text glyphs, the same family the repeat stepper uses: the icon set has no
+ * plain up/down arrow, and adding two glyphs for this would be the wrong trade.
+ */
+@Composable
+private fun LayerRow(
+    position: Int,
+    count: Int,
+    step: PresetStep,
+    persian: Boolean,
+    state: PresetEditorUiState,
+    onChangeKey: (String) -> Unit,
+    onMove: (Int) -> Unit,
+    onDownloadPack: (String) -> Unit,
+    onRemove: () -> Unit,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val glass = LocalGlassColors.current
+    val label = stringResource(
+        if (step.kind == PresetStepKind.TAFSIR) R.string.preset_step_tafsir else R.string.preset_step_translation,
+    )
+
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth().testTag("editor_layer_$position"),
+        shape = RoundedCornerShape(geometry.radius.md),
+        rimLight = false,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = geometry.spacing.lg, vertical = geometry.spacing.sm),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "${digits(position + 1, persian)}. $label",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = glass.text,
+                    modifier = Modifier.weight(1f),
+                )
+
+                val upLabel = stringResource(R.string.editor_layer_up)
+                val downLabel = stringResource(R.string.editor_layer_down)
+                OrderGlyph(
+                    glyph = "\u2191",
+                    enabled = position > 0,
+                    description = upLabel,
+                    onClick = { onMove(-1) },
+                )
+                OrderGlyph(
+                    glyph = "\u2193",
+                    enabled = position < count - 1,
+                    description = downLabel,
+                    onClick = { onMove(1) },
+                )
+
+                val removeLabel = stringResource(R.string.editor_remove)
+                Text(
+                    text = removeLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = glass.danger,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(geometry.radius.pill))
+                        .clickable(onClick = onRemove)
+                        .padding(horizontal = geometry.spacing.sm, vertical = geometry.spacing.xs)
+                        .semantics { contentDescription = removeLabel },
+                )
+            }
+
+            val options = if (step.kind == PresetStepKind.TAFSIR) state.tafsirs else state.translations
+            if (options.isNotEmpty()) {
+                Spacer(Modifier.height(geometry.spacing.xs))
+                ChoiceChips(
+                    choices = options,
+                    selected = step.textKey ?: "",
+                    onPick = onChangeKey,
+                    onDownload = onDownloadPack,
+                    busyKey = state.busyPack,
+                    persian = persian,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OrderGlyph(glyph: String, enabled: Boolean, description: String, onClick: () -> Unit) {
+    val geometry = LocalHawraaGeometry.current
+    Text(
+        text = glyph,
+        style = MaterialTheme.typography.titleMedium,
+        color = if (enabled) LocalGlassColors.current.icon else LocalGlassColors.current.textTertiary,
+        modifier = Modifier
+            .clip(RoundedCornerShape(geometry.radius.pill))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = geometry.spacing.sm, vertical = geometry.spacing.xs)
+            .semantics { contentDescription = description },
+    )
 }
 
 @Composable

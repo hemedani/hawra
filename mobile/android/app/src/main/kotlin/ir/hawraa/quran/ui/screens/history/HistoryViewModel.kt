@@ -225,8 +225,10 @@ class HistoryViewModel @Inject constructor(
             settings.setReciter(sitting.reciterKey)
             settings.setPlaybackSpeed(PlaybackSpeed.fromValue(sitting.speed))
             val preset = sitting.presetClientId?.let { id -> presetRepository.preset(id) }
-            // Only an automatic pattern arranges the page; a manual one has no layers.
-            if (preset != null && !preset.mode.isManual) {
+            // Both modes arrange the page (round 15, D124): an automatic pattern through its
+            // recipe, a manual one through its arrangement. A pattern that arranges nothing is
+            // skipped — restoring it would blank the translations the reader is reading.
+            if (preset != null && (!preset.mode.isManual || preset.hasArrangement)) {
                 settings.setLayoutPreset(preset.clientId)
             }
 
