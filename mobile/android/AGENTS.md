@@ -98,13 +98,46 @@ Non-negotiables it encodes:
   frosted pane that descends from the backdrop source samples a copy of the page containing itself
   and shows a halo, not glass. Playback + navigation still live in the dock.
 - **A preset has a mode, and it is stored, never inferred** (round 11, D111/D118). `PresetMode` is
-  `AUTOMATIC` (an ordered recipe that runs itself) or `MANUAL` (a name + description the reader
+  `AUTOMATIC` (an ordered recipe that runs itself) or `MANUAL` (an arrangement + voice the reader
   recites at their own pace); it is a column, a wire field and a `Preset` property — **never**
   `steps.isEmpty()`, because switching modes must not destroy the stored steps. Each mode has its own
   drawn mark (`presetAuto` / `recite`), and the selection box offers **both kinds together**: an
   automatic pill starts a run, a manual pill opens a **session** that owns no audio at all
-  (D112/D120) so the reader keeps their own tempo. A manual pattern is never a page layout — the
-  layout sheet filters it out.
+  (D112/D120) so the reader keeps their own tempo.
+- **Both modes carry the same components; only the behaviour differs** (round 15, D124). A pattern's
+  page arrangement is its ordered `translation`/`tafsir` steps — the same list for both modes, read
+  through `PresetStep.arrangesPage` (`Preset.arrangement` / `hasArrangement` / `layerCount`), and
+  `PageLayout.fromPreset` is the single projection into panes. An automatic pattern **plays** those
+  steps; a manual one only **shows** them, and `PresetSequenceBuilder` substitutes the plain one-ayah
+  recipe for it. Never add a second `layers` field, and never infer a mode from the presence of steps
+  — backend plan 06 (BD16–BD21) exists because that is the only way the two halves can disagree.
+  `Preset.reciterKey` is the run's default voice for automatic and the **session's voice** for
+  manual: opening a manual session applies it to the reader's selected voice (a juz-only voice is
+  refused) and applies the arrangement as the page layout, skipping both when the pattern pins
+  nothing / arranges nothing. A manual pattern with no panes stays out of the layout sheet; one with
+  panes appears there.
+- **The install defaults are the owner's list, and a test holds them** (round 16, D125). A fresh
+  install opens **dark** (`ThemeMode.DEFAULT`), on the **forest** bed — `tone_forest` is «جنگل», the
+  jungle bed — at `DEFAULT_TONE_LEVEL` (25, deliberately non-zero: `shouldAmbientPlay` reads 0 as
+  off, so a "default" bed at 0 is silence), with **Ansarian + Maleki** on the page (the dual layout is
+  `DEFAULT_LAYOUT_CLIENT_ID`) and **no pinned reciter**, so the catalogue's `defaultReciter` answers.
+  `BuiltInPresets` seeds three Persian patterns — automatic `dual` (default), `manual` with the same
+  voice and panes, and `single` — and both Shakernejad ones **pin** `reciterKey`. Changing any of the
+  four is a product decision: `SettingsRepositoryTest.a_fresh_install_opens_on_the_owner_defaults`
+  must be updated with it, not around it.
+- **Changing an install default is not enough — carry it forward** (round 18, D126). `allowBackup` is
+  on, so a reinstall **restores** `files/datastore/hawraa_settings.preferences_pb` and the old value
+  comes back: the owner reinstalled, still heard the previous bed, and reported the default as
+  unfixed. Any change to `DEFAULT_TONE_ID`/`DEFAULT_TONE_LEVEL` must bump
+  `SettingsRepository.AMBIENT_DEFAULTS_VERSION`, and the migration must keep writing **only** when the
+  reader never touched the control (`ambientChosenKey`). Never "fix" this by excluding the DataStore
+  from backup — that would also discard the reader's language, theme and layout.
+- **No shipped voice is juz-granular, and Shakernejad is never the juz example** (round 17). He is
+  published verse by verse (`shakernejad-murattal-ayah-1014`) and is the default voice, so using him
+  as a "juz-only" fixture — as three tests once did — teaches the next reader something false. Test
+  fixtures use a synthetic `juz-only` / `minshawi` key. `ReciterGranularity.JUZ` and
+  `RecitationQueue.buildJuz` stay: they are the honest branch for a future whole-juz **source**, not
+  a description of anyone who ships today.
 - **A manual session is a sitting, not a run, and the reader's ruler is the only way it becomes
   history** (round 12, D120; round 13, D121). `manualPreset` is a field of its own; `activePreset` is
   **strictly** an automatic run, so play, pause, stop, a verse's play seal and the end of a run cannot
@@ -234,15 +267,15 @@ Non-negotiables it encodes:
   the queue and the schema stays at its current version.
 - **Session tracking**: pure state machine in `domain/` (no Android imports), driven by real UI/player events — never `Timer`/polling. Checkpoint every 10 s; recover orphaned sessions on launch as `interrupted`. Sessions append-only after finalize. Integer seconds for durations, epoch millis for timestamps.
 - **i18n/RTL**: every user-facing string in `res/values/strings.xml` (fa default) + `res/values-en/`. No hardcoded direction — use `LocalLayoutDirection`/start-end. **The whole verse block is always RTL** (plan 03 D34, amended by D44): Quran text and the Persian translation/commentary panes flow right-to-left even when the app locale is English; the ayah number sits **inside the verse-number marker** (`MahiMark`, round 7 D56; a drawn chamber that never spills), and the pair lives on the **left in both locales**, with the layers' icon+name strips in the left gutter under it. Surah names follow the app language (`SurahInfo.displayName`, round 7 D59). Only chrome follows the locale. Per-app locales via `localeConfig` (fa, en).
-- **Persian face = Estedad** (plan 03 D33, OFL): chrome, Persian content and the ayah numerals set in `Estedad` (`ui/theme/Fonts.kt`). Scripture never uses it — the mushaf face stays the split Scheherazade layers.
+- **Persian face = Estedad** (plan 03 D33, OFL): chrome, Persian content and the ayah numerals set in `Estedad` (`ui/theme/Fonts.kt`). Scripture never uses it — the mushaf face is one of the four selectable OFL faces, always drawn as three derived ink layers.
 - **Theming**: no color literals outside `ui/theme/`. Light + dark from day one; theme mode (light/dark/system) is a setting. The full token contract — palette, glass recipe, geometry, typography — is `docs/DESIGN.md`.
 
 ## Quran typography (the hard part — Phase 1/2)
 
 Goal: Uthman Taha mushaf look with **independently colorable letters and diacritics**, plus markers (verse numbers, hizb, sajdah…) in mushaf positions.
 
-- Compose `Text` cannot color diacritics separately from base letters. Plan: custom rendering — either per-glyph `TextLayoutResult` painting (classify code points: base letter vs. combining mark U+064B–U+065F, U+0670, U+06D6–U+06ED, etc.) or a two-layer layout. Decide in Phase 1 with a spike; keep the renderer behind an interface so the font can change.
-- Font candidates: KFGQPC Uthman Taha Naskh (verify license), or per-page QCF fonts (qurancomplex). Bundle as assets; never fetch sacred text at runtime.
+- **Solved:** `QuranText` (`ui/quran/`) draws **three derived ink layers** of one face — letters, phonetic marks, waqf signs — with identical shaping tables, so registration is exact. Spans cannot colour marks (zero-width clusters) and stripping marks reshapes the word under HarfBuzz; both approaches were measured and rejected. Only the waqf layer is nudged clear of its word; never move a vowel mark. See `docs/DESIGN.md` §4.4.
+- **Faces:** Scheherazade New, Noto Naskh Arabic, Lateef, Harmattan (all SIL OFL, selectable via `QuranFace`). `tools/build-quran-fonts.py` derives `quran_<face>_{letters,marks,waqf}.ttf`; do **not** bundle KFGQPC/QCF — their EULA forbids modification and word-ligature faces cannot colour individual marks. The QPC text source is re-encoded to the reference app's open tanwin (U+08F1/U+08F2) at asset-build time. Never fetch sacred text at runtime.
 - Content: the **whole mushaf** (604 pages / 6236 verses / 114 surahs) with **Ansarian** and
   **Maleki** (ترجمهٔ خواندنی ملکی) on every verse, bundled in `assets/quran/pages-v2.json`. (Plan 10:
   Maleki is a second bundled translation sourced via the **drop-file contract** — `tools/content/fa.maleki.txt`

@@ -90,9 +90,11 @@ end-to-end. Phase 3 = Shakernejad recitation. Phase 4 = history & settings polis
 | D18 | **A preset is compiled into a flat, fully-resolved cue list before anything plays** (`PresetSequenceBuilder`), and the player walks that list one cue at a time | A preset mixes two completely different sound sources — a reciter's audio file and TTS for translations/tafsir — and they cannot share one Media3 queue. Resolving repeats, gaps, speeds and texts up front means the player loop is "play cue, wait gap, next cue" with no branching, and it means the whole thing is testable on the JVM without an audio stack. Gaps are carried as `gapBeforeMs` on the *next* cue, so a trailing gap at the end of a run cannot exist. | resolved 2026-11-15 |
 | D19 | **One `presetSession` row per sitting** (counters + a 200-event cap), opened by the first play and closed by leaving — never one row per press | The owner's requirement in as many words: *"this should not create a new history entry every time the user presses play or pause."* Presses become `playCount`/`pauseCount`/`seekCount`; the timeline is a capped `events[]` for the detail screen. Time is billed only while `running`, clamped to a 90 s idle timeout, so pausing and walking away does not record an hour. Mirrors backend D8 exactly. | resolved 2026-11-15 |
 | D20 | **Presets travel through the backend with last-write-wins on `updatedAtMs`; coverage is a separate monotonic ledger keyed by global ayah** | Multi-device editing needs no lock, and coverage must survive preset edits (editing a preset must not erase what you have heard with it). Absolute high-water marks (`$max`/`$min`) make every retry idempotent and let two devices converge. Mirrors backend D7/D9. | resolved 2026-11-15 |
-| D22 | **Granularity is a property of the edition (`AYAH \| SURAH \| JUZ`), and a juz edition gets its own queue (`RecitationQueue.buildJuz`) instead of being shoehorned into the per-ayah one** | Shakernejad has no public per-ayah source — only whole-juz files — and a 70-minute track cannot start at verse 17. Substituting it into the per-ayah queue would make the follow-along highlight point at a verse that is not sounding, and would bill "progress at 1:1" while a whole juz plays, rewinding the session. So `buildJuz` emits **one track per distinct juz the page touches** (a page straddling a boundary yields two), `ReaderViewModel` publishes `playingJuz` instead of `playingVerse`, the dock row and its identity tile both say `جزء N`, and **no `sessions.progress` is written from a juz track**. | resolved 2026-11-15 |
+| D22 | **Granularity is a property of the edition (`AYAH \| SURAH \| JUZ`), and a juz edition gets its own queue (`RecitationQueue.buildJuz`) instead of being shoehorned into the per-ayah one** | Some sources publish a whole juz as one file, and a 70-minute track cannot start at verse 17. Substituting it into the per-ayah queue would make the follow-along highlight point at a verse that is not sounding, and would bill "progress at 1:1" while a whole juz plays, rewinding the session. So `buildJuz` emits **one track per distinct juz the page touches** (a page straddling a boundary yields two), `ReaderViewModel` publishes `playingJuz` instead of `playingVerse`, the dock row and its identity tile both say `جزء N`, and **no `sessions.progress` is written from a juz track**. The juz shape is kept for the *format*, not for any voice: every reciter the app ships today is verse-by-verse (round 17), and Shakernejad — the default — has been per-ayah since 2026-11-16. | resolved 2026-11-15 |
 | D23 | **Downloading is triggered by play, not by a button (`AudioAutoCache`), and a juz edition's unit is the whole juz** | The owner asked for "download the audio automatically when I press the play button". Making it a side effect of playback keeps the mental model ("play caches it") without turning play into a blocking download: `ensure()` returns `Queued \| NothingToDo \| NoEdition \| Failed`, never throws, dedupes on `editionKey\|scopeKey` per process under a `Mutex`, and drops its dedupe token on failure so a retry is possible. The unit is honest — 36 files for a per-ayah reciter, one 12 MB file for a juz reciter — because a juz file has no smaller part. | resolved 2026-11-15 |
 | D24 | **The page scope is resolved on the client; the wire keeps four scopes (`ayah \| surah \| juz \| range`)** | A page is a property of the *mushaf text the app ships*, not of the audio catalogue: the backend has no page concept, and adding one would make it authoritative about a pagination it does not own. `DownloadsViewModel.resolveScope` turns a page range into a verse range from the bundled pages, so the request stays inside the contract the manifest already speaks while the screen offers the unit readers actually think in. | resolved 2026-11-15 |
+
+> **D5 is superseded by the later "three ink layers" decision.** The split-font principle in D5 stood; the details did not. The app now bundles **four** selectable OFL faces, each split into `quran_<face>_letters.ttf`, `quran_<face>_marks.ttf` and `quran_<face>_waqf.ttf` (the third exists because the owner asked for waqf signs to carry their meaning in colour, which a `SpanStyle` cannot do). The text source also moved from Tanzil to QPC Hafs with the reference app's open tanwin. `docs/DESIGN.md` §4.4 and `docs/summary.md` §9 are current; D5 is kept above as the record of *why* the naive renderer failed.
 
 ## 3. Phases
 
@@ -353,7 +355,10 @@ manifest contract and the dock at once.
       bar and per-scope / per-edition delete.
       **Verified:** `DownloadDomainTest` (26), `DownloadPersistenceTest` (8), `DownloadsScreenshotTest`
       (4, incl. the juz-only collapse).
-- [ ] Shakernejad per-ayah audio — still no public source; the mirror holds juz 1 only.
+- [x] ~~Shakernejad per-ayah audio~~ — **closed 2026-11-16.** The Inoor source was located and
+      mirrored as `shakernejad-murattal-ayah-1014` (granularity `ayah`); the juz edition was retired
+      by backend plan 02 and its client entry deleted (plan 04 AD3). Every shipped voice is now
+      verse-by-verse.
 
 ### Phase 7 — Preset playback that works, download-from-anywhere, full-screen player
 
@@ -382,8 +387,8 @@ full-screen player."
       (added `an_engine_that_throws_ends_the_run_as_failed_not_a_crash`); full suite **297/297**.
 - [x] **Reciter-pinned presets + per-ayah auto-download-then-play (D26)** — `onPlayPreset` now honours
       `preset.reciterKey` via a pure `presetVoice(...)` resolver (pinned per-ayah → current selection
-      if per-ayah → catalogue per-ayah default; a pinned juz-only voice like Shakernejad is never
-      substituted into a verse queue). Each recitation cue resolves its URL **disk-first, then
+      if per-ayah → catalogue per-ayah default; a pinned juz-only voice is never
+      substituted into a verse queue — no shipped voice is juz-only any more, round 17). Each recitation cue resolves its URL **disk-first, then
       download-and-wait, then stream** through a new `VerseAudioProvisioner` seam, so a verse the
       reader has never cached is fetched and awaited before it sounds — verse by verse — while a
       verse that cannot be provisioned still streams rather than stalling.
@@ -395,11 +400,11 @@ full-screen player."
       the Ketab Mobin / Tafsir-e Guya sources first; this amends `back/AGENTS.md` §1 D2 (audio-only,
       never sacred text).
 - [x] **Default reciter = Shakernejad (D28)** — flipped the catalogue default in both places: the
-      mobile asset `recitations-v1.json` `defaultReciter` → `shakernejad`, and the backend `seed.ts`
-      `isDefault` moved from `parhizgar-murattal-ayah-48` to `shakernejad-tartil-juz-24`. His
-      granularity stays honestly **juz**: plain listening plays whole-juz files (D22), and a
-      verse-by-verse preset falls back to a per-ayah voice (D26 `presetVoice`) rather than pretending a
-      juz MP3 is a verse queue. Splitting his juz files to per-ayah is deferred to D27.
+      mobile asset `recitations-v1.json` `defaultReciter` → `shakernejad`, and the backend seed's
+      `isDefault` moved onto his edition. **Corrected 2026-11-16:** that edition is
+      `shakernejad-murattal-ayah-1014`, granularity **ayah** — the per-ayah Inoor source exists, so
+      nothing about him is juz-granular any more. Plain listening and verse-by-verse presets both run
+      per ayah, and D26's fallback exists only for a hypothetical juz-only voice.
       **Verified:** mobile `assembleDebug` + JVM suite **306/306** green (no test asserts the default;
       the `parhizgar` test fixtures are unrelated index lookups); backend `deno check seed.ts` + `deno
       fmt --check` + `deno lint` pass. **Owner action:** re-run `deno task seed` to apply the backend
@@ -999,7 +1004,7 @@ no hardcoded direction; pure logic in `domain/`; single-owner repositories. Full
      is a 10 MB dependency for two glyphs. `EyeGlyph` draws the almond as two quadratics plus either
      a pupil or a corner-to-corner slash — same reasoning as `TransportIcons`, and now written down
      in `DESIGN.md` §8 so the next icon request starts from "is this two shapes in a `Canvas`?".
-  5. **Granularity is honoured literally (D22).** Shakernejad's only public audio is whole juz files,
+  5. **Granularity is honoured literally (D22).** A juz-granular source publishes one long file,
      and a 70-minute track cannot start at verse 17. Rather than silently substituting it into the
      per-ayah queue — which would make the follow-along highlight point at a verse that is not
      sounding and would bill "progress at 1:1" while a whole juz plays, rewinding the session —
@@ -1036,7 +1041,8 @@ no hardcoded direction; pure logic in `domain/`; single-owner repositories. Full
   `RecitationQueueTest` 14 (five juz cases), `DownloadDomainTest` 26, `DownloadPersistenceTest` 8,
   `DownloadsScreenshotTest` 4, `DockNowPlayingTest` 1. Screenshots inspected: `auth_register_fa`,
   `auth_register_mismatch_fa`, `auth_register_en`, `downloads-juz-only-fa`, `downloads-light-fa`,
-  `downloads-scope-juz`, `dock-juz-fa`. Backend: mirror 36/36 Parhizgar + 1/1 Shakernejad, live
+  `downloads-scope-juz`, `dock-juz-fa`. Backend: mirror 36/36 Parhizgar + Shakernejad's per-ayah
+  edition, live
    manifest `fileCount 36` / `1`, `static:200` on both, and `./build_debug.sh` →
    `app_debug.apk (52M)`.
 
@@ -1108,8 +1114,10 @@ no hardcoded direction; pure logic in `domain/`; single-owner repositories. Full
   1. `mobile/.../assets/quran/recitations-v1.json` — `defaultReciter: parhizgar → shakernejad`. This is
      what the reader's `RecitationRepository` resolves when `RecitationSettings.reciterKey` is null, so
      the app opens on Shakernejad.
-  2. `back/seed.ts` — `isDefault: true` moved from `parhizgar-murattal-ayah-48` to
-     `shakernejad-tartil-juz-24`, so the download catalogue's "preferred edition" agrees.
+  2. The backend seed's `isDefault: true` moved from `parhizgar-murattal-ayah-48` onto Shakernejad's
+     edition, so the download catalogue's "preferred edition" agrees. (At the time that was the juz
+     edition; it was replaced by `shakernejad-murattal-ayah-1014` on 2026-11-16 and the juz one is
+     retired — do not reintroduce it.)
   The juz-only consequence is honest, not papered over: plain recitation builds a whole-juz queue (D22 —
   no verse highlight, dock reads «جزء N»), and a verse-by-verse preset falls back to a per-ayah voice via
   the D26 `presetVoice` resolver rather than substituting a 70-minute juz file into a verse queue. Splitting
@@ -1148,7 +1156,7 @@ no hardcoded direction; pure logic in `domain/`; single-owner repositories. Full
   1. **Reciter pinning.** New pure `presetVoice(pinnedKey, catalog, selected)` (top-level in
      `ReaderViewModel.kt`): the preset's `reciterKey` wins when it is per-ayah, else the current
      selection when per-ayah, else the catalogue's per-ayah default. A pinned **juz-only** voice
-     (Shakernejad) is deliberately never handed to a verse-level queue — a whole-juz MP3 cannot start
+     is deliberately never handed to a verse-level queue — a whole-juz MP3 cannot start
      at verse 17, and substituting it would make the follow-along lie (the D22 rule, now enforced on
      the preset path too). `onPlayPreset` loads the resolved voice, records it on the sitting, and
      shows its name in the dock/sheet; the standing selection's name is restored on exit/finish.
@@ -1213,8 +1221,9 @@ no hardcoded direction; pure logic in `domain/`; single-owner repositories. Full
      the manifest returns the Inoor `url` + backend `mirrorPath` + exact bytes.
   3. **Mobile default flipped to per-ayah Shakernejad.** `recitations-v1.json`: the `shakernejad` entry
      is now granularity **ayah** with template
-     `https://apiquran.inoor.ir/File/Sound/Recitation/1014/{surah3}{ayah3}.mp3` (the juz edition kept as
-     `shakernejad-juz`); `defaultReciter: shakernejad`. The app now recites verse-by-verse (follow-along
+     `https://apiquran.inoor.ir/File/Sound/Recitation/1014/{surah3}{ayah3}.mp3` — the *only* Shakernejad
+     entry; the interim juz edition was deleted on 2026-11-30 (plan 04 AD3) and must not come back;
+     `defaultReciter: shakernejad`. The app now recites verse-by-verse (follow-along
      highlight works) and streams from Inoor — reachable from Iran WITHOUT the Mac backend, so playback
      works even before the firewall is fixed. Added `{surah3}{ayah3}` support to
      `Reciter.urlFor(surah, ayah, globalAyah)` and threaded surah/ayah through `RecitationQueue.build` +

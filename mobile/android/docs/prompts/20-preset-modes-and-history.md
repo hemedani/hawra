@@ -123,3 +123,54 @@ Two notes from the owner's next on-device pass:
 | How is that prevented now? | `finish` **requires** the row's `clientId`; a mismatch is a no-op. `onExitPreset` touches no manual state, and every teardown names its own row (`runSittingId` / `manualSittingId`) | D122 |
 | What happens to the selection box after choosing a preset? | It **closes** — the choice was the only question it asks | D123 |
 | What controls does the box have? | A **close** button at the **beginning** of the row (start edge: right in RTL, left in LTR), a hairline, then the preset pills. The trailing **download** bubble is **removed** — downloading is a page task the player sheet owns | D123 |
+
+## Round 15 addendum — a manual pattern is an arrangement and a voice (D124)
+
+> "Currently, manual presets only contain a name and a description! We might want to allow manual
+> presets to also control the arrangement of translations and the choice of reciter. It was a mistake
+> to limit manual presets to just a name and description; let's include the reciter and translation
+> settings as well. (Note: the 'silence' option isn't needed here, since it's a manual setup.) … In
+> short, presets can be either automatic or manual; while they share most of the same components,
+> their playback behavior differs."
+
+| Question | Answer | Decision |
+| --- | --- | --- |
+| What does a manual pattern control now? | An **arrangement** (which translations/tafsirs the page shows, in what order) and a **voice** — plus its name and note | D124 |
+| Is the arrangement a new field? | **No.** It is the pattern's ordered `translation`/`tafsir` steps — the same list an automatic recipe uses, read through `PresetStep.arrangesPage` and projected by the one `PageLayout.fromPreset` | D124 |
+| Why not a `layers` list? | It would be a second representation that *disagrees* for every automatic pattern, whose arrangement is exactly its recipe — and a second thing to keep in sync on every save | D124 |
+| Does the manual editor offer silence, repeats or gaps? | **No.** Nothing plays in this mode, so timing controls would describe nothing; the arrangement is panes only, with ↑/↓ and remove | D124 |
+| What does the voice do in a manual session? | It becomes the reader's **selected** voice when the session opens — a manual pattern has no player to hand a voice to — so their own play taps sound in it and the dock names it. A juz-only voice is refused | D124 |
+| Does a manual pattern still appear in the layout sheet? | **Yes, if it arranges something.** The old "manual never arranges the page" rule was a consequence of it having no layers; that cause is gone | D124 |
+| Does the backend need a change? | **No code**: `mode`, `steps` and `reciterKey` already round-trip. Plan **06** + prompt 06 record the invariant (BD16–BD21) and the audit that protects it | backend plan 06 |
+
+## Round 16 addendum — the install defaults (D125)
+
+> "I want to set something as default in the app: the default ambient sound should be the jungle
+> sounds. the default recitation should be the Hamed Shakernejad. the default translations for
+> Persian language should be Ansarian translations. the default theme should be the dark theme. I
+> want to have at least 2 default presets for Persian language: one auto preset with Shakernejad ->
+> Ansarian Translations -> Maleki Translations. one manual preset with Shakernejad -> Ansarian
+> Translations -> Maleki Translations."
+
+| Question | Answer | Decision |
+| --- | --- | --- |
+| What is the default theme? | **Dark.** `ThemeMode.DEFAULT` was already `DARK`; it is now asserted, not assumed | D125 |
+| What is the default reciter? | **Hamed Shakernejad** — via the catalogue's `defaultReciter`, with `recitationSettings.reciterKey` left **absent** on a fresh install, so updating the voice list can never strand a stale key | D125 |
+| What are the default Persian translations? | **Ansarian first**, then Maleki, because the default *layout* is the dual preset — the page and the sound are one choice (plan 03 D36) | D125 |
+| What is the default ambient bed? | **`forest`** — the bundled deciduous-forest recording, labelled «جنگل» in the picker and already credited (Strebo7, CC BY-SA 4.0). No new asset: the "jungle" the owner means is the bed the app already ships under that name | D125 |
+| At what level? | **25 %** (`DEFAULT_TONE_LEVEL`). Previously the level defaulted to **0**, and `shouldAmbientPlay` reads 0 as *off* — so a "default bed" would have been silence. Below `TONE_PICK_LEVEL` (35) so a deliberate pick still reads as an increase | D125 |
+| Which presets ship? | **Three**: `dual` (automatic, Shakernejad → Ansarian → Maleki, the default), `manual` (same voice, same two panes, recited by the reader), `single` (verse → Ansarian) | D125 |
+| Do the shipped presets pin the voice? | **Yes**, `reciterKey = "shakernejad"`. Otherwise "the default reciter" and "what the default presets use" are two independent facts that can drift. Safe only because he is per-ayah | D125, round 17 |
+| Is a manual preset's page the same as the automatic one's? | **Yes** — `the_manual_builtin_projects_the_same_page_as_the_automatic_one` pins it. If the two Shakernejad patterns showed different pages, the reader would see one thing while the recipe described another | D124, D125 |
+| Does the backend need a change? | **No.** These are client-side defaults; the seeded presets are ordinary rows whose `mode`/`steps`/`reciterKey` already round-trip (backend plan 06) | — |
+
+**Round 17 addendum — the stale juz claim is gone.** The owner: *"Wherever we previously indicated
+that we only had the juz-by-juz version of Shakernejad's recitation, please remove that… please
+remove the juz-by-juz text from the project so that no one else makes a mistake."* The claim died on
+2026-11-16 (Inoor, CRCIS reciter 1014) but its text survived in five code comments and three test
+fixtures. Fixtures now use a synthetic `juz-only` / `minshawi` voice; `PresetVoiceTest` gained the
+positive case that a pinned per-ayah default **is** honoured. Backend docs and code comments were
+corrected in the same pass (plan 01 D14 + its probe paragraph, `AGENTS.md`'s mirror ledger and
+command example, `sources.ts` / `edition.ts` / `recitationEdition.ts` / `mirrorAudio.ts` comments) —
+no backend logic changed. **`ReciterGranularity.JUZ` and `buildJuz` stay**: they describe a *source
+format* a future voice could need, not anyone who ships today.

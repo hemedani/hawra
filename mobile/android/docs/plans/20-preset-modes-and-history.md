@@ -36,6 +36,9 @@ Round 11 (the eleventh owner round, after the player-motion round 10). Two reque
 
 | D122 | **Every teardown names its own row.** `PresetSittingRepository.finish(completed, clientId)` takes the id as a **required** argument; a mismatch is a no-op. There is no longer any way to close "whatever is open". Replacing a pattern closes the old row *by name* inside the same suspend sequence that `start`s the new one, and the reader screen keeps `runSittingId`/`manualSittingId` as the only source of a name. | The owner reported the bar vanishing **once**, without a tap, and no entry in history — a one-in-N race, which is exactly what "close whatever is open" produces. `onExitPreset` (the engine hand-over when a translation one-shot is armed) still ended the manual session, and *every* teardown is asynchronous, so a close decided for row A could run after row B had opened and delete B — the bar's flag went with the session, and the marked history with the row. Naming the row removes the class of bug instead of the instance: a stale close now finds nothing to close. | `finish`'s `clientId` lost its `null` default, so the compiler lists every teardown; `ReaderViewModel` gained `manualSittingId`, `closeOpenSittings()` and named closes in `stopPlayback`/`onCloseManualPreset`/`onCleared`/`onFinished`; `forgetManualSession` deliberately **keeps** the id so the caller can name it. Pinned by `PresetSittingRepositoryTest.a_stale_teardown_cannot_close_the_row_that_replaced_it`. |
 | D123 | **The selection box asks one question and closes on the answer.** Choosing a preset — automatic, manual or the bare default — **dismisses the box**. Its first control is a **close** button at the *beginning* of the row (the right edge in RTL, the left in LTR), separated from the pills by a hairline; the trailing **download** bubble is gone. | Two owner notes: *"I would like this window to close automatically once a preset is selected"* and *"remove the redundant button at the end of this window and add a 'Close' button at the beginning instead."* A row that survives the choice invites a second tap on a pattern that is already running, and it covers the verse just chosen. Download was never a property of the selection: it is a **page** task, it already lives in the player sheet (`downloadCurrentPage`), and at the end of this row it read as one more thing to do with *this verse*. | `SelectionActionBox(presets, onClose)` — the `actions` list and the `SelectionAction` type are deleted, `ReaderScreen` lost its `onDownloadPage` parameter and clears `selection` after every preset tap. Pinned by `choosing_a_preset_closes_the_box`, `the_close_button_dismisses_the_box_without_playing` and `the_box_offers_no_download_bubble`. |
+| D124 | **A manual pattern carries the same components as an automatic one — a page arrangement and a voice — and differs only in behaviour.** Its arrangement **is** its ordered `translation`/`tafsir` steps (`Preset.arrangement`, `PresetStep.arrangesPage`): the same list `PageLayout.fromPreset` projects into panes and `PresetSequenceBuilder` deliberately ignores. Its `reciterKey` becomes the **session's voice**: opening the session applies it to the reader's selected voice (a juz-only voice is refused, since it cannot start at an arbitrary verse), so the reader's own play taps sound in it and the dock says whose voice it is. Opening a session also applies the arrangement as the page layout, the same way an automatic pattern's is applied — skipped when the pattern arranges nothing, which would otherwise blank the page. | The owner's correction: *"It was a mistake to limit manual presets to just a name and description; let's include the reciter and translation settings as well… presets can be either automatic or manual; while they share most of the same components, their playback behavior differs."* One representation follows from the code that already exists: a preset's panes have only ever been its text steps, and the manual builder already ignores steps on purpose. A separate `layers` field would have been a second source of truth that disagrees with itself for every automatic pattern, whose arrangement *is* its recipe. | No schema change and no wire change: `steps` + `reciterKey` + `mode` already travel (backend plan 06). Editor: a shared **voice** row (new for both modes — `Preset.reciterKey` had no UI at all) and, in manual mode, an **arrangement** list with order arrows instead of the recipe list (no repeat, no gap, no silence, no ayah — the owner's "silence isn't needed"). `PresetEditorUiState` gained `reciterKey`, `arrangementIndices`, `withLayer`, `movedLayer` (pure, so the reordering is testable without Hilt). The layout sheet now lists manual patterns **that arrange something**; history resume applies the arrangement for both modes. |
+| D125 | **The install defaults are the owner's four choices, and the shipped presets are the same story in both modes.**A fresh install opens **dark**, with the **forest** ambient bed (`tone_forest` = «جنگل», i.e. the jungle bed) at **25 %**, **Ansarian + Maleki** on the page (the dual layout), and the catalogue's `defaultReciter` — **Shakernejad** — as the voice. The seed set is three Persian presets: `dual` (automatic, Shakernejad → Ansarian → Maleki, **the default**), `manual` (the same voice and the same two panes, recited by the reader), and `single` (verse → Ansarian). Both Shakernejad presets **pin** `reciterKey = "shakernejad"` instead of inheriting the selection. | The owner listed them as defaults: *"the default ambient sound should be the jungle sounds… the default recitation should be the Hamed Shakernejad… the default translations for Persian language should be Ansarian translations… the default theme should be the dark theme"*, then *"one auto preset with Shakernejad -> Ansarian Translations -> Maleki Translations, and one manual preset"* with the same chain. Three of the four were already true and are now **pinned by a test** rather than assumed; the two that were not are the bed (it defaulted to the generated `room` tone, and the level defaulted to **0** — a default bed nobody can hear) and the manual preset (there was none). Pinning the voice on the presets keeps "the default reciter" and "what the default presets use" from drifting apart, and is only safe because he is published **verse by verse** (round 17). | `AmbientTone.DEFAULT_TONE_ID` → `forest`, new `DEFAULT_TONE_LEVEL = 25` (under `TONE_PICK_LEVEL` so a deliberate pick still reads as an increase); `SettingsRepository.audioEffects` maps an absent level to it, and `AudioEffectsState`'s own default follows so the pre-load state cannot contradict the stored one. `BuiltInPresets` gained `MANUAL_CLIENT_ID`/`DEFAULT_RECITER_KEY` and the `manual` preset, and `all` is `[dual, manual, single]`. `ThemeMode.DEFAULT` was already `DARK` and `recitationSettings.reciterKey` already `null` (⇒ catalogue default) — both now asserted in `SettingsRepositoryTest.a_fresh_install_opens_on_the_owner_defaults`. |
+| D126 | **A changed install default must be carried forward by a one-shot migration, because `allowBackup` restores the old value.** `SettingsRepository.applyAmbientDefaultsMigration()` runs once per `AMBIENT_DEFAULTS_VERSION` and writes `DEFAULT_TONE_ID` + `DEFAULT_TONE_LEVEL` **only when the reader has never touched the ambient controls** (`ambientChosenKey`, set by both setters). It is invoked from `AudioEffectsRepository.load()` — the one first read of the session. | The owner reinstalled the app and still heard the old bed: *"I uninstall and delete all data of the hawraa app from my phone and install it again, but the ambiance default sound is still Ocean (maybe Room or Wind)."* The cause is not the default — it is that `android:allowBackup="true"` with no `dataExtractionRules` makes Auto Backup **restore** `files/datastore/hawraa_settings.preferences_pb` on reinstall, so the old `ambient_tone_id` comes back and the new default never applies. Android's backup rules are **file-level**, so one key cannot be excluded without losing the reader's language, font size and layout choice; carrying the default forward is the only option that keeps both. | The migration moves the **level** with the bed (a restored `0` would make the new default silent and look like a second bug), never overwrites a bed chosen *from this build onward*, and is a no-op after the first run. **The honest limit:** a file written before this build has no `ambientChosenKey`, so an old choice and an old default are indistinguishable — such a device is reset to the new default **once**. That is the price of the owner's requirement, and it is the right trade for a bed that ships as a product default. Pinned by `a_restored_file_with_the_old_default_moves_to_the_new_bed`, `the_migration_never_overrides_a_choice` and `the_migration_runs_once`, all of which seed the DataStore directly rather than through the setters (the setters are what set the choice flag). |
 
 ## Tasks
 
@@ -182,9 +185,68 @@ Round 11 (the eleventh owner round, after the player-motion round 10). Two reque
      LTR too).
   **Verified:** `assembleDebug` green; `testDebugUnitTest` **814 tests, 0 failures, 0 errors, 0
   skipped** (805 + 5 repository + 3 box tests + 1 capture).
+- **2026-12-09** — Round 15 (owner: *"it was a mistake to limit manual presets to just a name and
+  description"*; decision **D124**).
+  1. **A manual pattern is an arrangement + a voice, not a name.** Its arrangement is its ordered
+     text steps — the field the code already had, read through one new predicate
+     (`PresetStep.arrangesPage`) so the automatic recipe and the manual arrangement are literally the
+     same list, projected by the same function. `Preset.arrangement` / `hasArrangement` /
+     `layerCount` name it; `PageLayout.fromPreset` now reads `arrangement` instead of
+     `playableSteps` (same result for a recipe, and the honest input for a manual pattern).
+  2. **Editor.** The voice row is new for *both* modes — `Preset.reciterKey` existed but nothing ever
+     set it, so an automatic pattern could only pin a voice per step. Manual mode swaps the recipe
+     list for an arrangement list: panes only, with ↑/↓ and remove, chips for which translation, and
+     **no** repeat, gap, silence or ayah control. A pattern switched from automatic keeps its recipe
+     steps (D111) and the editor leaves them anchored while panes reorder around them.
+  3. **Reader.** Opening a manual session applies the pinned voice to the reader's selected voice and
+     the arrangement to the page layout, and records the voice on the sitting so "continue from here"
+     restores it. The layout sheet now lists manual patterns that arrange something; history resume
+     applies the arrangement for both modes.
+  4. **Backend.** No code needed: `steps` + `reciterKey` + `mode` already round-trip. Written up as
+     plan **06** + prompt 06 with the invariant (BD16–BD21) and an audit list, because the only way
+     this breaks is a silent normalisation server-side.
+  **Verified:** `assembleDebug` green; `testDebugUnitTest` **824 tests, 0 failures, 0 errors, 0
+  skipped** (814 + 3 projection tests + 5 arrangement-editor tests + 2 editor captures). Captures
+  inspected: `preset-editor-manual-fa`, `preset-editor-manual-en` — voice row, order arrows, pane
+  chips and the add chips read as one form with the automatic editor.
 
 **Done** pending the owner's on-device pass — the ruler under a real thumb, a manual session across
 backgrounding, and the history rail with a real (non-seeded) database.
+
+- **2026-12-09** — Round 16 (owner: the four install defaults + *"at least 2 default presets for
+  Persian language"*; decision **D125**).
+  1. **Three of the four defaults were already true**, so they are now **asserted** instead of
+     assumed: `ThemeMode.DEFAULT = DARK`; `recitationSettings.reciterKey` is `null` on a fresh
+     install so the catalogue's `defaultReciter` (`shakernejad`) answers; and the dual layout puts
+     Ansarian first on the page. One test —
+     `SettingsRepositoryTest.a_fresh_install_opens_on_the_owner_defaults` — pins all four together,
+     so a future "sensible default" change has to argue with the owner's list.
+  2. **The ambient bed was the one that was not.** It defaulted to the generated `room` tone, and its
+     *level* defaulted to **0**, so even a chosen bed was silent until the reader dragged the slider.
+     `DEFAULT_TONE_ID` is now `forest` — the bundled deciduous-forest recording, which the picker
+     labels «جنگل» and credits (`2020-04-28 deciduous forest`, Strebo7, CC BY-SA 4.0), i.e. the
+     "jungle" the owner asked for with no new asset — and a new `DEFAULT_TONE_LEVEL = 25` makes it
+     audible without being louder than a deliberate pick (`TONE_PICK_LEVEL = 35`).
+  3. **A manual preset now ships.** `BuiltInPresets` seeds `[dual, manual, single]`: the automatic
+     Shakernejad → Ansarian → Maleki (still the default and still the default *layout*), the manual
+     one with the **same** voice and the **same** two panes and nothing to play, and the existing
+     single-translation pattern. Both Shakernejad presets pin `reciterKey`, so the presets and the
+     catalogue default cannot drift.
+  4. **Verification.** `assembleDebug` green, zero warnings; `testDebugUnitTest` **829 tests, 0
+     failures, 0 errors, 0 skipped** (824 + a manual-preset assertion in `BuiltInPresetsTest`, the
+     manual-preset projection test, the pinned-default-voice test, the fresh-install defaults test,
+     and the shipped-defaults capture). Captures inspected: `presets-defaults-fa` — the three rows
+     read as one list, the longer Persian names do not clip, and the two modes are told apart by
+     their marks (`presetAuto` vs `recite`).
+  5. **Round 17 folded in.** The owner then asked to delete every "Shakernejad is juz-only" claim
+     from the project. The false premise lived in five places (the `RecitationRepository` header, two
+     `ReaderViewModel` doc comments, `RecitationModels`' granularity doc, `DownloadSizing`'s
+     calibration note) plus three test fixtures that used **him** as the juz example
+     (`PresetVoiceTest`, `DownloadDomainTest`, `NowPlayingScreenshotTest`). The fixtures now use a
+     synthetic `juz-only` / `minshawi` voice, and `PresetVoiceTest` gained the positive case — a
+     pinned per-ayah default **is** honoured. The backend docs (`plan 01` D14 + the probe
+     paragraph, `AGENTS.md`'s mirror ledger and command example) and its code comments were corrected
+     in the same pass; no backend logic changed.
 
 ## Open questions for the owner
 
@@ -209,3 +271,27 @@ backgrounding, and the history rail with a real (non-seeded) database.
    and still feeds the home card and "continue reading", but nothing in the UI shows it. If the owner
    wants a "reading time" figure somewhere later, that table is the source — it is no longer history
    and must not be merged back into the list.
+
+- **2026-12-09** — Round 18 (owner: *"I uninstall and delete all data… but the ambiance default sound
+  is still Ocean"*; decision **D126**).
+  1. **The default was not the bug.** `DEFAULT_TONE_ID` is `forest` and the sheet's label mapping
+     (`toneName`) is correct, so nothing in the code could select `ocean` spontaneously. The value on
+     the phone was **restored**: `android:allowBackup="true"` with no `dataExtractionRules` means Auto
+     Backup puts `files/datastore/hawraa_settings.preferences_pb` back on reinstall, and with it the
+     old `ambient_tone_id`. "Uninstall and reinstall" is therefore *not* a clean install on a device
+     that has backed the app up.
+  2. **Fix: a one-shot migration**, not a louder default. `applyAmbientDefaultsMigration()` runs once
+     per `AMBIENT_DEFAULTS_VERSION` (2), writes the new bed **and** its level when the reader has
+     never touched the ambient controls (`ambientChosenKey`, set by `setAmbientTone`/`setAmbientLevel`),
+     and does nothing at all otherwise. It is called from `AudioEffectsRepository.load()`, wrapped in
+     `runCatching` so a migration failure cannot cost the settings read.
+  3. **Why not exclude the key from backup.** Android's backup rules are file-level; excluding the
+     DataStore would also throw away the reader's language, font size, theme and layout choice. A
+     migration keeps the choice and moves only what was never chosen.
+  4. **Verification.** `assembleDebug` green, zero warnings; `testDebugUnitTest` **832 tests, 0
+     failures, 0 errors, 0 skipped** (829 + the three migration tests). The three seed the DataStore
+     file directly — going through the setters would set the choice flag and test the wrong branch.
+  5. **How to tell what the phone is actually playing.** The ambient sheet highlights the active bed
+     and the player's control is labelled with its name, so the app can be checked without judging by
+     ear — the forest recording is a deciduous forest with wind and birds in it, and it is easy to
+     mistake for wind or ocean.

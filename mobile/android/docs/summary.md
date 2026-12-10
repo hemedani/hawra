@@ -52,23 +52,28 @@ reader out. `DeviceRegistrar` (anonymous device registration) is gone.
 **Phase 6, part 2 rebuilt the gate and made juz-granular recitation real.** The gate is now a
 designed screen — a drawn eight-point khatam, the wordmark, and one glass pane of hand-built fields
 whose labels sit *above* the box, with **two password fields each carrying its own eye** and a local
-mismatch check before anything reaches the wire. Shakernejad's juz-granular edition now has audio:
-the backend mirrors it (`/uploads/recitation/…`) and the app **auto-downloads on play** — a juz
+mismatch check before anything reaches the wire. Juz-granular recitation became real: the backend
+mirrors such an edition (`/uploads/recitation/…`) and the app **auto-downloads on play** — a juz
 reciter queues one file per juz rather than pretending a 70-minute track is a verse queue, and the
-dock says `جزء N` instead of an ayah number. Downloads became a **management** screen: four scopes
+dock says `جزء N` instead of an ayah number. (That edition was Shakernejad's until 2026-11-16, when
+his verse-by-verse source was found; the branch stayed, the voice did not.) Downloads became a
+**management** screen: four scopes
 (page / surah / juz / ayah), two page sliders with a "first five pages" chip, a live ayah count and
 size estimate, and holdings grouped per edition with a coverage bar, per-scope retry and delete.
 
 Verified: `assembleDebug` green, **296/296 unit tests**, plus JVM screenshots of Home, Reader
 (incl. recitation, both selection cases, the shell with the dock in light/dark/idle), History,
-Settings, Downloads (incl. a juz-only edition), Presets, the auth gate in both themes and both
+Settings, Downloads (incl. a juz-granularity edition), Presets, the auth gate in both themes and both
 locales, and the dock for a juz track (`app/build/screenshots/`).
 
 **Plan 10 (2026-12-03) made multiple translations the default.** Two **built-in presets** — **تک‌ترجمه**
 (verse → Ansarian) and **دون‌ترجمه** (verse → Ansarian → Maleki) — are seeded with stable ids
 (`builtin.single`/`builtin.dual`) and the **dual is the default active layout**, so a fresh reader sees
 two translations at once; the reader, the layout sheet and the presets screen are all driven by the one
-stored layout-preset id (plan 03 D36), so they cannot drift. **Maleki** (ترجمهٔ خواندنی ملکی) is wired
+stored layout-preset id (plan 03 D36), so they cannot drift. **Round 16** widened the seed to **three**
+— `dual` (automatic, Shakernejad → Ansarian → Maleki), `manual` (the same voice and the same two panes,
+recited by the reader) and `single` — and both Shakernejad presets now pin `reciterKey`, so the shipped
+presets and the catalogue default cannot drift either. **Maleki** (ترجمهٔ خواندنی ملکی) is wired
 as a second **bundled** translation via the **drop-file contract** (`tools/content/fa.maleki.txt`) — it
 is not on Tanzil and the project never scrapes scripture, so the licensed text arrives by hand and the
 builder bakes it in; until then the base bundles Ansarian and the dual degrades to it (never an empty
@@ -233,7 +238,7 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | Hilt DI, WorkManager sync (account token → batched syncReadingSessions) | ✅ done |
 | Navigation: Home / Reader (with start page) / History / Settings | ✅ done |
 | Content: pages 1–5 bundled as a versioned asset + builder script | ✅ done |
-| Typography: Scheherazade New split into letter/mark ink layers, two-layer renderer | ✅ done |
+| Typography: four OFL faces, each split into letter/mark/waqf ink layers, three-pass renderer | ✅ done |
 | Reader: continuous scroll, surah plates, rosettes, translation, reading settings | ✅ done |
 | Per-pane selection: verse and each translation keep independent state (`VerseSelection`) | ✅ done |
 | Selection actions: floating box anchored to the selection (`SelectionActionBox`) | ✅ done |
@@ -275,6 +280,9 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | **Plan 20 round 12 — the ruler (D120):** the manual session owns a sitting, not a run, so a play tap no longer tears it down; the round seal became a **glass tab** (`FrostedSurface`) at the physical right edge with a **close** button beside it and a **1 px rule** in page ink running to the middle of the screen — the verse the rule crosses is what a tap marks | ✅ done |
 | **Plan 20 round 13 — history is only patterns (D121):** browsing no longer writes history at all (the reading ledger is one session per visit and feeds home's stats only), an automatic row needs its **whole cycle** (`finish(completed = false)` deletes the sitting), a manual row needs **one full verse behind the rule** (the mark is refused otherwise and the bar stays), a successful mark **ends the session** so the bar leaves after its "saved" stamp, and "continue" carries the **pattern** in the route so it starts playing (automatic) or opens the bar (manual) | ✅ done (owner: on-device) |
 | **Plan 20 round 14 — named teardowns, and a box that closes on the answer (D122/D123):** `PresetSittingRepository.finish` now **requires** the row's `clientId` (no "close whatever is open"), which removes the race behind the bar vanishing once without a tap and filing no history; `onExitPreset` no longer touches a manual session at all, and `closeOpenSittings()` replaces a pattern by name. The selection box **dismisses itself** on any preset tap and leads with a **close** bubble instead of trailing a **download** one | ✅ done (owner: on-device) |
+| **Plan 20 round 15 — a manual pattern is an arrangement + a voice (D124):** both modes now share the same components — an ordered set of translation/tafsir panes and a pinned reciter — and differ only in behaviour. The manual editor edits the panes (order arrows, layer chips, no repeat/gap/silence/ayah); the voice row is new for **both** modes. Opening a manual session applies its arrangement as the page layout and its voice as the selected voice, and records it on the sitting; the layout sheet lists manual patterns that arrange something | ✅ done (owner: on-device; backend: plan 06 only) |
+| **Plan 20 round 16 — the install defaults (D125):** a fresh install opens **dark**, on the **jungle** bed (`forest`, «جنگل») at **25 %** — previously the generated `room` tone at level **0**, i.e. a default nobody could hear — with **Ansarian + Maleki** on the page and **Shakernejad** as the voice. The seed set is three Persian presets: an automatic Shakernejad → Ansarian → Maleki (the default and the default layout), a **manual** one with the same voice and panes, and the single-translation one. Three of the four defaults were already true and are now **pinned by a test** (`a_fresh_install_opens_on_the_owner_defaults`) | ✅ done (owner: on-device) |
+| **Round 17 — "Shakernejad is juz-only" is gone from the project:** the claim had been stale since 2026-11-16 (Inoor publishes him verse by verse as `shakernejad-murattal-ayah-1014`), but it survived in five code comments and three test fixtures that used *him* as the juz example. Those now use a synthetic `juz-only`/`minshawi` voice, `PresetVoiceTest` gained the positive case (a pinned per-ayah default **is** honoured), and the backend docs (`plan 01` D14 + the probe paragraph, `AGENTS.md`'s mirror ledger and command example) were corrected. **No shipped voice is juz-granular**; the juz *format* stays supported for future sources | ✅ done |
 | Shakernejad per-ayah audio (no public source — see D13), background playback, Persian tafsir drop-file | ⬜ next |
 
 ## 3. Tech stack (pinned, verified stable Nov 2026)
@@ -352,7 +360,7 @@ never shows.
 python3 tools/build-quran-assets.py   # writes assets/quran/pages-v2.json + content-catalogue.json; packs to ../back/uploads/content/
 │   ├── verify-recitation-audio.py  # probes every reciter URL template (ranged GET + mp3 check)
 │   ├── verify-room-migration.py    # diffs hand-written migration SQL against Room's schema JSON
-python3 tools/build-quran-fonts.py    # derives res/font/quran_{letters,marks}.ttf from tools/fonts/*.ttf
+python3 tools/build-quran-fonts.py    # derives res/font/quran_<face>_{letters,marks,waqf}.ttf from tools/fonts/*.ttf
 swift tools/render-font-layers.swift  # visual proof of the layer split (writes to ignore-scripts/font-lab)
 ```
 
@@ -390,7 +398,7 @@ mobile/android/
 │   ├── build-quran-assets.py       # Tanzil + Quran.com → base pages-v2.json + content packs/catalogue
 │   ├── verify-recitation-audio.py  # probes every reciter URL template (ranged GET + mp3 check)
 │   ├── verify-room-migration.py    # diffs hand-written migration SQL against Room's schema JSON
-│   ├── build-quran-fonts.py        # one face → quran_letters.ttf + quran_marks.ttf
+│   ├── build-quran-fonts.py        # one face → quran_<face>_{letters,marks,waqf}.ttf
 │   ├── render-font-layers.swift    # renders the layer split for visual inspection
 │   └── fonts/scheherazade-new-regular.ttf   # unmodified source face (OFL)
 └── app/
@@ -483,8 +491,9 @@ mobile/android/
         │       ├── values/strings.xml      # fa (default)
         │       ├── values-en/strings.xml   # en
         │       ├── values/{themes,colors}.xml
-        │       ├── font/quran_letters.ttf  # generated: letters only
-        │       ├── font/quran_marks.ttf    # generated: diacritics only
+        │       ├── font/quran_<face>_letters.ttf  # generated: letters only (×4 faces)
+        │       ├── font/quran_<face>_marks.ttf    # generated: diacritics only
+        │       ├── font/quran_<face>_waqf.ttf     # generated: the 7 sajavandi signs only
         │       ├── font/estedad_*.ttf      # Persian UI/content face (plan 03 D33)
         │       ├── xml/locales_config.xml  # fa, en
         │       ├── drawable/ayah_marker.xml            # Rub el Hizb by Delapouite (CC BY 3.0)
@@ -720,7 +729,15 @@ style from the cached catalogue instead, which avoided a schema bump for a field
   `updatedAtMs` (the LWW token), `syncStatus`, timestamps. Steps are a JSON column, not a child table:
   a preset is always read, written and played as a whole, and the same DTOs serve the JSON column
   *and* the Lesan payload. `mode` is **stored**, never derived from `stepsJson` being `[]` (plan 20
-  D111): a manual pattern legitimately has no steps, and switching modes keeps the steps.
+  D111): a manual pattern may have no steps, and switching modes keeps the steps.
+  **`stepsJson` means two things** (round 15, D124): for `automatic` it is the recipe the player
+  runs; for `manual` it is the **page arrangement** — which translations/tafsirs the page shows, in
+  order. Both are read through `PresetStep.arrangesPage` (`Preset.arrangement`), and both are
+  projected into panes by the one `PageLayout.fromPreset`. A manual pattern may therefore keep
+  `ayah`/`silence` steps from a recipe it was switched from (D111) — they arrange nothing and are
+  never played (`PresetSequenceBuilder` substitutes the plain one-ayah recipe for manual mode).
+  `reciterKey` is the run's default voice for automatic and the **session's voice** for manual
+  (applied to the reader's selected voice when the session opens).
 - `preset_sessions` — one row per **sitting**; `playCount`/`pauseCount`/`seekCount` are incremented
   in SQL on the open row (`WHERE endedAt IS NULL`), which is what makes "no new history entry on
   every play/pause" a property of the database rather than of a caller. Since v4 a row also carries
@@ -747,41 +764,69 @@ style from the cached catalogue instead, which avoided a schema bump for a field
 `reciterKey` + `playbackSpeed`); everything else stays append-only after finalize. DAO: upsert, byClientId, pendingForSync(limit),
 setSyncStatus, markSynced, finalize, observeHistory(Flow), openSessions (orphan recovery).
 
-## 9. Quran typography — how it actually works (decided 2026-11-14, D5)
+## 9. Quran typography — how it actually works (decided 2026-11-14, D5; superseded by D76–D78)
 
-Goal: **Uthman Taha** mushaf look with **independently colorable letters (حروف) and diacritics (اعراب)**,
-plus markers (verse numbers, hizb, sajdah…) in mushaf positions.
+Goal: the **Madinah mushaf** look with **independently colorable letters (حروف), diacritics (اعراب) and
+waqf signs (علامات الوقف)**, plus markers (verse numbers, hizb, sajdah…) in mushaf positions.
+
+**The text is the reference apps' text.** `tools/build-quran-assets.py` now reads
+`quran.com/api/v4/quran/verses/qpc_hafs` — the KFGQPC Hafs payload with the **Madinah rasm** — instead
+of Tanzil Uthmani, which is why `8:72` reads `وَلَٰيَتِهِم` (the owner's own example) and `2:2` carries
+its two ۛ signs. The ayah-number suffix the API appends is stripped, and the basmala is only removed
+when the surah opening actually contains it. The API's QPC-shaped dammatan/kasratan (U+065E/U+0656)
+are re-encoded to the open forms U+08F1/U+08F2 the reference app prints — `51:6` `لَوَٰقِعࣱ`,
+`51:8` `قَوۡلࣲ مُّخۡتَلِفࣲ`, `51:15` `جَنَّٰتࣲ`. Both edits are recorded under `transformations`
+and gated by `QuranTextEncodingTest`; fathatan (U+064B) and U+06E8 are deliberately left alone.
+Regenerate the asset whenever the source changes; the Kotlin never edits scripture.
 
 **The naive approach does not work.** Drawing the full verse in the diacritic colour and then redrawing
 the same verse with the marks stripped in the letter colour looks perfect under CoreText but breaks
 under **HarfBuzz**, which is what Android uses: dropping the marks changes glyph selection and advances
 ("لِلَّهِ" ligates to one glyph *with* the shadda, and to a different "llah" glyph without it), so the
-two layers drift apart and the page shows coloured ghosts. Verified for Scheherazade New, Amiri,
-Amiri Quran and KFGQPC Hafs — no face survives it.
+layers drift apart and the page shows coloured ghosts. Verified for Scheherazade New, Amiri, Amiri
+Quran and KFGQPC Hafs — no face survives it.
 
-**The implemented approach: split the font, not the text.** `tools/build-quran-fonts.py` derives two
-faces from one source, leaving GSUB/GPOS/cmap/hmtx untouched so they shape any string to the identical
+**The implemented approach: split the font, not the text.** `tools/build-quran-fonts.py` derives **three**
+layers from one source, leaving GSUB/GPOS/cmap/hmtx untouched so they shape any string to the identical
 glyph run at the identical positions:
 
 | File | Contents |
 |---|---|
-| `res/font/quran_letters.ttf` | every mark glyph's outline emptied → letters only |
-| `res/font/quran_marks.ttf` | every base glyph's outline emptied → marks only |
+| `res/font/quran_<face>_letters.ttf` | every mark glyph's outline emptied → letters only |
+| `res/font/quran_<face>_marks.ttf` | every base glyph's outline emptied → marks only |
+| `res/font/quran_<face>_waqf.ttf` | everything emptied except the seven signs U+06D6…U+06DC |
 
-`QuranText` measures the same string with both faces and draws the mark layer (diacritic colour) under
-the letter layer (letter colour). Registration is exact — confirmed on Android's own stack by
-`ReaderScreenshotTest`. Classification rules live in the script: GDEF class 3 plus any glyph reachable
-from a combining-mark codepoint, plus an explicit table for marks baked into a letters glyph (the
-shadda of the `uni0647.fina.allah` ligature).
+`QuranText` measures the same string once per layer and draws them stacked — marks (diacritic colour),
+letters (letter colour), then the waqf layer once per meaning it carries, each pass clipped to the
+words that carry it. Registration is exact — confirmed on Android's own stack by `ReaderScreenshotTest`
+and `QuranInkScreenshotTest`. Classification rules live in the script: GDEF class 3 plus any glyph
+reachable from a combining-mark codepoint, plus an explicit table for marks baked into a letters glyph
+(the shadda of the `uni0647.fina.allah` ligature), plus `ORTHOGRAPHIC` — U+0670/U+06E5/U+06E6 are
+**rasm**, so they print in ink with the letters. Composite marks keep their whole component tree
+in the same layer: Scheherazade's damma and open dammatan are composites of a private `_damma`, and
+blanking it erased every O-shaped mark until the splitter was fixed. The builder now fails on a
+used component with no outline.
 
-- **UI face: Vazirmatn** (SIL, OFL — licence in `assets/licenses/Vazirmatn-OFL.txt`), bundled from
-  Pejvak's Android sector; chrome and Persian UI/content use it, scripture never does.
-- **Face: Scheherazade New 4.500** (SIL, OFL — licence in `assets/licenses/`). Chosen because it is a
-  normal OpenType Naskh (one glyph per letter, marks placed by GPOS), covers the full Uthmani
-  repertoire, and is the closest visual match to the owner's Ketab Mobien reference among the faces
-  that *can* colour marks. The word-ligature mushaf faces (KFGQPC Uthmanic Hafs, QCF) bake marks into
-  the word glyph and **cannot** colour them at all — if the owner ever prefers that exact mushaf look,
-  the colour feature has to go with it.
+**Why the waqf signs need their own file.** They are marks, but they are not decoration: **ج** means
+"either way", **لا** "do not stop", **صلى** "carry on", **قلى** "better to stop". A `SpanStyle` cannot
+colour them — a zero-advance mark belongs to its base letter's cluster, so styling it would split the
+run and re-shape the word (measured, not assumed: it silently does nothing). A layer that inks nothing
+*but* those seven glyphs can be drawn per meaning. `WaqfSigns` maps each sign to one of three hints and
+groups signs by word; a word box is the clip rectangle, because a sign has no width of its own. The
+whole Quran has 4278 such words and exactly one with two different meanings (`مَّرۡقَدِنَاۜۗ`, 36:52),
+which resolves to the stricter one. Because the glyph sits on the last letter, `QuranText` slides the
+whole waqf layer `0.22 em` past the word's trailing edge — otherwise `51:50`'s صلى lands on the
+shadda of `ٱللَّهِ` and the two inks read as one mark. Only this layer moves; a vowel's spacing is
+still the face's own.
+
+- **UI face: Estedad** (OFL 1.1) — chrome, Persian content, translation panes and ayah numerals
+  (plan 03 D33). Vazirmatn is retired.
+- **Faces: Scheherazade New, Noto Naskh Arabic, Lateef, Harmattan** (all SIL OFL), selectable in
+  Settings (`QuranFace`, `LocalQuranFace`). Each is a normal OpenType Naskh — one glyph per letter,
+  marks placed by GPOS — covers the full Uthmani repertoire, and is a close visual match to the owner's
+  Ketab Mobien reference. The word-ligature mushaf faces (KFGQPC Uthmanic Hafs, QCF) bake marks into
+  the word glyph, so they **cannot** colour them at all, and their EULA forbids the modification the
+  split requires — that is why they are not bundled.
 - `QuranText` is the single render entry point (`ui/quran/`), so the face, sizes and colours can change
   in one place. Line height comes from `quranLineHeight()` — deliberately loose, because shadda+haraka
   and dagger alef stack above the letters.
@@ -1114,6 +1159,50 @@ shadda of the `uni0647.fina.allah` ligature).
   only other control is a close button at the start edge. Adding a second kind of action to it (the
   old trailing download bubble) made a verse-scoped question look like a page-scoped toolbar, and the
   row stayed on screen over the verse the reader had just chosen.
+- **A manual pattern's arrangement is its *text steps*, not a second field.** The temptation is a
+  `layers` list "because a manual pattern has no recipe" — but a preset's panes have only ever been
+  its ordered `translation`/`tafsir` steps, and `PresetSequenceBuilder` already ignores a manual
+  pattern's steps on purpose. Adding the field would create two representations that disagree for
+  every automatic pattern (whose arrangement *is* its recipe) and a second thing to keep in sync on
+  every save. The honest fix is a predicate (`PresetStep.arrangesPage`) and one projection
+  (`PageLayout.fromPreset`), which is what D124 did. Backend plan 06 (BD16–BD21) exists because the
+  same reasoning has to hold on the server.
+- **A mode switch must leave the recipe where it is, even when the manual editor can't show it.**
+  Switching automatic → manual keeps `ayah`/`silence` steps in the list (D111), so the manual editor's
+  rows are a *filtered view* of `steps` — and reordering has to swap a pane with its nearest **pane**,
+  not with whatever step happens to sit next to it. `PresetEditorUiState.movedLayer` does that, and
+  `PresetArrangementEditorTest` pins it with an interleaved recipe.
+- **A manual session's voice is the reader's *selected* voice.** An automatic run hands its voice to
+  the player; a manual pattern has no player, so the only way "this pattern recites in X's voice" can
+  be true is to apply the pin to the settings when the session opens (and skip it for a juz-only
+  voice, which cannot start at an arbitrary verse). That is also why the sitting records the resolved
+  voice: "continue from here" restores what was heard, not what the preset still says.
+- **A default ambient bed at level 0 is not a default — it is silence.** `shouldAmbientPlay` treats
+  level 0 as *off*, so choosing `DEFAULT_TONE_ID` without also choosing a `DEFAULT_TONE_LEVEL` makes
+  the "default bed" inaudible and the bug look like "the tone does not play". `audioEffects` maps an
+  absent level to `DEFAULT_TONE_LEVEL` (25) and `AudioEffectsState`'s own default follows it, so the
+  pre-load state cannot contradict what is stored. `normalizeTone(null) == 0` stays true — the
+  install default lives in the repository, not in the pure parser.
+- **A "juz-only" claim about a shipped voice is a bug with a long tail.** "Shakernejad has no per-ayah
+  source" was true for one day in November and survived for three weeks in five comments and three
+  test fixtures, which taught the *next* reader that the default voice is juz-granular — while the
+  catalogue had already moved him to `shakernejad-murattal-ayah-1014`. Test fixtures for the juz
+  branch use a synthetic key (`juz-only`, `minshawi`), never a real shipped reciter, and the branch
+  itself stays: it describes a source *format*, not anyone in the catalogue.
+- **The four install defaults are one decision, so they are one test.** Dark theme, forest bed at 25 %,
+  Ansarian + Maleki (the dual layout) and no pinned reciter (the catalogue default answers) are the
+  owner's list; `a_fresh_install_opens_on_the_owner_defaults` fails if any of them drifts. Three of the
+  four were already correct and nobody had noticed they were unguarded.
+- **"Uninstall and reinstall" is not a clean install — `allowBackup` restores the DataStore.** The
+  owner changed the default bed, reinstalled, and still heard the old one: `hawraa_settings` (with
+  `ambient_tone_id` in it) is restored from Auto Backup, so a changed default reaches a *new* device
+  and never a phone that has backed the app up. A changed default needs a one-shot migration
+  (`AMBIENT_DEFAULTS_VERSION` + `ambientChosenKey`), not just a new constant — and the migration must
+  skip any reader who has actually chosen (`applyAmbientDefaultsMigration`). Do not solve this by
+  turning backup off: the same file holds the reader's language, theme and layout.
+- **Judge the active bed by its label, not by ear.** The forest recording is a deciduous forest with
+  wind and birds in it, so it reads as wind or ocean to a listener expecting jungle; the ambient sheet
+  highlights the active row and the player labels it, which is the only trustworthy answer.
 
 ## 11. Conventions (condensed — full rules in `../AGENTS.md`)
 

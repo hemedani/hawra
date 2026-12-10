@@ -230,6 +230,16 @@ them**.
 | `playing` | accent @ 12 % | accent @ 12 % | wash behind the reciting ayah |
 | `playingEdge` | `accent` | `accent` | leading bar of the reciting ayah |
 | `letterMuted` | `letter` @ 34 % | `letter` @ 34 % | silent letters |
+| `waqfStop` | `#9A3B24` | `#E8906F` | halt: **م** (لازم), **قلى**, **∴** (تعانق) |
+| `waqfContinue` | `#2B4A7D` | `#8FB3E8` | carry on: **لا**, **صلى**, **س** (سكتة) |
+| `waqfOpen` | `#6A5C86` | `#BCAEDA` | either is correct: **ج** (جائز) |
+
+**The waqf family is the one place a hue carries meaning** — halt, carry on, or either — and it is
+*content*, not state: never reuse these three for selection, playback, error or anything chrome.
+Three inks, not seven, because three is what a reciter needs at a glance; the sign's own shape says
+which rule it is (`WaqfSigns` holds the map and the mushaf legend behind it). They are the smallest
+strokes on the page after the diacritics, so both themes keep them at or above the diacritic's
+contrast against `page`; do not add a fourth, and do not derive them from `accent` or `mark`.
 
 **Selection and playback must never look alike.** Selection is warm (`mark`); playback is cool
 (`accent`). Selection outranks playback when both apply to the same pane — a verse the reader
@@ -250,7 +260,7 @@ has a light and a dark variant (`ui/theme/Color.kt`). Do not add a preset with o
 
 | Role | Face | Notes |
 |---|---|---|
-| Quran text | **Scheherazade New** (OFL), split into `quran_letters.ttf` + `quran_marks.ttf` | Two derived ink layers with identical metrics (`ui/quran/QuranFont.kt`). See `summary.md` — do not "simplify" this to one font. |
+| Quran text | **Scheherazade New**, **Noto Naskh Arabic**, **Lateef**, **Harmattan** (all SIL OFL), each split into `quran_<face>_{letters,marks,waqf}.ttf` | **Three** derived ink layers per face with identical tables and metrics (`ui/quran/QuranFont.kt`). See `summary.md` — do not "simplify" this to one font, and do not collapse the layers to two. |
 | UI body | system sans (`Roboto` for Latin; the platform Naskh face for Persian) | the `HawraaTypography` default |
 | UI chrome + Persian content (Estedad) | bundled **Estedad** (OFL 1.1) | header titles, sheet titles, primary buttons, identity numerals, shared empty/error states, **translation/commentary panes and the ayah numerals** (plan 03 D33 — supersedes Vazirmatn by owner request). |
 | Reading-surface control | **drawn in code** (`ui/quran/ReaderPlay.kt`) | the per-element play seal (round 8, D68); the round-4 layer marks it replaced are retired. No icon pack, no drawable. |
@@ -292,6 +302,47 @@ from this table.
 `fontSizeSp` is user-controlled. `quranLineHeight(sp)` (`ui/quran/QuranTypeScale.kt`) multiplies it by
 **1.85**, because Uthmani marks stack above and below the letters and a tight line height clips the
 very diacritics the app is built to show. Never set an absolute line height on Quran text.
+
+That overhang is also why `QuranText` gives its canvas `reader.quranTextBleed` of vertical room, and
+why the waqf clip boxes are widened by the same amount: a sajavandi sign is drawn **outside** a
+normal ascent/descent box, so a clip that stopped at `getLineTop` would erase it. The boxes are also
+wide enough for the waqf layer's own nudge (§4.4).
+
+**The text is re-encoded, never edited.** QPC Hafs writes dammatan/kasratan as U+065E/U+0656; the
+reference mushaf prints the open forms U+08F1/U+08F2. `tools/build-quran-assets.py` translates
+those two codepoints at build time (`transformations.qpcTanwinReencodedToOpen`) so `51:6` reads
+`لَوَٰقِعࣱ` and `51:8` `قَوۡلࣲ مُّخۡتَلِفࣲ`. Fathatan (U+064B) and the small high noon of
+`نُـۨجِي` (U+06E8) are **not** tanwin in this text and must not be folded into the rule.
+
+### 4.4 The three ink layers
+
+`QuranText` never draws a face as shipped. It lays the same string out **once per layer** — letters,
+marks, waqf — and stacks them; because the three files share every shaping table and metric, the
+glyph runs and positions are identical and registration is exact. No vowel mark is repositioned, so
+the spacing between a letter and its diacritics is the face's own. The **waqf layer alone** is nudged
+`0.22 em` toward the word's trailing edge (`WAQF_SIGN_GAP`): a zero-advance sajavandi sign otherwise
+hangs on the last letter and, above a dense word like `ٱللَّهِ`, reads as one blob with the shadda.
+The clip boxes are padded wider than the nudge so no sign is cut off.
+
+| Layer | Carries | Ink |
+|---|---|---|
+| `letters` | everything that is *written*, including the dagger alef (U+0670) and the small high waw/yeh (U+06E5/06E6) — those are rasm, not diacritics | `letter` (or the reader's `LetterInk` preset) |
+| `marks` | fatha…sukun, shadda, madda — the phonetic marks | `diacritic` (or `DiacriticInk`) |
+| `waqf` | the seven sajavandi signs U+06D6…U+06DC and nothing else | `waqfStop` / `waqfContinue` / `waqfOpen` |
+
+A mark glyph may be a **composite** of private components that GDEF never classifies as marks —
+Scheherazade New's damma (U+064F) and open dammatan (U+08F1) are built from `_damma`. The splitter
+keeps each assigned glyph's whole component tree in its own layer and asserts that no used
+component is left without an outline, so an i'rab can never silently disappear again.
+
+Letters can be muted through a **span** (`SilentLetters`), because a letter has width. A waqf sign
+cannot: it is a zero-advance mark inside its base letter's cluster, so a `SpanStyle` over it would
+split the run and re-shape the word. That is the whole reason the third layer exists — it lets each
+meaning be drawn as its own pass, clipped to the words that carry it (`WaqfSigns.words`).
+
+One consequence, accepted and documented: the whole Quran has exactly one word carrying two
+different signs (`مَّرۡقَدِنَاۜۗ`, 36:52). Its word box resolves to the stricter meaning
+(`WaqfHint.rank`), so its سكتة is printed in the stop ink.
 
 ---
 
@@ -493,6 +544,13 @@ depends on blur.
   the preset card, the history segment rail, the history row and the detail sheet. Two patterns the
   reader distinguishes by *what they do* must be distinguishable *without reading*, so the mode is a
   mark and never a text badge. Construction rules live in `ICONS.md`.
+- **The shipped list is three patterns, and it is the same story in both modes** (round 16, D125):
+  **ترتیل شاکرنژاد (انصاریان + ملکی)** — automatic, the default and the default layout; **خواندن با
+  شاکرنژاد (انصاریان + ملکی)** — the same voice and the same two panes, recited by the reader; and
+  **تک‌ترجمه (انصاریان)**. The two Shakernejad rows are deliberately near-twins: read side by side,
+  their marks (`presetAuto` / `recite`) are the *only* difference, which is exactly the sentence D124
+  makes — same components, different behaviour. A fourth row would have to earn its place; the list
+  is a statement about how this app is meant to be used, not a settings inventory.
 
 ---
 
@@ -666,8 +724,10 @@ geometry cannot disagree.
   built-in default recipe. **Round 11 (D118):** a pill's mark is its pattern's **mode** — `presetAuto`
   for an automatic recipe, `recite` for a manual one — and the two are offered together, because the
   reader is choosing *how* to recite, not browsing a settings list. Tapping a **manual** pill does
-  not start a run: it opens a manual session (see `ReadUpToBar` below) and sets no layout, since a
-  manual pattern has no layers to arrange. **Round 14 (D123):** the box asks exactly one question,
+  not start a run: it opens a manual session (see `ReadUpToBar` below) and applies **its
+  arrangement** as the page layout — round 15, D124: a manual pattern arranges panes exactly like an
+  automatic one, and only its *behaviour* differs. A manual pattern that arranges nothing sets no
+  layout, so it cannot blank the page. **Round 14 (D123):** the box asks exactly one question,
   so it **closes on the answer** — any pill, including the default one, dismisses it — and its
   first control is a **close** bubble at the *beginning* of the row (physical right in RTL, left in
   LTR) behind a hairline, so the exit is not at the end of a scroll. The trailing **download**
@@ -786,8 +846,11 @@ geometry cannot disagree.
   jadval fixed to the viewport and drawn behind the scroll, fading out at both ends instead of
   meeting the floating header and the dock at a hard corner. The frame is the page; the text moves
   inside it.
-- **QuranText** (`ui/quran/QuranText.kt`): the only entry point for Quran typography, so letters and
-  diacritics stay independently colorable. Never draw Quran text with a plain `Text`.
+- **QuranText** (`ui/quran/QuranText.kt`): the only entry point for Quran typography, so letters,
+  diacritics and waqf signs stay independently colorable (§4.4). Never draw Quran text with a plain
+  `Text`. It reads its face from `LocalQuranFace`; the third pass is drawn only for the 2615 verses
+  that carry a sign, and is offset from the word by `WAQF_SIGN_GAP` so `51:50`'s صلى no longer
+  touches `ٱللَّهِ`.
 
 ### 9.6 Player parts
 
@@ -1136,15 +1199,41 @@ pause-from-verse, save). On save it **activates** the new preset as the layout (
 **Round 11 — a preset has a mode (D111).** The editor opens with a `GlassSegments` choice between
 **خودکار** and **دستی** (automatic / manual), above everything else, because it changes what the rest
 of the form *is*. **Automatic** is the recipe editor described above. **Manual** replaces the step
-list with a hint: the reader names the pattern, writes a **description** (≤ 200 chars, the only other
-field), and recites at their own pace — the pattern contributes a name, a description and a place in
-history, not an order of operations. Switching modes **keeps** the stored steps (nothing is destroyed
-by exploring), but save is enabled for a manual pattern on the **name alone** and for an automatic one
-only when a step is playable. A manual card in the list shows its description in place of the recipe
-line and **no coverage block**: coverage measures a run that a manual pattern never performs.
+list with a hint: the reader names the pattern, writes a **description** (≤ 200 chars), and recites
+at their own pace — the pattern contributes a name, a description and a place in history, not an
+order of operations. Switching modes **keeps** the stored steps (nothing is destroyed by exploring),
+but save is enabled for a manual pattern on the **name alone** and for an automatic one only when a
+step is playable. A manual card in the list shows its description in place of the recipe line and
+**no coverage block**: coverage measures a run that a manual pattern never performs.
 
-**Round 11 — the layout sheet offers automatic patterns only.** A manual pattern has no layers, so
-listing it there would blank the page's translations. It is offered where it belongs: the selection
+**Round 15 — the two modes share the fields above the list, and differ below it (D124).** A **voice**
+row (one-of-N `GlassChip`s, led by «صدای فعلی من» / "My current voice") sits under the mode choice in
+**both** modes: a pattern may pin the reciter it wants, which an automatic run uses for every ayah
+step that does not pin its own, and which a manual session *becomes*, because the reader's play taps
+have no step to inherit a voice from. Below the voice row the form splits:
+
+- **automatic** — the recipe list (repeat steppers, per-step voice and audio, silence, add-ayah),
+- **manual** — an **arrangement** list: one row per **pane** (translation/tafsir), each with its
+  order arrows (↑ / ↓, text glyphs — the icon set has no plain up/down arrow) and a `Remove`, then
+  the layer chips for *which* translation, plus «افزودن ترجمه» / «افزودن تفسیر». There is **no**
+  repeat, gap, silence or ayah control: nothing plays in this mode, so timing controls would describe
+  nothing, and a verse step would say nothing the page does not already show. An arrangement with no
+  row is legal and reads «هنوز ترجمه یا تفسیری اضافه نشده؛ صفحه فقط آیه را نشان میدهد».
+
+Both modes therefore open with the same four fields and end with the same save action; the reader
+can tell where the shared part ends only by what the controls are. A pattern switched from automatic
+keeps its recipe steps (D111) — the manual editor leaves them anchored in the list and reorders only
+the panes around them, so switching back loses nothing.
+
+**Round 15 — a manual pattern arranges the page.** Since its arrangement is real, the layout sheet
+(§9.5) now lists manual patterns **that arrange something** — choosing one there sets the page
+without opening a session — while a manual pattern with no panes stays out of it, exactly as before:
+choosing it would blank the translations. Opening a manual session also applies its arrangement and
+its pinned voice, so the page and the sound agree from the first tap.
+
+**Round 11 — the layout sheet offered automatic patterns only.** That rule was the consequence of a
+manual pattern having no layers; D124 removed the cause, so the filter is now "arranges something"
+rather than "is not manual". A manual pattern is still offered where it belongs first: the selection
 box (§9.5) — and, since round 12, the dock's pattern chips, which open the same session at the page
 on screen.
 
@@ -1403,9 +1492,13 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
 
 - **No bundled cover imagery.** Identity is a `PaletteTile` from an aurora ramp (§3.6); the same
   number paints the same gradient on every device, offline. There is no network image path.
-- **Quran face:** bundle **Scheherazade New** (SIL OFL) as two layers, `res/font/quran_letters.ttf`
-  and `res/font/quran_marks.ttf`, built by `tools/build-quran-fonts.py`. Licence in
-  `assets/licenses/ScheherazadeNew-OFL.txt`.
+- **Quran face:** four SIL OFL faces — **Scheherazade New**, **Noto Naskh Arabic**, **Lateef**,
+  **Harmattan** — each bundled as **three** derived ink layers,
+  `res/font/quran_<face>_{letters,marks,waqf}.ttf`, built by `tools/build-quran-fonts.py`. Licences
+  in `assets/licenses/` (`ScheherazadeNew-OFL.txt`, `NotoNaskhArabic-OFL.txt`, `Lateef-OFL.txt`,
+  `Harmattan-OFL.txt`). The reader picks a face in Settings (`QuranFace`). The split *modifies* each
+  font, which the OFL allows and which KFGQPC's EULA — the face the reference apps ship — forbids;
+  that is why the KFGQPC Hafs face is **not** bundled.
 - **UI face:** bundle **Estedad** (OFL 1.1) under `res/font/` (estedad_regular/medium/semibold/bold.ttf;
   sources in `tools/fonts/`, licence in `assets/licenses/Estedad-OFL.txt`). It superseded Vazirmatn
   by the owner's request (plan 03 D33).
