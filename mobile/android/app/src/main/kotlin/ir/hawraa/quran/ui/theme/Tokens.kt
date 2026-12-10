@@ -439,8 +439,6 @@ data class ReaderGeometry(
     val ornamentSize: Dp = 36.dp,
     /** Extra chamber width per additional digit in a verse number, so a large number never spills (round 7 D56). */
     val ornamentDigitExtra: Dp = 5.dp,
-    /** Between the content column and the verse-number marker's column. */
-    val ornamentGap: Dp = 8.dp,
     /** The frame around the Arabic pane + verse number: inner air and stroke (round 3, D64). */
     val verseFramePaddingH: Dp = 8.dp,
     val verseFramePaddingV: Dp = 4.dp,
@@ -474,8 +472,6 @@ data class ReaderGeometry(
     val playSealSize: Dp = 30.dp,
     val playSealRing: Dp = 1.dp,
     val playSealTouch: Dp = 44.dp,
-    /** Air between the ayah's number marker and the recitation seal beneath it. */
-    val playSealGap: Dp = 6.dp,
     /**
      * The sounding seal's live border (round 8, D71): a wavy ring drawn just inside the disc,
      * the progress arc and the moving dot. The wave is a slow sine around the circumference.

@@ -39,6 +39,7 @@ import ir.hawraa.quran.ui.screens.reader.RecitationUiState
 import ir.hawraa.quran.ui.screens.reader.ReaderContent
 import ir.hawraa.quran.ui.quran.BoundarySeparator
 import ir.hawraa.quran.ui.quran.BoundaryText
+import ir.hawraa.quran.ui.quran.AyahRule
 import ir.hawraa.quran.ui.quran.VerseDivider
 import ir.hawraa.quran.ui.screens.reader.ReaderUiState
 import ir.hawraa.quran.ui.theme.HawraaTheme
@@ -219,6 +220,24 @@ class ReaderScreenshotTest {
             }
         }
         capture("reader-furniture-dark.png")
+    }
+
+    /**
+     * Round 19, D127: the verse's own rule — the number marker and its play seal set horizontally at
+     * the end of the line, exactly as a layer's name + seal sit on `VerseDivider`. Captured isolated
+     * in its three states (resting / reader-marked / sounding) and the no-play case, light + dark, so
+     * a motif regression cannot hide behind verse text.
+     */
+    @Test
+    fun reader_ayah_rule_light() {
+        stage(theme = ThemeMode.LIGHT) { AyahRuleSheet() }
+        capture("reader-ayah-rule.png")
+    }
+
+    @Test
+    fun reader_ayah_rule_dark() {
+        stage(theme = ThemeMode.DARK) { AyahRuleSheet() }
+        capture("reader-ayah-rule-dark.png")
     }
 
     @Test
@@ -1080,6 +1099,34 @@ private fun MahiMarkSheet(dark: Boolean) {
                 ir.hawraa.quran.ui.quran.MahiMark(number = 17, highlight = ir.hawraa.quran.ui.theme.LocalQuranColors.current.mark)
                 ir.hawraa.quran.ui.quran.MahiMark(number = 3, highlight = ir.hawraa.quran.ui.theme.LocalQuranColors.current.accent, playing = true)
             }
+        }
+    }
+}
+
+/**
+ * The ayah rule on its own stage (round 19, D127): resting, reader-marked (gold), sounding (accent,
+ * live seal) and the no-play case where only the number rides the line.
+ */
+@androidx.compose.runtime.Composable
+private fun AyahRuleSheet() {
+    val colors = ir.hawraa.quran.ui.theme.LocalQuranColors.current
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxSize().background(colors.page),
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
+            AyahRule(number = 3, canPlay = true, onPlay = {})
+            androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+            AyahRule(number = 12, canPlay = true, highlight = colors.mark, onPlay = {})
+            androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+            AyahRule(
+                number = 286,
+                canPlay = true,
+                highlight = colors.accent,
+                playing = true,
+                onPlay = {},
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+            AyahRule(number = 7)
         }
     }
 }

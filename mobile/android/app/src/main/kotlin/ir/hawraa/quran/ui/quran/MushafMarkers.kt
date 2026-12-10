@@ -134,6 +134,80 @@ fun VerseDivider(
 }
 
 /**
+ * The verse's own rule (round 19, **D127**): the ayah number marker and its play seal set
+ * **horizontally at the end of the line**, exactly as a layer's name and seal sit at the end of
+ * [VerseDivider]. It closes the Arabic pane **inside** the verse frame, so the frame still wraps the
+ * scripture and its number as one unit (D58-rev) and the number still sits at the block's end edge
+ * (physically left) in both locales (D44) — only the axis changed, from a vertical gutter column to
+ * this horizontal rule, so a long ayah gets the full page width instead of a reserved marker band.
+ *
+ * The frame is the layer rule's, drawn from one hand: a **khatam** at the start, a **hairline**, then
+ * at the end the [MahiMark] number and — when [canPlay] — the ayah's [ReaderPlayControl] seal, closed
+ * by a **boteh**. The ornament is gold and hairline only; the single accent on the line is the play
+ * seal, the page's one control (D68). The band is [ReaderGeometry.layerRuleHeight] so the seal keeps
+ * its full touch target, like a labelled layer rule; the number always rides the line, the seal only
+ * when the ayah can be played.
+ *
+ * The caller gives this the **same horizontal padding as the Arabic text above it**, so the number and
+ * the seal line up with the verse they name — the same contract [VerseDivider] keeps with its pane.
+ */
+@Composable
+fun AyahRule(
+    number: Int,
+    modifier: Modifier = Modifier,
+    highlight: Color? = null,
+    playing: Boolean = false,
+    canPlay: Boolean = false,
+    onPlay: (() -> Unit)? = null,
+    progress: () -> Float = { -1f },
+    ayahLabel: String = number.toString(),
+) {
+    val colors = LocalQuranColors.current
+    val reader = LocalHawraaGeometry.current.reader
+    val line = colors.mark.copy(alpha = 0.45f)
+    val motif = reader.dividerMotif
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(reader.layerRuleHeight),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Start (right in RTL): the khatam.
+        Canvas(Modifier.size(motif)) {
+            khatam(size.width / 2f, size.height / 2f, size.width * 0.44f, colors.mark)
+        }
+        Canvas(Modifier.weight(1f).height(motif)) {
+            hairline(0f, size.width, size.height / 2f, line, 1.dp.toPx())
+        }
+        Spacer(Modifier.width(reader.dividerLabelGap))
+        MahiMark(
+            number = number,
+            size = reader.ornamentSize,
+            highlight = highlight,
+            playing = playing,
+        )
+        if (canPlay && onPlay != null) {
+            Spacer(Modifier.width(reader.markGap))
+            ReaderPlayControl(
+                contentDescription = stringResource(
+                    if (playing) R.string.reader_pause_ayah else R.string.selection_play_ayah,
+                    ayahLabel,
+                ),
+                onClick = onPlay,
+                playing = playing,
+                progress = progress,
+            )
+        }
+        Spacer(Modifier.width(reader.dividerLabelGap))
+        // End (left in RTL): the boteh.
+        Canvas(Modifier.size(motif)) {
+            boteh(size.width / 2f, size.height / 2f, size.width * 0.34f, colors.mark)
+        }
+    }
+}
+
+/**
  * What a boundary separator says, split at the point the reader crosses it.
  *
  * A boundary is a **transition**, not a string with a symbol in the middle (round 5, D52). Keeping

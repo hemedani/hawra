@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -106,14 +105,13 @@ import ir.hawraa.quran.ui.components.SelectionActionBox
 import ir.hawraa.quran.ui.components.SelectionPreset
 import ir.hawraa.quran.ui.quran.BoundarySeparator
 import ir.hawraa.quran.ui.quran.BoundaryText
+import ir.hawraa.quran.ui.quran.AyahRule
 import ir.hawraa.quran.ui.quran.PageFrame
 import ir.hawraa.quran.ui.quran.VerseDivider
-import ir.hawraa.quran.ui.quran.MahiMark
 import ir.hawraa.quran.ui.screens.presets.PresetEditorBody
 import ir.hawraa.quran.ui.screens.presets.PresetEditorViewModel
 import ir.hawraa.quran.ui.quran.MushafBanner
 import ir.hawraa.quran.ui.quran.QuranText
-import ir.hawraa.quran.ui.quran.ReaderPlayControl
 import ir.hawraa.quran.ui.quran.displayName
 import ir.hawraa.quran.ui.quran.quranLineHeight
 import ir.hawraa.quran.ui.quran.translationLineHeight
@@ -961,75 +959,49 @@ private fun VerseBlock(
                         RoundedCornerShape(geometry.radius.lg),
                     ),
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = reader.verseFramePaddingH,
-                            vertical = reader.verseFramePaddingV,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
+                // The ayah's number marker and play seal ride a horizontal rule **above** the Arabic,
+                // exactly as a translation's name + seal ride the rule above their pane (round 19,
+                // D127; placement above set by the owner's review, D128). The Arabic pane then spans
+                // the full frame width; the rule carries the same horizontal inset as the Arabic, so
+                // the number lines up with the verse it names.
+                AyahRule(
+                    number = verse.ayah,
+                    modifier = Modifier.padding(
+                        start = reader.verseFramePaddingH + reader.panePaddingH,
+                        end = reader.verseFramePaddingH + reader.panePaddingH,
+                        top = reader.verseFramePaddingV,
+                    ),
+                    highlight = when {
+                        verseSelected -> quran.mark
+                        verseActive -> quran.accent
+                        else -> null
+                    },
+                    playing = versePlaying,
+                    canPlay = canPlayVerse,
+                    onPlay = {
+                        if (verseActive) onTogglePlayback() else onPlayElement(verseElement)
+                    },
+                    progress = progress,
+                    ayahLabel = if (persian) verse.ayah.toPersianDigits() else verse.ayah.toString(),
+                )
+                Pane(
+                    selected = verseSelected,
+                    playing = verseActive,
+                    tag = "verse-${verse.key}",
+                    onClick = { onToggle(verseElement) },
+                    modifier = Modifier.padding(
+                        start = reader.verseFramePaddingH,
+                        end = reader.verseFramePaddingH,
+                        bottom = reader.verseFramePaddingV,
+                    ),
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Pane(
-                            selected = verseSelected,
-                            playing = verseActive,
-                            tag = "verse-${verse.key}",
-                            onClick = { onToggle(verseElement) },
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                QuranText(
-                                    text = verse.textUthmani,
-                                    letterColor = quran.letter,
-                                    diacriticColor = quran.diacritic,
-                                    fontSize = settings.fontSizeSp.sp,
-                                    lineHeight = quranLineHeight(settings.fontSizeSp),
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.width(reader.ornamentGap))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        MahiMark(
-                            number = verse.ayah,
-                            size = reader.ornamentSize,
-                            highlight = when {
-                                verseSelected -> quran.mark
-                                verseActive -> quran.accent
-                                else -> null
-                            },
-                            playing = versePlaying,
-                        )
-                        if (canPlayVerse) {
-                            Spacer(Modifier.height(reader.playSealGap))
-                            ReaderPlayControl(
-                                contentDescription = stringResource(
-                                    if (versePlaying) {
-                                        R.string.reader_pause_ayah
-                                    } else {
-                                        R.string.selection_play_ayah
-                                    },
-                                    if (persian) {
-                                        verse.ayah.toPersianDigits()
-                                    } else {
-                                        verse.ayah.toString()
-                                    },
-                                ),
-                                onClick = {
-                                    if (verseActive) {
-                                        onTogglePlayback()
-                                    } else {
-                                        onPlayElement(verseElement)
-                                    }
-                                },
-                                playing = versePlaying,
-                                progress = progress,
-                            )
-                        }
-                    }
+                    QuranText(
+                        text = verse.textUthmani,
+                        letterColor = quran.letter,
+                        diacriticColor = quran.diacritic,
+                        fontSize = settings.fontSizeSp.sp,
+                        lineHeight = quranLineHeight(settings.fontSizeSp),
+                    )
                 }
             }
 
