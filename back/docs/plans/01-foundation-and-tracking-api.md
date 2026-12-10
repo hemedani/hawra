@@ -64,7 +64,7 @@ LWW preset sync, monotonic coverage merge, manifest expansion.
 | D11 | Manifests **refuse non-`verified` editions**; `availability` is a first-class field | Never hand the client a URL that 403s or 404s — honesty over a bigger catalogue | resolved 2026-11-15 |
 | D12 | Quran structure (surah names, ayah counts, juz bounds) ships as **`content/quranIndex.ts`**, not a table | Immutable reference data; type-checked and testable offline; still contains no sacred text | resolved 2026-11-15 |
 | D13 | Deleting a preset that has coverage or history **archives** it instead of removing the row | History must not dangle; the user sees it gone, the record stays intact | resolved 2026-11-15 |
-| D14 | Shakernejad is modelled as **juz-granularity tartil** because no public per-ayah source exists | Probing found no per-ayah file for him anywhere reputable; a juz edition is honest about the real source | resolved 2026-11-15 |
+| D14 | ~~Shakernejad is modelled as **juz-granularity tartil** because no public per-ayah source exists~~ — **superseded 2026-11-16** | The probe below missed Inoor. His per-ayah source exists (`shakernejad-murattal-ayah-1014`, CRCIS reciter 1014) and is the only Shakernejad edition the app ships; the juz edition was retired by plan 02. **He is verse-by-verse — never model him as juz again.** | superseded |
 
 ## 3. Phases
 
@@ -113,7 +113,8 @@ list for verse/surah/juz download.
 - [x] `seed.ts` — idempotent catalogue seed with a documented verification table; 5 reciters, 6 editions
 - [x] `deno.json` tasks: `seed`, `test`; `content/` + `seed.ts` in fmt/lint includes
 - [x] **Verified live:** LWW both directions, 6 events → 1 history row, `inserted: 7` then `merged: 7`,
-      coverage 7/6236 with surah rollup, ranges coalesced to 1:1–1:7, Shakernejad juz manifest (juz 01–03, 286 ayahs)
+      coverage 7/6236 with surah rollup, ranges coalesced to 1:1–1:7, Shakernejad manifest (at the
+      time the juz edition, juz 01–03, 286 ayahs; that edition is retired — see the 2026-11-16 entry)
 - [ ] Commit the smoke script as a real e2e suite
 
 ### Phase 2 — Settings sync & content manifest  *(next)*
@@ -185,12 +186,13 @@ Validator before implementation; register every model/act in the barrels; one-di
   *Parhizgar* per-ayah `cdn.islamic.network/quran/audio/48/ar.parhizgar/{ayah}.mp3` → 206 audio/mpeg.
   *Minshawi* per-ayah `…/128/ar.minshawi/{ayah}.mp3` → 206, per-surah
   `server10.mp3quran.net/minsh/{surah3}.mp3` → 206 (redirects to `cdn.mp3quran.net`).
-  *Shakernejad* has **no public per-ayah source**: cdn.islamic.network 403 for every slug spelling,
-  Quran.com v4 lists 12 reciters (not him), mp3quran's 244 omit him, everyayah's 177 dirs omit him,
-  `everyayah/ShakerNejad_128kbps` 404. Working source found and verified:
-  `dl.meshkatsound.com/Tartil/Hamed-Shakernejad/Shakernejad-Quran-Juz-{juz2}.mp3` → 206 for juz
-  01/15/30. **Therefore his edition is juz-granularity tartil** (D14) — honest about the source
-  instead of fabricating a per-ayah template.
+  *Shakernejad*: **this probe was wrong and is kept only as a record of the mistake.** The hosts
+  checked here (cdn.islamic.network 403 for every slug spelling, Quran.com v4's 12 reciters,
+  mp3quran's 244, everyayah's 177 dirs, `everyayah/ShakerNejad_128kbps` 404) do not carry him, and the
+  juz archive `dl.meshkatsound.com/Tartil/Hamed-Shakernejad/Shakernejad-Quran-Juz-{juz2}.mp3` (206 for
+  juz 01/15/30) was taken as the answer. **Inoor does carry him verse by verse** — CRCIS reciter
+  **1014** — which is what ships today as `shakernejad-murattal-ayah-1014`; see the 2026-11-16 entry
+  below. Do not derive a juz edition for him from this paragraph.
 
 - **2026-11-15** — Phase 1 models + content + acts authored (see the Phase 1 checklist). Static gates
   green: `deno check`, `deno lint`, `deno fmt --check`, and `deno test --allow-all content/ src/` →
@@ -208,7 +210,7 @@ Validator before implementation; register every model/act in the barrels; one-di
   **6 events** + `finalize` → **exactly 1 history row** with `playCount: 2`, `pauseCount: 2`,
   `events: 6` (D8 proven) → `syncProgress` twice → `inserted: 7` then `merged: 7` (idempotent, D7) →
   `getMyCoverage` → 7/6236, `percent: 0.1`, surah 1 rollup → `getPresetParts` → one coalesced range
-  1:1–1:7 → Shakernejad juz manifest for al-Baqarah → juz 01/02/03, 286 ayahs.
+  1:1–1:7 → Shakernejad manifest for al-Baqarah → 286 ayahs (juz edition, since retired).
   **Backend Phase 1 is done**; next work is the mobile app.
 
 - **2026-11-15** — **Audio mirror (owner request: "a method on backend to download and setup Telavat
@@ -274,14 +276,19 @@ Validator before implementation; register every model/act in the barrels; one-di
   #   → 1 file, 12.1 MB stored
   ```
 
+  **Historical only.** `shakernejad-tartil-juz-24` was retired on 2026-11-16 when his per-ayah source
+  was found; today the same coverage is `--edition=shakernejad-murattal-ayah-1014
+  --scope=range:1:1-2:29`. Do not run the juz command again.
+
   **Why `range:1:1-2:29` is the first five pages.** The wire has no page scope and should not grow
   one — a page is a property of the mushaf text the client ships. Resolved against the bundled
   pages, pages 1–5 are 1:1–1:7, 2:1–2:5, 2:6–2:16, 2:17–2:24, 2:25–2:29: **36 ayahs**, all inside
-  **juz 1**. So the owner's two requirements ("first five pages" and "Shakernejad, who is juz-only")
-  describe the same download, and a juz edition answers `juz:1` for that range rather than pretending
-  to serve 36 separate files.
+  **juz 1**. The owner's two requirements ("first five pages" and "Shakernejad") therefore describe
+  the same download — at the time through a juz edition that answered `juz:1` for that range, and
+  since 2026-11-16 through 36 verse files like every other voice.
 
-  **The failure that was not a mirror bug.** Shakernejad's host answered
+  **The failure that was not a mirror bug.** Shakernejad's *then*-host (meshkatsound, the juz
+  archive) answered
   `invalid peer certificate: certificate expired: verification time 1794751676, but certificate is
   not valid after 1794579031`. Rather than assume a broken mirror, the payload was checked on its own
   (`HTTP/2 200`, `content-type: audio/mpeg`, `content-length: 12651123`) and the clock compared with
@@ -294,7 +301,8 @@ Validator before implementation; register every model/act in the barrels; one-di
   mod.ts`): `range 1:1-2:29` → `ayahCount 36, fileCount 36, mirroredFileCount 36`, e.g.
   `ayah:1:1` = 67,712 bytes at `/uploads/recitation/parhizgar-murattal-ayah-48/ayah/001/001.mp3`;
   `juz 1` → `ayahCount 148, fileCount 1`, `juz:1` = 12,651,123 bytes at
-  `/uploads/recitation/shakernejad-tartil-juz-24/juz/01.mp3`. Static serving confirmed for both
+  `/uploads/recitation/shakernejad-tartil-juz-24/juz/01.mp3` (**retired edition — the URL is kept
+  only so this log stays truthful**). Static serving confirmed for both
   (`200`, exact sizes). The 12.65 MB / ~70 min measurement also calibrated the client's
    `NOMINAL_JUZ_SECONDS`, which had been 40 % low.
 
