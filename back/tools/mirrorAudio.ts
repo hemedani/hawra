@@ -3,7 +3,7 @@
  *
  * ```sh
  * deno task audio-mirror --edition=parhizgar-murattal-ayah-48 --scope=surah:1
- * deno task audio-mirror --edition=shakernejad-tartil-juz-24   --scope=juz:1
+ * deno task audio-mirror --edition=shakernejad-murattal-ayah-1014 --scope=surah:1
  * deno task audio-mirror --edition=parhizgar-murattal-ayah-48 --scope=surah:2 --limit=10 --dry-run
  * ```
  *

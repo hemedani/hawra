@@ -18,9 +18,9 @@ import { createUpdateAt } from "../utils/createUpdateAt.ts";
  * The three things that make a download manifest possible live here:
  *
  * - `granularity` — whether the source publishes one file per ayah, per surah or per juz.
- *   This is a property of the *source*, not a preference: Shakernejad's tartil is published
- *   juz-by-juz, Minshawi's murattal is published ayah-by-ayah, and pretending otherwise
- *   would produce 404s.
+ *   This is a property of the *source*, not a preference: Minshawi's murattal is published
+ *   ayah-by-ayah, some archives are juz-by-juz, and pretending otherwise would produce 404s.
+ *   Every reciter the app ships today — Shakernejad included — is verse-by-verse.
  * - `urlTemplate` — a template with exactly one placeholder matching the granularity.
  *   `{ayah}` (1…6236), `{surah}`/`{surah3}` (1…114), `{juz}`/`{juz2}` (1…30).
  * - `availability` — `verified` means every file was probed (ranged GET + mp3 frame check)

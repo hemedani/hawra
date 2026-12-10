@@ -106,8 +106,8 @@ const toDescriptor = (
  * Every edition in **both** catalogues, in a stable order.
  *
  * Listed rather than filtered at the query on purpose: the bootstrap's report is more useful when it
- * can say *why* an edition was not fetched ("`shakernejad-tartil-juz-24` — juz granularity, out of
- * scope") than when it silently omits it. Callers apply [isBootstrappable] to decide.
+ * can say *why* an edition was not fetched ("juz granularity, out of scope") than when it silently
+ * omits it. Callers apply [isBootstrappable] to decide.
  *
  * Recitation rows come first, then media, each sorted by key so a run's output is diffable between
  * invocations.

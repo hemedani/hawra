@@ -16,7 +16,7 @@
  *
  * `{surah3}` and `{ayah3}` are **zero-padded, in-surah** numbers, so Baqarah 255 is `002255.mp3` and
  * an-Nas 114:6 is `114006.mp3`. That is the `{surah3}{ayah3}` shape `buildManifest` already
- * understands — the same scheme Inoor uses for Shakernejad.
+ * understands — the same scheme Inoor uses for Shakernejad's verse-by-verse edition.
  *
  * Verified 2026-11-30 by ranged GET across the mushaf (1:1, 2:1, 2:255, 2:286, 3:200, 36:30, 55:60,
  * 67:30, 112:4, 114:6 — every directory answered `206` with `content-type: audio/mpeg`, a real
@@ -1679,8 +1679,9 @@ export const FALLBACK_TEMPLATES: Readonly<Record<string, readonly string[]>> =
  * download fails. Deleting on seed is what makes an existing database converge to the new shape.
  */
 export const RETIRED_RECITATION_EDITIONS: readonly string[] = [
-  // juz-granularity tartil of Shakernejad (meshkatsound). Its per-ayah replacement,
-  // `shakernejad-murattal-ayah-1014`, is the one kept.
+  // juz-granularity tartil of Shakernejad (meshkatsound) — **retired**: he is published verse by
+  // verse by Inoor, and `shakernejad-murattal-ayah-1014` is the only edition of him that is kept.
+  // Do not reintroduce a juz edition for him.
   "shakernejad-tartil-juz-24",
   // surah-granularity murattal of Minshawi (mp3quran). `minshawi-murattal-ayah-128` is kept.
   "minshawi-murattal-surah-128",
