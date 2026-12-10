@@ -238,7 +238,7 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | Hilt DI, WorkManager sync (account token → batched syncReadingSessions) | ✅ done |
 | Navigation: Home / Reader (with start page) / History / Settings | ✅ done |
 | Content: pages 1–5 bundled as a versioned asset + builder script | ✅ done |
-| Typography: four OFL faces, each split into letter/mark/waqf ink layers, three-pass renderer | ✅ done |
+| Typography: six faces (4 OFL + واضح/واضح ۲), each split into letter/mark/waqf ink layers, three-pass renderer | ✅ done |
 | Reader: continuous scroll, surah plates, rosettes, translation, reading settings | ✅ done |
 | Per-pane selection: verse and each translation keep independent state (`VerseSelection`) | ✅ done |
 | Selection actions: floating box anchored to the selection (`SelectionActionBox`) | ✅ done |
@@ -806,7 +806,9 @@ reachable from a combining-mark codepoint, plus an explicit table for marks bake
 **rasm**, so they print in ink with the letters. Composite marks keep their whole component tree
 in the same layer: Scheherazade's damma and open dammatan are composites of a private `_damma`, and
 blanking it erased every O-shaped mark until the splitter was fixed. The builder now fails on a
-used component with no outline.
+used component with no outline. Propagation follows only feature-reachable GSUB lookups — a
+context-only `rlig` chain in Vazeh turns the sign `ssin` into `bsin`, a Bismillah swoosh, and
+following it painted swooshes and letters with the waqf ink.
 
 **Why the waqf signs need their own file.** They are marks, but they are not decoration: **ج** means
 "either way", **لا** "do not stop", **صلى** "carry on", **قلى** "better to stop". A `SpanStyle` cannot
@@ -822,10 +824,14 @@ still the face's own.
 
 - **UI face: Estedad** (OFL 1.1) — chrome, Persian content, translation panes and ayah numerals
   (plan 03 D33). Vazirmatn is retired.
-- **Faces: Scheherazade New, Noto Naskh Arabic, Lateef, Harmattan** (all SIL OFL), selectable in
-  Settings (`QuranFace`, `LocalQuranFace`). Each is a normal OpenType Naskh — one glyph per letter,
-  marks placed by GPOS — covers the full Uthmani repertoire, and is a close visual match to the owner's
-  Ketab Mobien reference. The word-ligature mushaf faces (KFGQPC Uthmanic Hafs, QCF) bake marks into
+- **Faces: Scheherazade New, Noto Naskh Arabic, Lateef, Harmattan** (all SIL OFL), plus **واضح** and
+  **واضح ۲** (Vazeh — the two Ketab Mobien settings, proprietary, bundled at the owner's request),
+  selectable in Settings (`QuranFace`, `LocalQuranFace`). Each is a normal OpenType Naskh — one glyph
+  per letter, marks placed by GPOS — covers the full Uthmani repertoire, and is a close visual match
+  to the owner's Ketab Mobien reference. The two Vazeh variants share one outline: the builder prunes
+  `jalt`, `dlig` and `kern` from واضح ۲ before splitting, reproducing that setting's
+  `font-feature-settings`. Vazeh is not OFL — see `assets/licenses/Vazeh-NOTICE.txt`; the owner must
+  secure redistribution rights for the split. The word-ligature mushaf faces (KFGQPC Uthmanic Hafs, QCF) bake marks into
   the word glyph, so they **cannot** colour them at all, and their EULA forbids the modification the
   split requires — that is why they are not bundled.
 - `QuranText` is the single render entry point (`ui/quran/`), so the face, sizes and colours can change

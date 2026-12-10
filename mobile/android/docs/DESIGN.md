@@ -260,7 +260,7 @@ has a light and a dark variant (`ui/theme/Color.kt`). Do not add a preset with o
 
 | Role | Face | Notes |
 |---|---|---|
-| Quran text | **Scheherazade New**, **Noto Naskh Arabic**, **Lateef**, **Harmattan** (all SIL OFL), each split into `quran_<face>_{letters,marks,waqf}.ttf` | **Three** derived ink layers per face with identical tables and metrics (`ui/quran/QuranFont.kt`). See `summary.md` — do not "simplify" this to one font, and do not collapse the layers to two. |
+| Quran text | **Scheherazade New**, **Noto Naskh Arabic**, **Lateef**, **Harmattan** (all SIL OFL), plus **واضح / واضح ۲** (Vazeh — proprietary, bundled at the owner's request), each split into `quran_<face>_{letters,marks,waqf}.ttf` | **Three** derived ink layers per face with identical tables and metrics (`ui/quran/QuranFont.kt`). See `summary.md` — do not "simplify" this to one font, and do not collapse the layers to two. |
 | UI body | system sans (`Roboto` for Latin; the platform Naskh face for Persian) | the `HawraaTypography` default |
 | UI chrome + Persian content (Estedad) | bundled **Estedad** (OFL 1.1) | header titles, sheet titles, primary buttons, identity numerals, shared empty/error states, **translation/commentary panes and the ayah numerals** (plan 03 D33 — supersedes Vazirmatn by owner request). |
 | Reading-surface control | **drawn in code** (`ui/quran/ReaderPlay.kt`) | the per-element play seal (round 8, D68); the round-4 layer marks it replaced are retired. No icon pack, no drawable. |
@@ -334,6 +334,18 @@ A mark glyph may be a **composite** of private components that GDEF never classi
 Scheherazade New's damma (U+064F) and open dammatan (U+08F1) are built from `_damma`. The splitter
 keeps each assigned glyph's whole component tree in its own layer and asserts that no used
 component is left without an outline, so an i'rab can never silently disappear again.
+
+Classification follows only the GSUB lookups a feature names **directly**. Context-only lookups
+must not redefine a mark: Vazeh's `rlig` chain substitutes the stop sign `ssin` with `bsin`, a
+baseline swoosh belonging to the Bismillah ligature, and following that edge painted swooshes and
+letter pieces in the waqf ink under every sign. The whole GSUB table stays in the font, so shaping
+is unaffected.
+
+`واضح` and `واضح ۲` are Ketab Mobien's two settings. Both use the same Vazeh outline; the builder
+prunes `jalt`, `dlig` and `kern` from the second before splitting, matching that setting's
+`font-feature-settings`. Each variant gets all three layers, the same text and the same inks. Vazeh
+is **not** OFL: its notice is `assets/licenses/Vazeh-NOTICE.txt`, and redistribution of the split
+requires the owner's permission.
 
 Letters can be muted through a **span** (`SilentLetters`), because a letter has width. A waqf sign
 cannot: it is a zero-advance mark inside its base letter's cluster, so a `SpanStyle` over it would
@@ -1508,13 +1520,14 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
 
 - **No bundled cover imagery.** Identity is a `PaletteTile` from an aurora ramp (§3.6); the same
   number paints the same gradient on every device, offline. There is no network image path.
-- **Quran face:** four SIL OFL faces — **Scheherazade New**, **Noto Naskh Arabic**, **Lateef**,
-  **Harmattan** — each bundled as **three** derived ink layers,
+- **Quran face:** six selectable faces — **Scheherazade New**, **Noto Naskh Arabic**, **Lateef**,
+  **Harmattan** (all SIL OFL) and **واضح / واضح ۲** (Vazeh, proprietary, included at the owner's
+  request) — each bundled as **three** derived ink layers,
   `res/font/quran_<face>_{letters,marks,waqf}.ttf`, built by `tools/build-quran-fonts.py`. Licences
-  in `assets/licenses/` (`ScheherazadeNew-OFL.txt`, `NotoNaskhArabic-OFL.txt`, `Lateef-OFL.txt`,
-  `Harmattan-OFL.txt`). The reader picks a face in Settings (`QuranFace`). The split *modifies* each
-  font, which the OFL allows and which KFGQPC's EULA — the face the reference apps ship — forbids;
-  that is why the KFGQPC Hafs face is **not** bundled.
+  and notices in `assets/licenses/` (the four OFL texts plus `Vazeh-NOTICE.txt`). The reader picks
+  a face in Settings (`QuranFace`). The split *modifies* each font, which the OFL allows and which
+  KFGQPC's EULA — the face the reference apps ship — forbids; that is why the KFGQPC Hafs face is
+  **not** bundled. Vazeh's modification/redistribution rights are the owner's responsibility.
 - **UI face:** bundle **Estedad** (OFL 1.1) under `res/font/` (estedad_regular/medium/semibold/bold.ttf;
   sources in `tools/fonts/`, licence in `assets/licenses/Estedad-OFL.txt`). It superseded Vazirmatn
   by the owner's request (plan 03 D33).
