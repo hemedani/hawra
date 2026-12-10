@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -49,6 +51,7 @@ import ir.hawraa.quran.domain.quran.toPersianDigits
 import ir.hawraa.quran.domain.recitation.Reciter
 import ir.hawraa.quran.domain.settings.DiacriticInk
 import ir.hawraa.quran.domain.settings.LetterInk
+import ir.hawraa.quran.domain.settings.QuranFace
 import ir.hawraa.quran.domain.settings.ReadingSettings
 import ir.hawraa.quran.domain.settings.RecitationSettings
 import ir.hawraa.quran.ui.appLocale
@@ -61,6 +64,7 @@ import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.components.LocalShellInsets
 import ir.hawraa.quran.ui.components.ScreenFrame
+import ir.hawraa.quran.ui.quran.LocalQuranFace
 import ir.hawraa.quran.ui.quran.QuranText
 import ir.hawraa.quran.ui.quran.quranLineHeight
 import ir.hawraa.quran.ui.theme.LocalHawraaDarkTheme
@@ -100,6 +104,7 @@ fun SettingsScreen(
         onShowTranslation = viewModel::setShowTranslation,
         onLetterInk = viewModel::setLetterInk,
         onDiacriticInk = viewModel::setDiacriticInk,
+        onQuranFace = viewModel::setQuranFace,
         onReciter = viewModel::setReciter,
         onDownloads = onDownloads,
         onPresets = onPresets,
@@ -122,6 +127,7 @@ internal fun SettingsContent(
     onShowTranslation: (Boolean) -> Unit,
     onLetterInk: (LetterInk) -> Unit,
     onDiacriticInk: (DiacriticInk) -> Unit,
+    onQuranFace: (QuranFace) -> Unit = {},
     onReciter: (String?) -> Unit = {},
     onDownloads: () -> Unit = {},
     onPresets: () -> Unit = {},
@@ -283,6 +289,26 @@ internal fun SettingsContent(
                             }
                         },
                     )
+
+                    Spacer(Modifier.height(geometry.spacing.lg))
+                    SettingLabel(title = stringResource(R.string.settings_quran_face))
+                    GlassSegments(
+                        options = QuranFace.entries,
+                        selected = reading.quranFace,
+                        onSelect = onQuranFace,
+                        label = { face ->
+                            when (face) {
+                                QuranFace.SCHEHERAZADE -> stringResource(R.string.face_scheherazade)
+                                QuranFace.NOTO -> stringResource(R.string.face_noto)
+                                QuranFace.LATEEF -> stringResource(R.string.face_lateef)
+                                QuranFace.HARMATTAN -> stringResource(R.string.face_harmattan)
+                            }
+                        },
+                        testTagOf = { face -> "settings_face_${face.key}" },
+                    )
+
+                    Spacer(Modifier.height(geometry.spacing.md))
+                    WaqfLegend()
                 }
 
                 if (reciters.isNotEmpty()) {
@@ -429,6 +455,48 @@ private fun LinkRow(hint: String, tag: String, onClick: () -> Unit) {
 }
 
 /** Live preview of the chosen ink and size, on the actual mushaf paper color. */
+/**
+ * The key to the sajavandi inks. Three words, not a paragraph: the reader learns "halt / carry on /
+ * either" once and then reads the page without thinking about colour. The swatches are the real
+ * [LocalQuranColors] inks, so the legend can never drift from what the mushaf draws.
+ */
+@Composable
+private fun WaqfLegend() {
+    val quran = LocalQuranColors.current
+    val tokens = LocalHawraaTokens.current
+    val geometry = LocalHawraaGeometry.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WaqfLegendItem(quran.waqfStop, stringResource(R.string.waqf_hint_stop), tokens.textSecondary)
+        WaqfLegendItem(
+            quran.waqfContinue,
+            stringResource(R.string.waqf_hint_continue),
+            tokens.textSecondary,
+        )
+        WaqfLegendItem(quran.waqfOpen, stringResource(R.string.waqf_hint_open), tokens.textSecondary)
+    }
+}
+
+@Composable
+private fun WaqfLegendItem(color: Color, label: String, textColor: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = "●",
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+        )
+        Spacer(Modifier.width(LocalHawraaGeometry.current.spacing.xs))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = textColor,
+        )
+    }
+}
+
 @Composable
 private fun ReadingPreview(
     text: String,
@@ -444,7 +512,11 @@ private fun ReadingPreview(
     if (text.isBlank()) return
 
     Spacer(Modifier.height(geometry.spacing.md))
-    CompositionLocalProvider(LocalQuranColors provides quran) {
+    CompositionLocalProvider(
+        LocalQuranColors provides quran,
+        // The preview follows the face being chosen, not the one already saved.
+        LocalQuranFace provides settings.quranFace,
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()

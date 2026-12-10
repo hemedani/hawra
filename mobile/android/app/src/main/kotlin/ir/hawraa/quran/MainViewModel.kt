@@ -7,9 +7,11 @@ import ir.hawraa.quran.data.repository.SettingsRepository
 import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.MotionSetting
 import ir.hawraa.quran.domain.ThemeMode
+import ir.hawraa.quran.domain.settings.QuranFace
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 @HiltViewModel
@@ -39,4 +41,17 @@ class MainViewModel @Inject constructor(
         started = SharingStarted.Eagerly,
         initialValue = true,
     )
+
+    /**
+     * The mushaf face, hoisted to the shell so every screen that draws scripture (reader, home,
+     * player, settings preview) draws the same one. It lives in the reading settings, so the
+     * settings screen only has to save it.
+     */
+    val quranFace: StateFlow<QuranFace> = settingsRepository.readingSettings
+        .map { it.quranFace }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = QuranFace.DEFAULT,
+        )
 }

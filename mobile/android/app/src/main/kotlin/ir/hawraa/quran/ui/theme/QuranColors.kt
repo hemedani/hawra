@@ -14,6 +14,10 @@ import ir.hawraa.quran.domain.settings.ReadingSettings
  * requirements chrome does not: long-sitting legibility, and diacritics are the smallest strokes
  * on the screen. [page] is the most opaque surface in the app — ambient blooms never leak
  * behind Arabic diacritics.
+ *
+ * Three inks are independent of each other and of the theme's accent: [letter], [diacritic] and
+ * the waqf family ([waqfStop] / [waqfContinue] / [waqfOpen]). The waqf family is the one place a
+ * hue carries meaning — halt, carry on, either — and it is content, never state.
  */
 @Immutable
 data class QuranColors(
@@ -21,6 +25,10 @@ data class QuranColors(
     val pageVariant: Color,
     val letter: Color,
     val diacritic: Color,
+    /** The sajavandi layer's three meanings — see `WaqfSigns`. Never used for chrome or state. */
+    val waqfStop: Color,
+    val waqfContinue: Color,
+    val waqfOpen: Color,
     val translation: Color,
     val hairline: Color,
     /** The deliberate edge of the verse frame and the layer insets (round 3, D66). */
@@ -52,6 +60,9 @@ private val LightQuranColors = QuranColors(
     pageVariant = PageVariantLight,
     letter = LetterInkLight,
     diacritic = MarkInkLight,
+    waqfStop = WaqfStopLight,
+    waqfContinue = WaqfContinueLight,
+    waqfOpen = WaqfOpenLight,
     translation = TranslationLight,
     hairline = TrackMushafLight,
     frameEdge = FrameEdgeLight,
@@ -75,6 +86,9 @@ private val DarkQuranColors = QuranColors(
     pageVariant = PageVariantDark,
     letter = LetterInkDark,
     diacritic = MarkInkDark,
+    waqfStop = WaqfStopDark,
+    waqfContinue = WaqfContinueDark,
+    waqfOpen = WaqfOpenDark,
     translation = TranslationDark,
     hairline = TrackMushafDark,
     frameEdge = FrameEdgeDark,

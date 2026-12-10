@@ -10,6 +10,8 @@ data class ReadingSettings(
     val showTranslation: Boolean = true,
     val letterInk: LetterInk = LetterInk.INK,
     val diacriticInk: DiacriticInk = DiacriticInk.GOLD,
+    /** The mushaf typeface. Every face ships as two derived ink layers — see `ui/quran/QuranFont.kt`. */
+    val quranFace: QuranFace = QuranFace.DEFAULT,
 ) {
     companion object {
         const val MIN_FONT_SIZE_SP = 22

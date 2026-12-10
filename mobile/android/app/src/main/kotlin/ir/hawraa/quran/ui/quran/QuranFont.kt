@@ -1,31 +1,83 @@
 package ir.hawraa.quran.ui.quran
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import ir.hawraa.quran.R
+import ir.hawraa.quran.domain.settings.QuranFace
 
 /**
- * The mushaf typeface. **Scheherazade New** (SIL, OFL) — chosen in the Phase-1
- * typography spike because it is a clean Naskh that matches the owner's
- * readability reference (Ketab Mobin) and covers the full Uthmani repertoire
- * (dagger alef, waqf signs, small high letters, shadda ligatures).
+ * The mushaf typefaces, each bundled in **three derived ink layers** instead of one face, which is
+ * what makes letters (حروف), diacritics (اعراب) and the waqf signs (علامات الوقف) independently
+ * colorable:
  *
- * The face is bundled in **two derived ink layers** instead of one font, which is
- * what makes letters (حروف) and diacritics (اعراب) independently colorable:
+ *  * `quran_<face>_letters.ttf` — the same face with every mark's outline emptied;
+ *  * `quran_<face>_marks.ttf`   — the same face with every letter's outline emptied;
+ *  * `quran_<face>_waqf.ttf`    — the same face with everything emptied **except** the seven waqf
+ *    signs (U+06D6…U+06DC).
  *
- *  * [QuranLettersFontFamily] — the same face with every mark's outline emptied;
- *  * [QuranMarksFontFamily]   — the same face with every letter's outline emptied.
+ * All three keep identical GSUB/GPOS/cmap/hmtx tables, so they shape the same string to the same
+ * glyph run at the same positions; stacking them registers exactly. The derivation is
+ * reproducible: `tools/build-quran-fonts.py` (the unmodified source faces live in `tools/fonts/`,
+ * the licences in `assets/licenses/`).
  *
- * Both keep identical GSUB/GPOS/cmap/hmtx tables, so they shape the same string to
- * the same glyph run at the same positions; stacking them registers exactly. The
- * derivation is reproducible: `tools/build-quran-fonts.py` (the unmodified source
- * face lives in `tools/fonts/`, the license in `assets/licenses/`).
+ * The waqf layer exists because those seven signs are not decoration: **ج** means "either way",
+ * **لا** "do not stop", **صلى** "carry on", **قلى** "better to stop". They need their own ink, and
+ * a `SpanStyle` cannot give it to them — a zero-advance mark belongs to its base letter's cluster,
+ * so styling it would split the run and re-shape the word. A separate layer can be drawn once per
+ * meaning, each pass clipped to the words that carry it.
+ *
+ * **The dagger alef is a letter, not a mark.** U+0670, U+06E5 and U+06E6 are rasm written small —
+ * the alef of وَلَٰيَتِهِم and ٱلرَّحْمَٰن, the waw of إِنَّهُۥ. The splitter keeps them in the
+ * letters layer, so they print in ink like the letters around them, as the Madinah mushaf prints
+ * them; colouring them as diacritics is what makes the word read as "وليتهم".
+ *
+ * A face is never drawn as shipped: it is always drawn as its ink layers, so a face that forbids
+ * modification (KFGQPC) cannot be bundled at all.
  */
-val QuranLettersFontFamily = FontFamily(
-    Font(resId = R.font.quran_letters, weight = FontWeight.Normal),
+class QuranInkLayers(
+    val letters: FontFamily,
+    val marks: FontFamily,
+    val waqf: FontFamily,
 )
 
-val QuranMarksFontFamily = FontFamily(
-    Font(resId = R.font.quran_marks, weight = FontWeight.Normal),
+private val Scheherazade = QuranInkLayers(
+    letters = FontFamily(Font(resId = R.font.quran_scheherazade_letters, weight = FontWeight.Normal)),
+    marks = FontFamily(Font(resId = R.font.quran_scheherazade_marks, weight = FontWeight.Normal)),
+    waqf = FontFamily(Font(resId = R.font.quran_scheherazade_waqf, weight = FontWeight.Normal)),
 )
+
+private val Noto = QuranInkLayers(
+    letters = FontFamily(Font(resId = R.font.quran_noto_letters, weight = FontWeight.Normal)),
+    marks = FontFamily(Font(resId = R.font.quran_noto_marks, weight = FontWeight.Normal)),
+    waqf = FontFamily(Font(resId = R.font.quran_noto_waqf, weight = FontWeight.Normal)),
+)
+
+private val Lateef = QuranInkLayers(
+    letters = FontFamily(Font(resId = R.font.quran_lateef_letters, weight = FontWeight.Normal)),
+    marks = FontFamily(Font(resId = R.font.quran_lateef_marks, weight = FontWeight.Normal)),
+    waqf = FontFamily(Font(resId = R.font.quran_lateef_waqf, weight = FontWeight.Normal)),
+)
+
+private val Harmattan = QuranInkLayers(
+    letters = FontFamily(Font(resId = R.font.quran_harmattan_letters, weight = FontWeight.Normal)),
+    marks = FontFamily(Font(resId = R.font.quran_harmattan_marks, weight = FontWeight.Normal)),
+    waqf = FontFamily(Font(resId = R.font.quran_harmattan_waqf, weight = FontWeight.Normal)),
+)
+
+/** The two ink layers of [this] face. */
+val QuranFace.inkLayers: QuranInkLayers
+    get() = when (this) {
+        QuranFace.SCHEHERAZADE -> Scheherazade
+        QuranFace.NOTO -> Noto
+        QuranFace.LATEEF -> Lateef
+        QuranFace.HARMATTAN -> Harmattan
+    }
+
+/**
+ * The face the reader draws scripture with. Provided once at the shell (from the persisted
+ * reading setting) so every `QuranText` — reader, home card, player, settings preview — agrees
+ * without threading a parameter through five call sites.
+ */
+val LocalQuranFace = staticCompositionLocalOf { QuranFace.DEFAULT }

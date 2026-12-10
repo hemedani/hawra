@@ -71,6 +71,16 @@
     <string name="mark_grey">خاکستری</string>
     <string name="mark_burgundy">زرشکی</string>
 
+    <string name="settings_quran_face">قلم قرآن</string>
+    <string name="face_scheherazade">شهرزاد</string>
+    <string name="face_noto">نسخ</string>
+    <string name="face_lateef">لطیف</string>
+    <string name="face_harmattan">هرمتان</string>
+
+    <string name="waqf_hint_stop">وقف</string>
+    <string name="waqf_hint_continue">وصل</string>
+    <string name="waqf_hint_open">آزاد</string>
+
     <!-- General -->
     <string name="back">بازگشت</string>
     <string name="loading">در حال بارگذاری…</string>

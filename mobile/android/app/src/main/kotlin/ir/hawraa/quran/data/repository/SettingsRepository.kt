@@ -23,6 +23,7 @@ import ir.hawraa.quran.domain.preset.BuiltInPresets
 import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import ir.hawraa.quran.domain.settings.DiacriticInk
 import ir.hawraa.quran.domain.settings.LetterInk
+import ir.hawraa.quran.domain.settings.QuranFace
 import ir.hawraa.quran.domain.settings.ReadingSettings
 import ir.hawraa.quran.domain.settings.RecitationSettings
 import javax.inject.Inject
@@ -46,6 +47,7 @@ class SettingsRepository @Inject constructor(
     private val showTranslationKey = booleanPreferencesKey("reader_show_translation")
     private val letterInkKey = stringPreferencesKey("reader_letter_ink")
     private val diacriticInkKey = stringPreferencesKey("reader_diacritic_ink")
+    private val quranFaceKey = stringPreferencesKey("reader_quran_face")
     private val appLanguageKey = stringPreferencesKey("app_language")
     private val reciterKey = stringPreferencesKey("reciter_key")
     private val playbackSpeedKey = floatPreferencesKey("playback_speed")
@@ -97,6 +99,7 @@ class SettingsRepository @Inject constructor(
             showTranslation = prefs[showTranslationKey] ?: true,
             letterInk = LetterInk.fromKey(prefs[letterInkKey]),
             diacriticInk = DiacriticInk.fromKey(prefs[diacriticInkKey]),
+            quranFace = QuranFace.fromKey(prefs[quranFaceKey]),
         )
     }
 
@@ -119,6 +122,10 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setDiacriticInk(ink: DiacriticInk) {
         dataStore.edit { prefs -> prefs[diacriticInkKey] = ink.key }
+    }
+
+    suspend fun setQuranFace(face: QuranFace) {
+        dataStore.edit { prefs -> prefs[quranFaceKey] = face.key }
     }
 
     val recitationSettings: Flow<RecitationSettings> = dataStore.data.map { prefs ->

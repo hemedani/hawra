@@ -22,6 +22,7 @@ import ir.hawraa.quran.core.LocalHapticsEnabled
 import ir.hawraa.quran.domain.MotionSetting
 import ir.hawraa.quran.ui.HawraaShell
 import ir.hawraa.quran.ui.LocalizedApp
+import ir.hawraa.quran.ui.quran.LocalQuranFace
 import ir.hawraa.quran.ui.theme.HawraaTheme
 import ir.hawraa.quran.ui.theme.LocalMotionPreference
 import ir.hawraa.quran.ui.theme.MotionPreference
@@ -39,6 +40,7 @@ class MainActivity : ComponentActivity() {
             val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
             val motionSetting by viewModel.motionSetting.collectAsStateWithLifecycle()
             val hapticsEnabled by viewModel.hapticsEnabled.collectAsStateWithLifecycle()
+            val quranFace by viewModel.quranFace.collectAsStateWithLifecycle()
 
             val motion = when (motionSetting) {
                 MotionSetting.FULL -> MotionPreference.Full
@@ -73,8 +75,13 @@ class MainActivity : ComponentActivity() {
             ) {
                 LocalizedApp(language = appLanguage) {
                     HawraaTheme(themeMode = themeMode) {
-                        Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
-                            HawraaShell()
+                        // Scripture's face is a reading setting, but every screen that shows a
+                        // verse must agree, so it is provided once here rather than threaded
+                        // through each call site.
+                        CompositionLocalProvider(LocalQuranFace provides quranFace) {
+                            Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+                                HawraaShell()
+                            }
                         }
                     }
                 }

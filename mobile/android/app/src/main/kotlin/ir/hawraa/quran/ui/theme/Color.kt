@@ -116,6 +116,18 @@ val MarkInkDark = Color(0xFFD9BB78)
 val TranslationDark = Color(0xFFA8B4BE)
 val FrameEdgeDark = Color(0x4DB4C4CB)
 
+// --- The waqf layer (علامات الوقف) ---
+// A third ink family, and the only one whose hue carries a meaning: the sajavandi letters printed
+// above a word tell the reciter whether to halt, carry on, or either. Three low-chroma inks, kept
+// clear of `mark` (paper gold = "the reader put this here") and of the accent (teal = "current"),
+// so the layer reads as annotation, never as state. Every hue has a light and a dark variant.
+val WaqfStopLight = Color(0xFF9A3B24) // halt — م / قلى / ∴
+val WaqfContinueLight = Color(0xFF2B4A7D) // carry on — لا / صلى / س
+val WaqfOpenLight = Color(0xFF6A5C86) // either — ج
+val WaqfStopDark = Color(0xFFE8906F)
+val WaqfContinueDark = Color(0xFF8FB3E8)
+val WaqfOpenDark = Color(0xFFBCAEDA)
+
 // --- Quran ink presets (reader choice, not theme) ---
 val QuranLetterInkLight = LetterInkLight
 val QuranLetterGreenLight = Color(0xFF0E5C4E)

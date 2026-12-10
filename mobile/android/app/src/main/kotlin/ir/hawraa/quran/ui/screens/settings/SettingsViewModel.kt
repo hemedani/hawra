@@ -11,6 +11,7 @@ import ir.hawraa.quran.domain.MotionSetting
 import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.domain.settings.DiacriticInk
 import ir.hawraa.quran.domain.settings.LetterInk
+import ir.hawraa.quran.domain.settings.QuranFace
 import ir.hawraa.quran.domain.recitation.Reciter
 import ir.hawraa.quran.domain.settings.ReadingSettings
 import ir.hawraa.quran.domain.settings.RecitationSettings
@@ -59,8 +60,10 @@ class SettingsViewModel @Inject constructor(
     )
 
     /**
-     * Sample line for the live preview. Taken from the bundled asset (never typed
-     * into code) so the preview always shows the real Uthmani text.
+     * Sample line for the live preview. Taken from the bundled asset (never typed into code) so
+     * the preview always shows the real text — and 2:2 on purpose: it carries both a dagger alef
+     * (ٱلۡكِتَٰبُ) and two ۛ signs, so the letter ink, the mark ink and the waqf inks are all
+     * visible while the reader is choosing them.
      */
     private val _previewText = MutableStateFlow("")
     val previewText: StateFlow<String> = _previewText.asStateFlow()
@@ -77,7 +80,13 @@ class SettingsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            _previewText.value = contentRepository.content().basmalaUthmani
+            val content = contentRepository.content()
+            _previewText.value = content.pages
+                .asSequence()
+                .flatMap { it.verses.asSequence() }
+                .firstOrNull { it.key == PREVIEW_VERSE }
+                ?.textUthmani
+                ?: content.basmalaUthmani
         }
         viewModelScope.launch {
             _reciters.value = recitationRepository.catalog().reciters
@@ -118,5 +127,14 @@ class SettingsViewModel @Inject constructor(
 
     fun setDiacriticInk(ink: DiacriticInk) {
         viewModelScope.launch { settingsRepository.setDiacriticInk(ink) }
+    }
+
+    fun setQuranFace(face: QuranFace) {
+        viewModelScope.launch { settingsRepository.setQuranFace(face) }
+    }
+
+    private companion object {
+        /** Al-Baqarah 2 — short, and rich in every layer the preview must show. */
+        const val PREVIEW_VERSE = "2:2"
     }
 }

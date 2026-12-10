@@ -52,7 +52,8 @@ import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.components.LocalShellInsets
 import ir.hawraa.quran.ui.components.PrimaryButton
 import ir.hawraa.quran.ui.components.ScreenFrame
-import ir.hawraa.quran.ui.quran.QuranLettersFontFamily
+import ir.hawraa.quran.ui.quran.LocalQuranFace
+import ir.hawraa.quran.ui.quran.inkLayers
 import ir.hawraa.quran.ui.quran.QuranText
 import ir.hawraa.quran.ui.quran.quranLineHeight
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
@@ -241,7 +242,7 @@ private fun HeroHeader(modifier: Modifier = Modifier) {
             // The wordmark is set in the mushaf face: the app should look like the book.
             Text(
                 text = stringResource(R.string.app_name),
-                fontFamily = QuranLettersFontFamily,
+                fontFamily = LocalQuranFace.current.inkLayers.letters,
                 fontSize = geometry.home.wordmarkSizeSp.sp,
                 color = tokens.accent,
                 textAlign = TextAlign.Center,
