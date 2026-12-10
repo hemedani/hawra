@@ -46,7 +46,20 @@ val TONE_CREDITS: Map<String, ToneCredit> = mapOf(
     "birds" to ToneCredit("Dawn chorus at Glencairnie, Craigmore", "DivyaCM", "CC BY 4.0"),
 )
 
-const val DEFAULT_TONE_ID: String = "room"
+/**
+ * The bed a fresh install starts on (round 16): the bundled **forest** recording, which the picker
+ * labels «جنگل» — the jungle bed the owner asked to hear by default. It is a real field recording
+ * (`assets/tones/forest.mp3`, credited above), so nothing has to be synthesised to honour the wish.
+ */
+const val DEFAULT_TONE_ID: String = "forest"
+
+/**
+ * The level that bed starts at. Deliberately **not** zero: a default bed nobody can hear is the same
+ * as no default at all, and [shouldAmbientPlay] treats zero as "off". Sits under [TONE_PICK_LEVEL]
+ * so a deliberate pick still reads as an increase over what the app chose.
+ */
+const val DEFAULT_TONE_LEVEL: Int = 25
+
 const val TONE_MAX: Int = 100
 
 /** Picking a bed when the slider is at zero raises it to an audible level. */

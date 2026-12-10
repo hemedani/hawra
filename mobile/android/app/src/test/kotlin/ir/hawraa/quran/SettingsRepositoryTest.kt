@@ -1,10 +1,17 @@
 package ir.hawraa.quran
 
 import android.app.Application
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import ir.hawraa.quran.data.repository.SettingsRepository
 import ir.hawraa.quran.domain.AppLanguage
+import ir.hawraa.quran.domain.ThemeMode
+import ir.hawraa.quran.domain.audio.DEFAULT_TONE_LEVEL
 import ir.hawraa.quran.domain.preset.BuiltInPresets
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -14,6 +21,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,15 +32,16 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class)
 class SettingsRepositoryTest {
 
-    private fun repository(): SettingsRepository {
+    private fun dataStore(): DataStore<Preferences> {
         val context = ApplicationProvider.getApplicationContext<Application>()
-        val dataStore = PreferenceDataStoreFactory.create(
+        return PreferenceDataStoreFactory.create(
             scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
         ) {
             File(context.cacheDir, "settings-${System.nanoTime()}.preferences_pb")
         }
-        return SettingsRepository(dataStore)
     }
+
+    private fun repository(): SettingsRepository = SettingsRepository(dataStore())
 
     @Test
     fun app_language_round_trips() = runBlocking {
@@ -59,5 +68,70 @@ class SettingsRepositoryTest {
         // Chose a specific preset → that id.
         repository.setLayoutPreset(BuiltInPresets.SINGLE_CLIENT_ID)
         assertEquals(BuiltInPresets.SINGLE_CLIENT_ID, repository.layoutPresetId.first())
+    }
+
+    /**
+     * Round 16: what a **fresh install** opens on. These four are the owner's defaults and each is a
+     * product decision, so they are pinned together — a change to any of them should fail here and
+     * be argued for, not slip in.
+     */
+    @Test
+    fun a_fresh_install_opens_on_the_owner_defaults() = runBlocking {
+        val repository = repository()
+        // 1. Dark reading surface.
+        assertEquals(ThemeMode.DARK, repository.themeMode.first())
+        // 2. The jungle bed, at a level that is actually audible.
+        val audio = repository.audioEffects.first()
+        assertEquals("forest", audio.toneId)
+        assertTrue("a default bed at zero is silence", audio.toneLevel > 0)
+        assertEquals(DEFAULT_TONE_LEVEL, audio.toneLevel)
+        // 3. Ansarian + Maleki on the page, i.e. the dual layout.
+        assertEquals(BuiltInPresets.DUAL_CLIENT_ID, repository.layoutPresetId.first())
+        // 4. No pinned reciter: the catalogue's `defaultReciter` (Shakernejad) answers instead, so
+        //    updating the voice list cannot strand a stale key in DataStore.
+        assertNull(repository.recitationSettings.first().reciterKey)
+    }
+
+    /**
+     * Round 18: the owner reinstalled the app and still heard the **old** bed. `allowBackup` is on,
+     * so Android restored `hawraa_settings` — including `ambient_tone_id` — and the new default
+     * never applied. The migration carries it forward for a device that never chose one.
+     */
+    @Test
+    fun a_restored_file_with_the_old_default_moves_to_the_new_bed() = runBlocking {
+        val store = dataStore()
+        // What an older build left behind: the generated room tone, level 0, no choice flag.
+        store.edit { prefs ->
+            prefs[stringPreferencesKey("ambient_tone_id")] = "room"
+            prefs[intPreferencesKey("ambient_tone_level")] = 0
+        }
+        val repository = SettingsRepository(store)
+        repository.applyAmbientDefaultsMigration()
+        val audio = repository.audioEffects.first()
+        assertEquals("forest", audio.toneId)
+        assertEquals(DEFAULT_TONE_LEVEL, audio.toneLevel)
+    }
+
+    /** A bed the reader picked — even the previous default — is theirs and is never overwritten. */
+    @Test
+    fun the_migration_never_overrides_a_choice() = runBlocking {
+        val store = dataStore()
+        val repository = SettingsRepository(store)
+        repository.setAmbientTone("ocean")
+        repository.setAmbientLevel(60)
+        repository.applyAmbientDefaultsMigration()
+        val audio = repository.audioEffects.first()
+        assertEquals("ocean", audio.toneId)
+        assertEquals(60, audio.toneLevel)
+    }
+
+    /** One migration per generation: a later choice survives a second call. */
+    @Test
+    fun the_migration_runs_once() = runBlocking {
+        val repository = repository()
+        repository.applyAmbientDefaultsMigration()
+        repository.setAmbientTone("rain")
+        repository.applyAmbientDefaultsMigration()
+        assertEquals("rain", repository.audioEffects.first().toneId)
     }
 }

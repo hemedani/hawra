@@ -12,6 +12,7 @@ import ir.hawraa.quran.domain.MotionSetting
 import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.domain.audio.AudioEffectsState
 import ir.hawraa.quran.domain.audio.DEFAULT_TONE_ID
+import ir.hawraa.quran.domain.audio.DEFAULT_TONE_LEVEL
 import ir.hawraa.quran.domain.audio.DEFAULT_VOLUME
 import ir.hawraa.quran.domain.audio.normalizeTone
 import ir.hawraa.quran.domain.audio.normalizeVolume
@@ -29,6 +30,7 @@ import ir.hawraa.quran.domain.settings.RecitationSettings
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
@@ -59,6 +61,16 @@ class SettingsRepository @Inject constructor(
     private val ambientToneKey = stringPreferencesKey("ambient_tone_id")
     private val ambientLevelKey = intPreferencesKey("ambient_tone_level")
     private val enhancerKey = stringPreferencesKey("audio_enhancer")
+
+    /**
+     * Whether the reader has ever moved the ambient controls themselves. Set by both setters, and
+     * read only by [applyAmbientDefaultsMigration]: it is the difference between "this device still
+     * shows the default we shipped" and "this device shows what the reader chose".
+     */
+    private val ambientChosenKey = booleanPreferencesKey("ambient_tone_chosen")
+
+    /** Which generation of the install default this device has already been offered. */
+    private val ambientDefaultsVersionKey = intPreferencesKey("ambient_defaults_version")
 
     val themeMode: Flow<ThemeMode> = dataStore.data.map { prefs ->
         ThemeMode.fromKey(prefs[themeKey])
@@ -180,14 +192,14 @@ class SettingsRepository @Inject constructor(
 
     /**
      * The device-only audio treatments. Absent keys fall back to full recitation volume,
-     * no ambient bed, the default tone and a flat (off) enhancer — a fresh install must
-     * not play into silence.
+     * the default ambient bed at its own install level, and a flat (off) enhancer — a fresh install
+     * must not play into silence, and must not open with no bed either (round 16).
      */
     val audioEffects: Flow<AudioEffectsState> = dataStore.data.map { prefs ->
         AudioEffectsState(
             enhancer = parseStoredEnhancer(prefs[enhancerKey]),
             toneId = parseToneId(prefs[ambientToneKey] ?: DEFAULT_TONE_ID),
-            toneLevel = normalizeTone((prefs[ambientLevelKey] ?: 0).toString()),
+            toneLevel = normalizeTone((prefs[ambientLevelKey] ?: DEFAULT_TONE_LEVEL).toString()),
             volume = normalizeVolume((prefs[volumeKey] ?: DEFAULT_VOLUME).toString()),
             loaded = true,
         )
@@ -198,11 +210,46 @@ class SettingsRepository @Inject constructor(
     }
 
     suspend fun setAmbientTone(id: String) {
-        dataStore.edit { prefs -> prefs[ambientToneKey] = parseToneId(id) }
+        dataStore.edit { prefs ->
+            prefs[ambientToneKey] = parseToneId(id)
+            prefs[ambientChosenKey] = true
+        }
     }
 
     suspend fun setAmbientLevel(level: Int) {
-        dataStore.edit { prefs -> prefs[ambientLevelKey] = normalizeTone(level) }
+        dataStore.edit { prefs ->
+            prefs[ambientLevelKey] = normalizeTone(level)
+            prefs[ambientChosenKey] = true
+        }
+    }
+
+    /**
+     * Carries a **changed install default** to a device that never chose otherwise (round 18).
+     *
+     * Why this exists: `android:allowBackup` is on, so uninstalling and reinstalling **restores**
+     * `files/datastore/hawraa_settings.preferences_pb` from the device's Auto Backup. A new
+     * [DEFAULT_TONE_ID] therefore never reaches a phone that had already run an older build — it
+     * comes back with the old bed and looks like the change was never made. Android's backup rules
+     * are file-level, so a single preference key cannot be excluded; the default is carried forward
+     * here instead.
+     *
+     * The rules are deliberately narrow:
+     *  - it runs **once** per [AMBIENT_DEFAULTS_VERSION], not on every launch;
+     *  - it only writes when [ambientChosenKey] is unset — a reader who picked a bed, or moved the
+     *    slider, keeps what they picked, even if that was the previous default;
+     *  - it moves the **level** with the bed, because a restored level of `0` would make the new
+     *    default silent and the migration would look broken.
+     */
+    suspend fun applyAmbientDefaultsMigration() {
+        val prefs = dataStore.data.first()
+        if ((prefs[ambientDefaultsVersionKey] ?: 0) >= AMBIENT_DEFAULTS_VERSION) return
+        dataStore.edit { edit ->
+            if (edit[ambientChosenKey] != true) {
+                edit[ambientToneKey] = DEFAULT_TONE_ID
+                edit[ambientLevelKey] = DEFAULT_TONE_LEVEL
+            }
+            edit[ambientDefaultsVersionKey] = AMBIENT_DEFAULTS_VERSION
+        }
     }
 
     suspend fun setEnhancer(
@@ -221,5 +268,13 @@ class SettingsRepository @Inject constructor(
             )
             prefs[enhancerKey] = serializeEnhancer(next)
         }
+    }
+
+    private companion object {
+        /**
+         * Bumped whenever [DEFAULT_TONE_ID] or [DEFAULT_TONE_LEVEL] changes, so the new value reaches
+         * a device that never chose one — see [applyAmbientDefaultsMigration].
+         */
+        const val AMBIENT_DEFAULTS_VERSION = 2
     }
 }

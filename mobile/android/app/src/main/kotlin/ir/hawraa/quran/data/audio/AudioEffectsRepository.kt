@@ -39,9 +39,17 @@ class AudioEffectsRepository @Inject constructor(
 
     private enum class Field { VOLUME, TONE_ID, TONE_LEVEL, ENHANCER }
 
-    /** Reads the persisted preferences once; later reads are the in-memory state. */
+    /**
+     * Reads the persisted preferences once; later reads are the in-memory state.
+     *
+     * The first read of the session is also where a **changed install default** is carried to a
+     * device that never chose one: `allowBackup` restores this file on reinstall, so without the
+     * migration a new default bed would never reach a phone that had run an older build. A failed
+     * migration must not cost us the read, hence the separate `runCatching`.
+     */
     suspend fun load(): AudioEffectsState {
         if (_state.value.loaded) return _state.value
+        runCatching { settings.applyAmbientDefaultsMigration() }
         val persisted = try {
             settings.audioEffects.first()
         } catch (_: Exception) {

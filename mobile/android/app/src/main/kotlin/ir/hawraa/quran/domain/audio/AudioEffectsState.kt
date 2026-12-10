@@ -8,7 +8,8 @@ package ir.hawraa.quran.domain.audio
 data class AudioEffectsState(
     val enhancer: AudioEnhancerSettings = AudioEnhancerSettings(),
     val toneId: String = DEFAULT_TONE_ID,
-    val toneLevel: Int = 0,
+    /** Same install default the persisted preferences use, so the pre-load state matches them. */
+    val toneLevel: Int = DEFAULT_TONE_LEVEL,
     val volume: Int = DEFAULT_VOLUME,
     val loaded: Boolean = false,
 )
