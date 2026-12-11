@@ -131,11 +131,14 @@ FACES = [
     {
         "key": "vazeh",
         "source": "Vazeh-Regular.ttf",
+        # Vazeh has no U+0615; the legacy ط reads as the sign-ta glyph it uses for U+06D7.
+        "aliases": {0x0615: 0x06D7},
     },
     {
         "key": "vazeh2",
         "source": "Vazeh-Regular.ttf",
         "disable_features": {"jalt", "dlig", "kern"},
+        "aliases": {0x0615: 0x06D7},
     },
 ]
 
@@ -154,9 +157,11 @@ ORTHOGRAPHIC = {
     0x06E6,  # small high yeh   — the yeh of رَحْمَتُهُۥ
 }
 
-# The waqf (sajavandi) signs: ج لا صلى قلى م ∴ س. They get their own layer because they carry
-# meaning, not phonetics, and therefore their own ink.
-WAQF_CODEPOINTS = range(0x06D6, 0x06DD)  # U+06D6…U+06DC
+# The waqf (sajavandi) signs: ج لا صلى قلى م ∴ س, plus the legacy ط (U+0615) still found in
+# Persian and Pakistani editions. They get their own layer because they carry meaning, not
+# phonetics, and therefore their own ink. The Madinah text the app bundles has no ط — it was
+# superseded by م — but a drop-in edition with one must still paint it as waqf, not as a vowel.
+WAQF_CODEPOINTS = set(range(0x06D6, 0x06DD)) | {0x0615}  # U+06D6…U+06DC + U+0615
 
 
 def is_mark_codepoint(cp: int) -> bool:
