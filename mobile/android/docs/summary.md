@@ -22,7 +22,7 @@ Development is **incremental over weeks**, with frequent testing on the owner's 
 Cross-cutting infrastructure (i18n fa-RTL/en-LTR, light/dark theming, offline-first sync) is wired
 from the first scaffold, not retrofitted.
 
-## 2. Current status (Phases 1–9 + plans 04–10 complete)
+## 2. Current status (Phases 1–9 + plans 04–10 + Settings redesign complete)
 
 **The whole mushaf (604 pages / 6236 verses / 114 surahs) is readable, recitable, tracked and synced.** Uthmani text with
 independently colorable letters and diacritics, **silent letters muted**, Ansarian translation,
@@ -85,6 +85,23 @@ closing the D27c gap; manual download stays. Verified: `assembleDebug testDebugU
 green, **660/660**, zero Kotlin warnings; new `BuiltInPresetsTest`/`DownloadsGroupingTest`/`PresetSeedTest`
 and the re-rendered `downloads-media-*` captures. **Outstanding (owner):** drop `tools/content/fa.maleki.txt`
 + rebuild so Maleki is bundled on install, then the on-device pass.
+
+**The Settings redesign made Settings the single tuning surface.** The redundant translation switch
+is gone: a preset arrangement decides which panes print, and an «Automatic» default-translation
+chip is the fallback when an arrangement does not name one. Reading has a font-size slider, a live
+mushaf preview and a horizontal face gallery that shows all six faces with real Quran samples. Theme
+and language share one card; default translation and default reciter share another; every section
+is icon-led. Presets get their own container showing the three most recent (mode mark, name,
+default badge, description) plus an in-place **add** action and a link to a **dedicated presets
+page**, which owns the full list and opens the editor as a `GlassSheet`. A **Guide** entry leads the
+page: its first
+topic is a complete Arabic/English/Persian reference to Quranic symbols, with real split-font glyph
+previews, surah:ayah examples, the colour key and practice steps; the other topics open honest
+*Coming Soon* pages. The guide has **no** switcher: it reads the app locale (`fa`/`en`/`ar`), so
+one language controls the whole surface. Arabic is a first-class locale with a complete
+`values-ar/strings.xml`. Verified: `assembleDebug testDebugUnitTest --no-daemon` green, **875/875**
+tests, zero failures/errors/skips, including the gate that pins the *absence* of a letter-weight
+control.
 
 Not yet: a **Persian tafsir** bundle (the editor offers tafsir steps only once a tafsir layer exists),
 server-side history restore (needs a backend read act), and background playback (needs a foreground
@@ -252,7 +269,9 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | Reciter picker (4 verified reciters), speed presets, repeat-ayah | ✅ done |
 | Presets: recipe model, per-preset coverage ledger, one row per sitting, LWW sync | ✅ done |
 | Preset playback: reciter audio + TTS translation, gaps as real waits, per-cue history | ✅ done |
-| Preset screens: list with coverage, editor (name + ordered steps + repeats) | ✅ done |
+| Preset manager in Settings: one modal list/editor sheet, keyboard-safe, no pushed preset screens | ✅ done |
+| Redesigned Settings: guide entry, theme/language, size + letters-only weight, face gallery, default translation, reciter, downloads | ✅ done |
+| Guide: complete Arabic/English/Persian symbols reference with glyph previews and mushaf examples; other topics Coming Soon | ✅ done |
 | Offline downloads: manifest-driven queue, resumable fetch, storage accounting, local playback | ✅ done |
 | Downloads screen: 4 scopes (page/surah/juz/ayah), page sliders, estimate, grouped holdings | ✅ done |
 | Auto-download on play (`AudioAutoCache`), per-scope dedupe, juz reciter → whole-juz scope | ✅ done |
@@ -486,15 +505,18 @@ mobile/android/
         │   │                               #   QuickMoveSheet, ReadUpToBar = the manual pattern's ruler),
         │   │                               #   history/ (pattern rail + fact-labelled detail sheet;
         │   │                               #   patterns only — the reading ledger is not history),
-        │   │                               #   settings/, downloads/ (4 scopes, grouped holdings), presets/,
+        │   │                               #   settings/, guide/ (locale-driven symbols reference),
+        │   │                               #   downloads/ (4 scopes, grouped holdings),
+        │   │                               #   presets/ (list page + editor sheet),
         │   │                               #   player/ (NowPlayingSheet, PlayerContent, mini player)
         │   └── res/
         │       ├── values/strings.xml      # fa (default)
         │       ├── values-en/strings.xml   # en
+        │       ├── values-ar/strings.xml   # ar (complete, never a partial fallback)
         │       ├── values/{themes,colors}.xml
-        │       ├── font/quran_<face>_letters.ttf  # generated: letters only (×4 faces)
+        │       ├── font/quran_<face>_letters.ttf  # generated: letters only (×6 faces)
         │       ├── font/quran_<face>_marks.ttf    # generated: diacritics only
-        │       ├── font/quran_<face>_waqf.ttf     # generated: the 7 sajavandi signs only
+        │       ├── font/quran_<face>_waqf.ttf     # generated: waqf signs by meaning (incl. legacy ط)
         │       ├── font/estedad_*.ttf      # Persian UI/content face (plan 03 D33)
         │       ├── xml/locales_config.xml  # fa, en
         │       ├── drawable/ayah_marker.xml            # Rub el Hizb by Delapouite (CC BY 3.0)
@@ -536,7 +558,9 @@ mobile/android/
             ├── DownloadsScreenshotTest.kt          # 4 downloads PNGs (fa light, en dark, scope, juz-only)
             ├── AuthScreenshotTest.kt               # 4 gate PNGs: sign in, register, mismatch, en
             ├── PresetsScreenshotTest.kt            # 3 preset PNGs (list fa/en, editor)
-            ├── SettingsScreenshotTest.kt           # 4 settings PNGs (reciter chips + attributions)
+            ├── PresetManagerScreenshotTest.kt      # 3 sheet PNGs (list, editor fa, editor en dark)
+            ├── SettingsScreenshotTest.kt           # settings PNGs: waqf legend, redesign controls, gallery
+            ├── GuideScreenshotTest.kt              # 6 guide PNGs (topics + symbols ar/en/fa, prohibited, coming soon)
             ├── HistoryScreenshotTest.kt            # 2 history PNGs
             ├── HomeScreenshotTest.kt               # 2 home PNGs
             ├── MushafAtlasTest.kt                  # 6 cases on the bundled mushaf: 604/114/30/60 counts,
@@ -682,11 +706,17 @@ mobile/android/
   written packs (`ContentPackStore`, verified by sha256) via `QuranContent.mergedWith`, so the reader
   and rail see the same `QuranContent` whether a layer was bundled or downloaded. Nothing else touches
   the asset.
-- **Reading settings:** font size (22–44 sp, 2 sp steps), translation on/off, letter ink (ink/green/
-  navy) and diacritic ink (gold/green/grey/burgundy) — stored as primitive/preset keys in
-  `SettingsRepository`, resolved to per-theme colours in `ui/theme/QuranColors.kt`.
-- **i18n/RTL:** all strings in resources (fa default + en). No hardcoded direction; Quran text is always
-  RTL regardless of app locale. Per-app locales via `localeConfig`.
+- **Reading settings:** font size (22–44 sp, 2 sp steps), default translation key, letter ink
+  (ink/green/navy) and diacritic ink (gold/green/grey/burgundy) — stored as primitive/preset keys in
+  `SettingsRepository`, resolved to per-theme colours in `ui/theme/QuranColors.kt`. `showTranslation`
+  survives only as a retired compatibility field; visibility comes from the active preset's
+  arrangement. There is **no letter-weight field**: all six bundled Quran faces are single-weight, so
+  the letters-only stroke pass was removed along with its slider.
+- **i18n/RTL:** all strings in resources (fa default + en + **ar**). `values-ar` is complete, not
+  partial, because `values/` is Persian and a missing Arabic key would silently read Persian. No
+  hardcoded direction; Quran text is always RTL regardless of app locale. Digits follow the language
+  (`toPersianDigits` ۰–۹, `toArabicDigits` ٠–٩). Per-app locales via `localeConfig`; the **guide**
+  derives its language from `Configuration.appLocale()` and has no switcher of its own.
 - **Lesan wire format:** `LesanClient.callAct(model, act, set, get, token)` POSTs
   `{ model, act, details:{set,get} }` to the server root; JWT in the `token` header (no Bearer);
   response `{ success, body }`; returns `Result` so sync failures never throw into the UI. A

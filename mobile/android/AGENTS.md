@@ -40,7 +40,8 @@ app/src/main/kotlin/ir/hawraa/quran/
     ├── quran/              # mushaf rendering: QuranText, AyahOrnament, MahiMark, MushafBanner, QuranFont,
     │                       #   MushafMarkers, Ornament, PageFrame, ReaderPlay (play seal; live wavy rim while sounding)
     └── screens/            # one package per screen (auth/, home/, reader/, history/, settings/,
-                            #   downloads/, presets/); reader/ also holds MushafAtlas + QuickMoveSheet
+                            #   guide/, downloads/, presets/); presets/ holds the list page + PresetEditorSheet;
+                            #   reader/ holds MushafAtlas + QuickMoveSheet
 ```
 
 ## Design system — read `docs/DESIGN.md` before any UI work
@@ -57,6 +58,20 @@ Non-negotiables it encodes:
   `28.dp` corner or `56.dp` control size outside `ui/theme/` is a bug.
 - **Two colour families that never mix.** Chrome (glass: translucent, floats) and the reading
   surface (opaque: scripture is read, not decorated). Never paint Quran text on a glass token.
+- **Settings is the one tuning surface**, and it is **icon-led**: every `SettingsSection` carries a
+  glyph from `ICON_GLYPHS` on an accent-soft tile, `LinkRow` = "go somewhere", `ActionRow` = "do
+  something here". A font-size slider sits beside a live preview and a face gallery. There is **no
+  letter-weight control**: all six bundled Quran faces are single-weight, so the letters-only stroke
+  pass and its slider were removed — do not reintroduce one without a real multi-weight family.
+  Presets get a **recent-presets container** in Settings (three, newest first) with an in-place add
+  sheet and a link to a **dedicated presets page**; the editor is a keyboard-safe
+  `PresetEditorSheet`, never a pushed screen. The retired `showTranslation` field never appears in
+  UI.
+- **Three app locales, one language per app.** Persian (`values/`, the default), English
+  (`values-en`) and Arabic (`values-ar`) must stay **key-for-key identical** — `values/` is Persian,
+  so a missing `values-ar` key silently renders Persian inside an Arabic screen. The Guide has **no
+  switcher**: it reads `Configuration.appLocale()`. Never give a sub-surface its own language control
+  again.
 - **One accent = "this is the current thing"**; gold (`mark`) = "the reader put this here" and is
   never interactive. Don't invent a third emphasis colour.
 - **The mushaf is one continuous scroll** — no pager, no page-turn chrome. It **is** demarcated

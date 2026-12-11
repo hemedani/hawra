@@ -361,6 +361,21 @@ styled at all: it is a zero-advance mark inside its base letter's cluster. That 
 the third layer exists — it lets each meaning be drawn as its own pass, clipped to the words that
 carry it (`WaqfSigns.words`).
 
+**There is no weight control, because the bundled faces are single-weight** (round 20, **D129**). An earlier build
+offered a letters-only thickness slider that drew a second `Stroke` pass over the rasm. It was
+removed once the six shipped faces were checked: every one of them exposes exactly one weight
+(`FontWeight.Normal`). The only multi-weight family in the app is Estedad — Regular / Medium /
+SemiBold / Bold — and it is the Persian **UI** face; it never draws scripture. Stroking glyphs to
+fake a weight rounds the corners and clogs the counters at the sizes this app reads at, so
+`ReadingSettings` no longer carries `letterWeightEm`, `QuranText` draws the rasm once, and Settings
+has no slider to hide it behind. A screenshot gate pins that absence
+(`settings_has_no_letter_weight_control`) so the control cannot come back without a real
+multi-weight family to drive it.
+
+What survives from that work is the mute rule: the silent-letter pass scales the ink's **own
+alpha** (`letterColor.alpha × MUTED_LETTER_ALPHA`), so a translucent or invisible chosen ink stays
+invisible when muted.
+
 Two words in the whole Quran carry signs of different meaning: `مَّرۡقَدِنَاۜۗ` (36:52) resolves
 to STOP (`WaqfHint.rank`), so its سكتة is printed in the stop ink; `مَلَٰٓئِكَةࣰۖۙ` (74:31) resolves
 to PROHIBITED, so its صلى is printed in the red do-not-stop ink. Paint order follows rank, leaving
@@ -665,8 +680,9 @@ to `app/src/main/kotlin/ir/hawraa/quran/`.
   outside the body's `backdropSource(zIndex = 1f)` and reports the combined top inset.
 - **Back bubble policy.** `History` is a top-level peer and shows **no** back bubble. `Settings` is
   also a dock peer but shows one, because it is reachable from Home too and the shell can pop it;
-  `Downloads`, `Presets`, the preset editor and `Reader` show one (`BubbleButton` with
-  `ICON_GLYPHS["back"]`) as pushes. Home shows settings, not back.
+  `Downloads`, `Guide` and `Reader` show one (`BubbleButton` with `ICON_GLYPHS["back"]`) as pushes.
+  The preset manager is a **sheet from Settings**, not a pushed screen, so it closes with its own
+  bubble instead. Home shows settings, not back.
 
 ### 9.3 Controls
 
@@ -1119,11 +1135,47 @@ creating rows.
 
 ### 10.4 Settings
 
-Push-capable peer (dock tab **and** Home's settings action), so it shows a **back bubble**. Grouped
-`GlassSurface` cards (`radius.card`, inner padding 16), each with an inline section title: Theme
-(`GlassSegments`), Language, Reading (font size slider, translation switch, letter-ink and
-diacritic-ink `GlassSegments`, a live preview on `page`), Recitation (reciter chips), Presets and
-Downloads (link rows to their screens). Credits sit as a centred `labelSmall` footnote, not a card.
+Push-capable peer (dock tab **and** Home's settings action), so it shows a **back bubble**.
+
+**Every section is icon-led.** A `SettingsSection` is a `GlassSurface` card (`radius.card`, inner
+padding 16) whose title sits beside an accent-soft tile (`tiles.sm`) holding one glyph from
+`ICON_GLYPHS`. The icon is not decoration: it is the thing a reader scans by once they know the
+page, because the titles are words and the icons are shapes. A card that leads somewhere uses
+`LinkRow` (icon, title, hint, chevron) instead of a bare text link; a card that *does* something
+uses `ActionRow` (accent-soft tile, accent label, no chevron), so "go" and "do" never look alike.
+
+The page opens with a full-width **Guide entry** (`GlassSurface`, book tile, title + why-it-is-here
+hint, chevron), because the first question a reader asks is what the small marks mean; tuning ink
+comes after that. Then, in order:
+
+- **ظاهر و زبان / Appearance & language** (`palette`) — theme mode (light/dark/system) and app
+  language (system / فارسی / English / العربية) as two `GlassSegments`. One card, because both are
+  "how the app looks and speaks" and neither changes the mushaf.
+- **خواندن / Reading** (`textSize`) — font size (22–44 sp, 2 sp steps) as the **only** slider, then
+  a live `QuranText` preview on `page`, then the horizontally scrolling **face gallery**: each face
+  is its own glass tile with a real mushaf sample drawn in that face, selected by a border and a
+  tick. Letter-ink and diacritic-ink `GlassSegments` and the four-ink waqf legend follow. There is
+  **no translation switch** (a preset's arrangement decides which layers print) and **no weight
+  slider** (the bundled faces are single-weight — §4.4).
+- **پیش‌فرض‌ها / Defaults** (`tune`) — **one** card holding what used to be two (round 20, **D133**): the default
+  translation chips (with an «خودکار / Automatic» chip) and the default reciter chips. They belong
+  together because they answer the same question — "when nothing else says otherwise, which text
+  and which voice?" — and merging them removed a card whose only content was a single chip row.
+  The card is omitted entirely when neither catalogue has loaded.
+- **الگوهای تلاوت / Recitation presets** (`preset`) — the **recent presets container** (round 20, **D131**). Three rows,
+  newest first by `updatedAtMs` with the default as tie-break (`RECENT_PRESET_COUNT`), each showing
+  the mode mark (`presetAuto` for automatic, `recite` for manual), the name, the default badge and
+  the preset's own description — or «بدون توضیح / No description» when it has none, because an
+  empty second line reads as a rendering bug. Below the rows: an **add** action that opens the
+  editor sheet in place (no navigation), and a **manage all** link to the dedicated page. Settings
+  therefore shows the three patterns a reader actually uses and keeps the full list one tap away;
+  the fourth and older ones live only on that page.
+- **Downloads** — a single `LinkRow` (§10.5). It is one destination, so it gets no section header:
+  a header would only repeat the row's own title.
+
+Credits sit as centred `labelSmall` footnotes, not a card. The ayah-marker CC BY attribution and
+the audio-CDN credit are asserted by a test, not merely written, because the licence requires them
+in the product.
 
 ### 10.5 Downloads — the audio asset manager
 
@@ -1210,9 +1262,16 @@ no hizb scope either, `RangeUnit.HIZB` resolves to a verse range on the client (
 
 ### 10.6 Presets — the layout editor
 
-Push (back bubble). A preset is a recitation **and** a page layout (plan 03 D36): the reader picks
-the active one from a glass sheet on the header's `layout` bubble, and its ordered steps arrange
-the verse block. The recipe is a line with arrows (`آیه ← ترجمه ← تفسیر`); order is the feature.
+Managed from a **dedicated page** (`PresetsScreen`, route `presets`) — round 20, **D131** — reached from the presets
+container in Settings (§10.4), with the **editor as a `GlassSheet`** (`PresetEditorSheet`) that the
+page and Settings both open. Two things, two surfaces: the page owns the *list* — every preset,
+coverage, set-default, delete, "new preset" — while the sheet owns *one* preset at a time and
+dismisses back to wherever it was opened. Settings therefore hosts the editor without also hosting
+the list, and the sheet no longer has to morph between two very different bodies.
+
+A preset is a recitation **and** a page layout (plan 03 D36): the reader picks the active one from a
+glass sheet on the header's `layout` bubble, and its ordered steps arrange the verse block. The
+recipe is a line with arrows (`آیه ← ترجمه ← تفسیر`); order is the feature.
 Coverage lives here, not in History: percentage, bar, and the runs (at most four, then an
 ellipsis). No coverage is a sentence, not a zero. The editor is a name plus an ordered list of
 steps; each step row carries its explicit choices (D37):
@@ -1229,10 +1288,10 @@ Save is the one accent action.
 **Round 7 — create a new layout from the Quran page.** The reader's layout sheet (header `layout`
 bubble) adds a **"create new layout"** row; it opens a `GlassSheet` hosting the **same editor body**
 (`PresetEditorBody`, extracted from `PresetEditorScreen`, backed by `PresetEditorViewModel`) —
-**every** configuration option the dedicated presets page offers (name, ordered add/remove steps,
-repeat, per-step reciter, translation/tafsir key + inline pack download, pinned audio, silence +
+**every** configuration option the preset manager offers (name, ordered add/remove steps, repeat,
+per-step reciter, translation/tafsir key + inline pack download, pinned audio, silence +
 pause-from-verse, save). On save it **activates** the new preset as the layout (`createdClientId` →
-`onSetLayout`). Nothing on the presets screen is hidden here.
+`onSetLayout`). Nothing in the manager is hidden here.
 
 **Round 11 — a preset has a mode (D111).** The editor opens with a `GlassSegments` choice between
 **خودکار** and **دستی** (automatic / manual), above everything else, because it changes what the rest
@@ -1454,6 +1513,39 @@ and for a bare number that could mean several things:
   scrolls the reader's `LazyColumn` to `ReaderItems.indexOfVerse(...)`, so the sheet and the reader
   agree on one index rather than each computing a page.
 
+### 10.10 Guide — the symbols reference
+
+A pushed page from the first card on Settings, with a back bubble.
+
+**The guide speaks the app's language — it has no switcher of its own** (round 20, **D130**). It used to carry a local
+Arabic / English / Persian segmented control, which meant two language controls could disagree and
+a reader could be looking at an Arabic guide inside an English app. `GuideLanguage.fromLocale()`
+now maps the resolved app locale (`Configuration.appLocale()`) onto the guide copy, so the whole
+surface moves together; `values-ar` makes Arabic a real locale rather than a Persian fallback, and
+`LocalizedApp` supplies the matching `LayoutDirection`. The copy itself is still kept as
+`LocalizedText(ar, en, fa)` triples next to the mark they describe, because a symbol's Arabic name,
+English explanation and Persian explanation belong on one card — that is what makes translation
+review possible without losing the sign being discussed.
+
+The first topic, **Quranic symbols**, is a complete reference rather than a stub. It covers the
+eight waqf marks (صلى, قلى, م, لا, ج, ∴, س and the legacy ط), mixed signs and the rule that the
+stricter meaning wins, all vowel/shadda/tanwin forms including the open tanwin codepoints, madd,
+dagger alef, hamza, small high yeh and the juz marker. Every card carries the sign's name, its
+meaning, a prose explanation, its Unicode code point, a **real glyph preview drawn through the
+same split font layers the reader uses** (neutral carrier `ا` for zero-advance marks), and a
+mushaf example with its surah:ayah. A colour key explains stop/continue/open/prohibited ink and a
+three-step practice row tells the reader what to look for on the page.
+
+Each vowel card answers two different questions: the **meaning** line says what the mark is called,
+the **detail** line says what it does ("the mouth opens on a short a; it stays short unless an alif
+or a hamza follows"). They were once the same string, which made every card say its own name twice.
+
+The remaining topics — recitation, memorisation, tajweed and daily plan — are tappable rows that
+open an honest **Coming Soon** page in the same guide language; they are never dead buttons and
+never claim content that does not exist. Each topic carries a distinct glyph (`book`, `mic`,
+`favorite`, `tune`, `schedule`); `recite` is deliberately **not** used here, because it is the
+manual-preset "marked point" check and would read as "done", not "recitation".
+
 ---
 
 ## 11. Accessibility & the contrast contract
@@ -1498,9 +1590,16 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
 
 ## 13. RTL & Persian content
 
-- Persian (`fa`) is the **default locale** and the only RTL one shipped; English (`en`) is LTR. Both
-  are declared in `res/xml/locales_config.xml`. **A fresh install opens in Persian**
-  (`AppLanguage.DEFAULT`); `System` remains selectable but is not the initial value.
+- Three app locales ship (round 20, **D132**): Persian (`fa`, the **default**), English (`en`, LTR) and Arabic (`ar`,
+  RTL). All three are declared in `res/xml/locales_config.xml` and selected by `AppLanguage`;
+  **a fresh install opens in Persian** (`AppLanguage.DEFAULT`), and `System` remains selectable
+  but is not the initial value.
+- `values/` is Persian, so `values-ar` must be **complete**, not partial: a missing Arabic key
+  falls back to Persian, and a Persian sentence inside an Arabic screen is worse than no Arabic at
+  all. A parity check across the three files (413 keys each) is the guard.
+- **Digits follow the language, not the platform default**: `toPersianDigits()` (۰–۹) for Persian,
+  `toArabicDigits()` (٠–٩) for Arabic, plain digits otherwise. The two blocks are different
+  codepoints — sharing one table prints Persian shapes in an Arabic screen.
 - All layout uses `start`/`end`; `LocalLayoutDirection` decides the leading edge for bars, indents
   and icon mirroring. Directional icons are auto-mirrored.
 - Per-text detection (`isRtlText` in `core/TextFold.kt`) lets a user-supplied title opt into
