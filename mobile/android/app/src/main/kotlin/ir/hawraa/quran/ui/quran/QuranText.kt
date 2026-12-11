@@ -11,14 +11,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -45,6 +44,14 @@ import kotlin.math.min
 private const val WAQF_CLIP_PAD = 0.3f
 
 /**
+ * How far a silent letter's clip box extends past its advance, as a fraction of the font size.
+ * Just enough to include the ink at the joins of a cursive letter without reaching its neighbour:
+ * the mute is a clip over an *unsplit* layout, so its edges must not steal ink from a letter that
+ * is recited.
+ */
+private const val SILENT_CLIP_PAD = 0.06f
+
+/**
  * Renders the mushaf text with **independently colorable letters, diacritics and waqf signs**
  * (product invariant #7) with no custom shaping engine and no clipping tricks.
  *
@@ -59,8 +66,11 @@ private const val WAQF_CLIP_PAD = 0.3f
  * Three things are painted beyond the two base layers:
  *
  *  * [silentRanges] — letters written but not recited, drawn at lower weight so the orthography
- *    stays complete while the pronunciation is not misled (`SilentLetters`). A span, because a
- *    letter does have width.
+ *    stays complete while the pronunciation is not misled (`SilentLetters`). A clipped second
+ *    pass of the **same** layout, never a `SpanStyle`: a span ends the shaping run, and an Arabic
+ *    word shaped in two runs is a different word. In `ٱللَّهِ` the split turned the ligature's
+ *    medial lām into an initial one and moved it roughly a quarter em into the shadda, so the
+ *    mark layer's tashdid sat underneath the letter.
  *  * the **waqf signs** (`WaqfSigns`) — the sajavandi letters the mushaf prints above a word,
  *    in the ink of what they mean: halt ([waqfStop]), carry on ([waqfContinue]), or either
  *    ([waqfOpen]). They ride the face's dedicated waqf layer, which inks nothing else, so a pass
@@ -134,6 +144,7 @@ fun QuranText(
         )
     }
     val wordPad = with(density) { fontSize.toPx() * WAQF_CLIP_PAD }
+    val silentPad = with(density) { fontSize.toPx() * SILENT_CLIP_PAD }
     val waqfGap = with(density) { fontSize.toPx() * layers.waqfGapEm }
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -147,24 +158,20 @@ fun QuranText(
             Constraints()
         }
 
-        val letters = remember(text, letterStyle, widthPx, maxLines, silentRanges, silentColor) {
-            val annotated = buildAnnotatedString {
-                append(text)
-                for (range in silentRanges) {
-                    // Clamp: a range computed for a different string must never throw
-                    // inside a text pass.
-                    val start = range.first.coerceIn(0, text.length)
-                    val end = (range.last + 1).coerceIn(start, text.length)
-                    if (end > start) addStyle(SpanStyle(color = silentColor), start, end)
-                }
-            }
+        // One layout for the whole word. A SpanStyle for a silent letter would terminate the
+        // shaping run there: HarfBuzz would ligate "ٱل" and "لَّهُ" separately, so the letters
+        // layer and the unspanned marks layer would place the same shadda at different heights.
+        val letters = remember(text, letterStyle, widthPx, maxLines) {
             measurer.measure(
-                text = annotated,
+                text = text,
                 style = letterStyle,
                 maxLines = maxLines,
                 constraints = paragraph,
                 layoutDirection = LayoutDirection.Rtl,
             )
+        }
+        val silentClips = remember(letters, silentRanges, silentPad, verticalBleed) {
+            silentClips(letters, silentRanges, silentPad, verticalBleed.toFloat())
         }
         val marks = remember(text, markStyle, widthPx, maxLines) {
             measurer.measure(
@@ -210,28 +217,87 @@ fun QuranText(
 
         Canvas(modifier = Modifier.fillMaxWidth().height(heightDp)) {
             val origin = Offset(0f, verticalBleed.toFloat())
-            // Colours live in the styles, so nothing here overrides the muted spans.
-            drawText(textLayoutResult = marks, topLeft = origin)
-            drawText(textLayoutResult = letters, topLeft = origin)
-            if (waqf != null) {
-                // RTL: the word's trailing edge is to the left, so a negative x is "past the word".
-                translate(origin.x - waqfGap, origin.y) {
-                    // Declaration order is also painting order: OPEN, CONTINUE, STOP — so where a
-                    // word carries two meanings the stricter ink is the one left on top.
-                    for (hint in WaqfHint.entries) {
-                        if (hint !in waqfHints) continue
-                        val ink = waqfInk.getValue(hint)
-                        val clip = waqfClips[hint]
-                        if (clip == null) {
-                            drawText(textLayoutResult = waqf, color = ink)
-                        } else {
-                            clipPath(clip) { drawText(textLayoutResult = waqf, color = ink) }
+            // Every clip is built in the layout's own coordinates; translating once here keeps
+            // the marks, letters and waqf passes in the same space as their clip paths.
+            translate(origin.x, origin.y) {
+                drawText(textLayoutResult = marks)
+                val clips = silentClips
+                if (clips == null) {
+                    drawText(textLayoutResult = letters)
+                } else {
+                    clipPath(clips.recited) { drawText(textLayoutResult = letters) }
+                    clipPath(clips.silent) {
+                        drawText(textLayoutResult = letters, color = silentColor)
+                    }
+                }
+                if (waqf != null) {
+                    // RTL: the word's trailing edge is to the left, so a negative x is "past the word".
+                    translate(-waqfGap, 0f) {
+                        // Declaration order is also painting order: OPEN, CONTINUE, STOP — so where a
+                        // word carries two meanings the stricter ink is the one left on top.
+                        for (hint in WaqfHint.entries) {
+                            if (hint !in waqfHints) continue
+                            val ink = waqfInk.getValue(hint)
+                            val clip = waqfClips[hint]
+                            if (clip == null) {
+                                drawText(textLayoutResult = waqf, color = ink)
+                            } else {
+                                clipPath(clip) { drawText(textLayoutResult = waqf, color = ink) }
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+/** Complementary regions of one layout: ink to keep in the letter colour, ink to mute. */
+private data class SilentClips(val recited: Path, val silent: Path)
+
+/**
+ * Builds the two clip regions for [ranges] from [layout]'s own caret positions.
+ *
+ * The rectangles use the same line band and horizontal normalisation as [wordBox], so they stay
+ * correct for wrapped verses and for RTL. `recited` is the whole canvas with the silent boxes
+ * punched out (even-odd), which lets each pixel be painted exactly once: the full letter colour
+ * outside them and the translucent mute inside. No `SpanStyle` is involved, so every ink layer
+ * measures the same, unsplit shaping run.
+ *
+ * Returns null when there is nothing to mute — the common case, and then no clipping at all.
+ */
+private fun silentClips(
+    layout: TextLayoutResult,
+    ranges: List<IntRange>,
+    pad: Float,
+    bleed: Float,
+): SilentClips? {
+    if (ranges.isEmpty()) return null
+    val length = layout.layoutInput.text.length
+    val silent = Path()
+    val recited = Path().apply { addRect(Rect(0f, 0f, layout.size.width.toFloat(), layout.size.height.toFloat())) }
+    var added = false
+    for (range in ranges) {
+        val start = range.first.coerceIn(0, length)
+        val end = (range.last + 1).coerceIn(start, length)
+        if (end <= start) continue
+        val firstLine = layout.getLineForOffset(start)
+        val lastLine = layout.getLineForOffset(end - 1)
+        val from = layout.getHorizontalPosition(start, usePrimaryDirection = false)
+        val to = layout.getHorizontalPosition(end, usePrimaryDirection = false)
+        val box = Rect(
+            left = min(from, to) - pad,
+            top = layout.getLineTop(firstLine) - bleed,
+            right = max(from, to) + pad,
+            bottom = layout.getLineBottom(lastLine) + bleed,
+        )
+        silent.addRect(box)
+        recited.addRect(box)
+        added = true
+    }
+    if (!added) return null
+    recited.fillType = PathFillType.EvenOdd
+    return SilentClips(recited, silent)
 }
 
 /**

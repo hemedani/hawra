@@ -3,6 +3,8 @@ package ir.hawraa.quran
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Rect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +32,7 @@ import ir.hawraa.quran.ui.theme.HawraaTheme
 import ir.hawraa.quran.ui.theme.LocalQuranColors
 import java.io.File
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,15 +80,20 @@ class QuranInkScreenshotTest {
     private fun text(surah: Int, ayah: Int): String =
         content.pages.flatMap { it.verses }.first { it.surah == surah && it.ayah == ayah }.textUthmani
 
-    private fun capture(name: String) {
+    private fun capture(name: String): Bitmap {
         composeRule.waitForIdle()
         val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         val dir = File("build/screenshots").apply { mkdirs() }
         File(dir, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return bitmap
     }
 
     @Composable
-    private fun Verses(keys: List<Pair<Int, Int>> = VERSE_KEYS, size: Int = 30) {
+    private fun Verses(
+        keys: List<Pair<Int, Int>> = VERSE_KEYS,
+        size: Int = 30,
+        muteSilentLetters: Boolean = true,
+    ) {
         val quran = LocalQuranColors.current
         Column(Modifier.fillMaxSize().background(quran.page).padding(horizontal = 16.dp, vertical = 12.dp)) {
             for ((surah, ayah) in keys) {
@@ -95,6 +103,7 @@ class QuranInkScreenshotTest {
                     diacriticColor = quran.diacritic,
                     fontSize = size.sp,
                     lineHeight = quranLineHeight(size),
+                    muteSilentLetters = muteSilentLetters,
                 )
             }
         }
@@ -153,6 +162,58 @@ class QuranInkScreenshotTest {
                 capture("quran-ink-reported-${candidateFace.key}-${candidate.first}-${candidate.second}.png")
             }
         }
+    }
+
+    /**
+     * Muting a silent letter must not move its neighbours. A `SpanStyle` used to end the shaping
+     * run inside `ٱللَّهِ`: the lām jumped roughly a quarter em into the shadda while the marks
+     * layer still shaped the whole word. Compare the two renders' *ink silhouettes* — a faint
+     * muted letter and a full one both count as ink — over the verse's second line.
+     */
+    @Test
+    @Config(qualifiers = "fa-rIR-w411dp-h2000dp-xxhdpi")
+    fun muting_a_silent_letter_does_not_move_the_allah_shadda() {
+        val muted = mutableStateOf(true)
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.PERSIAN) {
+                HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                    CompositionLocalProvider(LocalQuranFace provides QuranFace.SCHEHERAZADE) {
+                        Verses(keys = listOf(2 to 262), size = 44, muteSilentLetters = muted.value)
+                    }
+                }
+            }
+        }
+        val captures = mutableMapOf<Boolean, Bitmap>()
+        for (on in listOf(true, false)) {
+            composeRule.runOnIdle { muted.value = on }
+            captures[on] = capture("quran-ink-silent-probe-${if (on) "muted" else "full"}.png")
+        }
+        assertSameInkGeometry(captures.getValue(true), captures.getValue(false))
+    }
+
+    private fun assertSameInkGeometry(muted: Bitmap, full: Bitmap) {
+        val crop = Rect(600, 300, 900, 500) // the line carrying سَبِيلِ ٱللَّهِ in 2:262
+        val background = full.getPixel(0, 0)
+        val bg = (Color.red(background) + Color.green(background) + Color.blue(background)) / 3f
+        fun mask(bitmap: Bitmap): BooleanArray {
+            val region = Bitmap.createBitmap(bitmap, crop.left, crop.top, crop.width(), crop.height())
+            val pixels = IntArray(region.width * region.height)
+            region.getPixels(pixels, 0, region.width, 0, 0, region.width, region.height)
+            val lightness = pixels.map {
+                (Color.red(it) + Color.green(it) + Color.blue(it)) / 3f
+            }
+            val darkest = lightness.minOrNull() ?: return BooleanArray(pixels.size)
+            // 12% of the letter/background contrast is faint enough to include a muted letter.
+            val threshold = bg - 0.12f * (bg - darkest)
+            return BooleanArray(pixels.size) { lightness[it] < threshold }
+        }
+        val a = mask(muted)
+        val b = mask(full)
+        val differing = a.indices.count { a[it] != b[it] }
+        assertTrue(
+            "muting moved glyphs: $differing of ${a.size} pixels differ in the Allah line",
+            differing * 100 < a.size,
+        )
     }
 
     @Test
