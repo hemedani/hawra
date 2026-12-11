@@ -70,6 +70,7 @@ class QuranInkScreenshotTest {
         val VERSE_KEYS = listOf(
             17 to 15, 2 to 2, 36 to 52, 8 to 72,
             51 to 6, 51 to 8, 51 to 15, 51 to 50,
+            2 to 24, 2 to 262,
         )
     }
 
@@ -128,6 +129,32 @@ class QuranInkScreenshotTest {
      * One verse at a time, large, so the smallest strokes on the page can actually be looked at:
      * this is the image to open when a sign's ink or its registration is in question.
      */
+    /** The two owner-reported verses, in every face — the waqf placement differs by face. */
+    @Test
+    @Config(qualifiers = "fa-rIR-w411dp-h2000dp-xxhdpi")
+    fun reported_verses_in_every_face() {
+        val face = mutableStateOf(QuranFace.SCHEHERAZADE)
+        val key = mutableStateOf(2 to 24)
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.PERSIAN) {
+                HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                    CompositionLocalProvider(LocalQuranFace provides face.value) {
+                        Verses(keys = listOf(key.value), size = 44)
+                    }
+                }
+            }
+        }
+        for (candidate in listOf(2 to 24, 2 to 262, 51 to 50)) {
+            for (candidateFace in QuranFace.entries) {
+                composeRule.runOnIdle {
+                    face.value = candidateFace
+                    key.value = candidate
+                }
+                capture("quran-ink-reported-${candidateFace.key}-${candidate.first}-${candidate.second}.png")
+            }
+        }
+    }
+
     @Test
     @Config(qualifiers = "fa-rIR-w411dp-h2000dp-xxhdpi")
     fun each_verse_alone() {

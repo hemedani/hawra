@@ -45,15 +45,6 @@ import kotlin.math.min
 private const val WAQF_CLIP_PAD = 0.3f
 
 /**
- * How far the waqf ink is nudged away from the word it follows, as a fraction of the font size.
- * A sajavandi sign is a zero-advance mark, so the font hangs it on the last letter; above a
- * dense word like `ٱللَّهِ` it lands on top of the shadda and the two inks read as one blob.
- * Moving **only the waqf layer** a fraction of an em toward the word's trailing edge leaves a
- * gap the eye can see without disturbing the letter/diacritic registration.
- */
-private const val WAQF_SIGN_GAP = 0.22f
-
-/**
  * Renders the mushaf text with **independently colorable letters, diacritics and waqf signs**
  * (product invariant #7) with no custom shaping engine and no clipping tricks.
  *
@@ -61,8 +52,9 @@ private const val WAQF_SIGN_GAP = 0.22f
  * drawn stacked. Because they share every shaping table and metric, the glyph runs are identical
  * and registration is exact; the mark layer carries [diacriticColor], the letter layer
  * [letterColor]. The spacing between a letter and its diacritics is therefore the font's own:
- * nothing repositions a vowel mark, so the page keeps the face's typography exactly. The waqf
- * layer alone is nudged a fraction of an em clear of its word ([WAQF_SIGN_GAP]).
+ * nothing repositions a vowel mark, so the page keeps the face's typography exactly. Where the
+ * face's signs are zero-advance marks, the waqf layer alone is nudged a fraction of an em clear
+ * of its word (`QuranInkLayers.waqfGapEm`); faces whose signs carry their own advance use zero.
  *
  * Three things are painted beyond the two base layers:
  *
@@ -142,7 +134,7 @@ fun QuranText(
         )
     }
     val wordPad = with(density) { fontSize.toPx() * WAQF_CLIP_PAD }
-    val waqfGap = with(density) { fontSize.toPx() * WAQF_SIGN_GAP }
+    val waqfGap = with(density) { fontSize.toPx() * layers.waqfGapEm }
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val widthPx = constraints.maxWidth

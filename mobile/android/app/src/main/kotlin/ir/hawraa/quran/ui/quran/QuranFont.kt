@@ -38,14 +38,24 @@ import ir.hawraa.quran.domain.settings.QuranFace
  *
  * «واضح» and «واضح ۲» are the two settings Ketab Mobien offers. They use the same Vazeh outline;
  * the builder prunes `jalt`, `dlig` and `kern` from the second before splitting it, matching that
- * setting's `font-feature-settings`. Everything else — text, ink colours, waqf hints, spacing —
- * is identical, and each variant still has all three registered layers.
+ * setting's `font-feature-settings`. Everything else — text, ink colours, waqf hints — is
+ * identical, and each variant still has all three registered layers. Unlike the OFL faces,
+ * Vazeh's sajavandi signs have their own advance, so [waqfGapEm] is zero: nudging them would
+ * drift them off the word.
  */
 class QuranInkLayers(
     val letters: FontFamily,
     val marks: FontFamily,
     val waqf: FontFamily,
+    /**
+     * How far the waqf pass is nudged past its word, in em. The default compensates for faces
+     * whose sajavandi signs are zero-advance marks hung on the last letter; Vazeh's signs are
+     * *spacing* marks with their own advance, so it must stay at zero or they drift off the word.
+     */
+    val waqfGapEm: Float = DEFAULT_WAQF_GAP_EM,
 )
+
+const val DEFAULT_WAQF_GAP_EM = 0.22f
 
 private val Scheherazade = QuranInkLayers(
     letters = FontFamily(Font(resId = R.font.quran_scheherazade_letters, weight = FontWeight.Normal)),
@@ -75,12 +85,14 @@ private val Vazeh = QuranInkLayers(
     letters = FontFamily(Font(resId = R.font.quran_vazeh_letters, weight = FontWeight.Normal)),
     marks = FontFamily(Font(resId = R.font.quran_vazeh_marks, weight = FontWeight.Normal)),
     waqf = FontFamily(Font(resId = R.font.quran_vazeh_waqf, weight = FontWeight.Normal)),
+    waqfGapEm = 0f,
 )
 
 private val Vazeh2 = QuranInkLayers(
     letters = FontFamily(Font(resId = R.font.quran_vazeh2_letters, weight = FontWeight.Normal)),
     marks = FontFamily(Font(resId = R.font.quran_vazeh2_marks, weight = FontWeight.Normal)),
     waqf = FontFamily(Font(resId = R.font.quran_vazeh2_waqf, weight = FontWeight.Normal)),
+    waqfGapEm = 0f,
 )
 
 /** The three ink layers of [this] face. */
