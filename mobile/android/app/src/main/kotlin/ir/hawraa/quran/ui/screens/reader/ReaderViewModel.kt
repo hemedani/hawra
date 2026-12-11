@@ -213,7 +213,7 @@ data class ReaderUiState(
     val selectedReciterKey: String? = null,
     /**
      * The arranged page (plan 03 D36): the display projection of the active layout preset.
-     * Empty means the default arrangement — verse + first translation, `showTranslation`-gated.
+     * Empty means the default arrangement — verse + the default/first translation.
      */
     val layoutLayers: List<PageLayer> = emptyList(),
     /** The preset arranging the page (null = default). Its id is what play starts from. */
@@ -372,6 +372,8 @@ class ReaderViewModel @Inject constructor(
     private var layoutPresetIdRaw: String? = null
     private var contentLayers: List<ContentLayer> = emptyList()
     private var guyaAudioKeys: Set<String> = emptySet()
+    /** The reader's chosen translation for the plain (unarranged) page. */
+    private var defaultTranslationKey: String? = null
 
     /** The preset run currently loaded, if any. Plain recitation when null. */
     private var activePreset: Preset? = null
@@ -480,6 +482,8 @@ class ReaderViewModel @Inject constructor(
         }
         viewModelScope.launch {
             settingsRepository.readingSettings.collect { settings ->
+                defaultTranslationKey = settings.defaultTranslationKey
+                refreshLayout()
                 _state.update { it.copy(settings = settings) }
             }
         }
@@ -638,7 +642,11 @@ class ReaderViewModel @Inject constructor(
      */
     private fun refreshLayout() {
         val preset = layoutPresetIdRaw?.let { id -> allPresets.firstOrNull { it.clientId == id } }
-        val firstTranslation = contentLayers.firstOrNull { it.kind == ir.hawraa.quran.domain.quran.LayerKind.TRANSLATION }
+        val translations = contentLayers.filter {
+            it.kind == ir.hawraa.quran.domain.quran.LayerKind.TRANSLATION
+        }
+        val firstTranslation = translations.firstOrNull { it.key == defaultTranslationKey }
+            ?: translations.firstOrNull()
         _state.update {
             it.copy(
                 layoutPresetId = preset?.clientId,

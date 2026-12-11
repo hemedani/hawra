@@ -51,7 +51,6 @@
 
     <string name="settings_reading">Reading</string>
     <string name="settings_font_size">Text size</string>
-    <string name="settings_show_translation">Show translation</string>
     <string name="settings_letter_color">Letter color</string>
     <string name="settings_diacritic_color">Diacritic color</string>
     <string name="settings_recitation">Recitation</string>
@@ -98,6 +97,7 @@
     <string name="language_system">System</string>
     <string name="language_persian">Persian</string>
     <string name="language_english">English</string>
+    <string name="language_arabic">Arabic</string>
 
     <string name="home_continue">Continue reading</string>
     <string name="home_page">Page %1$s</string>
@@ -475,4 +475,19 @@
 
     <string name="history_enhancer_bass">bass</string>
     <string name="history_enhancer_treble">treble</string>
+
+    <!-- Settings redesign -->
+    <string name="settings_guide">Guide</string>
+    <string name="settings_guide_hint">Quranic symbols, recitation, memorisation and tajweed</string>
+    <string name="settings_appearance_language">Appearance &amp; language</string>
+    <string name="settings_defaults">Defaults</string>
+    <string name="settings_add_preset">Add a new preset</string>
+    <string name="settings_manage_presets">Manage all presets</string>
+    <string name="settings_manage_presets_hint">Review, edit and choose a default</string>
+    <string name="settings_presets_empty">No presets yet.</string>
+    <string name="settings_preset_no_description">No description</string>
+    <string name="settings_default_translation">Default translation</string>
+    <string name="settings_default_translation_hint">Used when the page preset does not arrange a translation.</string>
+    <string name="settings_translation_automatic">Automatic</string>
+    <string name="selected">Selected</string>
 </resources>

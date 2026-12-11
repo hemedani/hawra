@@ -181,25 +181,55 @@ class PresetEditorViewModel @Inject constructor(
             packCatalogue = packs.catalogue()
             loadContent(recitationRepository, mediaCatalogue)
         }
-        if (clientId == null) {
-            _state.update { it.copy(loading = false) }
-        } else {
-            viewModelScope.launch {
-                val preset = repository.preset(clientId)
+        open(clientId)
+    }
+
+    /**
+     * (Re)points this editor at a preset without creating a second view model.
+     *
+     * The Settings preset sheet morphs between its list and its editor in one surface, so the
+     * editor has to be reusable: `null` starts a fresh pattern, an id loads that pattern. Keeping
+     * the already-loaded choice lists means switching rows does not refetch the whole catalogue.
+     */
+    fun open(id: String?) {
+        viewModelScope.launch {
+            if (id == null) {
                 _state.update { current ->
-                    if (preset == null) {
-                        current.copy(loading = false, isNew = true)
-                    } else {
-                        current.copy(
-                            name = preset.name,
-                            description = preset.description.orEmpty(),
-                            mode = preset.mode,
-                            steps = preset.steps,
-                            reciterKey = preset.reciterKey,
-                            isNew = false,
-                            loading = false,
-                        )
-                    }
+                    current.copy(
+                        name = "",
+                        description = "",
+                        mode = PresetMode.AUTOMATIC,
+                        steps = emptyList(),
+                        reciterKey = null,
+                        isNew = true,
+                        loading = false,
+                        saving = false,
+                        finished = false,
+                        createdClientId = null,
+                        packFailed = false,
+                    )
+                }
+                return@launch
+            }
+            _state.update { it.copy(loading = true, isNew = false, finished = false) }
+            val preset = repository.preset(id)
+            _state.update { current ->
+                if (preset == null) {
+                    current.copy(loading = false, isNew = true, createdClientId = null)
+                } else {
+                    current.copy(
+                        name = preset.name,
+                        description = preset.description.orEmpty(),
+                        mode = preset.mode,
+                        steps = preset.steps,
+                        reciterKey = preset.reciterKey,
+                        isNew = false,
+                        loading = false,
+                        saving = false,
+                        finished = false,
+                        createdClientId = null,
+                        packFailed = false,
+                    )
                 }
             }
         }

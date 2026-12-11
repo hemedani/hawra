@@ -871,16 +871,14 @@ private fun VerseBlock(
     val reader = geometry.reader
     val verseSelected = selection.isSelected(verse.surah, verse.ayah, VerseLayer.VERSE)
     val focused = selection.isFocused(verse.surah, verse.ayah)
-    // Tapping the Arabic peeks at its translations even with translations switched off — a
-    // lookup, not a mode change: nothing is selected and the setting is untouched.
-    val showTranslations = settings.showTranslation || focused
-
     // The arranged layers that actually have text in the bundle: a layer the content lacks gets
     // neither a pane nor a rule — the run reports the miss, the page never shows an empty pane.
     val arranged = layoutLayers
         .filter { it.kind != PageLayerKind.VERSE }
         .mapNotNull { layer -> verse.layerText(layer.key)?.let { layer to it } }
-    val defaultTranslation = if (arranged.isEmpty() && showTranslations) {
+    // Only an unarranged fallback page shows a translation on its own: once a preset arranges
+    // layers, that arrangement is authoritative. There is no separate visibility switch.
+    val defaultTranslation = if (arranged.isEmpty()) {
         verse.translations.firstOrNull()
     } else {
         null

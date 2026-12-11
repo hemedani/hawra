@@ -7,11 +7,14 @@ package ir.hawraa.quran.domain.settings
  */
 data class ReadingSettings(
     val fontSizeSp: Int = DEFAULT_FONT_SIZE_SP,
+    /** Retired in the redesign: the preset's arrangement now decides which layers print. */
     val showTranslation: Boolean = true,
     val letterInk: LetterInk = LetterInk.INK,
     val diacriticInk: DiacriticInk = DiacriticInk.GOLD,
-    /** The mushaf typeface. Every face ships as two derived ink layers — see `ui/quran/QuranFont.kt`. */
+    /** The mushaf typeface. Every face ships as three derived ink layers — see `ui/quran/QuranFont.kt`. */
     val quranFace: QuranFace = QuranFace.DEFAULT,
+    /** Which bundled translation the plain (unarranged) page prints; null = the first bundled one. */
+    val defaultTranslationKey: String? = null,
 ) {
     companion object {
         const val MIN_FONT_SIZE_SP = 22

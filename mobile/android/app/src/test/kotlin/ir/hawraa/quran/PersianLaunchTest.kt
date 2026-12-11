@@ -110,7 +110,6 @@ class PersianLaunchTest {
                 onLanguage = {},
                 onThemeMode = {},
                 onFontSize = {},
-                onShowTranslation = {},
                 onLetterInk = {},
                 onDiacriticInk = {},
             )

@@ -24,9 +24,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ir.hawraa.quran.ui.components.NavWaveKind
 import ir.hawraa.quran.ui.screens.downloads.DownloadsScreen
+import ir.hawraa.quran.ui.screens.guide.GuideScreen
 import ir.hawraa.quran.ui.screens.history.HistoryScreen
 import ir.hawraa.quran.ui.screens.home.HomeScreen
-import ir.hawraa.quran.ui.screens.presets.PresetEditorScreen
 import ir.hawraa.quran.ui.screens.presets.PresetsScreen
 import ir.hawraa.quran.ui.screens.reader.ReaderScreen
 import ir.hawraa.quran.ui.screens.settings.SettingsScreen
@@ -61,11 +61,16 @@ object Routes {
     const val HISTORY = "history"
     const val SETTINGS = "settings"
 
+    /** Settings' guide: a local-language reference, opened from the top of Settings. */
+    const val GUIDE = "guide"
+
     /** Offline audio: catalogue, scope picker and the download queue. */
     const val DOWNLOADS = "downloads"
 
-    /** The preset list, and its editor with an optional `clientId` (absent = create). */
+    /** All presets: coverage, default, edit and delete, with create/edit in one sheet. */
     const val PRESETS = "presets"
+
+    /** Legacy editor route kept for restoring an old back stack; edits now open in a sheet. */
     const val PRESET_EDITOR = "presets/edit?clientId={clientId}"
 
     fun presetEditor(clientId: String? = null): String =
@@ -142,28 +147,17 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                 onBack = { navController.popBackStack() },
                 onDownloads = { navController.navigate(Routes.DOWNLOADS) },
                 onPresets = { navController.navigate(Routes.PRESETS) },
+                onGuide = { navController.navigate(Routes.GUIDE) },
             )
+        }
+        composable(Routes.PRESETS) {
+            PresetsScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.GUIDE) {
+            GuideScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.DOWNLOADS) {
             DownloadsScreen(onBack = { navController.popBackStack() })
-        }
-        composable(Routes.PRESETS) {
-            PresetsScreen(
-                onBack = { navController.popBackStack() },
-                onNew = { navController.navigate(Routes.presetEditor()) },
-                onEdit = { clientId -> navController.navigate(Routes.presetEditor(clientId)) },
-            )
-        }
-        composable(
-            route = Routes.PRESET_EDITOR,
-            arguments = listOf(
-                navArgument("clientId") {
-                    type = NavType.StringType
-                    defaultValue = ""
-                },
-            ),
-        ) {
-            PresetEditorScreen(onBack = { navController.popBackStack() })
         }
     }
 }

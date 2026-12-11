@@ -57,7 +57,6 @@
 
     <string name="settings_reading">خواندن</string>
     <string name="settings_font_size">اندازهٔ متن</string>
-    <string name="settings_show_translation">نمایش ترجمه</string>
     <string name="settings_letter_color">رنگ حروف</string>
     <string name="settings_diacritic_color">رنگ اعراب</string>
     <string name="settings_recitation">تلاوت</string>
@@ -105,6 +104,7 @@
     <string name="language_system">همان دستگاه</string>
     <string name="language_persian">فارسی</string>
     <string name="language_english">انگلیسی</string>
+    <string name="language_arabic">عربی</string>
 
     <string name="home_continue">ادامه خواندن</string>
     <string name="home_page">صفحه %1$s</string>
@@ -483,4 +483,19 @@
 
     <string name="history_enhancer_bass">باس</string>
     <string name="history_enhancer_treble">زیر</string>
+
+    <!-- Settings redesign -->
+    <string name="settings_guide">راهنما</string>
+    <string name="settings_guide_hint">علائم قرآن، تلاوت، حفظ و تجوید</string>
+    <string name="settings_appearance_language">ظاهر و زبان</string>
+    <string name="settings_defaults">پیش‌فرض‌ها</string>
+    <string name="settings_add_preset">افزودن الگوی تازه</string>
+    <string name="settings_manage_presets">مدیریت همهٔ الگوها</string>
+    <string name="settings_manage_presets_hint">دیدن، ویرایش و پیش‌فرض کردن</string>
+    <string name="settings_presets_empty">هنوز الگویی نساخته‌اید.</string>
+    <string name="settings_preset_no_description">بدون توضیح</string>
+    <string name="settings_default_translation">ترجمهٔ پیشفرض</string>
+    <string name="settings_default_translation_hint">وقتی الگوی صفحه ترجمهای مشخص نکند، از این ترجمه استفاده میشود.</string>
+    <string name="settings_translation_automatic">خودکار</string>
+    <string name="selected">انتخاب شده</string>
 </resources>

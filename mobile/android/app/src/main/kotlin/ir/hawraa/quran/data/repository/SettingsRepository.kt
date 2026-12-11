@@ -50,6 +50,7 @@ class SettingsRepository @Inject constructor(
     private val letterInkKey = stringPreferencesKey("reader_letter_ink")
     private val diacriticInkKey = stringPreferencesKey("reader_diacritic_ink")
     private val quranFaceKey = stringPreferencesKey("reader_quran_face")
+    private val defaultTranslationKey = stringPreferencesKey("reader_default_translation")
     private val appLanguageKey = stringPreferencesKey("app_language")
     private val reciterKey = stringPreferencesKey("reciter_key")
     private val playbackSpeedKey = floatPreferencesKey("playback_speed")
@@ -108,10 +109,13 @@ class SettingsRepository @Inject constructor(
         ReadingSettings(
             fontSizeSp = (prefs[fontSizeKey] ?: ReadingSettings.DEFAULT_FONT_SIZE_SP)
                 .coerceIn(ReadingSettings.MIN_FONT_SIZE_SP, ReadingSettings.MAX_FONT_SIZE_SP),
-            showTranslation = prefs[showTranslationKey] ?: true,
+            // Retired: the preset's arrangement decides which layers print. Kept true so a
+            // stored `false` from an older build can no longer hide the default translation.
+            showTranslation = true,
             letterInk = LetterInk.fromKey(prefs[letterInkKey]),
             diacriticInk = DiacriticInk.fromKey(prefs[diacriticInkKey]),
             quranFace = QuranFace.fromKey(prefs[quranFaceKey]),
+            defaultTranslationKey = prefs[defaultTranslationKey]?.takeIf { it.isNotBlank() },
         )
     }
 
@@ -138,6 +142,14 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setQuranFace(face: QuranFace) {
         dataStore.edit { prefs -> prefs[quranFaceKey] = face.key }
+    }
+
+    /** `null` clears the choice so the first bundled translation applies again. */
+    suspend fun setDefaultTranslation(key: String?) {
+        dataStore.edit { prefs ->
+            if (key == null) prefs.remove(defaultTranslationKey)
+            else prefs[defaultTranslationKey] = key
+        }
     }
 
     val recitationSettings: Flow<RecitationSettings> = dataStore.data.map { prefs ->

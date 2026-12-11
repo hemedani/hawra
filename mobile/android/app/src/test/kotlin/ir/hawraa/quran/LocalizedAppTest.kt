@@ -64,6 +64,19 @@ class LocalizedAppTest {
     }
 
     /**
+     * Arabic is a first-class choice, not a fallback: `values/` is Persian, so this only reads
+     * Arabic if `values-ar` actually covers the key. It also pins RTL, which Arabic shares with
+     * Persian but which must not be inferred from "not English".
+     */
+    @Test
+    fun arabic_override_translates_and_stays_rtl() {
+        composeRule.setContent { LocalizedApp(AppLanguage.ARABIC) { Sample() } }
+        composeRule.onNodeWithText("السجل").assertIsDisplayed()
+        composeRule.onNodeWithText("الجزء 1").assertIsDisplayed()
+        composeRule.onNodeWithText("direction:Rtl").assertIsDisplayed()
+    }
+
+    /**
      * The same recomposition the app performs when the reader picks a language in
      * Settings: the provided locale changes and the tree must re-resolve, not restart.
      */
@@ -83,9 +96,11 @@ class LocalizedAppTest {
     fun language_choice_maps_to_the_expected_direction() {
         assert(LayoutDirection.Rtl.name == "Rtl")
         assert(AppLanguage.PERSIAN.isRtl == true)
+        assert(AppLanguage.ARABIC.isRtl == true)
         assert(AppLanguage.ENGLISH.isRtl == false)
         assert(AppLanguage.SYSTEM.isRtl == null)
         assert(AppLanguage.fromKey("fa") == AppLanguage.PERSIAN)
+        assert(AppLanguage.fromKey("ar") == AppLanguage.ARABIC)
         assert(AppLanguage.fromKey("nonsense") == AppLanguage.DEFAULT)
     }
 }

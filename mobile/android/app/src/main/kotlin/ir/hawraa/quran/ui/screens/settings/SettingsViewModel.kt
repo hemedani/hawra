@@ -68,6 +68,11 @@ class SettingsViewModel @Inject constructor(
     private val _previewText = MutableStateFlow("")
     val previewText: StateFlow<String> = _previewText.asStateFlow()
 
+    /** Bundled translations, in the order the mushaf registers them. */
+    private val _translations = MutableStateFlow<List<ir.hawraa.quran.domain.quran.ContentLayer>>(emptyList())
+    val translations: StateFlow<List<ir.hawraa.quran.domain.quran.ContentLayer>> =
+        _translations.asStateFlow()
+
     val recitation: StateFlow<RecitationSettings> = settingsRepository.recitationSettings.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
@@ -81,6 +86,9 @@ class SettingsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val content = contentRepository.content()
+            _translations.value = content.layers.filter {
+                it.kind == ir.hawraa.quran.domain.quran.LayerKind.TRANSLATION
+            }
             _previewText.value = content.pages
                 .asSequence()
                 .flatMap { it.verses.asSequence() }
@@ -115,6 +123,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setFontSize(sp: Int) {
         viewModelScope.launch { settingsRepository.setFontSize(sp) }
+    }
+
+    fun setDefaultTranslation(key: String?) {
+        viewModelScope.launch { settingsRepository.setDefaultTranslation(key) }
     }
 
     fun setShowTranslation(show: Boolean) {

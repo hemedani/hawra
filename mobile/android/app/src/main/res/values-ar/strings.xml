@@ -1,0 +1,523 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Arabic UI copy.
+
+  Arabic is a first-class app language, not a fallback: `values/` is Persian, so every key has to
+  exist here or the screen would silently read Persian. Keys and placeholder order match
+  `values-en/strings.xml` exactly; only the words differ.
+
+  Transliteration note: the six bundled Quran faces keep their own names in Arabic script, and
+  recitation styles use the reader's own vocabulary (مرتل / مجوّد / ترتيل / تحقيق / حدر / تعليمي)
+  rather than the server's labelFa.
+-->
+<resources>
+    <string name="app_name">حوراء</string>
+    <string name="action_close">إغلاق</string>
+
+    <!-- Navigation / screens -->
+    <string name="home_title">الرئيسية</string>
+    <string name="home_overline">مساحة قراءتك</string>
+    <string name="home_subtitle">القرآن الكريم</string>
+    <string name="reader_title">قراءة</string>
+    <string name="history_title">السجل</string>
+    <string name="history_overline">كل قراءة محفوظة</string>
+    <string name="settings_title">الإعدادات</string>
+
+    <!-- Home -->
+    <string name="home_continue_reading">متابعة القراءة</string>
+    <string name="home_start_reading">ابدأ القراءة</string>
+
+    <!-- Reader -->
+    <string name="reader_loading">يجري تجهيز الصفحة…</string>
+    <string name="reader_error">تعذّر تحميل نص القرآن.</string>
+
+    <!-- Mushaf furniture -->
+    <string name="banner_surah">سورة %1$s</string>
+    <string name="banner_juz">الجزء %1$s</string>
+
+    <!-- Selection action box -->
+    <string name="selection_play_ayah">تشغيل الآية %1$s</string>
+
+    <!-- Dock -->
+    <string name="dock_origin_backup_noor">%1$s · قرآن نور</string>
+    <string name="dock_origin_backup_mobin">%1$s · كتاب مبين</string>
+    <string name="dock_origin_backup_other">%1$s · مصدر احتياطي</string>
+    <string name="dock_now_playing">الآية %1$s · %2$s</string>
+    <string name="dock_juz_title">الجزء %1$s</string>
+    <string name="dock_juz_subtitle">جزءٌ بعد جزء · %1$s</string>
+    <string name="dock_play_until">التشغيل حتى</string>
+    <string name="dock_play_until_title">التشغيل حتى</string>
+    <string name="dock_play_until_subtitle">تتوقف التلاوة عند نهاية هذا القسم</string>
+    <string name="dock_play_until_page">نهاية الصفحة</string>
+    <string name="dock_play_until_surah">نهاية السورة</string>
+    <string name="dock_play_until_rub">نهاية الربع</string>
+    <string name="dock_play_until_hizb">نهاية الحزب</string>
+    <string name="dock_play_until_juz">نهاية الجزء</string>
+    <string name="dock_change_preset">تغيير نمط التلاوة</string>
+    <string name="dock_preset_title">نمط التلاوة</string>
+    <string name="dock_close">إغلاق وإيقاف</string>
+
+    <!-- Settings -->
+    <string name="settings_theme">المظهر</string>
+    <string name="settings_theme_light">فاتح</string>
+    <string name="settings_theme_dark">داكن</string>
+    <string name="settings_theme_system">بحسب الجهاز</string>
+    <string name="settings_language">اللغة</string>
+
+    <string name="settings_reading">القراءة</string>
+    <string name="settings_font_size">حجم النص</string>
+    <string name="settings_letter_color">لون الحروف</string>
+    <string name="settings_diacritic_color">لون الحركات</string>
+    <string name="settings_recitation">التلاوة</string>
+
+    <string name="ink_ink">أسود</string>
+    <string name="ink_green">أخضر</string>
+    <string name="ink_navy">كحلي</string>
+
+    <string name="mark_gold">ذهبي</string>
+    <string name="mark_green">أخضر</string>
+    <string name="mark_grey">رمادي</string>
+    <string name="mark_burgundy">عنابي</string>
+
+    <string name="settings_quran_face">خط المصحف</string>
+    <string name="face_scheherazade">شهرزاد</string>
+    <string name="face_noto">نسخ</string>
+    <string name="face_lateef">لطيف</string>
+    <string name="face_harmattan">هرمتان</string>
+    <string name="face_vazeh">واضح</string>
+    <string name="face_vazeh2">واضح ٢</string>
+
+    <string name="waqf_hint_stop">وقف</string>
+    <string name="waqf_hint_continue">وصل</string>
+    <string name="waqf_hint_open">الوجهان جائزان</string>
+    <string name="waqf_hint_prohibited">وقف ممنوع</string>
+
+    <!-- General -->
+    <string name="back">رجوع</string>
+    <string name="loading">يجري التحميل…</string>
+    <string name="history_empty">لا يوجد سجل قراءة بعد</string>
+
+    <!-- History -->
+    <string name="history_total_time">وقت القراءة</string>
+    <string name="history_pages">الصفحات</string>
+    <string name="history_streak">أيام متتابعة</string>
+    <string name="history_today">اليوم</string>
+    <string name="history_yesterday">أمس</string>
+    <string name="history_completed">مكتمل</string>
+    <string name="history_interrupted">غير مكتمل</string>
+    <string name="history_ayah_span">الآية %1$s</string>
+    <string name="history_duration_seconds">%1$s ثانية</string>
+    <string name="history_duration_minutes">%1$s دقيقة</string>
+    <string name="history_duration_hours">%1$s ساعة و%2$s دقيقة</string>
+
+    <string name="language_system">لغة الجهاز</string>
+    <string name="language_persian">الفارسية</string>
+    <string name="language_english">الإنجليزية</string>
+    <string name="language_arabic">العربية</string>
+
+    <string name="home_continue">متابعة القراءة</string>
+    <string name="home_page">الصفحة %1$s</string>
+    <string name="home_today">اليوم</string>
+    <string name="home_nothing_yet">لم تقرأ شيئًا بعد</string>
+    <string name="home_resume_hint">من حيث توقفت</string>
+
+    <!-- Landing -->
+    <string name="home_goal">%1$s من %2$s دقيقة</string>
+    <string name="home_streak_days">%1$s يومًا متتابعًا</string>
+    <string name="home_open">فتح</string>
+    <string name="home_minutes">%1$s دقيقة</string>
+    <string name="home_goal_met">تم إنجاز هدف اليوم</string>
+    <string
+        name="settings_credits"
+    >علامة الآية: «Rub el Hizb» من Delapouite، game-icons.net، CC BY 3.0</string>
+
+    <!-- Recitation -->
+    <string name="recitation_play">تشغيل التلاوة</string>
+    <string name="recitation_pause">إيقاف التلاوة مؤقتًا</string>
+    <string name="recitation_previous_ayah">الآية السابقة</string>
+    <string name="recitation_next_ayah">الآية التالية</string>
+    <string name="recitation_speed">سرعة التشغيل</string>
+    <string name="recitation_repeat">تكرار الآية</string>
+    <string name="recitation_failed">تعذّر التشغيل — اضغط للتكرار</string>
+    <string name="recitation_reciter">القارئ</string>
+    <string
+        name="recitation_credit"
+    >تُبثّ التلاوات من شبكة AlQuran Cloud آيةً بآية</string>
+    <!-- Full-screen player -->
+    <string name="player_close">إغلاق المشغّل</string>
+    <string name="player_now_playing">قيد التشغيل</string>
+    <string name="player_download_page">تنزيل هذه الصفحة</string>
+    <string name="player_downloading">يجري التنزيل…</string>
+    <string name="player_reciters">تغيير القارئ</string>
+    <string name="player_back_30">رجوع ٣٠ ثانية</string>
+    <string name="player_forward_30">تقدّم ٣٠ ثانية</string>
+    <string name="player_connecting">يجري الاتصال…</string>
+    <string name="player_connecting_long">ما زال الاتصال جاريًا…</string>
+    <string name="player_failed">فشل التشغيل</string>
+    <string name="player_stop_waiting">إيقاف الانتظار</string>
+    <string name="player_scrubber">شريط تقدّم التشغيل</string>
+    <string name="player_volume">الصوت</string>
+    <string name="player_ambient">الصوت المحيط</string>
+    <string name="audio_off">مُغلق</string>
+    <string name="tone_room">غرفة</string>
+    <string name="tone_rain">مطر</string>
+    <string name="tone_forest">غابة</string>
+    <string name="tone_river">نهر</string>
+    <string name="tone_wind">ريح</string>
+    <string name="tone_ocean">بحر</string>
+    <string name="tone_birds">طيور</string>
+    <string name="tone_hint_room">همسٌ خفيف لا تخلو منه غرفة هادئة.</string>
+    <string name="tone_hint_rain">مطرٌ ينزل على الأوراق.</string>
+    <string name="tone_hint_forest">غابةٌ نفضية، والطيور تتحرك فيها.</string>
+    <string name="tone_hint_river">ماءٌ يجري سريعًا على الحجارة.</string>
+    <string name="tone_hint_ocean">أمواجٌ تنكسر على الشاطئ ثم تنسحب.</string>
+    <string name="tone_hint_wind">ريحٌ ثابتة، لا حدّة فيها.</string>
+    <string name="tone_hint_birds">سجعٌ عند الفجر، طيورٌ كثيرة معًا.</string>
+    <string name="player_tone_title">الصوت المحيط</string>
+    <string name="player_tone_body">طبقة صوتية متصلة تحت التلاوة؛ لا تتوقف عند الإيقاف المؤقت أو التحميل.</string>
+    <string name="player_tone_level">المستوى</string>
+    <string name="player_tone_credits">التسجيلات: %1$s</string>
+    <string name="player_translation_name">اسم الترجمة</string>
+    <string name="player_zen_enter">وضع السكينة</string>
+    <string name="player_zen_exit">الخروج من وضع السكينة</string>
+    <string name="player_page_end">نهاية الصفحة %1$s</string>
+    <string name="player_enhancer_title">تحسين الصوت</string>
+    <string name="player_enhancer_short">تحسين</string>
+    <string name="player_enhancer_enabled">تحسين الصوت</string>
+    <string name="player_enhancer_body">تقوية الجهارة وضبط الجهير والحادّ</string>
+    <string name="player_enhancer_boost">تقوية الجهارة</string>
+    <string name="player_enhancer_bass">جهير</string>
+    <string name="player_enhancer_treble">حادّ</string>
+    <string name="player_enhancer_reset">إعادة الضبط</string>
+    <string name="player_enhancer_hint">متاح على هذا الجهاز.</string>
+    <string name="player_enhancer_unavailable">هذا الجهاز لا يدعم تأثير الصوت؛ يستمر التشغيل دون تغيير.</string>
+    <!-- Presets -->
+    <string name="preset_section">نمط التلاوة</string>
+    <string name="preset_plain">تلاوة بسيطة</string>
+    <string name="preset_empty">لم يُنشأ أي نمط بعد</string>
+    <string name="preset_step_ayah">آية</string>
+    <string name="preset_step_translation">ترجمة</string>
+    <string name="preset_step_tafsir">تفسير</string>
+    <string name="preset_step_silence">سكوت</string>
+    <string name="preset_missing_text">يحتاج هذا النمط إلى نصٍّ غير مرفق بالتطبيق: %1$s</string>
+
+    <!-- Downloads -->
+    <string name="settings_downloads">تنزيل التلاوات</string>
+    <string name="settings_downloads_hint">حفظ التلاوة للاستماع دون اتصال، آيةً بآية</string>
+    <string name="downloads_title">التنزيلات</string>
+    <string name="downloads_overline">مكتبة الصوت</string>
+
+    <string name="downloads_tab_library">المكتبة</string>
+    <string name="downloads_tab_voices">القرّاء</string>
+    <string name="downloads_tab_media">المنطوق</string>
+    <string name="downloads_media_translation">ترجمة منطوقة</string>
+    <string name="downloads_media_tafsir">تفسير منطوق</string>
+    <string
+        name="downloads_media_tafsir_hint"
+    >لا يتوفر بعد تفسيرٌ منطوق آيةً بآية؛ يظهر هذا القسم بعد إضافة نسخة معتمدة.</string>
+    <string name="downloads_media_empty">لا توجد نسخة منطوقة للتنزيل.</string>
+    <string name="downloads_media_written">نصوص مكتوبة</string>
+    <string name="downloads_pack_kind_translation">ترجمة</string>
+    <string name="downloads_pack_kind_tafsir">تفسير</string>
+    <string name="downloads_pack_install">تثبيت</string>
+    <string name="downloads_pack_remove">إزالة</string>
+    <string name="downloads_pack_busy">يجري التثبيت…</string>
+    <string name="downloads_pack_removing">يجري الحذف…</string>
+    <string name="downloads_pack_verses">%1$s آية</string>
+    <string name="downloads_pack_license">الترخيص: %1$s</string>
+    <string name="downloads_search_hint">البحث عن قارئ</string>
+    <string name="downloads_region_all">الكل</string>
+    <string name="downloads_no_match">لا يوجد قارئ بهذا الاسم.</string>
+    <plurals name="downloads_voices_count">
+        <item quantity="zero">لا يوجد قرّاء</item>
+        <item quantity="one">قارئ واحد</item>
+        <item quantity="two">قارئان</item>
+        <item quantity="few">%1$s قرّاء</item>
+        <item quantity="many">%1$s قارئًا</item>
+        <item quantity="other">%1$s قارئ</item>
+    </plurals>
+    <plurals name="downloads_styles_count">
+        <item quantity="zero">لا توجد نسخ</item>
+        <item quantity="one">نسخة واحدة</item>
+        <item quantity="two">نسختان</item>
+        <item quantity="few">%1$s نسخ</item>
+        <item quantity="many">%1$s نسخة</item>
+        <item quantity="other">%1$s نسخة</item>
+    </plurals>
+    <string name="downloads_held">%1$s آية على الجهاز · %2$s</string>
+
+    <!-- Storage -->
+    <string name="downloads_storage">المساحة المستخدمة</string>
+    <string name="downloads_free">المساحة المتاحة</string>
+    <string name="downloads_pending">%1$s ملف في الانتظار</string>
+
+    <!-- The voice sheet -->
+    <plurals name="downloads_sheet_subtitle">
+        <item quantity="zero">لا توجد نسخ</item>
+        <item quantity="one">نسخة واحدة</item>
+        <item quantity="two">نسختان</item>
+        <item quantity="few">%1$s نسخ</item>
+        <item quantity="many">%1$s نسخة</item>
+        <item quantity="other">%1$s نسخة</item>
+    </plurals>
+    <string name="downloads_edition">النسخة</string>
+    <string name="downloads_scope">النطاق</string>
+    <string name="downloads_verse_by_verse">آيةً بآية</string>
+    <string name="downloads_kbps">%1$s كيلوبت</string>
+    <string name="downloads_unit_all">القرآن كاملًا</string>
+    <string name="downloads_unit_surah">سورة</string>
+    <string name="downloads_unit_juz">جزء</string>
+    <string name="downloads_unit_hizb">حزب</string>
+    <string name="downloads_unit_page">صفحة</string>
+    <string
+        name="downloads_pages_unavailable"
+    >لم يُحمَّل نص المصحف؛ اختر النطاق بالسورة أو الجزء.</string>
+    <string name="downloads_span_one">%1$s %2$s</string>
+    <string name="downloads_span_from_to">%1$s %2$s إلى %3$s</string>
+    <string name="downloads_span_clear">مسح</string>
+    <string name="downloads_span_already">%1$s آية موجودة أصلًا على هذا الجهاز</string>
+    <string name="downloads_ayah_count">%1$s آية</string>
+    <string name="downloads_action">تنزيل · نحو %1$s</string>
+    <string name="downloads_action_done">تم التنزيل · لا حاجة إلى تنزيله ثانية</string>
+
+    <!-- Library -->
+    <string name="downloads_saved">على هذا الجهاز</string>
+    <string name="downloads_empty">لم يُنزَّل شيء بعد.</string>
+    <string
+        name="downloads_empty_hint"
+    >افتح قسم القرّاء، واختر نطاقًا، ونزّله للاستماع دون اتصال.</string>
+    <string name="downloads_empty_cta">عرض القرّاء</string>
+    <string name="downloads_complete">مكتمل</string>
+    <string name="downloads_delete_all">حذف الكل</string>
+    <string name="downloads_progress">%1$s من %2$s</string>
+    <string name="downloads_failed_count">%1$s فشل</string>
+    <string name="downloads_retry">إعادة المحاولة</string>
+    <string name="downloads_delete">حذف</string>
+
+    <!-- Scope labels for batches already on disk -->
+    <string name="downloads_range_label">%1$s:%2$s إلى %3$s:%4$s</string>
+    <string name="downloads_surah_label">سورة %1$s</string>
+    <string name="downloads_juz_label">الجزء %1$s</string>
+    <string name="downloads_ayah_label">الآية %1$s:%2$s</string>
+
+    <string
+        name="downloads_catalogue_unavailable"
+    >فهرس القرّاء غير متاح. تحقّق من الاتصال.</string>
+    <string name="downloads_notice_queued">%1$s ملف في قائمة التنزيل · %2$s محفوظة سابقًا</string>
+    <string name="downloads_notice_failed">فشل التنزيل. تحقّق من الاتصال وأعد المحاولة.</string>
+    <string name="size_kb">كيلوبايت</string>
+    <string name="size_mb">ميغابايت</string>
+    <string name="size_gb">غيغابايت</string>
+
+    <!-- Recitation styles: the reader's own names, not the server's labelFa. -->
+    <string name="style_murattal">مرتل</string>
+    <string name="style_mujawwad">مجوّد</string>
+    <string name="style_tartil">ترتيل</string>
+    <string name="style_tahqig">تحقيق</string>
+    <string name="style_tahdir">حدر</string>
+    <string name="style_muallim">تعليمي</string>
+
+    <!-- Preset list & editor -->
+    <string name="settings_presets">أنماط التلاوة</string>
+    <string name="settings_presets_hint">ترتيبك الخاص: آية، ترجمة، تكرار</string>
+    <string name="presets_title">أنماط التلاوة</string>
+    <string name="presets_new">نمط جديد</string>
+    <string name="presets_empty">لم تُنشئ أي نمط بعد. ابدأ بـ«نمط جديد».</string>
+    <string name="presets_default_badge">افتراضي</string>
+    <string name="presets_make_default">اجعله افتراضيًا</string>
+    <string name="presets_edit">تعديل</string>
+    <string name="presets_delete">حذف</string>
+    <string name="presets_no_coverage">لم يُقرأ شيء بهذا النمط بعد.</string>
+    <string name="presets_coverage_line">%1$s%% من القرآن · %2$s آية</string>
+    <string name="presets_parts">الأجزاء: %1$s</string>
+    <string name="presets_repeat">×%1$s</string>
+    <string name="editor_title_new">نمط جديد</string>
+    <string name="editor_title_edit">تعديل النمط</string>
+    <string name="editor_name">اسم النمط</string>
+    <string name="editor_hint">يُطبَّق هذا الترتيب على كل آية تقرؤها.</string>
+    <string name="editor_no_steps">لم تُضف أي خطوة بعد.</string>
+    <string name="editor_add_ayah">إضافة آية</string>
+    <string name="editor_add_translation">إضافة ترجمة</string>
+    <string name="editor_add_silence">إضافة سكوت</string>
+    <string name="editor_step_repeat">عدد التكرار</string>
+    <string name="editor_remove">إزالة</string>
+    <string name="editor_save">حفظ</string>
+
+    <!-- Sign-in gate -->
+    <string name="auth_title_signin">أهلًا بعودتك</string>
+    <string name="auth_title_register">إنشاء حساب</string>
+    <string name="auth_subtitle_signin">سجّل الدخول لترى سجل قراءتك.</string>
+    <string
+        name="auth_subtitle_register"
+    >الحساب يحفظ سجل قراءتك على الخادم، فيكون متاحًا على كل جهاز.</string>
+    <string name="auth_mode_signin">تسجيل الدخول</string>
+    <string name="auth_mode_register">إنشاء حساب</string>
+    <string name="auth_email">البريد الإلكتروني</string>
+    <string name="auth_email_placeholder">you@example.com</string>
+    <string name="auth_password">كلمة المرور</string>
+    <string name="auth_password_confirm">تأكيد كلمة المرور</string>
+    <string name="auth_show_password">إظهار كلمة المرور</string>
+    <string name="auth_hide_password">إخفاء كلمة المرور</string>
+    <string name="auth_display_name">الاسم (اختياري)</string>
+    <string name="auth_name_placeholder">اسمك</string>
+    <string name="auth_submit_signin">تسجيل الدخول</string>
+    <string name="auth_submit_register">إنشاء الحساب</string>
+    <string name="auth_error_email_invalid">يبدو البريد الإلكتروني غير صحيح.</string>
+    <string name="auth_error_password_short">يجب ألا تقل كلمة المرور عن %1$s محرفًا.</string>
+    <string name="auth_error_password_mismatch">كلمتا المرور غير متطابقتين.</string>
+    <string name="auth_error_credentials">البريد الإلكتروني أو كلمة المرور غير صحيحة.</string>
+    <string name="auth_error_duplicate">يوجد حساب آخر بهذا البريد الإلكتروني.</string>
+    <string name="auth_error_network">تعذّر الوصول إلى الخادم. تحقّق من الاتصال.</string>
+    <string name="auth_error_generic">لم يتم الأمر. أعد المحاولة.</string>
+    <string name="auth_offline_note">بعد تسجيل الدخول يعمل التطبيق دون اتصال أيضًا.</string>
+
+    <!-- Pejvak glass shell, motion, haptics, search & player additions -->
+    <string name="settings_appearance">المظهر والإحساس</string>
+    <string name="settings_motion">الحركة والانتقالات</string>
+    <string name="motion_system">الجهاز</string>
+    <string name="motion_full">كاملة</string>
+    <string name="motion_reduced">مخفّفة</string>
+    <string name="settings_haptics">الاهتزاز اللمسي</string>
+    <string name="search_placeholder">بحث…</string>
+    <string name="search_clear">مسح البحث</string>
+    <string name="search_action">بحث</string>
+    <string name="search_close">إغلاق البحث</string>
+    <string name="home_history_hint">جلسات القراءة والتتابع اليومي</string>
+    <string name="home_settings_hint">المظهر والخط واللغة والتلاوة</string>
+    <string name="player_minimize">تصغير المشغّل</string>
+    <string name="player_expand">فتح المشغّل</string>
+    <string name="player_preset_label">النمط</string>
+    <string name="reader_layout_action">تخطيط الصفحة</string>
+    <string name="reader_layout_title">تخطيط الصفحة</string>
+    <string name="reader_layout_subtitle">نمط واحد يرتّب الصفحة والتشغيل معًا.</string>
+    <string name="reader_layout_default">التخطيط الافتراضي</string>
+    <string name="reader_play_layer">تشغيل %1$s</string>
+    <string name="reader_pause_layer">إيقاف %1$s</string>
+    <string name="reader_pause_ayah">إيقاف الآية %1$s</string>
+
+    <!-- Quick move (round 5): the atlas sheet. -->
+    <string name="reader_move_action">الانتقال إلى موضع في المصحف</string>
+    <string name="reader_move_title">الانتقال إلى</string>
+    <string name="reader_move_search_placeholder">مثل ١١٥ أو النجم ١٢</string>
+    <string name="reader_move_search_clear">مسح البحث</string>
+    <string name="reader_move_hint">اكتب ما تعرفه: رقم صفحة، أو اسم سورة مع رقم آية، أو رقم جزء وحزب.</string>
+    <string name="reader_move_example_page">١١٥</string>
+    <string name="reader_move_example_verse">النجم ١٢</string>
+    <string name="reader_move_example_juz">الجزء ٥</string>
+    <string name="reader_move_ambiguous">كيف نقرأ %1$s؟</string>
+    <string name="reader_move_resolved">%1$s · الصفحة %2$s</string>
+    <string name="reader_move_page_only">الصفحة %1$s</string>
+    <string name="reader_move_verse_label">%1$s %2$s</string>
+    <string name="reader_move_not_found">لم يُعثر على شيء — اكتب اسم السورة كاملًا.</string>
+    <string name="reader_move_page_range">رقم الصفحة بين ١ و%1$s.</string>
+    <string name="reader_move_surah_range">رقم السورة بين ١ و%1$s.</string>
+    <string name="reader_move_juz_range">رقم الجزء بين ١ و%1$s.</string>
+    <string name="reader_move_hizb_range">رقم الحزب بين ١ و%1$s.</string>
+    <string name="reader_move_ayah_range">%1$s عدد آياتها %2$s فقط.</string>
+    <string name="reader_move_ayah_of">الآية %1$s من %2$s</string>
+    <string name="reader_move_surah">سورة</string>
+    <string name="reader_move_juz">جزء</string>
+    <string name="reader_move_hizb">حزب</string>
+    <string name="reader_move_page">صفحة</string>
+    <string name="reader_move_go">الانتقال إلى الصفحة %1$s</string>
+    <string name="editor_add_tafsir">إضافة تفسير</string>
+    <string name="editor_step_reciter">قارئ هذه الخطوة</string>
+    <string name="editor_step_audio">صوت هذا النص</string>
+    <string name="editor_audio_auto">تلقائي</string>
+    <string name="editor_pause_from_verse">سكوت بمقدار تلاوة الآية</string>
+    <string name="reader_page_juz_hizb">الصفحة %1$s · الجزء %2$s · الحزب %3$s</string>
+    <string name="marker_page">الصفحة %1$s</string>
+    <string name="marker_juz_start">بداية الجزء %1$s</string>
+    <string name="marker_juz_end">نهاية الجزء %1$s</string>
+    <string name="marker_hizb_end">نهاية الحزب %1$s</string>
+    <string name="label_hizb">الحزب %1$s</string>
+    <string name="marker_hizb_start">بداية الحزب %1$s</string>
+    <string name="marker_rub_start">ربع الحزب %1$s</string>
+    <string name="marker_sajdah">آية سجدة</string>
+
+    <!-- Plan 10: multiple translations, built-in presets, per-translation downloads. -->
+    <string name="editor_pack_download">%1$s · تنزيل النص</string>
+    <string name="editor_pack_downloading">%1$s · يجري التنزيل…</string>
+    <string name="editor_pack_failed">تعذّر جلب النص. تحقّق من الاتصال وأعد المحاولة.</string>
+    <string name="downloads_asset_text">نص</string>
+    <string name="downloads_asset_audio">صوت</string>
+    <string name="downloads_text_bundled">داخل التطبيق</string>
+    <string name="downloads_text_installed">مثبّت</string>
+    <string name="downloads_text_none">النص غير متاح</string>
+    <string name="downloads_audio_action">تنزيل الصوت</string>
+    <string name="downloads_audio_none">لا صوت متاح</string>
+    <string name="reader_move_tab_map">الخريطة</string>
+    <string name="reader_move_tab_pages">الصفحات</string>
+    <string name="reader_move_page_of">الصفحة %1$s من %2$s</string>
+    <string name="reader_move_page_prev">الصفحة السابقة</string>
+    <string name="reader_move_page_next">الصفحة التالية</string>
+    <string name="reader_move_page_go">الانتقال إلى صفحة</string>
+    <string name="reader_layout_create_new">إنشاء تخطيط جديد</string>
+    <string name="audio_not_saved_title">لم يُحفظ الملف الصوتي</string>
+    <string name="audio_not_saved_body">يستمر التشغيل، لكن الملف سيُجلب من جديد في المرة القادمة.</string>
+
+    <!-- Round 11: manual patterns, the reader's seal, and history context. -->
+    <string name="editor_description">وصف (اختياري)</string>
+    <string name="editor_mode">طريقة التلاوة</string>
+    <string name="editor_mode_auto">تلقائي</string>
+    <string name="editor_mode_manual">يدوي</string>
+    <string name="editor_manual_hint">في الوضع اليدوي لا يُشغَّل شيء تلقائيًا: أنت تتلو، وتُسجّل موضع وصولك بالخط الدليلي وزر «قرأت إلى هنا». اختر تخطيط الصفحة وصوت القارئ من هنا أيضًا.</string>
+    <!-- Round 15: the arrangement and the voice every pattern shares. -->
+    <string name="editor_voice">صوت القارئ</string>
+    <string name="editor_voice_current">صوتي الحالي</string>
+    <string name="editor_arrangement">تخطيط الصفحة</string>
+    <string name="editor_arrangement_empty">لم تُضف ترجمة أو تفسير بعد؛ تعرض الصفحة الآية فقط.</string>
+    <string name="editor_layer_up">تحريك لأعلى</string>
+    <string name="editor_layer_down">تحريك لأسفل</string>
+    <string name="preset_manual_layers">%1$s طبقة في الصفحة</string>
+    <string name="preset_mode_auto">نمط تلقائي</string>
+    <string name="preset_mode_manual">نمط يدوي</string>
+    <string name="preset_manual_summary">تلاوة يدوية؛ بلا نمط تشغيل</string>
+    <string name="reader_mark_action">قرأت إلى هنا</string>
+    <string name="reader_mark_done">سُجّل</string>
+    <string name="reader_mark_close">إغلاق</string>
+    <string name="reader_mark_hint">اضغط اللسان المجاور للخط حيث تصل.</string>
+    <string name="history_segment_all">الكل</string>
+    <string name="history_segment_reading">قراءة</string>
+    <string name="history_row_marked">قُرئ إلى هنا</string>
+    <string name="history_row_manual">يدوي</string>
+    <string name="history_detail_title">تفاصيل الجلسة</string>
+    <string name="history_detail_pattern">النمط</string>
+    <string name="history_detail_mode">الطريقة</string>
+    <string name="history_detail_range">من آية إلى آية</string>
+    <string name="history_detail_listened">زمن الاستماع</string>
+    <string name="history_detail_speed">السرعة</string>
+    <string name="history_detail_reciter">القارئ</string>
+    <string name="history_detail_ambience">الصوت المحيط</string>
+    <string name="history_detail_volume">الصوت</string>
+    <string name="history_detail_enhancer">تحسين الصوت</string>
+    <string name="history_detail_marks">العلامات</string>
+    <string name="history_detail_status">الحالة</string>
+    <string name="history_status_marked">اكتملت بعلامتك</string>
+    <string name="history_status_completed">قُرئ حتى النهاية</string>
+    <string name="history_status_partial">غير مكتمل</string>
+    <string name="history_resume">المتابعة من هنا</string>
+    <string name="history_replay">إعادة هذه الجلسة</string>
+    <string name="history_delete">حذف هذه الجلسة</string>
+    <string name="history_ambience_off">مُغلق</string>
+    <string name="history_enhancer_off">مُغلق</string>
+    <string name="history_no_conditions">بلا إعدادات خاصة</string>
+
+    <string name="history_enhancer_bass">جهير</string>
+    <string name="history_enhancer_treble">حادّ</string>
+
+    <!-- Settings redesign -->
+    <string name="settings_guide">الدليل</string>
+    <string name="settings_guide_hint">علامات المصحف والتلاوة والحفظ والتجويد</string>
+    <string name="settings_appearance_language">المظهر واللغة</string>
+    <string name="settings_defaults">الافتراضيات</string>
+    <string name="settings_add_preset">إضافة نمط جديد</string>
+    <string name="settings_manage_presets">إدارة كل الأنماط</string>
+    <string name="settings_manage_presets_hint">المراجعة والتعديل واختيار الافتراضي</string>
+    <string name="settings_presets_empty">لم تُنشئ أي نمط بعد.</string>
+    <string name="settings_preset_no_description">بلا وصف</string>
+    <string name="settings_default_translation">الترجمة الافتراضية</string>
+    <string name="settings_default_translation_hint">تُستخدم حين لا يرتّب نمط الصفحة أي ترجمة.</string>
+    <string name="settings_translation_automatic">تلقائي</string>
+    <string name="selected">مختار</string>
+</resources>

@@ -22,6 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,20 +70,28 @@ import java.util.Locale
 @Composable
 fun PresetsScreen(
     onBack: () -> Unit,
-    onNew: () -> Unit,
-    onEdit: (String) -> Unit,
     viewModel: PresetsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Empty string = create; an id = edit; null = sheet closed. Save dismisses back to this page.
+    var sheetTarget by rememberSaveable { mutableStateOf<String?>(null) }
 
     PresetsContent(
         state = state,
         onBack = onBack,
-        onNew = onNew,
-        onEdit = onEdit,
+        onNew = { sheetTarget = "" },
+        onEdit = { clientId -> sheetTarget = clientId },
         onSetDefault = viewModel::setDefault,
         onDelete = viewModel::remove,
     )
+
+    val target = sheetTarget
+    if (target != null) {
+        PresetEditorSheet(
+            presetId = target.takeIf { it.isNotEmpty() },
+            onDismiss = { sheetTarget = null },
+        )
+    }
 }
 
 /** Stateless body, so a screenshot test can render it without Hilt. */
@@ -116,7 +127,12 @@ internal fun PresetsContent(
         },
     ) { topInset ->
         OceanCascade {
-            Column(
+            PresetListBody(
+                state = state,
+                onNew = onNew,
+                onEdit = onEdit,
+                onSetDefault = onSetDefault,
+                onDelete = onDelete,
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
@@ -126,41 +142,64 @@ internal fun PresetsContent(
                         top = topInset,
                         bottom = shellInsets.bottom,
                     ),
-            ) {
-                PrimaryButton(
-                    label = stringResource(R.string.presets_new),
-                    onClick = onNew,
-                    modifier = Modifier
-                        .testTag("presets_new")
-                        .oceanEntrance(0),
+            )
+        }
+    }
+}
+
+/**
+ * The preset rows themselves, without a host surface.
+ *
+ * Extracted so the same list can live in the pushed screen and, now, in the Settings glass sheet.
+ * It owns no navigation and no window padding: the host decides those. That is what makes the
+ * modal reuse safe — the sheet supplies its own scroll and keyboard padding.
+ */
+@Composable
+internal fun PresetListBody(
+    state: PresetsUiState,
+    onNew: () -> Unit = {},
+    onEdit: (String) -> Unit = {},
+    onSetDefault: (String) -> Unit = {},
+    onDelete: (String) -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val glass = LocalGlassColors.current
+    val persian = LocalConfiguration.current.appLocale().language == "fa"
+
+    Column(modifier = modifier) {
+        PrimaryButton(
+            label = stringResource(R.string.presets_new),
+            onClick = onNew,
+            modifier = Modifier
+                .testTag("presets_new")
+                .oceanEntrance(0),
+        )
+
+        Spacer(Modifier.height(geometry.spacing.xl))
+        when {
+            state.loading -> SkeletonRows(
+                count = 3,
+                modifier = Modifier.oceanEntrance(1),
+            )
+
+            state.isEmpty -> Text(
+                text = stringResource(R.string.presets_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = glass.textSecondary,
+                modifier = Modifier.oceanEntrance(1),
+            )
+
+            else -> state.rows.forEachIndexed { index, row ->
+                PresetCard(
+                    row = row,
+                    persian = persian,
+                    onEdit = { onEdit(row.preset.clientId) },
+                    onSetDefault = { onSetDefault(row.preset.clientId) },
+                    onDelete = { onDelete(row.preset.clientId) },
+                    modifier = Modifier.oceanEntrance(index + 1),
                 )
-
-                Spacer(Modifier.height(geometry.spacing.xl))
-                when {
-                    state.loading -> SkeletonRows(
-                        count = 3,
-                        modifier = Modifier.oceanEntrance(1),
-                    )
-
-                    state.isEmpty -> Text(
-                        text = stringResource(R.string.presets_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = glass.textSecondary,
-                        modifier = Modifier.oceanEntrance(1),
-                    )
-
-                    else -> state.rows.forEachIndexed { index, row ->
-                        PresetCard(
-                            row = row,
-                            persian = persian,
-                            onEdit = { onEdit(row.preset.clientId) },
-                            onSetDefault = { onSetDefault(row.preset.clientId) },
-                            onDelete = { onDelete(row.preset.clientId) },
-                            modifier = Modifier.oceanEntrance(index + 1),
-                        )
-                        Spacer(Modifier.height(geometry.spacing.md))
-                    }
-                }
+                Spacer(Modifier.height(geometry.spacing.md))
             }
         }
     }
