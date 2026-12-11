@@ -774,11 +774,14 @@ waqf signs (علامات الوقف)**, plus markers (verse numbers, hizb, sajda
 `quran.com/api/v4/quran/verses/qpc_hafs` — the KFGQPC Hafs payload with the **Madinah rasm** — instead
 of Tanzil Uthmani, which is why `8:72` reads `وَلَٰيَتِهِم` (the owner's own example) and `2:2` carries
 its two ۛ signs. The ayah-number suffix the API appends is stripped, and the basmala is only removed
-when the surah opening actually contains it. The API's QPC-shaped dammatan/kasratan (U+065E/U+0656)
-are re-encoded to the open forms U+08F1/U+08F2 the reference app prints — `51:6` `لَوَٰقِعࣱ`,
-`51:8` `قَوۡلࣲ مُّخۡتَلِفࣲ`, `51:15` `جَنَّٰتࣲ`. Both edits are recorded under `transformations`
-and gated by `QuranTextEncodingTest`; fathatan (U+064B) and U+06E8 are deliberately left alone.
-Regenerate the asset whenever the source changes; the Kotlin never edits scripture.
+when the surah opening actually contains it. The API's QPC-shaped dammatan/kasratan/inverted-damma
+fathatan (U+065E/U+0656/U+0657) are re-encoded to the open forms U+08F1/U+08F2/U+08F0 the reference
+app prints — `51:6` `لَوَٰقِعࣱ`, `51:8` `قَوۡلࣲ مُّخۡتَلِفࣲ`, `2:262` `أَذࣰى`. The payload also
+drops all 68 prohibited stops (لا, U+06D9) that Tanzil carries; `tools/waqf_mamnu.py` holds their
+word anchors and the builder attaches them, so `2:262` ends `أَذࣰىۙ`. All edits are recorded under
+`transformations` and gated by `QuranTextEncodingTest`; plain fathatan (U+064B) and U+06E8 are
+deliberately left alone. Regenerate the asset whenever the source changes; the Kotlin never edits
+scripture.
 
 **The naive approach does not work.** Drawing the full verse in the diacritic colour and then redrawing
 the same verse with the marks stripped in the letter colour looks perfect under CoreText but breaks
@@ -819,8 +822,10 @@ groups signs by word; a word box is the clip rectangle, because a sign has no wi
 whole Quran has 4278 such words and exactly one with two different meanings (`مَّرۡقَدِنَاۜۗ`, 36:52),
 which resolves to the stricter one. Because the glyph sits on the last letter, `QuranText` slides the
 whole waqf layer `0.22 em` past the word's trailing edge — otherwise `51:50`'s صلى lands on the
-shadda of `ٱللَّهِ` and the two inks read as one mark. Only this layer moves; a vowel's spacing is
-still the face's own.
+shadda of `ٱللَّهِ` and the two inks read as one mark. Vazeh's signs are spacing marks with their
+own advance, so its `waqfGapEm` is zero: the same nudge pushed `2:24`'s صلى off its word. Only this
+layer moves; a vowel's spacing is still the face's own. The prohibited stop (لا, U+06D9) uses the
+same CONTINUE ink and is present in 68 places.
 
 - **UI face: Estedad** (OFL 1.1) — chrome, Persian content, translation panes and ayah numerals
   (plan 03 D33). Vazirmatn is retired.

@@ -308,21 +308,28 @@ why the waqf clip boxes are widened by the same amount: a sajavandi sign is draw
 normal ascent/descent box, so a clip that stopped at `getLineTop` would erase it. The boxes are also
 wide enough for the waqf layer's own nudge (§4.4).
 
-**The text is re-encoded, never edited.** QPC Hafs writes dammatan/kasratan as U+065E/U+0656; the
-reference mushaf prints the open forms U+08F1/U+08F2. `tools/build-quran-assets.py` translates
-those two codepoints at build time (`transformations.qpcTanwinReencodedToOpen`) so `51:6` reads
-`لَوَٰقِعࣱ` and `51:8` `قَوۡلࣲ مُّخۡتَلِفࣲ`. Fathatan (U+064B) and the small high noon of
-`نُـۨجِي` (U+06E8) are **not** tanwin in this text and must not be folded into the rule.
+**The text is re-encoded, never edited.** QPC Hafs writes dammatan/kasratan/inverted-damma
+fathatan as U+065E/U+0656/U+0657; the reference mushaf prints the open forms U+08F1/U+08F2/U+08F0.
+`tools/build-quran-assets.py` translates those three codepoints at build time
+(`transformations.qpcTanwinReencodedToOpen`) so `51:6` reads `لَوَٰقِعࣱ`, `51:8`
+`قَوۡلࣲ مُّخۡتَلِفࣲ` and `2:262` `مَنࣰّا وَلَآ أَذࣰى`. Plain fathatan (U+064B) and the small
+high noon of `نُـۨجِي` (U+06E8) are **not** these marks and must not be folded into the rule.
+The QPC payload also drops every prohibited stop (لا, U+06D9) that Tanzil's Uthmani text carries;
+the builder attaches all 68 from the precomputed anchors in `tools/waqf_mamnu.py`, so `2:262`
+ends `أَذࣰىۙ`. The sign is printed above that word in the mushaf, so it is attached to it with
+no space before it — otherwise it would fall into the next word's cluster.
 
 ### 4.4 The three ink layers
 
 `QuranText` never draws a face as shipped. It lays the same string out **once per layer** — letters,
 marks, waqf — and stacks them; because the three files share every shaping table and metric, the
 glyph runs and positions are identical and registration is exact. No vowel mark is repositioned, so
-the spacing between a letter and its diacritics is the face's own. The **waqf layer alone** is nudged
-`0.22 em` toward the word's trailing edge (`WAQF_SIGN_GAP`): a zero-advance sajavandi sign otherwise
-hangs on the last letter and, above a dense word like `ٱللَّهِ`, reads as one blob with the shadda.
-The clip boxes are padded wider than the nudge so no sign is cut off.
+the spacing between a letter and its diacritics is the face's own. Where a face's sajavandi signs
+are **zero-advance** marks, the **waqf layer alone** is nudged `0.22 em` toward the word's trailing
+edge (`QuranInkLayers.waqfGapEm`): such a sign hangs on the last letter and, above a dense word like
+`ٱللَّهِ`, reads as one blob with the shadda. Vazeh's signs are **spacing** marks with their own
+advance, so Vazeh sets the gap to zero — nudging them pushed `2:24`'s صلى off its word. The clip
+boxes are padded wider than the nudge so no sign is cut off.
 
 | Layer | Carries | Ink |
 |---|---|---|
@@ -876,9 +883,9 @@ geometry cannot disagree.
   inside it.
 - **QuranText** (`ui/quran/QuranText.kt`): the only entry point for Quran typography, so letters,
   diacritics and waqf signs stay independently colorable (§4.4). Never draw Quran text with a plain
-  `Text`. It reads its face from `LocalQuranFace`; the third pass is drawn only for the 2615 verses
-  that carry a sign, and is offset from the word by `WAQF_SIGN_GAP` so `51:50`'s صلى no longer
-  touches `ٱللَّهِ`.
+  `Text`. It reads its face from `LocalQuranFace`; the third pass is drawn only for the 2648 verses
+  that carry a sign, and is offset from the word by the face's `waqfGapEm` so `51:50`'s صلى no longer
+  touches `ٱللَّهِ` in the OFL faces. Vazeh uses zero offset for the reason given in §4.4.
 
 ### 9.6 Player parts
 
