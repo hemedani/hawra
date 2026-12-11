@@ -142,6 +142,44 @@ class SettingsScreenshotTest {
     )
 
     /**
+     * The waqf legend lives below the fold, next to the face picker. Scroll to it so all four
+     * inks — including the red "do not stop" — can actually be looked at.
+     */
+    private fun waqfLegend(theme: ThemeMode, name: String) {
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.ENGLISH) {
+                HawraaTheme(themeMode = theme) {
+                    TestShell(selected = "settings") {
+                        SettingsContent(
+                            themeMode = theme,
+                            language = AppLanguage.ENGLISH,
+                            recitation = RecitationSettings(),
+                            reciters = reciters,
+                            reading = ReadingSettings(),
+                            previewText = basmala,
+                            onBack = {},
+                            onLanguage = {},
+                            onThemeMode = {},
+                            onFontSize = {},
+                            onShowTranslation = {},
+                            onLetterInk = {},
+                            onDiacriticInk = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithTag("reciter-chips").performScrollTo()
+        capture(name)
+    }
+
+    @Test
+    fun waqf_legend_light() = waqfLegend(ThemeMode.LIGHT, "waqf-legend-light.png")
+
+    @Test
+    fun waqf_legend_dark() = waqfLegend(ThemeMode.DARK, "waqf-legend-dark.png")
+
+    /**
      * The recitation section lives below the fold; scroll to it so the reciter chips and
      * both attribution lines can actually be looked at.
      */

@@ -72,8 +72,9 @@ private const val SILENT_CLIP_PAD = 0.06f
  *    medial lām into an initial one and moved it roughly a quarter em into the shadda, so the
  *    mark layer's tashdid sat underneath the letter.
  *  * the **waqf signs** (`WaqfSigns`) — the sajavandi letters the mushaf prints above a word,
- *    in the ink of what they mean: halt ([waqfStop]), carry on ([waqfContinue]), or either
- *    ([waqfOpen]). They ride the face's dedicated waqf layer, which inks nothing else, so a pass
+ *    in the ink of what they mean: halt ([waqfStop]), carry on ([waqfContinue]), either
+ *    ([waqfOpen]), or do-not-stop ([waqfProhibited], the one red in the layer). They ride the
+ *    face's dedicated waqf layer, which inks nothing else, so a pass
  *    can be clipped to the words that carry that meaning without touching the diacritics over
  *    them. A span could not do this: a zero-advance mark belongs to its base letter's cluster.
  *  * nothing else. The layer is drawn only when the verse carries a sign, which is 2615 of 6236.
@@ -97,6 +98,7 @@ fun QuranText(
     waqfStop: Color = LocalQuranColors.current.waqfStop,
     waqfContinue: Color = LocalQuranColors.current.waqfContinue,
     waqfOpen: Color = LocalQuranColors.current.waqfOpen,
+    waqfProhibited: Color = LocalQuranColors.current.waqfProhibited,
 ) {
     val measurer = rememberTextMeasurer(cacheSize = 96)
     // Computed here rather than passed in, so no call site can forget it.
@@ -136,11 +138,12 @@ fun QuranText(
     val waqfHints = remember(waqfWords) {
         waqfWords.mapTo(LinkedHashSet()) { it.hint }
     }
-    val waqfInk = remember(waqfStop, waqfContinue, waqfOpen) {
+    val waqfInk = remember(waqfStop, waqfContinue, waqfOpen, waqfProhibited) {
         mapOf(
             WaqfHint.STOP to waqfStop,
             WaqfHint.CONTINUE to waqfContinue,
             WaqfHint.OPEN to waqfOpen,
+            WaqfHint.PROHIBITED to waqfProhibited,
         )
     }
     val wordPad = with(density) { fontSize.toPx() * WAQF_CLIP_PAD }

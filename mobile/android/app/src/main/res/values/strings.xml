@@ -82,6 +82,7 @@
     <string name="waqf_hint_stop">وقف</string>
     <string name="waqf_hint_continue">وصل</string>
     <string name="waqf_hint_open">آزاد</string>
+    <string name="waqf_hint_prohibited">وقف ممنوع</string>
 
     <!-- General -->
     <string name="back">بازگشت</string>

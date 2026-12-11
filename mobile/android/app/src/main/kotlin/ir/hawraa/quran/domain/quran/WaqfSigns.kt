@@ -8,11 +8,14 @@ package ir.hawraa.quran.domain.quran
  * **لا** (لا تقف — do not stop), **صلى** (الوصل أولى — carry on), **قلى** (الوقف أولى — stop),
  * **م** (لازم — you must stop), **∴** (تعانق — stop at one of the two, never both) and **س**
  * (سكتة — a breathless pause, then carry on). In Unicode they are one codepoint each in the
- * Arabic annotation block, which is what the bundled KFGQPC text carries.
+ * Arabic annotation block, which is what the bundled KFGQPC text carries. The older **ط**
+ * (وقف مطلق — absolute stop, U+0615) is understood too; the Madinah edition replaced it with
+ * م, so no verse in this asset actually carries it.
  *
- * [WaqfHint] is the *meaning*, not the sign: three inks the reader can learn once. A mushaf
- * that printed seven colours over scripture would be a diagram, not a page; three says the
- * only thing a reciter needs at a glance — halt, carry on, or either.
+ * [WaqfHint] is the *meaning*, not the sign. Four inks is still a legend a reader can learn
+ * once — halt, carry on, either, and the one instruction that must never be missed: **do not
+ * stop**. That last one gets its own red rather than being lumped in with the blue carry-on
+ * signs, because confusing لا with صلى changes the recitation.
  *
  * Pure: no Android, no text measurement. Everything here is character offsets, so the renderer
  * can clip and colour without knowing anything about fonts.
@@ -21,16 +24,23 @@ enum class WaqfHint(val key: String, val rank: Int) {
     /** Either is correct: ج (permissible). */
     OPEN("open", 0),
 
-    /** Do not stop here: لا (do not stop), صلى (carrying on preferred), س (saktah). */
+    /** Carry on here: صلى (الوصل أولى), س (سكتة — a breathless pause, then continue). */
     CONTINUE("continue", 1),
 
     /**
-     * Stop here: م (لازم), قلى (stopping preferred), ∴ (stop at one of the pair).
+     * Stop here: م (لازم), ط (مطلق), قلى (الوقف أولى), ∴ (تعانق).
      *
-     * Ranks highest because a word can carry two signs (`مَّرۡقَدِنَاۜۗ`, the only such word in the
-     * book): when they disagree the stricter instruction is the one the eye must catch.
+     * A word can carry two signs (`مَّرۡقَدِنَاۜۗ`, the only such word in the book): when they
+     * disagree the stricter instruction is the one the eye must catch.
      */
     STOP("stop", 2),
+
+    /**
+     * Do **not** stop here: لا (لا تقف), which never carries a stop ink. Given its own colour
+     * because "carry on" and "do not stop" are not the same instruction — the first permits a
+     * stop, the second forbids it.
+     */
+    PROHIBITED("prohibited", 3),
     ;
 
     companion object {
@@ -53,12 +63,17 @@ data class WaqfWord(val start: Int, val end: Int, val hint: WaqfHint)
 
 object WaqfSigns {
 
-    /** U+06D6…U+06DC, mapped to the meaning the mushaf legend gives them. */
+    /**
+     * Every waqf sign the reader may meet, mapped to the meaning the mushaf legend gives it.
+     * U+0615 (ط) is kept for older Persian/Pakistani editions; the bundled Madinah text has
+     * none, because that sign was replaced by م (U+06D8).
+     */
     private val BY_SIGN: Map<Char, WaqfHint> = mapOf(
+        '\u0615' to WaqfHint.STOP, //     ؕ ط — وقف مطلق (legacy; superseded by م in Madinah)
         '\u06D6' to WaqfHint.CONTINUE, // ۖ صلى — الوصل أولى
         '\u06D7' to WaqfHint.STOP, //     ۗ قلى — الوقف أولى
         '\u06D8' to WaqfHint.STOP, //     ۘ م — لازم
-        '\u06D9' to WaqfHint.CONTINUE, // ۙ لا — لا تقف
+        '\u06D9' to WaqfHint.PROHIBITED, // ۙ لا — لا تقف
         '\u06DA' to WaqfHint.OPEN, //     ۚ ج — جائز
         '\u06DB' to WaqfHint.STOP, //     ۛ ∴ — تعانق
         '\u06DC' to WaqfHint.CONTINUE, // ۜ س — سكتة
@@ -79,9 +94,10 @@ object WaqfSigns {
     /**
      * The words that carry a sign, in reading order, each with the meaning to print it in.
      *
-     * The whole Quran has 4278 such words and exactly one of them carries two signs of different
-     * meaning (`مَّرۡقَدِنَاۜۗ`); [WaqfHint.rank] settles that word on [WaqfHint.STOP], which is also
-     * what the renderer would produce anyway, because it paints the strictest hint last.
+     * The whole Quran has 4345 such words; two carry signs of different meaning —
+     * `مَّرۡقَدِنَاۜۗ` (36:52) resolves to STOP and `مَلَٰٓئِكَةࣰۖۙ` (74:31) to PROHIBITED.
+     * [WaqfHint.rank] settles both, and the renderer paints in that order so the strictest
+     * instruction is the one left on top.
      */
     fun words(text: String): List<WaqfWord> {
         var out: MutableList<WaqfWord>? = null

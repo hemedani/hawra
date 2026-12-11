@@ -458,9 +458,10 @@ private fun LinkRow(hint: String, tag: String, onClick: () -> Unit) {
 
 /** Live preview of the chosen ink and size, on the actual mushaf paper color. */
 /**
- * The key to the sajavandi inks. Three words, not a paragraph: the reader learns "halt / carry on /
- * either" once and then reads the page without thinking about colour. The swatches are the real
- * [LocalQuranColors] inks, so the legend can never drift from what the mushaf draws.
+ * The key to the sajavandi inks. Four short labels, not a paragraph: the reader learns
+ * "halt / carry on / either / do not stop" once and then reads the page without thinking about
+ * colour. The swatches are the real [LocalQuranColors] inks, so the legend can never drift from
+ * what the mushaf draws.
  */
 @Composable
 private fun WaqfLegend() {
@@ -469,7 +470,7 @@ private fun WaqfLegend() {
     val geometry = LocalHawraaGeometry.current
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WaqfLegendItem(quran.waqfStop, stringResource(R.string.waqf_hint_stop), tokens.textSecondary)
@@ -479,6 +480,11 @@ private fun WaqfLegend() {
             tokens.textSecondary,
         )
         WaqfLegendItem(quran.waqfOpen, stringResource(R.string.waqf_hint_open), tokens.textSecondary)
+        WaqfLegendItem(
+            quran.waqfProhibited,
+            stringResource(R.string.waqf_hint_prohibited),
+            tokens.textSecondary,
+        )
     }
 }
 

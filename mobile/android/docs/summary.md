@@ -818,15 +818,18 @@ following it painted swooshes and letters with the waqf ink.
 "either way", **لا** "do not stop", **صلى** "carry on", **قلى** "better to stop". A `SpanStyle` cannot
 colour them — a zero-advance mark belongs to its base letter's cluster, so styling it would split the
 run and re-shape the word (measured, not assumed: it silently does nothing). A layer that inks nothing
-*but* those seven glyphs can be drawn per meaning. `WaqfSigns` maps each sign to one of three hints and
+*but* those seven glyphs can be drawn per meaning. `WaqfSigns` maps each sign to one of four hints and
 groups signs by word; a word box is the clip rectangle, because a sign has no width of its own. The
-whole Quran has 4278 such words and exactly one with two different meanings (`مَّرۡقَدِنَاۜۗ`, 36:52),
-which resolves to the stricter one. Because the glyph sits on the last letter, `QuranText` slides the
-whole waqf layer `0.22 em` past the word's trailing edge — otherwise `51:50`'s صلى lands on the
+whole Quran has 4345 such words; two carry signs of different meaning — `مَّرۡقَدِنَاۜۗ` (36:52)
+resolves to STOP and `مَلَٰٓئِكَةࣰۖۙ` (74:31) to PROHIBITED, by hint rank, which is also the paint
+order. The legacy **ط** (U+0615, وقف مطلق) is understood too, but the Madinah edition replaced it
+with م, so the bundled text has none. Because the glyph sits on the last letter, `QuranText` slides
+the whole waqf layer `0.22 em` past the word's trailing edge — otherwise `51:50`'s صلى lands on the
 shadda of `ٱللَّهِ` and the two inks read as one mark. Vazeh's signs are spacing marks with their
 own advance, so its `waqfGapEm` is zero: the same nudge pushed `2:24`'s صلى off its word. Only this
-layer moves; a vowel's spacing is still the face's own. The prohibited stop (لا, U+06D9) uses the
-same CONTINUE ink and is present in 68 places.
+layer moves; a vowel's spacing is still the face's own. The prohibited stop (لا, U+06D9) gets its
+**own red** (`WaqfProhibited*`) in both themes: "carry on" and "do not stop" are different recitations,
+so confusing صلى with لا must not be possible. It occurs 68 times.
 
 - **UI face: Estedad** (OFL 1.1) — chrome, Persian content, translation panes and ayah numerals
   (plan 03 D33). Vazirmatn is retired.

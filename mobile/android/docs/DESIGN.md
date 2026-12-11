@@ -335,7 +335,7 @@ boxes are padded wider than the nudge so no sign is cut off.
 |---|---|---|
 | `letters` | everything that is *written*, including the dagger alef (U+0670) and the small high waw/yeh (U+06E5/06E6) — those are rasm, not diacritics | `letter` (or the reader's `LetterInk` preset) |
 | `marks` | fatha…sukun, shadda, madda — the phonetic marks | `diacritic` (or `DiacriticInk`) |
-| `waqf` | the seven sajavandi signs U+06D6…U+06DC and nothing else | `waqfStop` / `waqfContinue` / `waqfOpen` |
+| `waqf` | the seven sajavandi signs U+06D6…U+06DC (plus legacy U+0615 where present) and nothing else | `waqfStop` / `waqfContinue` / `waqfOpen` / `waqfProhibited` (لا, red) |
 
 A mark glyph may be a **composite** of private components that GDEF never classifies as marks —
 Scheherazade New's damma (U+064F) and open dammatan (U+08F1) are built from `_damma`. The splitter
@@ -361,9 +361,10 @@ styled at all: it is a zero-advance mark inside its base letter's cluster. That 
 the third layer exists — it lets each meaning be drawn as its own pass, clipped to the words that
 carry it (`WaqfSigns.words`).
 
-One consequence, accepted and documented: the whole Quran has exactly one word carrying two
-different signs (`مَّرۡقَدِنَاۜۗ`, 36:52). Its word box resolves to the stricter meaning
-(`WaqfHint.rank`), so its سكتة is printed in the stop ink.
+Two words in the whole Quran carry signs of different meaning: `مَّرۡقَدِنَاۜۗ` (36:52) resolves
+to STOP (`WaqfHint.rank`), so its سكتة is printed in the stop ink; `مَلَٰٓئِكَةࣰۖۙ` (74:31) resolves
+to PROHIBITED, so its صلى is printed in the red do-not-stop ink. Paint order follows rank, leaving
+the strictest instruction on top.
 
 ---
 

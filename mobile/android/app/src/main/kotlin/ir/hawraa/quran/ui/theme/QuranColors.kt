@@ -16,8 +16,9 @@ import ir.hawraa.quran.domain.settings.ReadingSettings
  * behind Arabic diacritics.
  *
  * Three inks are independent of each other and of the theme's accent: [letter], [diacritic] and
- * the waqf family ([waqfStop] / [waqfContinue] / [waqfOpen]). The waqf family is the one place a
- * hue carries meaning — halt, carry on, either — and it is content, never state.
+ * the waqf family ([waqfStop] / [waqfContinue] / [waqfOpen] / [waqfProhibited]). The waqf family
+ * is the one place a hue carries meaning — halt, carry on, either, do not stop — and it is
+ * content, never state.
  */
 @Immutable
 data class QuranColors(
@@ -25,10 +26,11 @@ data class QuranColors(
     val pageVariant: Color,
     val letter: Color,
     val diacritic: Color,
-    /** The sajavandi layer's three meanings — see `WaqfSigns`. Never used for chrome or state. */
+    /** The sajavandi layer's four meanings — see `WaqfSigns`. Never used for chrome or state. */
     val waqfStop: Color,
     val waqfContinue: Color,
     val waqfOpen: Color,
+    val waqfProhibited: Color,
     val translation: Color,
     val hairline: Color,
     /** The deliberate edge of the verse frame and the layer insets (round 3, D66). */
@@ -63,6 +65,7 @@ private val LightQuranColors = QuranColors(
     waqfStop = WaqfStopLight,
     waqfContinue = WaqfContinueLight,
     waqfOpen = WaqfOpenLight,
+    waqfProhibited = WaqfProhibitedLight,
     translation = TranslationLight,
     hairline = TrackMushafLight,
     frameEdge = FrameEdgeLight,
@@ -89,6 +92,7 @@ private val DarkQuranColors = QuranColors(
     waqfStop = WaqfStopDark,
     waqfContinue = WaqfContinueDark,
     waqfOpen = WaqfOpenDark,
+    waqfProhibited = WaqfProhibitedDark,
     translation = TranslationDark,
     hairline = TrackMushafDark,
     frameEdge = FrameEdgeDark,

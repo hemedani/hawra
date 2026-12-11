@@ -121,12 +121,14 @@ val FrameEdgeDark = Color(0x4DB4C4CB)
 // above a word tell the reciter whether to halt, carry on, or either. Three low-chroma inks, kept
 // clear of `mark` (paper gold = "the reader put this here") and of the accent (teal = "current"),
 // so the layer reads as annotation, never as state. Every hue has a light and a dark variant.
-val WaqfStopLight = Color(0xFF9A3B24) // halt — م / قلى / ∴
-val WaqfContinueLight = Color(0xFF2B4A7D) // carry on — لا / صلى / س
+val WaqfStopLight = Color(0xFF9A3B24) // halt — م / ط / قلى / ∴
+val WaqfContinueLight = Color(0xFF2B4A7D) // carry on — صلى / س
 val WaqfOpenLight = Color(0xFF6A5C86) // either — ج
+val WaqfProhibitedLight = Color(0xFFB11E2E) // do not stop — لا (red, never confused with stop)
 val WaqfStopDark = Color(0xFFE8906F)
 val WaqfContinueDark = Color(0xFF8FB3E8)
 val WaqfOpenDark = Color(0xFFBCAEDA)
+val WaqfProhibitedDark = Color(0xFFFF9BA1)
 
 // --- Quran ink presets (reader choice, not theme) ---
 val QuranLetterInkLight = LetterInkLight

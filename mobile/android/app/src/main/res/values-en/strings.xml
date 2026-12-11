@@ -76,6 +76,7 @@
     <string name="waqf_hint_stop">Stop</string>
     <string name="waqf_hint_continue">Carry on</string>
     <string name="waqf_hint_open">Either</string>
+    <string name="waqf_hint_prohibited">Do not stop</string>
 
     <string name="back">Back</string>
     <string name="loading">Loading…</string>

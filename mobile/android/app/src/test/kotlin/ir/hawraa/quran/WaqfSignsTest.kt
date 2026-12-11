@@ -40,16 +40,18 @@ class WaqfSignsTest {
     private fun verse(surah: Int, ayah: Int): String =
         content.pages.flatMap { it.verses }.first { it.surah == surah && it.ayah == ayah }.textUthmani
 
-    // --- the seven signs and what they say --------------------------------------------
+    // --- the seven Madinah signs, plus the legacy ط, and what they say ----------------
 
     @Test
     fun every_sajavandi_sign_carries_a_meaning() {
-        // U+06D6…U+06DC; U+06D9 (لا) is not used by this text but must still be understood.
         for (code in 0x06D6..0x06DC) {
             assertTrue("U+%04X".format(code), WaqfSigns.hint(code.toChar()) != null)
         }
+        assertEquals(WaqfHint.STOP, WaqfSigns.hint('\u0615')) // ؕ ط — وقف مطلق (legacy)
         assertNull(WaqfSigns.hint('\u06DD')) // end of ayah — a marker, not an instruction
         assertNull(WaqfSigns.hint('\u06E1')) // sukun
+        assertNull(WaqfSigns.hint('\u06E2')) // ۢ — rasm/tajwid annotation, not a waqf instruction
+        assertNull(WaqfSigns.hint('\u06EC')) // ۬ — ishmam here, not a waqf instruction
     }
 
     @Test
@@ -57,7 +59,7 @@ class WaqfSignsTest {
         assertEquals(WaqfHint.CONTINUE, WaqfSigns.hint('\u06D6')) // صلى — الوصل أولى
         assertEquals(WaqfHint.STOP, WaqfSigns.hint('\u06D7')) //     قلى — الوقف أولى
         assertEquals(WaqfHint.STOP, WaqfSigns.hint('\u06D8')) //     م   — لازم
-        assertEquals(WaqfHint.CONTINUE, WaqfSigns.hint('\u06D9')) // لا  — لا تقف
+        assertEquals(WaqfHint.PROHIBITED, WaqfSigns.hint('\u06D9')) // لا — لا تقف (red)
         assertEquals(WaqfHint.OPEN, WaqfSigns.hint('\u06DA')) //     ج   — جائز
         assertEquals(WaqfHint.STOP, WaqfSigns.hint('\u06DB')) //     ∴   — تعانق
         assertEquals(WaqfHint.CONTINUE, WaqfSigns.hint('\u06DC')) // س   — سكتة
@@ -79,8 +81,16 @@ class WaqfSignsTest {
         val counts = verses.flatMap { text -> WaqfSigns.ranges(text).map { it.hint } }
             .groupingBy { it }
             .eachCount()
-        // CONTINUE includes the 68 prohibited stops (لا, U+06D9) restored from Tanzil.
-        assertEquals(mapOf(WaqfHint.OPEN to 2083, WaqfHint.CONTINUE to 1727, WaqfHint.STOP to 538), counts)
+        // The 68 prohibited stops (لا, U+06D9) restored from Tanzil have their own ink now.
+        assertEquals(
+            mapOf(
+                WaqfHint.OPEN to 2083,
+                WaqfHint.CONTINUE to 1659,
+                WaqfHint.STOP to 538,
+                WaqfHint.PROHIBITED to 68,
+            ),
+            counts,
+        )
     }
 
     @Test
@@ -106,7 +116,7 @@ class WaqfSignsTest {
     }
 
     @Test
-    fun only_one_word_in_the_book_carries_two_meanings() {
+    fun two_words_in_the_book_carry_two_meanings() {
         val mixed = content.pages.flatMap { it.verses }.filter { verse ->
             WaqfSigns.words(verse.textUthmani).any { word ->
                 WaqfSigns.ranges(verse.textUthmani.substring(word.start, word.end))
@@ -115,17 +125,29 @@ class WaqfSignsTest {
                     .size > 1
             }
         }.map { "${it.surah}:${it.ayah}" }
-        // `مَّرۡقَدِنَاۜۗ` (يس 52): سكتة says carry on, قلى says stop. The stricter one is printed,
-        // which is also what the renderer leaves on top, because it paints STOP last.
-        assertEquals(listOf("36:52"), mixed)
-        val text = verse(36, 52)
-        val mixedWord = WaqfSigns.words(text).single {
-            WaqfSigns.ranges(text.substring(it.start, it.end)).map { sign -> sign.hint }.distinct().size > 1
+        // `مَّرۡقَدِنَاۜۗ` (يس 52): سكتة says carry on, قلى says stop → STOP wins.
+        // `مَلَٰٓئِكَةࣰۖۙ` (المدّثر 31): صلى says carry on, لا says do not stop → PROHIBITED wins.
+        // The rank order in WaqfHint is what resolves both, and the renderer paints in that order.
+        assertEquals(listOf("36:52", "74:31"), mixed)
+        fun winningHint(key: String): WaqfHint {
+            val text = verse(key.substringBefore(':').toInt(), key.substringAfter(':').toInt())
+            return WaqfSigns.words(text).single { word ->
+                WaqfSigns.ranges(text.substring(word.start, word.end)).map { it.hint }.distinct().size > 1
+            }.hint
         }
-        assertEquals(WaqfHint.STOP, mixedWord.hint)
+        assertEquals(WaqfHint.STOP, winningHint("36:52"))
+        assertEquals(WaqfHint.PROHIBITED, winningHint("74:31"))
     }
 
     // --- individual verses -----------------------------------------------------------
+
+    @Test
+    fun the_prohibited_stop_gets_its_own_hint() {
+        val text = verse(2, 262)
+        val word = WaqfSigns.words(text).single { '\u06D9' in text.substring(it.start, it.end) }
+        assertEquals(WaqfHint.PROHIBITED, word.hint)
+        assertEquals("أَذࣰىۙ", text.substring(word.start, word.end))
+    }
 
     @Test
     fun a_verse_without_signs_reports_nothing() {
