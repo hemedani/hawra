@@ -45,6 +45,24 @@ class QuranTextEncodingTest {
         )
         // The owner's first example is still right after the re-encoding.
         assertTrue(verse(8, 72).contains("وَلَٰيَتِهِم"))
+        // Prohibited stop (لا) — Tanzil has it, the QPC payload drops it; the builder now
+        // attaches it to the word the Madinah mushaf prints it above.
+        assertEquals("أَذࣰىۙ", verse(2, 262).split(Regex("\\s+")).first { 'ۙ' in it })
+    }
+
+    @Test
+    fun prohibited_stop_signs_are_attached_and_complete() {
+        val marked = verses.filter { 'ۙ' in it.textUthmani }
+        assertEquals(64, marked.size)
+        assertEquals(68, marked.sumOf { v -> v.textUthmani.count { c -> c == '\u06d9' } })
+        for (verse in marked) {
+            for (word in verse.textUthmani.split(Regex("\\s+"))) {
+                if ('ۙ' in word) assertTrue("لا must attach to its word", word.endsWith('ۙ'))
+                assertFalse('\u0657' in word)
+            }
+        }
+        assertFalse(verses.any { '\u0657' in it.textUthmani })
+        assertTrue(verses.any { '\u08f0' in it.textUthmani })
     }
 
     @Test

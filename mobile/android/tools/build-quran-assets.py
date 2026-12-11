@@ -9,12 +9,15 @@ Provenance (do not change without recording it in docs/plans/*.md):
               open API. This is the rasm the printed Madinah mushaf uses and the one the
               owner's reference app (Inoor, quran.inoor.ir) shows: it carries the
               sajavandi/waqf signs (ۖ ۗ ۘ ۙ ۚ ۛ ۜ) that Tanzil's Uthmani text omits, and it
-              writes the sukun as U+06E1. Two edits only: drop the ayah-number suffix the
-              API appends to every verse (`\u00a0٧٢`), which the reader draws itself, and
-              re-encode the two QPC tanwin signs (U+065E/U+0656) as the open dammatan and
-              open kasratan (U+08F1/U+08F2) that the owner's reference app prints.
-              The old Tanzil Uthmani text is retired: it lacked the waqf layer and spelled
-              rasm words with daggers where the mushaf prints an alef (owner request).
+              writes the sukun as U+06E1. Four edits only: drop the ayah-number suffix the
+              API appends to every verse (`\u00a0٧٢`), which the reader draws itself;
+              re-encode the QPC tanwin signs (U+065E/U+0656/U+0657) as the open dammatan,
+              open kasratan and open fathatan (U+08F1/U+08F2/U+08F0) that the owner's
+              reference app prints; and attach the 68 prohibited-stop marks (لا, U+06D9)
+              that Tanzil's Uthmani text carries but this payload drops, using the
+              precomputed anchors in `tools/waqf_mamnu.py`.
+              The rest of the old Tanzil Uthmani text is retired: it lacked the waqf layer
+              and spelled rasm words with daggers where the mushaf prints an alef.
 
   translation Tanzil.net — Persian translations, one file per author:
               fa.ansarian      (Hossein Ansarian)        https://tanzil.net/trans/fa.ansarian
@@ -54,6 +57,8 @@ import sys
 import time
 import unicodedata
 import urllib.request
+
+from waqf_mamnu import SIGNS as WAQF_MAMNU
 
 REPO = pathlib.Path(__file__).resolve().parents[3]  # …/Hawraa
 CACHE = REPO / "ignore-scripts" / "cache" / "quran"
@@ -253,15 +258,32 @@ TAG_RE = re.compile(r"<[^>]+>")
 # only the suffix: the rasm before it is never touched.
 AYAH_NUMBER_TAIL = re.compile("\u00a0[\u0660-\u0669]+\\s*$")
 
-# The KFGQPC payload writes dammatan as U+065E (ٞ, "fatha with two dots") and kasratan as
-# U+0656 (ٖ, "subscript alef"). The reference mushaf the owner compares against (Inoor /
-# Ketab Mobin) prints the *open* forms U+08F1 (ࣱ) and U+08F2 (ࣲ) for exactly the same
-# marks — 51:6 `لَوَٰقِعࣱ`, 51:8 `قَوۡلࣲ مُّخۡتَلِفࣲ`. Same rasm, same recitation; only the
-# sign's codepoint changes. Fathatan is already the reference U+064B and stays untouched,
-# as does U+06E8 (the small high noon of `نُـۨجِي`, not a tanwin at all).
-OPEN_TANWIN: dict[str, str] = {"\u065e": "\u08f1", "\u0656": "\u08f2"}
+# The KFGQPC payload writes dammatan as U+065E, kasratan as U+0656 and *inverted damma*
+# fathatan as U+0657. The reference mushaf the owner compares against (Inoor / Ketab Mobin)
+# prints the *open* forms U+08F1 (ࣱ), U+08F2 (ࣲ) and U+08F0 (ࣰ) for exactly the same marks —
+# 51:6 `لَوَٰقِعࣱ`, 51:8 `قَوۡلࣲ مُّخۡتَلِفࣲ`, 2:262 `مَنࣰّا وَلَآ أَذࣰى`. Same rasm, same
+# recitation; only the sign's codepoint changes. Plain fathatan U+064B is already the
+# reference form and stays untouched, as does U+06E8 (the small high noon of `نُـۨجِي`,
+# not a tanwin at all).
+OPEN_TANWIN: dict[str, str] = {"\u065e": "\u08f1", "\u0656": "\u08f2", "\u0657": "\u08f0"}
 OPEN_TANWIN_TABLE = str.maketrans(OPEN_TANWIN)
 TANWIN_REENCODED: dict[str, int] = {source: 0 for source in OPEN_TANWIN}
+WAQF_MAMNU_ATTACHED = 0
+
+
+def attach_waqf_mamnu(text: str, indices: tuple[int, ...], key: tuple[int, int]) -> str:
+    """Attach Tanzil's standalone لا token to the word it is printed above in the mushaf."""
+    global WAQF_MAMNU_ATTACHED
+    # The QPC payload also uses NBSP (after the sajdah remz of 73:20), so split on *any*
+    # whitespace but keep the separators verbatim — only the target word is edited.
+    parts = re.split(r"(\s+)", text)
+    word_at = [i for i, part in enumerate(parts) if part and not part.isspace()]
+    for index in indices:
+        if index >= len(word_at) or "\u06d9" in parts[word_at[index]]:
+            sys.exit(f"{key}: waqf mamnu anchor {index} is out of range or already marked")
+        parts[word_at[index]] += "\u06d9"
+        WAQF_MAMNU_ATTACHED += 1
+    return "".join(parts)
 
 
 def parse_qpc_hafs(data: bytes) -> dict[tuple[int, int], str]:
@@ -274,9 +296,14 @@ def parse_qpc_hafs(data: bytes) -> dict[tuple[int, int], str]:
             sys.exit(f"empty QPC text for {verse['verse_key']}")
         for source in OPEN_TANWIN:
             TANWIN_REENCODED[source] += text.count(source)
-        out[(surah, ayah)] = text.translate(OPEN_TANWIN_TABLE)
+        text = text.translate(OPEN_TANWIN_TABLE)
+        if (surah, ayah) in WAQF_MAMNU:
+            text = attach_waqf_mamnu(text, WAQF_MAMNU[(surah, ayah)], (surah, ayah))
+        out[(surah, ayah)] = text
     if len(out) != 6236:
         sys.exit(f"expected 6236 verses, parsed {len(out)} — source changed?")
+    if WAQF_MAMNU_ATTACHED != sum(len(v) for v in WAQF_MAMNU.values()):
+        sys.exit(f"expected {sum(len(v) for v in WAQF_MAMNU.values())} waqf mamnu signs, attached {WAQF_MAMNU_ATTACHED}")
     return out
 
 
@@ -530,6 +557,7 @@ def main() -> None:
             "basmalaAbsentFromSurahOpening": basmala_absent,
             "ayahNumberSuffixStripped": 6236,
             "qpcTanwinReencodedToOpen": dict(TANWIN_REENCODED),
+            "waqfMamnuAttachedFromTanzil": WAQF_MAMNU_ATTACHED,
             "tafsirHtmlTagsStripped": stripped_count,
         },
         "layers": layers,

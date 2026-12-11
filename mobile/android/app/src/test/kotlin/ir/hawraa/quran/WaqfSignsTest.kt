@@ -79,7 +79,8 @@ class WaqfSignsTest {
         val counts = verses.flatMap { text -> WaqfSigns.ranges(text).map { it.hint } }
             .groupingBy { it }
             .eachCount()
-        assertEquals(mapOf(WaqfHint.OPEN to 2083, WaqfHint.CONTINUE to 1659, WaqfHint.STOP to 538), counts)
+        // CONTINUE includes the 68 prohibited stops (لا, U+06D9) restored from Tanzil.
+        assertEquals(mapOf(WaqfHint.OPEN to 2083, WaqfHint.CONTINUE to 1727, WaqfHint.STOP to 538), counts)
     }
 
     @Test
@@ -101,7 +102,7 @@ class WaqfSignsTest {
             val covered = reported.sumOf { word -> WaqfSigns.ranges(text.substring(word.start, word.end)).size }
             assertEquals(WaqfSigns.ranges(text).size, covered)
         }
-        assertEquals(4278, words)
+        assertEquals(4345, words)
     }
 
     @Test
