@@ -48,8 +48,9 @@ A mark glyph may be built from *private* components that GDEF never calls marks.
 New's `uni064F` (damma) and `uni08F1` (open dammatan) are composites of `_damma`; blanking that
 component in the marks font silently erased every O-shaped i'rab in the default face. The
 builder now keeps the full component tree of every assigned glyph in that glyph's layer, and
-fails the build if any used component ends up with no outline. `uni0647.fina.allah` is the one
-intentional exception: its shadda contour is split into the marks layer by `baked`.
+fails the build if any used component ends up with no outline. The Allah ligature needs no
+exception: its shadda is a standalone GSUB ligature of the two marks (`uni0651064E`), not a
+contour of `uni0647.fina.allah`, so that glyph stays wholly in the letters layer.
 
 Run it whenever a source face changes:
 
@@ -105,8 +106,7 @@ def text_codepoints() -> set[int]:
 TEXT_CODEPOINTS = text_codepoints()
 
 # The bundled faces. `key` is the stable id the app persists; `source` is the unmodified
-# upstream file in tools/fonts/; `baked` lists contours of a ligature glyph that are really
-# a mark (the shadda of the "Allah" ligature); `aliases` maps a codepoint the face lacks onto
+# upstream file in tools/fonts/; `aliases` maps a codepoint the face lacks onto
 # one it has (kept for a future face — no current face needs it); `instance` pins a variable
 # font to a static weight, because an ink layer must not be a variable face; `disable_features`
 # is the exact OpenType feature set Ketab Mobien's «واضح ۲» setting switches off.
@@ -114,7 +114,6 @@ FACES = [
     {
         "key": "scheherazade",
         "source": "scheherazade-new-regular.ttf",
-        "baked": {"uni0647.fina.allah": [0]},
     },
     {
         "key": "noto",
@@ -124,7 +123,6 @@ FACES = [
     {
         "key": "lateef",
         "source": "Lateef-Regular.ttf",
-        "baked": {"uni0647.fina.allah": [0]},
     },
     {
         "key": "harmattan",
@@ -176,39 +174,6 @@ def blank(glyph) -> None:
     # A composite must lose its component list too, or it still renders its parts.
     if hasattr(glyph, "components"):
         glyph.components = []
-
-
-def split_contours(glyph) -> list[list[tuple[int, int, int]]]:
-    """Return the glyph's contours as lists of (x, y, flag) points."""
-    if glyph.numberOfContours <= 0:
-        return []
-    coords = list(glyph.coordinates)
-    flags = list(glyph.flags)
-    out = []
-    start = 0
-    for end in glyph.endPtsOfContours:
-        out.append([(coords[i][0], coords[i][1], flags[i] & 1) for i in range(start, end + 1)])
-        start = end + 1
-    return out
-
-
-def write_contours(glyph, contours: list[list[tuple[int, int, int]]]) -> None:
-    if not contours:
-        blank(glyph)
-        return
-    coords = []
-    ends = []
-    flags = []
-    for contour in contours:
-        for x, y, flag in contour:
-            coords.append((x, y))
-            flags.append(flag)  # preserve on-curve/off-curve so curves stay curves
-        ends.append(len(coords) - 1)
-    glyph.numberOfContours = len(contours)
-    glyph.coordinates = GlyphCoordinates(coords)
-    glyph.endPtsOfContours = ends
-    glyph.flags = array.array("B", flags)
-    glyph.program = Program()
 
 
 def disable_features(font: TTFont, tags: set[str]) -> None:
@@ -448,7 +413,6 @@ def build(config: dict) -> tuple[pathlib.Path, pathlib.Path, pathlib.Path, int, 
     marks = copy.deepcopy(font)
     waqf = copy.deepcopy(font)
 
-    baked_count = 0
     for name in order:
         l_glyph = letters["glyf"][name]
         m_glyph = marks["glyf"][name]
@@ -463,16 +427,6 @@ def build(config: dict) -> tuple[pathlib.Path, pathlib.Path, pathlib.Path, int, 
 
         if name in mark_glyphs or name in mark_parts:
             blank(l_glyph)
-            continue
-
-        baked = config.get("baked", {}).get(name)
-        if baked and l_glyph.numberOfContours > 0:
-            contours = split_contours(l_glyph)
-            mark_contours = [c for i, c in enumerate(contours) if i in baked]
-            letter_contours = [c for i, c in enumerate(contours) if i not in baked]
-            write_contours(l_glyph, letter_contours)
-            write_contours(m_glyph, mark_contours)
-            baked_count += 1
             continue
 
         blank(m_glyph)
@@ -496,18 +450,18 @@ def build(config: dict) -> tuple[pathlib.Path, pathlib.Path, pathlib.Path, int, 
     letters.save(letters_out)
     marks.save(marks_out)
     waqf.save(waqf_out)
-    return letters_out, marks_out, waqf_out, len(mark_glyphs), baked_count
+    return letters_out, marks_out, waqf_out, len(mark_glyphs)
 
 
 def main() -> None:
     FONT_DIR.mkdir(parents=True, exist_ok=True)
     total = 0
     for config in FACES:
-        letters, marks, waqf, marks_count, baked = build(config)
+        letters, marks, waqf, marks_count = build(config)
         size = letters.stat().st_size + marks.stat().st_size + waqf.stat().st_size
         total += size
         print(
-            f"{config['key']:14} mark glyphs {marks_count:4}  baked {baked}  "
+            f"{config['key']:14} mark glyphs {marks_count:4}  "
             f"{letters.name} + {marks.name} + {waqf.name} — {size // 1024} KiB"
         )
     print(f"total {total // 1024} KiB in {len(FACES) * 3} files")
