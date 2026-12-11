@@ -354,10 +354,12 @@ prunes `jalt`, `dlig` and `kern` from the second before splitting, matching that
 is **not** OFL: its notice is `assets/licenses/Vazeh-NOTICE.txt`, and redistribution of the split
 requires the owner's permission.
 
-Letters can be muted through a **span** (`SilentLetters`), because a letter has width. A waqf sign
-cannot: it is a zero-advance mark inside its base letter's cluster, so a `SpanStyle` over it would
-split the run and re-shape the word. That is the whole reason the third layer exists — it lets each
-meaning be drawn as its own pass, clipped to the words that carry it (`WaqfSigns.words`).
+Silent letters (`SilentLetters`) are muted by clipping a second pass over the **same unsplit**
+letter layout; a `SpanStyle` over them would end the shaping run, and an Arabic word shaped in two
+runs is a different word — in `ٱللَّهِ` it moved the lām into its own shadda. A waqf sign cannot be
+styled at all: it is a zero-advance mark inside its base letter's cluster. That is the whole reason
+the third layer exists — it lets each meaning be drawn as its own pass, clipped to the words that
+carry it (`WaqfSigns.words`).
 
 One consequence, accepted and documented: the whole Quran has exactly one word carrying two
 different signs (`مَّرۡقَدِنَاۜۗ`, 36:52). Its word box resolves to the stricter meaning

@@ -168,6 +168,8 @@ and a reading session is recorded locally → finalized → synced to the backen
       `مِائَة` alif, `عَمْرٌو` wāw). `QuranText` applies them as a `SpanStyle` on the single shaped
       layout, so registration with the mark layer is unchanged. Invariant test walks all 36 verses:
       ordered, in bounds, letters only, ≥40 muted characters.
+      **Later correction (2026-12-11):** a span *does* change Arabic shaping; muting now uses
+      clipped passes over one unsplit layout, and the crossing ink layers are gated on device.
       **Verified:** `reader-light.png` crop — the `ٱل` of ٱللَّه / ٱلرَّحْمَٰن / ٱلرَّحِيم is
       visibly lighter while the words stay legible.
 - [ ] Signature layout: verse + **multiple** translations + commentaries visible together, each

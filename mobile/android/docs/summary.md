@@ -476,7 +476,7 @@ mobile/android/
         │   │       │                       #   EyeGlyph/PasswordReveal, AppDock (four-peer nav + mini-player),
         │   │       │                       #   SelectionActionBox, SegmentedPill, ChevronIcon/DiamondBullet
         │   │       │                       #   player/ (Transport, Scrubber, PlayerParts)
-        │   │       ├── quran/              # QuranFont, QuranText (two ink layers + muted spans),
+        │   │       ├── quran/              # QuranFont, QuranText (three ink layers + clipped silent mute),
         │   │       │                       #   QuranTypeScale, AyahOrnament (licensed icon, player card), MahiMark (verse number, drawn),
         │   │       │                       #   MushafBanner, SurahName, MushafMarkers (dividers +
         │   │       │                       #   BoundarySeparator/BoundaryText), Ornament (every motif,
@@ -804,9 +804,10 @@ glyph run at the identical positions:
 letters (letter colour), then the waqf layer once per meaning it carries, each pass clipped to the
 words that carry it. Registration is exact — confirmed on Android's own stack by `ReaderScreenshotTest`
 and `QuranInkScreenshotTest`. Classification rules live in the script: GDEF class 3 plus any glyph
-reachable from a combining-mark codepoint, plus an explicit table for marks baked into a letters glyph
-(the shadda of the `uni0647.fina.allah` ligature), plus `ORTHOGRAPHIC` — U+0670/U+06E5/U+06E6 are
-**rasm**, so they print in ink with the letters. Composite marks keep their whole component tree
+reachable from a combining-mark codepoint, plus `ORTHOGRAPHIC` — U+0670/U+06E5/U+06E6 are
+**rasm**, so they print in ink with the letters. The shadda of `ٱللَّهِ` is a standalone GSUB
+ligature of two marks (`uni0651064E`), not a contour of `uni0647.fina.allah`; that glyph is the
+heh and stays wholly in the letters layer. Composite marks keep their whole component tree
 in the same layer: Scheherazade's damma and open dammatan are composites of a private `_damma`, and
 blanking it erased every O-shaped mark until the splitter was fixed. The builder now fails on a
 used component with no outline. Propagation follows only feature-reachable GSUB lookups — a
@@ -850,8 +851,11 @@ same CONTINUE ink and is present in 68 places.
   sources: the Uthmani U+06DF/U+06E0 marker that follows a letter (`أُو۟لَٰٓئِكَ`, `قَالُوا۟`), the
   `ٱل` + sun-letter rule (`ٱلشَّمْس` = ash-shams — *not* marked in the text, so it must be a rule,
   and the article may sit behind a proclitic), and a small lexicon for `مِائَة`/`عَمْرٌو`. The ranges
-  become `SpanStyle`s on the one shaped layout — splitting the string would break joining, which is
-  the §9 trap again.
+  are **clipped second passes** of the same unsplit layout, never `SpanStyle`s: a span ends the
+  shaping run, and `ٱللَّهِ` shaped as `ٱل` + `لَّهُ` puts the lām roughly a quarter em into its own
+  shadda while the unspanned marks layer keeps the ligature's position. That is the §9 trap again,
+  measured on Android's own text stack and gated by
+  `QuranInkScreenshotTest.muting_a_silent_letter_does_not_move_the_allah_shadda`.
 - Readability reference: **Ketab Mobin** (cafebazaar.ir/app/com.ketabmobin.app).
 - **Verse-number marker** (round 7, D56) = `ui/quran/MahiMark.kt`, **drawn in code** — a Persian
   numeral in a rounded chamber with khatam corner ticks + sine-wave rim; adaptive width + `mahiNumberScale`
