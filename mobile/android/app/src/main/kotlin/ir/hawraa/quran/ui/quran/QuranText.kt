@@ -105,7 +105,9 @@ fun QuranText(
     val silentRanges = remember(text, muteSilentLetters) {
         if (muteSilentLetters) SilentLetters.ranges(text) else emptyList()
     }
-    val silentColor = letterColor.copy(alpha = MUTED_LETTER_ALPHA)
+    // Scale the ink's own alpha; replacing it would make a transparent (or already translucent)
+    // letter ink visible again in the muted pass.
+    val silentColor = letterColor.copy(alpha = letterColor.alpha * MUTED_LETTER_ALPHA)
     val density = LocalDensity.current
     val bleed = LocalHawraaGeometry.current.reader.quranTextBleed
     // Quranic marks sit outside a normal ascent/descent box; give the canvas room
@@ -226,9 +228,11 @@ fun QuranText(
                 drawText(textLayoutResult = marks)
                 val clips = silentClips
                 if (clips == null) {
-                    drawText(textLayoutResult = letters)
+                    drawText(textLayoutResult = letters, color = letterColor)
                 } else {
-                    clipPath(clips.recited) { drawText(textLayoutResult = letters) }
+                    clipPath(clips.recited) {
+                        drawText(textLayoutResult = letters, color = letterColor)
+                    }
                     clipPath(clips.silent) {
                         drawText(textLayoutResult = letters, color = silentColor)
                     }

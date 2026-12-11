@@ -234,4 +234,9 @@ class QuranInkScreenshotTest {
             capture("quran-ink-verse-${candidate.first}-${candidate.second}.png")
         }
     }
+
+    private fun pixels(bitmap: Bitmap): IntArray =
+        IntArray(bitmap.width * bitmap.height).also { out ->
+            bitmap.getPixels(out, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        }
 }
