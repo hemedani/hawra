@@ -103,9 +103,10 @@ one language controls the whole surface. Arabic is a first-class locale with a c
 tests, zero failures/errors/skips, including the gate that pins the *absence* of a letter-weight
 control.
 
-Not yet: a **Persian tafsir** bundle (the editor offers tafsir steps only once a tafsir layer exists),
-server-side history restore (needs a backend read act), and background playback (needs a foreground
-service).
+Not yet: a **Persian tafsir** bundle (the editor offers tafsir steps only once a tafsir layer exists)
+and server-side history restore (needs a backend read act). Background playback is done (plan 22):
+a `mediaPlayback` foreground `MediaSessionService` keeps the auto preset sounding with the screen off
+and supplies lock-screen/headset controls.
 
 **Plan 04 (2026-11-30) moved all audio behind our own origin.** Ten verse-by-verse voices in the
 bundled catalogue (Shakernejad default, Parhizgar, Jafarpour, Motaz, Minshawi, Husary, Abdulbasit,
@@ -303,7 +304,8 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | **Plan 20 round 16 — the install defaults (D125):** a fresh install opens **dark**, on the **jungle** bed (`forest`, «جنگل») at **25 %** — previously the generated `room` tone at level **0**, i.e. a default nobody could hear — with **Ansarian + Maleki** on the page and **Shakernejad** as the voice. The seed set is three Persian presets: an automatic Shakernejad → Ansarian → Maleki (the default and the default layout), a **manual** one with the same voice and panes, and the single-translation one. Three of the four defaults were already true and are now **pinned by a test** (`a_fresh_install_opens_on_the_owner_defaults`) | ✅ done (owner: on-device) |
 | **Round 17 — "Shakernejad is juz-only" is gone from the project:** the claim had been stale since 2026-11-16 (Inoor publishes him verse by verse as `shakernejad-murattal-ayah-1014`), but it survived in five code comments and three test fixtures that used *him* as the juz example. Those now use a synthetic `juz-only`/`minshawi` voice, `PresetVoiceTest` gained the positive case (a pinned per-ayah default **is** honoured), and the backend docs (`plan 01` D14 + the probe paragraph, `AGENTS.md`'s mirror ledger and command example) were corrected. **No shipped voice is juz-granular**; the juz *format* stays supported for future sources | ✅ done |
 | **Plan 21 — the ayah opens on a rule (D127, placement set above by D128):** the verse-number marker and its play seal left the vertical end-gutter column (which stole width from a long ayah and floated at the text's mid-height) and now sit **horizontally at the end of a new `AyahRule` above the Arabic** — khatam · hairline · `MahiMark` · play seal · boteh, the same furniture a translation's `VerseDivider` carries above its pane, so the Arabic pane spans the **full frame width** and every ayah opens with a rule exactly like each layer does. The rule lives inside the verse frame (the frame still wraps scripture + number as one unit, D58-rev), reuses `layerRuleHeight` for the seal's touch target, keeps the number at the block's end edge (physically left) in both locales, and mints no new colour/font/motif; the dead `ornamentGap`/`playSealGap` tokens were removed and the stale gutter text in `AGENTS.md` (which also predated D49's layer rails) corrected. Verified: `clean assembleDebug testDebugUnitTest --no-build-cache` green, **848/848**, zero Kotlin warnings; new `reader-ayah-rule(-dark)` captures | ✅ done (owner: on-device) |
-| Shakernejad per-ayah audio (no public source — see D13), background playback, Persian tafsir drop-file | ⬜ next |
+| **Plan 22 — background auto-preset audio and history on pause:** `ON_STOP` no longer pauses the recitation; a foreground `MediaSessionService` owns the notification and lock-screen/headset controls while the engine keeps the player and its disk-first/fail-over logic. A sustained pause (manual, unplug, permanent focus loss) after at least one completed ayah recipe files a history row; brief focus ducks do not. A resumed run opens a new sitting without restarting the paused verse, and orphan recovery files a completed cycle after process death | ✅ done (owner: on-device) |
+| Shakernejad per-ayah audio (no public source — see D13), Persian tafsir drop-file | ⬜ next |
 
 ## 3. Tech stack (pinned, verified stable Nov 2026)
 
@@ -1056,7 +1058,7 @@ so confusing صلى with لا must not be possible. It occurs 68 times.
   is `@Singleton`; its `ExoPlayer` is released with the screen that owned it. `play()` on a released
   engine built a *fresh, empty* player — no sound, no error, no state change — and `seekToIndex()` was
   `player ?: return`. Same shape in `PresetPlayer`: its `isPlaying` was set when a cue *asked* for
-  audio and never re-read, so a Bluetooth drop, a focus loss or an `ON_STOP` pause left the dock
+  audio and never re-read, so a Bluetooth drop, a focus loss or the old `ON_STOP` pause left the dock
   showing a pause icon over silent speakers and the first tap only corrected the flag. Both read as
   "the play/pause button is dead, I have to kill the app". Keep the facts needed to **rebuild** the
   player from the state (here: the armed queue, index and position), and derive "is it sounding" from

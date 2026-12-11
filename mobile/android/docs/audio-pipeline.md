@@ -400,8 +400,18 @@ Without the routing, a `file://` URI reaches the HTTP loader and every kept vers
 
 Player config: `USAGE_MEDIA` + `AUDIO_CONTENT_TYPE_SPEECH` (so the system _ducks_ instead of
 mixing), `setHandleAudioBecomingNoisy(true)` (pause when headphones are unplugged),
+`C.WAKE_MODE_LOCAL` (CPU stays awake while sounding with the screen off),
 `prepare()` called explicitly after `setMediaItems` — Media3 1.11.1 auto-prepares in a way that
 leaves the internal thread idle: nothing plays and nothing errors.
+
+**Background ownership (plan 22).** `RecitationPlaybackService` is a `mediaPlayback` foreground
+`MediaSessionService`: it posts a low-importance placeholder notification immediately (reusing
+Media3's channel/id, which the real media notification replaces), wraps the singleton engine's player
+in a `MediaSession`, and routes platform transport through `RecitationTransport` so a lock-screen
+pause takes the same preset-teardown path as the dock. `ON_STOP` ends only the reading ledger, never
+the audio. Audio focus stays with Media3 (`handleAudioFocus = true`); a transient duck leaves
+`playWhenReady` true, which is how `PlaybackState.ducked` tells a momentary interruption apart from a
+sustained pause without a custom focus listener.
 
 ### 8.3 Origin health — the fail-over that is not per-verse
 

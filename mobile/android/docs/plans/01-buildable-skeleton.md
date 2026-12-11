@@ -656,6 +656,7 @@ no hardcoded direction; pure logic in `domain/`; single-owner repositories. Full
   attribution lines asserted present in the product.
   **Next:** multi-translation/commentary layout (needs content), then background playback via
   `MediaSessionService` if the owner wants audio to survive leaving the app.
+  **(Superseded: plan 22 added the `MediaSessionService`.)**
 
 - **2026-11-15** — Continuous scroll + per-pane selection (D14, D15). Two owner requirements, one
   layout change:
@@ -1280,8 +1281,9 @@ no hardcoded direction; pure logic in `domain/`; single-owner repositories. Full
 
 - **2026-11-28 — dead play/pause after a dropped Bluetooth connection (the Pejvak twin).** The owner
   reported the Pejvak symptom here too: listen for a few minutes, leave the phone, come back, and the
-  transport button does nothing until the app is swiped out of RAM. Hawraa has no `MediaSessionService`
-  (background playback is still ⬜ next), so the mechanism is different but the **root cause is the
+  transport button does nothing until the app is swiped out of RAM. Hawraa then had no
+  `MediaSessionService` (background playback was ⬜ next; **plan 22 has since added one**), so the
+  mechanism is different but the **root cause is the
   same class**: app-scoped state that describes a track the player no longer holds, driving commands
   that silently no-op. Two concrete faults:
   (1) `Media3RecitationEngine` is a `@Singleton` but its `ExoPlayer` is not — `release()` (called from
@@ -1306,7 +1308,8 @@ no hardcoded direction; pure logic in `domain/`; single-owner repositories. Full
   **Not device-tested:** the real Bluetooth-disconnect recovery, the mid-juz resume position, and whether
   Media3's audio-focus re-grant behaves as the fake does — owner's phone check. **Not done:** the mini
   row still has no close/stop affordance (`NowPlayingStore.close()` only collapses the full-screen sheet),
-  and there is still no foreground service, so playback stops when the app leaves the foreground.
+  and there was still no foreground service, so playback stopped when the app left the foreground.
+  **(Superseded: plan 22 added the service and removed the `ON_STOP` pause.)**
 
 - **2026-12-04 — fresh-install defaults: dark theme, Persian, dual (Ansarian + Maleki) layout.**
   Owner request: a newly installed app should already be dark, already be Persian, and already have

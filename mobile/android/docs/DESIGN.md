@@ -1382,7 +1382,10 @@ surface appearing over it.
   `PlayerContent` fades in over `0.34 → 0.90` (scale 0.84 → 1); glass fades through to the opaque
   reading canvas. Pull to dismiss normalises over `pullFloor` and settles by distance/velocity.
 - **Ownership:** the shell owns the store and the sheet; the **reader keeps the engine and session
-  tracking** (`ui/screens/reader/ReaderViewModel.kt`). The store publishes a `PlayerUi` snapshot,
+  tracking** (`ui/screens/reader/ReaderViewModel.kt`), while the foreground `RecitationPlaybackService`
+  (`ui/recitation/`) owns the media notification and the lock-screen/headset session around that same
+  player. Only a sustained pause ends a sitting — a brief focus duck does not (plan 22). The store
+  publishes a `PlayerUi` snapshot,
   binds transport commands, and collects position through a leaf `positionProvider` so a 1 Hz tick
   never recomposes the sheet or dock. `PlayerUi` is null when nothing is queued; a juz track sets
   `juzNumber` and the row says `جزء N` instead of a verse.

@@ -140,4 +140,5 @@ position it stood on) and making "is it sounding" a fact read from the engine.
 
 Left open on purpose: the mini row still has no close/stop button (`NowPlayingStore.close()` only
 collapses the full-screen sheet), and background playback still needs a foreground service — both are
-separate asks, the second already tracked as ⬜ next.
+separate asks, the second already tracked as ⬜ next. **(Superseded: plan 22 added the foreground
+service; a close/stop now stops it and finalizes the sitting.)**
