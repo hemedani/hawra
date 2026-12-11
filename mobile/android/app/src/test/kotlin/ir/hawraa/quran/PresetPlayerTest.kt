@@ -106,6 +106,9 @@ class PresetPlayerTest {
         /** The player stopped sounding on its own — Bluetooth dropped, focus taken — mid-cue. */
         fun goSilent() = _state.update { it.copy(isPlaying = false) }
 
+        /** A brief focus duck: Media3 still wants to play and will resume on focus gain. */
+        fun duck() = _state.update { it.copy(isPlaying = false, ducked = true) }
+
         /** Loading the next byte of the same cue: silent for a moment, but not paused. */
         fun startBuffering() = _state.update { it.copy(isPlaying = false, buffering = true) }
     }
@@ -141,6 +144,7 @@ class PresetPlayerTest {
         val finished = mutableListOf<PresetCue>()
         var elapsed = mutableListOf<Long>()
         var runFinished = 0
+        var paused = 0
 
         override fun onCueFinished(cue: PresetCue, elapsedMs: Long) {
             finished += cue
@@ -149,6 +153,10 @@ class PresetPlayerTest {
 
         override fun onFinished() {
             runFinished++
+        }
+
+        override fun onPaused() {
+            paused++
         }
     }
 
@@ -503,6 +511,55 @@ class PresetPlayerTest {
         // The same ayah continues: no second queue was built.
         assertEquals(1, engine.played.size)
         assertFalse(engine.paused)
+    }
+
+    @Test
+    fun pausing_a_run_announces_one_sustained_pause() = runTest {
+        val engine = FakeEngine()
+        val listener = RecordingListener()
+        val player = player(engine, FakeSpeech(), listener)
+        advanceUntilIdle()
+
+        player.play()
+        advanceUntilIdle()
+        player.pause()
+        advanceUntilIdle()
+
+        assertEquals("a manual pause is one teardown", 1, listener.paused)
+        // The engine's own paused emission arrives too; it must not file a second one.
+        engine.goSilent()
+        advanceUntilIdle()
+        assertEquals(1, listener.paused)
+    }
+
+    @Test
+    fun a_transient_focus_duck_is_not_announced_as_a_pause() = runTest {
+        val engine = FakeEngine()
+        val listener = RecordingListener()
+        val player = player(engine, FakeSpeech(), listener)
+        advanceUntilIdle()
+
+        player.play()
+        advanceUntilIdle()
+        engine.duck()
+        advanceUntilIdle()
+
+        assertEquals("a notification sound must not split the sitting", 0, listener.paused)
+    }
+
+    @Test
+    fun a_sustained_silent_stop_announces_a_pause() = runTest {
+        val engine = FakeEngine()
+        val listener = RecordingListener()
+        val player = player(engine, FakeSpeech(), listener)
+        advanceUntilIdle()
+
+        player.play()
+        advanceUntilIdle()
+        engine.goSilent()
+        advanceUntilIdle()
+
+        assertEquals("a permanent loss is a teardown", 1, listener.paused)
     }
 
     @Test

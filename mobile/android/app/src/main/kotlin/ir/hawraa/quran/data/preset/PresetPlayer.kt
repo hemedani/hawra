@@ -71,6 +71,13 @@ interface PresetPlaybackListener {
 
     /** The run reached its last cue. */
     fun onFinished()
+
+    /**
+     * The run stopped for good before its last cue — a manual pause, a headset unplug or a
+     * permanent focus loss. A transient focus duck does not call this: Media3 resumes it itself,
+     * and a notification sound must not split one sitting into two history rows.
+     */
+    fun onPaused() = Unit
 }
 
 /**
@@ -126,6 +133,13 @@ class PresetPlayer @Inject constructor(
     private var job: Job? = null
 
     /**
+     * The cue index whose pause has already been announced, so a manual pause and the engine's own
+     * paused emission cannot file two teardowns for the same stop. Reset when the cue plays again
+     * and when a new run is loaded.
+     */
+    private var pauseAnnouncedFor: Int = -1
+
+    /**
      * The inclusive global ayah a "play until" run must not pass, or `null` for a normal run.
      *
      * The mini-player offers page/surah/rub'/hizb/juz stops. A preset interleaves cues rather than
@@ -169,6 +183,7 @@ class PresetPlayer @Inject constructor(
         this.voiceResolver = voiceResolver
         restoreSpeed = speed
         stopAtGlobal = null
+        pauseAnnouncedFor = -1
         val start = startIndex.coerceIn(0, (sequence.size - 1).coerceAtLeast(0))
         _state.value = PresetPlaybackState(
             active = !sequence.isEmpty,
@@ -184,6 +199,7 @@ class PresetPlayer @Inject constructor(
         if (job?.isActive == true) {
             // Resuming a paused recitation: the engine still holds the queue and its position.
             if (audioStartedFor == _state.value.index) {
+                pauseAnnouncedFor = -1
                 engine.play()
                 // Report what the engine actually did, never what was asked for: an optimistic
                 // `isPlaying` is how the dock ends up showing a pause icon over silent speakers.
@@ -197,6 +213,7 @@ class PresetPlayer @Inject constructor(
 
     fun pause() {
         val index = _state.value.index
+        val wasPlaying = _state.value.isPlaying
         if (audioStartedFor == index && job?.isActive == true) {
             engine.pause()
         } else {
@@ -207,6 +224,14 @@ class PresetPlayer @Inject constructor(
             speech.stop()
         }
         _state.update { it.copy(isPlaying = false, waiting = false, buffering = false) }
+        if (wasPlaying) announcePause(index)
+    }
+
+    /** One teardown per stop, whether it came from the reader, a media button or the platform. */
+    private fun announcePause(index: Int) {
+        if (pauseAnnouncedFor == index) return
+        pauseAnnouncedFor = index
+        listener?.onPaused()
     }
 
     fun toggle() {
@@ -530,6 +555,8 @@ class PresetPlayer @Inject constructor(
      */
     private fun mirrorAudio(playback: PlaybackState, index: Int) {
         if (audioStartedFor != index) return
+        if (playback.sounding) pauseAnnouncedFor = -1
+        if (playback.sustainedPause) announcePause(index)
         val sounding = playback.sounding
         val buffering = playback.buffering
         _state.update {

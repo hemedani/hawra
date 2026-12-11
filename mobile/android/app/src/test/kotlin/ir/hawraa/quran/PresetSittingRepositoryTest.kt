@@ -10,6 +10,7 @@ import ir.hawraa.quran.data.repository.PresetSittingRepository
 import ir.hawraa.quran.data.sync.SyncScheduler
 import ir.hawraa.quran.domain.Clock
 import ir.hawraa.quran.domain.preset.Preset
+import ir.hawraa.quran.domain.preset.PresetEventKind
 import ir.hawraa.quran.domain.preset.PresetMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -41,6 +42,7 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class, sdk = [34])
 class PresetSittingRepositoryTest {
 
+    private lateinit var app: Application
     private lateinit var db: HawraaDatabase
     private lateinit var dao: PresetSessionDao
     private lateinit var repository: PresetSittingRepository
@@ -53,7 +55,7 @@ class PresetSittingRepositoryTest {
 
     @Before
     fun setUp() {
-        val app = ApplicationProvider.getApplicationContext<Application>()
+        app = ApplicationProvider.getApplicationContext<Application>()
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         db = Room.inMemoryDatabaseBuilder(app, HawraaDatabase::class.java)
             .allowMainThreadQueries()
@@ -142,5 +144,40 @@ class PresetSittingRepositoryTest {
         assertEquals(1, history.size)
         assertEquals(PresetMode.AUTOMATIC, history.single().mode)
         assertEquals(3 to 1, history.single().fromSurah to history.single().fromAyah)
+    }
+
+    /**
+     * The reported bug, at the repository seam: one full recipe was presented (the AYAH event),
+     * then the reader paused. That sitting is a recitation and must be filed, not deleted.
+     */
+    @Test
+    fun a_sitting_with_one_completed_cycle_closed_on_pause_is_history() = runTest {
+        val sitting = repository.start(automatic, surah = 3, ayah = 1, page = 4, reciterKey = null, speed = 1f)
+        now += 45_000
+        repository.record(PresetEventKind.AYAH, surah = 3, ayah = 2, page = 4)
+
+        repository.finish(completed = true, clientId = sitting.clientId)
+
+        val history = repository.observeHistory().first()
+        assertEquals(1, history.size)
+        assertEquals(1, history.single().ayahsCompleted)
+        assertEquals(3 to 2, history.single().toSurah to history.single().toAyah)
+    }
+
+    /** A killed process after a completed cycle must not lose the reader's history either. */
+    @Test
+    fun an_orphan_with_a_completed_cycle_is_filed_as_history() = runTest {
+        val sitting = repository.start(automatic, surah = 3, ayah = 1, page = 4, reciterKey = null, speed = 1f)
+        now += 10_000
+        repository.record(PresetEventKind.AYAH, surah = 3, ayah = 1, page = 4)
+
+        // A fresh instance has no in-memory sitting: this is what launch sees after the process died.
+        val fresh = PresetSittingRepository(dao, clock, SyncScheduler(app))
+        fresh.recoverOrphans()
+
+        val history = fresh.observeHistory().first()
+        assertEquals(1, history.size)
+        assertEquals(1, history.single().ayahsCompleted)
+        assertEquals(sitting.clientId, history.single().clientId)
     }
 }

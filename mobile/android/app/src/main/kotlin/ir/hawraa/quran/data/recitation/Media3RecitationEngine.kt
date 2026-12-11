@@ -197,7 +197,11 @@ class Media3RecitationEngine @Inject constructor(
 
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            _state.update { it.copy(isPlaying = isPlaying) }
+            // A transient focus duck leaves playWhenReady true (Media3 resumes on focus gain);
+            // a real pause or a permanent loss clears it. That is the whole distinction the
+            // history ledger needs, and it is the platform's own verdict rather than a guess.
+            val ducked = !isPlaying && player?.playWhenReady == true && _state.value.isPlaying
+            _state.update { it.copy(isPlaying = isPlaying, ducked = ducked) }
             effects.setAmbientActive(isPlaying)
             syncEffects()
         }
@@ -321,7 +325,17 @@ class Media3RecitationEngine @Inject constructor(
         DefaultMediaSourceFactory(SchemeRoutingDataSourceFactory(cacheDataSourceFactory))
     }
 
+    /**
+     * The player the foreground media session wraps, created on first play.
+     *
+     * The engine keeps owning the instance — the queue, fail-over decisions and effects all live
+     * here — while the service borrows it to build the session. It is never released from the
+     * reader screen: [release] is called only by the service's `onDestroy`.
+     */
+    fun activePlayer(): ExoPlayer = ensurePlayer()
+
     private fun ensurePlayer(): ExoPlayer = player ?: ExoPlayer.Builder(context)
+        .setWakeMode(C.WAKE_MODE_LOCAL)
         .setMediaSourceFactory(mediaSourceFactory)
         // Speech, not music: this is what makes the system duck instead of mixing when
         // a notification arrives, and it is what the recitation should sound like.
@@ -444,6 +458,7 @@ class Media3RecitationEngine @Inject constructor(
                 ended = false,
                 failed = false,
                 isPlaying = playWhenReady,
+                ducked = false,
                 // Network tracks are opening; local `file://` tracks are already on the device and
                 // open within frames without showing a loading spinner (D74).
                 buffering = playWhenReady && !startUri.startsWith(FILE_SCHEME),

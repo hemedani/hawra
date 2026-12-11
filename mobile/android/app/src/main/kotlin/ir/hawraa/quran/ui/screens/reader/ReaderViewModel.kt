@@ -71,6 +71,7 @@ import ir.hawraa.quran.domain.settings.ReadingSettings
 import ir.hawraa.quran.domain.settings.RecitationSettings
 import ir.hawraa.quran.ui.recitation.NowPlayingStore
 import ir.hawraa.quran.ui.recitation.PlayerPreset
+import ir.hawraa.quran.ui.recitation.RecitationTransport
 import ir.hawraa.quran.ui.recitation.PlayerReciter
 import ir.hawraa.quran.ui.recitation.PlayerUi
 import ir.hawraa.quran.ui.recitation.PlayerVerse
@@ -253,6 +254,7 @@ class ReaderViewModel @Inject constructor(
     private val recitationRepository: RecitationRepository,
     private val engine: RecitationEngine,
     private val nowPlaying: NowPlayingStore,
+    private val transport: RecitationTransport,
     private val presetPlayer: PresetPlayer,
     private val presetRepository: PresetRepository,
     private val presetSittings: PresetSittingRepository,
@@ -409,6 +411,33 @@ class ReaderViewModel @Inject constructor(
      */
     private var runSittingId: String? = null
     private var manualSittingId: String? = null
+
+    /**
+     * Whether the open automatic run has presented at least one full ayah recipe (D134).
+     *
+     * Set on the same callback that records the AYAH event, so a pause immediately after the verse
+     * sees it without waiting for the fire-and-forget repository write. Its value at teardown is
+     * the *only* thing that decides whether the row is filed or deleted (D135).
+     */
+    @Volatile private var automaticCycleDone: Boolean = false
+
+    /**
+     * A run was closed by a pause, so the next play is a new segment and needs its own row.
+     */
+    @Volatile private var runResumesNeedNewSitting: Boolean = false
+
+    /**
+     * Captures the name and the completed verdict of the open automatic row before an async close.
+     * Never leave the name behind: D122's stale teardown defect starts with an unnamed close.
+     */
+    private fun takeRunTeardown(): Pair<String, Boolean>? {
+        val id = runSittingId ?: return null
+        runSittingId = null
+        val completed = automaticCycleDone
+        automaticCycleDone = false
+        runResumesNeedNewSitting = true
+        return id to completed
+    }
 
     /**
      * The page at the top of the screen, as last reported by the scroll.
@@ -728,9 +757,14 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    /** The app went to the background: stop billing time and stop the audio. */
+    /**
+     * The app went to the background: stop billing reading time, but keep the audio.
+     *
+     * Locking the screen sends `ON_STOP` to the Activity; pausing here is exactly why an auto
+     * preset died in the reader's pocket (plan 22). Reading time and recitation are two different
+     * clocks — the foreground service owns the second one now.
+     */
     fun onReaderStopped() {
-        engine.pause()
         viewModelScope.launch { sessions.finish(completed = false) }
     }
 
@@ -756,7 +790,20 @@ class ReaderViewModel @Inject constructor(
     fun onPlayPause(focused: Pair<Int, Int>?, visiblePage: Int) {
         if (activePreset != null) {
             val wasPlaying = presetPlayer.state.value.isPlaying
+            if (!wasPlaying && runSittingId == null && runResumesNeedNewSitting) {
+                // The pause closed the previous segment. A new one opens here, but `play()` —
+                // not `load()` — resumes the ayah where it stopped, so the voice is not restarted.
+                val cue = presetPlayer.state.value.cue
+                viewModelScope.launch {
+                    reopenRunSitting()
+                    transport.start()
+                    presetPlayer.play()
+                    recordPresetEvent(PresetEventKind.PLAY, cue)
+                }
+                return
+            }
             presetPlayer.toggle()
+            if (!wasPlaying) transport.start()
             recordPresetEvent(
                 if (wasPlaying) PresetEventKind.PAUSE else PresetEventKind.PLAY,
                 presetPlayer.state.value.cue,
@@ -802,11 +849,13 @@ class ReaderViewModel @Inject constructor(
                     (queueIsExact && focused == null)
                 )
         ) {
+            transport.start()
             engine.play()
             viewModelScope.launch { markListening() }
             return
         }
         val start = focused ?: visibleFirst?.let { it.surah to it.ayah } ?: return
+        transport.start()
         startSurahQueue(start.first, start.second, play = true)
         viewModelScope.launch { markListening() }
     }
@@ -903,10 +952,13 @@ class ReaderViewModel @Inject constructor(
             }
             if (!wasAdHoc) {
                 // Name the row: a stop is decided now and runs later, and by then the reader may
-                // have opened another pattern. See D122.
-                val id = runSittingId
-                runSittingId = null
-                if (id != null) viewModelScope.launch { presetSittings.finish(completed = false, clientId = id) }
+                // have opened another pattern. See D122. A completed cycle makes it history.
+                val teardown = takeRunTeardown()
+                if (teardown != null) {
+                    viewModelScope.launch {
+                        presetSittings.finish(completed = teardown.second, clientId = teardown.first)
+                    }
+                }
             }
         } else {
             engine.clear()
@@ -917,6 +969,7 @@ class ReaderViewModel @Inject constructor(
         // The bed is its own track, so only an actual stop ends it. A pause, a verse
         // change or a TTS step clears the engine without reaching this call.
         effectsController.stopAmbient()
+        transport.stop()
         nowPlaying.publish(null)
         closePlayer()
         viewModelScope.launch { sessions.finish(completed = false) }
@@ -1119,6 +1172,7 @@ class ReaderViewModel @Inject constructor(
         // synchronously (D75), publish the claim with disk-aware buffering (D76), and guard the UI
         // until the new queue lands in the engine.
         if (play) {
+            transport.start()
             speakToken++
             speakArmJob?.cancel()
             speakArmPending = false
@@ -1393,6 +1447,7 @@ class ReaderViewModel @Inject constructor(
                     listener = presetListener,
                     voiceResolver = ::resolvePinnedVoice,
                 )
+                transport.start()
                 presetPlayer.play()
                 speakArmPending = false
                 speakArmTts = false
@@ -1551,6 +1606,8 @@ class ReaderViewModel @Inject constructor(
         // an unnamed close here would be the one call that could delete the row the `start`
         // below is about to open, if another teardown ran in between.
         closeOpenSittings()
+        automaticCycleDone = false
+        runResumesNeedNewSitting = false
         activePreset = full
         activeSequence = sequence
         adHocRun = false
@@ -1577,6 +1634,7 @@ class ReaderViewModel @Inject constructor(
             listener = presetListener,
             voiceResolver = ::resolvePinnedVoice,
         )
+        transport.start()
         presetPlayer.play()
         recordPresetEvent(PresetEventKind.PLAY, sequence.cueAt(startIndex))
         markListening()
@@ -1593,6 +1651,33 @@ class ReaderViewModel @Inject constructor(
                 ),
             )
         }
+    }
+
+    /**
+     * Opens a fresh sitting for the segment after a pause (D136).
+     *
+     * The run itself is still loaded and positioned mid-ayah, so this opens only the row; calling
+     * `load()` here would tear the run down and restart the verse the reader was hearing.
+     */
+    private suspend fun reopenRunSitting() {
+        val preset = activePreset ?: return
+        val cue = presetPlayer.state.value.cue
+        val start = cue?.let { it.surah to it.ayah }
+            ?: allVerseItems.firstOrNull()?.let { it.verse.surah to it.verse.ayah }
+            ?: return
+        val voice = presetVoice(preset.reciterKey, catalog, reciter)
+        runResumesNeedNewSitting = false
+        automaticCycleDone = false
+        presetSittings.start(
+            preset = preset,
+            surah = start.first,
+            ayah = start.second,
+            page = cue?.page ?: verseItemFor(start.first, start.second)?.page,
+            reciterKey = voice?.key,
+            speed = engine.state.value.speed.value,
+            reciterName = voice?.nameFa,
+            conditions = PlaybackConditions.capture(audioEffects.state.value),
+        ).let { runSittingId = it.clientId }
     }
 
     /**
@@ -1698,12 +1783,13 @@ class ReaderViewModel @Inject constructor(
      * opens next is a different row, and a later teardown must not name a dead one.
      */
     private suspend fun closeOpenSittings() {
-        val run = runSittingId
         val manual = manualSittingId
-        runSittingId = null
         manualSittingId = null
+        val run = takeRunTeardown()
         if (manual != null) presetSittings.finish(completed = false, clientId = manual)
-        if (run != null) presetSittings.finish(completed = false, clientId = run)
+        // A replaced pattern is a teardown too: if its recipe already played through one verse,
+        // that is a recitation the reader actually heard (D135).
+        if (run != null) presetSittings.finish(completed = run.second, clientId = run.first)
     }
 
     private suspend fun openManualPreset(preset: Preset, from: Pair<Int, Int>?) {
@@ -1810,8 +1896,7 @@ class ReaderViewModel @Inject constructor(
         adHocRun = false
         // A close deferred to the caller keeps its name: the caller is about to replace this row
         // in one suspend sequence and needs to be able to say *which* row it is closing (D122).
-        val id = runSittingId
-        if (closeSitting) runSittingId = null
+        val teardown = if (closeSitting) takeRunTeardown() else null
         _state.update {
             it.copy(
                 recitation = it.recitation.copy(
@@ -1825,9 +1910,12 @@ class ReaderViewModel @Inject constructor(
                 ),
             )
         }
-        // An ad-hoc seal run never opened a sitting, so there is nothing to close.
-        if (closeSitting && !wasAdHocRun && id != null) {
-            viewModelScope.launch { presetSittings.finish(completed = false, clientId = id) }
+        // An ad-hoc seal run never opened a sitting, so there is nothing to close. Leaving a pattern
+        // after a completed cycle is a teardown that files history (D135).
+        if (!wasAdHocRun && teardown != null) {
+            viewModelScope.launch {
+                presetSittings.finish(completed = teardown.second, clientId = teardown.first)
+            }
         }
     }
 
@@ -1849,6 +1937,9 @@ class ReaderViewModel @Inject constructor(
             // recipe may end on a translation, not on a recitation.
             val isLastOfAyah = next == null || next.surah != cue.surah || next.ayah != cue.ayah
             val kind = if (isLastOfAyah) PresetEventKind.AYAH else PresetEventKind.STEP
+            // The "one full cycle" verdict is set here, synchronously with the cue that completes
+            // it, so a pause in the next frame already knows this sitting is history (D134).
+            if (isLastOfAyah) automaticCycleDone = true
             recordPresetEvent(kind, cue)
 
             if (cue is PresetCue.Recite) {
@@ -1866,16 +1957,28 @@ class ReaderViewModel @Inject constructor(
             }
         }
 
+        override fun onPaused() {
+            // Manual pause, headset unplug, a permanent focus loss or a lock-screen media button:
+            // all of them end this segment. A brief focus duck never reaches here (D136).
+            if (adHocRun) return
+            val teardown = takeRunTeardown() ?: return
+            appScope.launch {
+                presetSittings.finish(completed = teardown.second, clientId = teardown.first)
+            }
+        }
+
         override fun onFinished() {
             // Only an automatic run reaches here (a manual pattern owns no run), and an automatic
             // run that plays to its last cue *is* a completed recitation — the row closes completed,
             // which is the "a full cycle was completed" rule the automatic mode was built on. The id
             // is named so a late callback cannot close a row that replaced this run (D122).
+            transport.stop()
             if (!adHocRun) {
-                val id = runSittingId
-                runSittingId = null
+                val teardown = takeRunTeardown()
                 viewModelScope.launch {
-                    if (id != null) presetSittings.finish(completed = true, clientId = id)
+                    if (teardown != null) {
+                        presetSittings.finish(completed = true, clientId = teardown.first)
+                    }
                 }
             }
             _state.update {
@@ -2007,6 +2110,7 @@ class ReaderViewModel @Inject constructor(
                 ),
             )
         }
+        if (playback.ended) transport.stop()
         // Listening is activity: each ayah the audio moves to is a real event, so the
         // session's clock advances without any polling (same rule as page scrolls).
         // Skipped for a juz track: recording "progress at 1:1" while a whole juz plays would
@@ -2164,18 +2268,18 @@ class ReaderViewModel @Inject constructor(
         // sitting closed on the application scope — the same treatment a reading session gets,
         // for the same reason: a popped screen must not leave an open row behind.
         presetPlayer.stop()
-        engine.pause()
-        engine.release()
+        // The foreground service owns the player's lifetime now; popping the screen must not
+        // release a player a service might still be using (plan 22, D131).
+        transport.stop()
         // Named teardowns, captured here because the fields are gone once the scope is cancelled
         // and a *new* reader screen may already be opening its own row (D122).
-        val run = runSittingId
+        val run = takeRunTeardown()
         val manual = manualSittingId
-        runSittingId = null
         manualSittingId = null
         appScope.launch {
             sessions.finish(completed = false)
             if (manual != null) presetSittings.finish(completed = false, clientId = manual)
-            if (run != null) presetSittings.finish(completed = false, clientId = run)
+            if (run != null) presetSittings.finish(completed = run.second, clientId = run.first)
         }
     }
 

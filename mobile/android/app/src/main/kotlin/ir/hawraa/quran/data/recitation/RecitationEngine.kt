@@ -25,6 +25,15 @@ data class PlaybackState(
     /** The last track failed to load. Recoverable by pressing play again. */
     val failed: Boolean = false,
     /**
+     * True while Media3 has paused only for a transient focus loss and will resume itself.
+     *
+     * Derived from the player's `playWhenReady` (still true on a duck, false on a real pause),
+     * which is the platform's own verdict — no polling and no custom focus listener. A duck must
+     * not look like a pause to the history ledger: a notification sound must not split one
+     * listening sitting into two rows.
+     */
+    val ducked: Boolean = false,
+    /**
      * Where the current track's bytes are coming from, or `null` when nothing is armed.
      *
      * Plan 06: the app prefers its own backend and falls through to the upstream archives when a verse
@@ -43,6 +52,13 @@ data class PlaybackState(
      * as paused would offer the reader a play button for audio that is already on its way.
      */
     val sounding: Boolean get() = isPlaying || buffering
+
+    /**
+     * Whether playback stopped for good — a real pause, a headphone unplug or a permanent focus
+     * loss — as opposed to a cue ending, a buffer refill or a momentary duck. Only this state
+     * finalizes a preset sitting; the other three are part of the same continuous listen.
+     */
+    val sustainedPause: Boolean get() = hasQueue && !sounding && !ducked && !ended && !failed
 }
 
 /**

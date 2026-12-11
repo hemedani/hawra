@@ -52,13 +52,17 @@ class PresetSittingRepository @Inject constructor(
     suspend fun recoverOrphans() = mutex.withLock {
         val now = clock.nowMillis()
         dao.openSittings().forEach { orphan ->
-            val recovered = PresetSittingTracker.recover(orphan.toDomain())
+            val domain = orphan.toDomain()
+            // A killed process after a full recipe is a finished recitation, not an abandoned
+            // attempt: "any teardown after a completed cycle" (D135) includes process death.
+            val completedCycle = !domain.mode.isManual && domain.ayahsCompleted > 0
+            val recovered = PresetSittingTracker.recover(domain)
             dao.finalize(
                 clientId = recovered.clientId,
                 endedAt = recovered.endedAt ?: orphan.lastEventAt,
                 activeSec = recovered.activeSec,
-                status = PresetSittingStatus.ABANDONED.wire,
-                completed = recovered.completed,
+                status = if (completedCycle) PresetSittingStatus.FINALIZED.wire else PresetSittingStatus.ABANDONED.wire,
+                completed = completedCycle,
                 now = now,
             )
         }

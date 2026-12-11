@@ -2,6 +2,7 @@ package ir.hawraa.quran
 
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -19,6 +20,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import ir.hawraa.quran.core.LocalHapticsEnabled
+import ir.hawraa.quran.core.NotificationPermissionBridge
 import ir.hawraa.quran.domain.MotionSetting
 import ir.hawraa.quran.ui.HawraaShell
 import ir.hawraa.quran.ui.LocalizedApp
@@ -32,9 +34,15 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
 
+    @javax.inject.Inject lateinit var notificationPermissionBridge: NotificationPermissionBridge
+
+    private val requestNotificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        notificationPermissionBridge.register(requestNotificationPermission, this)
         setContent {
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
             val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
