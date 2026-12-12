@@ -91,6 +91,16 @@ The light canvas is deliberately a **deep mid-tone cool slate**, not white. This
 text on glass stay legible in both themes, and it is the single most important colour decision in
 this document. Cream would drag the app back to the mushaf look; white would kill the glass.
 
+**Home's live sea (plan 23).** Home is the one screen that puts a living scene over the canvas:
+`LiveSeaBackground` (`ui/screens/home/livebackground/`) draws the opaque deep-sea plate, five koi on
+separate depth layers, and a theme scrim behind Home's scrolling body only. A slow gyroscope
+parallax plus unrelated sine drifts move each layer by a different amount; every per-frame value is
+read inside `graphicsLayer`/`draw`, so nothing recomposes. It is **pure decoration** — no pointer
+input, no text or chrome on it, and the whole subtree is pinned **LTR** so physical pixel positions
+do not flip under RTL. Reduce-motion and battery saver freeze it to the still home frame with no
+sensor registered; the Settings toggle (`liveBackground`, default on) removes it. The "static at
+rest / no idle drift" rule above still holds for the `AmbientCanvas` every other screen uses.
+
 **Fallback (API 29–30, no `RenderEffect`):** the canvas still renders; frosted chrome paints
 `frostFallback` instead of a real blur (§3.3). Legibility never depends on blur.
 

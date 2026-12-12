@@ -1323,3 +1323,13 @@ no hardcoded direction; pure logic in `domain/`; single-owner repositories. Full
   `assembleDebug` + full suite as before (only the two pre-existing `QuranContentPacksTest` Maleki
   failures). Docs: DESIGN.md §12/§13 now state the install defaults. **Next (owner's side):** auto-pick
   the language from IP or system locale.
+
+- **2026-12-12 — live layered sea on Home (plan 23).** The landing page got the requested
+  aquarium backdrop: a deep-sea plate, five koi on separate depth layers that drift on unrelated sine
+  periods, and a slow gyroscope parallax (game rotation vector → rotation vector → accelerometer,
+  recentring baseline), all driven by one frame loop and read only in `graphicsLayer`/`draw` so nothing
+  recomposes. Reduce-motion and battery saver show a still scene with no sensor registered; a persisted
+  Settings toggle (default on) turns it off. **Notable fix:** forcing the scene subtree to LTR, because
+  an RTL `TopStart` placement put each sized fish at the right edge and the left-based translation then
+  pushed most offscreen (caught by the new `LiveSeaScreenshotTest`). See
+  `docs/plans/23-live-home-background.md` for the full record. `assembleDebug` + full suite green.
