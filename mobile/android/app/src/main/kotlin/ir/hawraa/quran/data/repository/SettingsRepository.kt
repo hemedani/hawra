@@ -57,6 +57,7 @@ class SettingsRepository @Inject constructor(
     private val repeatAyahKey = booleanPreferencesKey("repeat_ayah")
     private val motionKey = stringPreferencesKey("motion_preference")
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
+    private val liveBackgroundKey = booleanPreferencesKey("live_background_enabled")
     private val layoutPresetKey = stringPreferencesKey("reader_layout_preset")
     private val volumeKey = intPreferencesKey("playback_volume")
     private val ambientToneKey = stringPreferencesKey("ambient_tone_id")
@@ -89,6 +90,15 @@ class SettingsRepository @Inject constructor(
         prefs[hapticsKey] ?: true
     }
 
+    /**
+     * The live deep-sea scene behind Home (plan 23). On by default: the landing page is where the
+     * app sets its tone, and the owner asked for the scene there. Anything that is not an explicit
+     * `false` keeps it on, so a reader who has never opened Settings still sees it.
+     */
+    val liveBackgroundEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[liveBackgroundKey] ?: true
+    }
+
     suspend fun setAppLanguage(language: AppLanguage) {
         dataStore.edit { prefs -> prefs[appLanguageKey] = language.key }
     }
@@ -103,6 +113,10 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setHapticsEnabled(enabled: Boolean) {
         dataStore.edit { prefs -> prefs[hapticsKey] = enabled }
+    }
+
+    suspend fun setLiveBackgroundEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[liveBackgroundKey] = enabled }
     }
 
     val readingSettings: Flow<ReadingSettings> = dataStore.data.map { prefs ->

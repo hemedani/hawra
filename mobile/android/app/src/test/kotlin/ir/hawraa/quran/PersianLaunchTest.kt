@@ -59,7 +59,7 @@ class PersianLaunchTest {
     fun home_opens_in_persian() {
         render {
             HomeContent(
-                state = HomeUiState(todaySeconds = 125, streakDays = 3),
+                state = HomeUiState(todaySeconds = 125, streakDays = 3, liveBackgroundEnabled = false),
                 onStartReading = {},
                 onResume = {},
                 onHistory = {},

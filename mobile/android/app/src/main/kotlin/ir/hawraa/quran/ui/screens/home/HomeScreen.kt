@@ -52,6 +52,7 @@ import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.components.LocalShellInsets
 import ir.hawraa.quran.ui.components.PrimaryButton
 import ir.hawraa.quran.ui.components.ScreenFrame
+import ir.hawraa.quran.ui.screens.home.livebackground.LiveSeaBackground
 import ir.hawraa.quran.ui.quran.LocalQuranFace
 import ir.hawraa.quran.ui.quran.inkLayers
 import ir.hawraa.quran.ui.quran.QuranText
@@ -124,7 +125,15 @@ internal fun HomeContent(
             )
         },
     ) { topInset ->
-        OceanCascade {
+        Box(Modifier.fillMaxSize()) {
+            // The live sea scene is the landing page's own backdrop (plan 23). It sits *inside* the
+            // ScreenFrame body, so the floating header and the shell's dock still frost the scene
+            // rather than a flat colour, and it is drawn behind the scrolling content only here.
+            LiveSeaBackground(
+                modifier = Modifier.fillMaxSize(),
+                enabled = state.liveBackgroundEnabled,
+            )
+            OceanCascade {
             // No opaque background: the app shell paints the ambient canvas behind every screen,
             // and an opaque page colour here would hide it — which is exactly what makes the glass
             // stop reading as glass. The body scrolls under the floating header.
@@ -185,6 +194,7 @@ internal fun HomeContent(
                         )
                     }
                 }
+            }
             }
         }
     }

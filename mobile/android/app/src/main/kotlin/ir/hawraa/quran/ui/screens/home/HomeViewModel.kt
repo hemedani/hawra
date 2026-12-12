@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hawraa.quran.data.local.ReadingSessionDao
 import ir.hawraa.quran.data.local.toSummary
 import ir.hawraa.quran.data.quran.QuranContentRepository
+import ir.hawraa.quran.data.repository.SettingsRepository
 import ir.hawraa.quran.domain.session.SessionStats
 import java.time.LocalDate
 import javax.inject.Inject
@@ -36,6 +37,8 @@ data class HomeUiState(
     val basmala: String = "",
     /** How much reading the home screen counts as "a good day". */
     val dailyGoalSeconds: Int = DEFAULT_GOAL_SECONDS,
+    /** The live deep-sea scene (plan 23); the setting defaults on. */
+    val liveBackgroundEnabled: Boolean = true,
 ) {
     val hasReadToday: Boolean get() = todaySeconds > 0
 
@@ -59,12 +62,14 @@ data class HomeUiState(
 class HomeViewModel @Inject constructor(
     readingSessionDao: ReadingSessionDao,
     contentRepository: QuranContentRepository,
+    settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     val state: StateFlow<HomeUiState> = combine(
         readingSessionDao.observeHistory(),
         flow { emit(contentRepository.content()) },
-    ) { entities, quran ->
+        settingsRepository.liveBackgroundEnabled,
+    ) { entities, quran, liveBackground ->
         val summaries = entities.map { it.toSummary() }
         val today = LocalDate.now()
         val todaySeconds = summaries
@@ -102,6 +107,7 @@ class HomeViewModel @Inject constructor(
             streakDays = SessionStats.streakDays(summaries, today),
             resume = resume,
             basmala = quran.basmalaUthmani,
+            liveBackgroundEnabled = liveBackground,
         )
     }.stateIn(
         scope = viewModelScope,

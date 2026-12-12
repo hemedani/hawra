@@ -480,6 +480,8 @@
     <string name="settings_guide">Guide</string>
     <string name="settings_guide_hint">Quranic symbols, recitation, memorisation and tajweed</string>
     <string name="settings_appearance_language">Appearance &amp; language</string>
+    <string name="settings_live_background">Live background</string>
+    <string name="settings_live_background_hint">A calm sea behind the home screen</string>
     <string name="settings_defaults">Defaults</string>
     <string name="settings_add_preset">Add a new preset</string>
     <string name="settings_manage_presets">Manage all presets</string>

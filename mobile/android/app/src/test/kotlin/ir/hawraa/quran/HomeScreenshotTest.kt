@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.test.core.app.ApplicationProvider
 import ir.hawraa.quran.data.quran.QuranContentRepository
 import ir.hawraa.quran.domain.AppLanguage
@@ -16,6 +17,8 @@ import ir.hawraa.quran.ui.screens.home.HomeContent
 import ir.hawraa.quran.ui.screens.home.HomeUiState
 import ir.hawraa.quran.ui.screens.home.ResumePoint
 import ir.hawraa.quran.ui.theme.HawraaTheme
+import ir.hawraa.quran.ui.theme.LocalMotionPreference
+import ir.hawraa.quran.ui.theme.MotionPreference
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -69,14 +72,20 @@ class HomeScreenshotTest {
         composeRule.setContent {
             LocalizedApp(language) {
                 HawraaTheme(themeMode = theme) {
-                    TestShell(selected = "home") {
-                        HomeContent(
-                            state = state,
-                            onStartReading = {},
-                            onResume = {},
-                            onHistory = {},
-                            onSettings = {},
-                        )
+                    // The sea scene animates forever; the screenshot only needs its resting frame, so
+                    // reduced motion keeps the capture deterministic (and the frame loop off).
+                    CompositionLocalProvider(
+                        LocalMotionPreference provides MotionPreference.Reduced,
+                    ) {
+                        TestShell(selected = "home") {
+                            HomeContent(
+                                state = state,
+                                onStartReading = {},
+                                onResume = {},
+                                onHistory = {},
+                                onSettings = {},
+                            )
+                        }
                     }
                 }
             }

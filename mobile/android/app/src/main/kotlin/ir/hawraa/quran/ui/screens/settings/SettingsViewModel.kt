@@ -53,6 +53,12 @@ class SettingsViewModel @Inject constructor(
         initialValue = true,
     )
 
+    val liveBackgroundEnabled: StateFlow<Boolean> = settingsRepository.liveBackgroundEnabled.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = true,
+    )
+
     val readingSettings: StateFlow<ReadingSettings> = settingsRepository.readingSettings.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
@@ -119,6 +125,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setHapticsEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setHapticsEnabled(enabled) }
+    }
+
+    fun setLiveBackgroundEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setLiveBackgroundEnabled(enabled) }
     }
 
     fun setFontSize(sp: Int) {

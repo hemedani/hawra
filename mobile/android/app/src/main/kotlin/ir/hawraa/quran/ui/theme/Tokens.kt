@@ -528,6 +528,40 @@ data class HomeGeometry(
     val ornamentDiamond: Dp = 6.dp,
 )
 
+/**
+ * The live deep-sea scene behind Home (plan 23).
+ *
+ * These are tuning constants, not chrome tokens: every number here was chosen by feel and is meant
+ * to be adjusted on a device. They live here rather than inline in the composable so the "no literal
+ * values in UI code" rule keeps holding for the background too.
+ */
+@Immutable
+data class LiveSeaGeometry(
+    /** Cover scale is multiplied by this so no parallax offset can ever expose an edge. */
+    val overscan: Float = 1.14f,
+    /** The plate's parallax amplitude, in dp of translation at full tilt; it moves opposite the tilt. */
+    val plateParallaxDp: Float = 10f,
+    /** Pitch (vertical) deliberately moves less than roll (horizontal), so the tank feels deep. */
+    val pitchScale: Float = 0.6f,
+    /** Normalised tilt (in -1..1) that produces the full effect: about ±17°. */
+    val fullTiltRad: Float = 0.30f,
+    /** Low-pass coefficient at ~30 Hz; small enough that the scene never jitters. */
+    val tiltSmoothing: Float = 0.07f,
+    /** Seconds for the neutral point to follow the reader's resting posture. */
+    val recenterSeconds: Float = 7f,
+    /** Sits on top of the fish so text keeps its contrast; background ink, three stops. */
+    val scrimTop: Float = 0.16f,
+    val scrimMidStop: Float = 0.42f,
+    val scrimMid: Float = 0.10f,
+    val scrimBottom: Float = 0.34f,
+    /** Body-bend shader (API 33+): amplitude as a fraction of the fish's long axis, and its speed. */
+    val bendAmplitude: Float = 0.035f,
+    val bendFlutterHz: Float = 0.45f,
+    val bendCycles: Float = 0.85f,
+    /** A hard switch so the shader can be dropped if it ever costs frames. */
+    val bendShaderEnabled: Boolean = true,
+)
+
 @Immutable
 data class DownloadsGeometry(
     /**
@@ -615,6 +649,7 @@ data class HawraaGeometry(
     val reader: ReaderGeometry = ReaderGeometry(),
     val atlas: AtlasGeometry = AtlasGeometry(),
     val home: HomeGeometry = HomeGeometry(),
+    val liveSea: LiveSeaGeometry = LiveSeaGeometry(),
     val navMotion: NavMotionGeometry = NavMotionGeometry(),
     val waveSweep: WaveSweepGeometry = WaveSweepGeometry(),
     val maxContentWidth: Dp = 760.dp,

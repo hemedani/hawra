@@ -510,6 +510,8 @@
     <string name="settings_guide">الدليل</string>
     <string name="settings_guide_hint">علامات المصحف والتلاوة والحفظ والتجويد</string>
     <string name="settings_appearance_language">المظهر واللغة</string>
+    <string name="settings_live_background">خلفية حيّة</string>
+    <string name="settings_live_background_hint">بحرٌ هادئ خلف الشاشة الرئيسية</string>
     <string name="settings_defaults">الافتراضيات</string>
     <string name="settings_add_preset">إضافة نمط جديد</string>
     <string name="settings_manage_presets">إدارة كل الأنماط</string>

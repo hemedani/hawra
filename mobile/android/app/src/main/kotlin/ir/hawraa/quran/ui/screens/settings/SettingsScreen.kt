@@ -25,6 +25,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -101,6 +103,7 @@ fun SettingsScreen(
     val language by viewModel.appLanguage.collectAsStateWithLifecycle()
     val recitation by viewModel.recitation.collectAsStateWithLifecycle()
     val reciters by viewModel.reciters.collectAsStateWithLifecycle()
+    val liveBackgroundEnabled by viewModel.liveBackgroundEnabled.collectAsStateWithLifecycle()
     val presets by presetsViewModel.state.collectAsStateWithLifecycle()
 
     // The Settings page shows recent presets and offers a direct "add" action. The full manager
@@ -115,6 +118,7 @@ fun SettingsScreen(
         translations = translations,
         recitation = recitation,
         reciters = reciters,
+        liveBackgroundEnabled = liveBackgroundEnabled,
         presets = presets.rows,
         onBack = onBack,
         onLanguage = viewModel::setAppLanguage,
@@ -125,6 +129,7 @@ fun SettingsScreen(
         onQuranFace = viewModel::setQuranFace,
         onDefaultTranslation = viewModel::setDefaultTranslation,
         onReciter = viewModel::setReciter,
+        onLiveBackground = viewModel::setLiveBackgroundEnabled,
         onDownloads = onDownloads,
         onPresets = onPresets,
         onAddPreset = { editorOpen = true },
@@ -146,6 +151,7 @@ internal fun SettingsContent(
     translations: List<ContentLayer> = emptyList(),
     recitation: RecitationSettings = RecitationSettings(),
     reciters: List<Reciter> = emptyList(),
+    liveBackgroundEnabled: Boolean = true,
     presets: List<PresetRow> = emptyList(),
     onBack: () -> Unit,
     onLanguage: (AppLanguage) -> Unit,
@@ -156,6 +162,7 @@ internal fun SettingsContent(
     onQuranFace: (QuranFace) -> Unit = {},
     onDefaultTranslation: (String?) -> Unit = {},
     onReciter: (String?) -> Unit = {},
+    onLiveBackground: (Boolean) -> Unit = {},
     onDownloads: () -> Unit = {},
     onPresets: () -> Unit = {},
     onAddPreset: () -> Unit = {},
@@ -245,6 +252,14 @@ internal fun SettingsContent(
                                 AppLanguage.ARABIC -> stringResource(R.string.language_arabic)
                             }
                         },
+                    )
+                    Spacer(Modifier.height(geometry.spacing.lg))
+                    ToggleRow(
+                        title = stringResource(R.string.settings_live_background),
+                        hint = stringResource(R.string.settings_live_background_hint),
+                        checked = liveBackgroundEnabled,
+                        onCheckedChange = onLiveBackground,
+                        tag = "settings_live_background",
                     )
                 }
 
@@ -693,6 +708,55 @@ private fun ActionRow(
                 modifier = Modifier.weight(1f),
             )
         }
+    }
+}
+
+/**
+ * A setting that changes something here, drawn as a label plus a token-coloured switch. The switch is
+ * Material's shape but every colour comes from the theme, so it never introduces a second palette.
+ */
+@Composable
+private fun ToggleRow(
+    title: String,
+    hint: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    tag: String,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    val glass = LocalGlassColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.md),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = tokens.text,
+            )
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.labelSmall,
+                color = tokens.textTertiary,
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = tokens.onAccent,
+                checkedTrackColor = tokens.accent,
+                checkedBorderColor = tokens.accent,
+                uncheckedThumbColor = tokens.textSecondary,
+                uncheckedTrackColor = glass.track,
+                uncheckedBorderColor = tokens.glassBorder,
+            ),
+        )
     }
 }
 
