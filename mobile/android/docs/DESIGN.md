@@ -143,11 +143,17 @@ Content panes never use it.
 
 **A frosted pane must not be a descendant of its own backdrop source** (round 5, D53). A
 `backdropSource` descendant that draws frost samples the layer behind it — which now includes
-itself, one frame old — and the result is a halo instead of glass. This is why the reader mounts the
-action box in `ScreenFrame`'s `overlay` slot (a sibling of the body, after the header) rather than
-inside the scrolling content: no fill value or blur radius can rescue a pane that is sampling a copy
-of the page containing it. `GlassSurface(strong)` is the fallback for anything that must live inside
-the body — an honest tinted pane, not a blur that is pretending.
+itself — so at best the result is a halo instead of glass, and at worst it is a **crash**: the
+current backdrop records a source's content into a `GraphicsLayer` and a `BackdropBlur` inside that
+content asks for the same layer, re-entering a record that is already in progress (round 21: a
+native stack overflow, not a rendering artefact). No fill value or blur radius can rescue a pane
+that is sampling a copy of the page containing it.
+
+This is why the reader mounts the action box in `ScreenFrame`'s `overlay` slot (a sibling of the
+body, after the header) rather than inside the scrolling content, and why Home's cards get a
+**screen-scoped** backdrop whose only source is the sea (§10.2). `GlassSurface(strong)` is the
+fallback for anything that must live inside the body — an honest tinted pane, not a blur that is
+pretending.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
@@ -1101,12 +1107,93 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
 
 ### 10.2 Home
 
-`GlassHeader` (title, overline "فضای خواندن شما", settings bubble, no back). Hero with the wordmark
-in the mushaf face (`home.wordmarkSizeSp = 64`), a gold rule broken by a diamond, and a faint
-octagram lattice stroked with a vertical gradient so it fades into the canvas. Then a "continue
-reading" card showing the real opening verses of the resume page on opaque paper, a today strip
-(minutes, goal, streak) in tabular figures, and one filled primary action. Cards are `GlassSurface`,
-`radius.card`, padding 16; the verse preview is an opaque `page` inset, never scripture on glass.
+**Home is a front door, not a dashboard (round 21, D134).** The retired today strip (minutes / goal /
+streak) and the single "continue reading" hero are gone: a reader arriving at Home wants the verse
+they left, not a report about themselves.
+
+**The header is the ordinary one (round 22, D139).** `GlassHeader` — title, overline, and Settings as
+its one action — exactly like every other destination. Round 21 wrapped the wordmark in a custom
+masthead capsule instead; that read as a second header and squeezed the mark into a strip, so the
+mark moved out into the body where it has room. A header names a destination and holds the actions
+that belong to the whole screen; the mark is neither.
+
+**The guide sits under the header, not in it (D140).** A `BubbleButton` with the `help` glyph on the
+body's trailing edge, directly under the Settings bubble, so the page's two actions read as one
+column. It is the same bubble as the header's, because it is the same kind of thing.
+
+**The mark** is `HomeLogo`, top to bottom:
+
+- `LogoHeadpiece` — the tazhib headpiece, drawn from the page's own vocabulary
+  (`ui/quran/Ornament.kt`): an eight-point **khatam** at the centre, a **diamond** knot on each side,
+  two rules that **taper outward** (strong at the khatam, faint where the boteh takes over), and a
+  **boteh** tip at each end. It is gold (`mark`) and therefore not interactive — a printer's mark
+  above a title. Tokens: `home.ornamentWidth / ornamentHeight / ornamentKhatam / ornamentBoteh /
+  ornamentKnot / ornamentRuleGap`.
+- the wordmark «حوراء» (`home_wordmark`) in the **mushaf face**, `home.wordmarkSizeSp = 34`, accent
+  ink. It stays in **Persian script in every locale** — a logo is not a caption, and the same mark
+  must read the same on an English phone. Only the tagline under it translates (`home_tagline`),
+  separated from the wordmark by `home.taglineGap` so it is not read as a descender.
+- **Breathing room is part of the component**: `home.logoSpaceAbove` / `logoSpaceBelow` (32 dp each)
+  are applied by `HomeLogo` itself, so no placement of the mark can crowd it.
+
+**The mark's parallax is the sea's, and it is its own (D141).** It reads the same gyroscope the fish
+do — same sensor, same ~30 Hz low-pass damping, same `pitchScale` on the vertical axis — and it moves
+in the **same direction** they do: near objects travel further than far ones, and the mark is in
+front of the water, so it drifts with the fish rather than receding with the plate behind them. The
+amplitudes are calibrated against the fish (`FishSpec.parallaxDp` reaches 25.6 dp on the nearest
+layer): the headpiece travels `16`, the wordmark `10`, the tagline `5.5`. Three amplitudes are what
+make it read as depth rather than as one plate sliding around, and each is applied in a
+`graphicsLayer`, so a tilting phone redraws the mark without recomposing it.
+
+What the mark does **not** share with the sea is the switch: turning the live background off removes
+a decoration from *behind* the cards and must not also flatten the app's face. `HomeLogo` calls
+`rememberTiltParallax` itself, gated only by the accessibility motion preference and the lifecycle —
+never by `liveBackgroundEnabled`.
+
+**The presets open on a rule, not on a heading (D142).** `SectionRule` draws **khatam · hairline ·
+«ادامه» · boteh** — the reader's layer rule (`VerseDivider`, §10.1) spoken at the page's scale. Above
+every layer of the mushaf a rule runs from a khatam at its start to a boteh at its end and carries
+that layer's name at the end of the line; the front door's sections get the same treatment, so
+«ادامه» (`home_continue`) is the line's own caption rather than a label floating over a divider. The
+ornament is gold and the label is `textSecondary` — gold is the printer's hand, never the accent, and
+the rule is not interactive. Tokens: `home.ruleHeight / ruleMotif / ruleLabelSp / ruleLabelGap`; the
+row follows the layout direction, so it mirrors by itself in an LTR app, and the caption takes
+Estedad only when it is RTL text.
+
+**One card per recitation pattern**, newest-used first, each carrying **the one or two verses the
+reader last reached with it** (`RECENT_PER_PRESET = 2`). The header row leads with the pattern's
+**mode mark** on an `accentSoft` tile (`tiles.sm`, `presetAuto` / `recite`) — "which of these plays
+by itself" is the first thing a reader needs and the last thing a name tells them — then the name in
+the face it was written in (Estedad when the text is RTL, but **the paragraph direction stays the
+row's**: forcing RTL inside an LTR card pushed the name to the far edge and left a hole where the
+tile was, and bidi already shapes the script correctly on its own). Each verse is a **quotation**,
+not the page: a locator line (surah · ayah · page, in the locale's digits) over an opaque `page`
+slip at `home.recentVerseSizeSp = 19` / `recentVerseLines = 2`. Tapping a row opens that sitting's
+**`HistoryDetailSheet`** — the same record History shows, so the resume lives in exactly one place.
+**A fresh install has no history**, so each pattern falls back to the book's **first verse** (1:1)
+with key `first-verse:<clientId>` and no row; that fallback is *not* a sitting, so it opens the
+reader at the verse **with that pattern** instead of pretending something was recited.
+
+**«آیهٔ روز» (D137)** is one verse for the whole calendar day: `VerseOfDay` picks deterministically
+from the eligible set (splitmix64 over the day, `Math.floorMod`), so the card survives recomposition
+and rotation, and a **prostration verse is never chosen** — the payload records only the `sajdah`
+ordinal, not its kind, so *every* marked verse is excluded rather than guessing which are obligatory.
+The card is a `book` tile, the title over a hint, the verse on an opaque slip at
+`dailyVerseSizeSp = 23` / `dailyVerseLines = 3`, and a footer of locator plus «باز کردن».
+
+**The glossary is a row, not a card** (`radius.lg`, `glossary` glyph): it is one destination and says
+so by shape. The page behind it does not exist yet and says so — a button that promises content and
+then apologises is worse than one that never existed, so it is honest about being a placeholder.
+
+**Every container here is a frosted pane (D136)**, like the header and the dock — which is only
+possible because the cards do **not** sample the body they live in. `LiveSeaBackground` is recorded
+at `zIndex = 0f` into a **screen-scoped** `rememberBackdrop()`, and that backdrop is re-provided
+around the scrolling content via `LocalBackdrop`; a card therefore frosts the **water behind it**
+instead of compositing a copy of itself into a halo (§3.3, D53). The sea stays inside the
+`ScreenFrame` body, so the shell's header and dock keep frosting the scrolling content as they do
+everywhere else. Scripture is never painted on glass: every verse sits on an opaque
+`QuranColors.page` slip, exactly as the old continue-reading card did. Cards are `FrostedSurface`,
+`radius.card`, padding 16, and enter in reading order through `OceanCascade` / `oceanEntrance`.
 
 ### 10.3 History
 
@@ -1558,6 +1645,26 @@ open an honest **Coming Soon** page in the same guide language; they are never d
 never claim content that does not exist. Each topic carries a distinct glyph (`book`, `mic`,
 `favorite`, `tune`, `schedule`); `recite` is deliberately **not** used here, because it is the
 manual-preset "marked point" check and would read as "done", not "recitation".
+
+---
+
+### 10.11 Glossary — «واژه‌نامه»
+
+A pushed page from Home's last row, with a back bubble, in the reader's language.
+
+**It is honestly empty (D138).** The glossary of Quranic terms does not exist yet, so the page says
+so: one centred `GlassSurface` card carrying «به‌زودی» (`glossary_coming_soon`) over a line that
+names what will live there (`glossary_coming_soon_hint`), `testTag("glossary-coming-soon")`. It is
+the same promise the Guide's unfinished topics make (§10.10) — never a dead button, never invented
+content — but it is its own destination with its own copy, because a glossary is a *place in the
+app*, not a topic inside the guide. When the content lands, the card is replaced; the route, the
+row and the glyph do not move.
+
+**It is `GlassSurface`, not `FrostedSurface`, and that is not a downgrade.** Frost is for chrome and
+for Home's cards, whose backdrop holds **only** the sea; a pushed page's body *is* a backdrop source
+(`ScreenFrame` records it at `zIndex = 1f`), so a frosted pane in here would sample the very layer
+it is being recorded into — the D53 cycle, which on API 31+ is a native stack overflow, not a bad
+look. Body cards use the shell's ordinary glass, exactly like History and Settings.
 
 ---
 
