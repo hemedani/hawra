@@ -492,6 +492,8 @@
     <!-- Settings redesign -->
     <string name="settings_guide">Guide</string>
     <string name="settings_guide_hint">Quranic symbols, recitation, memorisation and tajweed</string>
+    <string name="settings_app_guide">App guide</string>
+    <string name="settings_app_guide_hint">Every page and every tool, pictured</string>
     <string name="settings_appearance_language">Appearance &amp; language</string>
     <string name="settings_live_background">Live background</string>
     <string name="settings_live_background_hint">A calm sea behind the home screen</string>

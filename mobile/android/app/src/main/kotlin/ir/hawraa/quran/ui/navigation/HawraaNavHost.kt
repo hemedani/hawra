@@ -25,6 +25,7 @@ import androidx.navigation.navArgument
 import ir.hawraa.quran.ui.components.NavWaveKind
 import ir.hawraa.quran.ui.screens.downloads.DownloadsScreen
 import ir.hawraa.quran.ui.screens.guide.GuideScreen
+import ir.hawraa.quran.ui.screens.guide.GuideTopic
 import ir.hawraa.quran.ui.screens.glossary.GlossaryScreen
 import ir.hawraa.quran.ui.screens.history.HistoryScreen
 import ir.hawraa.quran.ui.screens.home.HomeScreen
@@ -64,6 +65,15 @@ object Routes {
 
     /** Settings' guide: a local-language reference, opened from the top of Settings. */
     const val GUIDE = "guide"
+
+    /**
+     * The guide, opened straight at one chapter.
+     *
+     * The chapter key is a **query** argument, so the plain [GUIDE] route still matches and the
+     * back stack reads the same either way; only the destination's first frame differs.
+     */
+    fun guide(topic: String? = null): String =
+        if (topic == null) GUIDE else "$GUIDE?topic=$topic"
 
     /** Home's glossary: a pushed page that currently says «به‌زودی». */
     const val GLOSSARY = "glossary"
@@ -159,13 +169,26 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                 onDownloads = { navController.navigate(Routes.DOWNLOADS) },
                 onPresets = { navController.navigate(Routes.PRESETS) },
                 onGuide = { navController.navigate(Routes.GUIDE) },
+                // Settings advertises the manual itself, not only the guide hub: "how does this
+                // app work" is a settings-page question, and burying it one tap deeper would make
+                // the row a signpost to a signpost.
+                onAppGuide = { navController.navigate(Routes.guide(GuideTopic.APP.key)) },
             )
         }
         composable(Routes.PRESETS) {
             PresetsScreen(onBack = { navController.popBackStack() })
         }
-        composable(Routes.GUIDE) {
-            GuideScreen(onBack = { navController.popBackStack() })
+        composable(
+            route = "${Routes.GUIDE}?topic={topic}",
+            arguments = listOf(navArgument("topic") { nullable = true; defaultValue = null }),
+        ) { entry ->
+            // The route carries the chapter, so the guide can be opened *at* the manual from
+            // Settings and at the chapter list from everywhere else.
+            val key = entry.arguments?.getString("topic")
+            GuideScreen(
+                initialTopic = GuideTopic.entries.firstOrNull { it.key == key },
+                onBack = { navController.popBackStack() },
+            )
         }
         composable(Routes.GLOSSARY) {
             GlossaryScreen(onBack = { navController.popBackStack() })

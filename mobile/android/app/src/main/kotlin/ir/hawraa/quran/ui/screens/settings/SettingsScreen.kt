@@ -93,6 +93,7 @@ fun SettingsScreen(
     onDownloads: () -> Unit = {},
     onPresets: () -> Unit = {},
     onGuide: () -> Unit = {},
+    onAppGuide: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     presetsViewModel: PresetsViewModel = hiltViewModel(),
 ) {
@@ -134,6 +135,7 @@ fun SettingsScreen(
         onPresets = onPresets,
         onAddPreset = { editorOpen = true },
         onGuide = onGuide,
+        onAppGuide = onAppGuide,
     )
 
     if (editorOpen) {
@@ -167,6 +169,7 @@ internal fun SettingsContent(
     onPresets: () -> Unit = {},
     onAddPreset: () -> Unit = {},
     onGuide: () -> Unit = {},
+    onAppGuide: () -> Unit = {},
 ) {
     val geometry = LocalHawraaGeometry.current
     val tokens = LocalHawraaTokens.current
@@ -214,7 +217,8 @@ internal fun SettingsContent(
                 // The guide is the first thing on the page: it is the answer to "what do those
                 // tiny marks mean?", which is the question a new reader asks before tuning ink.
                 GuideEntry(
-                    onClick = onGuide,
+                    onGuide = onGuide,
+                    onAppGuide = onAppGuide,
                     modifier = Modifier.oceanEntrance(0),
                 )
 
@@ -487,9 +491,49 @@ private fun Int.localizedDigits(languageTag: String): String = when (languageTag
  * The guide lead-in. It is a row rather than a bare button because the first destination is a
  * substantial reference, not a footnote: the title says what is inside, the hint says why it is
  * here, and the chevron promises a page rather than a setting.
+ *
+ * Two rows, not one: the **manual** (what this app is, page by page, with pictures) leads, and the
+ * **symbols reference** follows it. They answer different questions — "what is this screen for" and
+ * "what does this mark mean" — and a reader who has just installed the app has the first one.
  */
 @Composable
-private fun GuideEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun GuideEntry(
+    onGuide: () -> Unit,
+    onAppGuide: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val geometry = LocalHawraaGeometry.current
+    Column(modifier = modifier.fillMaxWidth()) {
+        GuideRow(
+            icon = "help",
+            title = stringResource(R.string.settings_app_guide),
+            hint = stringResource(R.string.settings_app_guide_hint),
+            strong = true,
+            testTag = "settings_app_guide",
+            onClick = onAppGuide,
+        )
+        Spacer(Modifier.height(geometry.spacing.sm))
+        GuideRow(
+            icon = "book",
+            title = stringResource(R.string.settings_guide),
+            hint = stringResource(R.string.settings_guide_hint),
+            strong = false,
+            testTag = "settings_guide",
+            onClick = onGuide,
+        )
+    }
+}
+
+@Composable
+private fun GuideRow(
+    icon: String,
+    title: String,
+    hint: String,
+    strong: Boolean,
+    testTag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val geometry = LocalHawraaGeometry.current
     val tokens = LocalHawraaTokens.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -499,9 +543,9 @@ private fun GuideEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .clip(shape)
             .clickable(onClick = onClick)
-            .testTag("settings_guide"),
+            .testTag(testTag),
         shape = shape,
-        strong = true,
+        strong = strong,
     ) {
         Row(
             modifier = Modifier
@@ -514,32 +558,34 @@ private fun GuideEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .size(geometry.tiles.md)
                     .clip(RoundedCornerShape(geometry.radius.tile))
-                    .background(LocalGlassColors.current.accentSoft),
+                    .background(
+                        if (strong) LocalGlassColors.current.accentSoft else tokens.glassFill,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    name = "book",
+                    name = icon,
                     contentDescription = null,
-                    tint = tokens.accent,
+                    tint = if (strong) tokens.accent else tokens.textSecondary,
                     size = geometry.icons.lg,
                 )
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.settings_guide),
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = tokens.text,
                 )
                 Text(
-                    text = stringResource(R.string.settings_guide_hint),
+                    text = hint,
                     style = MaterialTheme.typography.labelSmall,
                     color = tokens.textSecondary,
                 )
             }
             ChevronIcon(
                 pointsLeft = rtl,
-                tint = tokens.accent,
+                tint = if (strong) tokens.accent else tokens.textSecondary,
                 size = geometry.icons.md,
                 strokeWidth = geometry.glass.borderWidth,
             )

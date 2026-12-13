@@ -520,6 +520,8 @@
     <!-- Settings redesign -->
     <string name="settings_guide">الدليل</string>
     <string name="settings_guide_hint">علامات المصحف والتلاوة والحفظ والتجويد</string>
+    <string name="settings_app_guide">دليل التطبيق</string>
+    <string name="settings_app_guide_hint">كل صفحة وكل أداة، بالصور</string>
     <string name="settings_appearance_language">المظهر واللغة</string>
     <string name="settings_live_background">خلفية حيّة</string>
     <string name="settings_live_background_hint">بحرٌ هادئ خلف الشاشة الرئيسية</string>

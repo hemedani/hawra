@@ -498,6 +498,8 @@
     <!-- Settings redesign -->
     <string name="settings_guide">راهنما</string>
     <string name="settings_guide_hint">علائم قرآن، تلاوت، حفظ و تجوید</string>
+    <string name="settings_app_guide">راهنمای کامل برنامه</string>
+    <string name="settings_app_guide_hint">هر صفحه و هر ابزار، با تصویر</string>
     <string name="settings_appearance_language">ظاهر و زبان</string>
     <string name="settings_live_background">پس‌زمینه زنده</string>
     <string name="settings_live_background_hint">دریای آرام پشت صفحهٔ خانه</string>
