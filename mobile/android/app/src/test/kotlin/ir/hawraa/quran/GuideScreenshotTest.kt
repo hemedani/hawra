@@ -165,6 +165,12 @@ class GuideScreenshotTest {
     fun guide_app_presets_chapter_fa() =
         chapter(GuideAppContent.categories.single { it.key == "presets" }, "guide-app-presets-fa.png")
 
+    /** …and the main player, ambient studio, and Zen mode chapter. */
+    @Test
+    @Config(qualifiers = "fa-rIR-w411dp-h2600dp-xxhdpi")
+    fun guide_app_player_chapter_fa() =
+        chapter(GuideAppContent.categories.single { it.key == "player" }, "guide-app-player-fa.png")
+
     /**
      * A chapter on its own, at full length.
      *

@@ -1,5 +1,6 @@
 package ir.hawraa.quran
 
+import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.screens.guide.GuideAppContent
 import ir.hawraa.quran.ui.screens.guide.GuideLanguage
 import ir.hawraa.quran.ui.screens.guide.GuideTopic
@@ -14,10 +15,8 @@ import org.junit.Test
  * renders as a blank card, and a plate whose asset was never regenerated renders as an empty frame
  * that still looks deliberate.
  *
- * These checks are deliberately about **coverage**, not wording: they cannot tell whether the
- * Persian is good, but they can tell that every paragraph exists in all three shipped languages,
- * that every screenshot the guide names is actually packaged for all three, and that the chapters
- * the manual promises — the Quran page and the recitation patterns — are still the deep ones.
+ * These checks cover structural integrity and language completeness across all chapters, packaged
+ * plates (`GuideAppContent.shots`), and explicit placeholder slots (`GuideAppContent.pendingShots`).
  */
 class GuideAppContentTest {
 
@@ -25,12 +24,22 @@ class GuideAppContentTest {
     private val assets = File("src/main/assets/guide")
 
     private fun bodies(language: GuideLanguage): List<String> =
-        GuideAppContent.categories.flatMap { category ->
+        listOf(
+            GuideAppContent.title.text(language),
+            GuideAppContent.subtitle.text(language),
+            GuideAppContent.placeholderLabel.text(language),
+        ) + GuideAppContent.categories.flatMap { category ->
             listOf(category.title.text(language), category.intro.text(language)) +
                 category.items.flatMap { item ->
-                    listOf(item.title.text(language), item.body.text(language)) +
-                        item.bullets.map { it.text(language) } +
-                        listOfNotNull(item.shot?.caption?.text(language))
+                    listOfNotNull(
+                        item.badge?.text(language),
+                        item.title.text(language),
+                        item.body.text(language),
+                        item.tip?.text(language),
+                        item.shot?.caption?.text(language),
+                    ) +
+                        item.recipe.map { it.text(language) } +
+                        item.bullets.map { it.text(language) }
                 }
         }
 
@@ -41,6 +50,17 @@ class GuideAppContentTest {
             GuideTopic.APP,
             GuideTopic.entries.first(),
         )
+    }
+
+    @Test
+    fun the_quick_start_chapter_leads_the_app_guide() {
+        assertEquals(
+            "Quick start must open the app guide so newcomers learn the core loop in a minute.",
+            "quickstart",
+            GuideAppContent.categories.first().key,
+        )
+        val quickStart = GuideAppContent.categories.first()
+        assertTrue("quick start should have >= 4 steps", quickStart.items.size >= 4)
     }
 
     @Test
@@ -104,21 +124,22 @@ class GuideAppContentTest {
     fun chapter_keys_and_shot_keys_are_unique() {
         val chapterKeys = GuideAppContent.categories.map { it.key }
         assertEquals(chapterKeys.size, chapterKeys.toSet().size)
-        val shotKeys = GuideAppContent.shots.map { it.key }
+        val shotKeys = GuideAppContent.allShots.map { it.key }
         assertEquals(shotKeys.size, shotKeys.toSet().size)
     }
 
     /**
-     * The owner asked for two chapters in particular: the Quran page's layout, described fully, and
-     * the presets. This pins them as the substantial ones so a future edit cannot quietly reduce
-     * them to a paragraph each.
+     * The mushaf page, recitation presets, and main player + Zen mode are deep flagship chapters
+     * and must stay substantial.
      */
     @Test
-    fun the_page_and_the_presets_are_described_in_depth() {
+    fun the_page_the_presets_and_the_player_are_described_in_depth() {
         val page = GuideAppContent.categories.single { it.key == "page" }
         val presets = GuideAppContent.categories.single { it.key == "presets" }
+        val player = GuideAppContent.categories.single { it.key == "player" }
         assertTrue("the page chapter has ${page.items.size} items", page.items.size >= 6)
         assertTrue("the presets chapter has ${presets.items.size} items", presets.items.size >= 4)
+        assertTrue("the player chapter has ${player.items.size} items", player.items.size >= 4)
 
         // Each of these is a distinct thing on the page, and each must be its own item.
         val pageTitles = page.items.map { it.title.en.lowercase() }.joinToString(" | ")
@@ -130,15 +151,26 @@ class GuideAppContentTest {
         listOf("preset", "mode", "field", "recent", "reader").forEach {
             assertTrue("the presets chapter never mentions «$it»", presetTitles.contains(it))
         }
+
+        val playerTitles = player.items.map { it.title.en.lowercase() }.joinToString(" | ")
+        listOf("player", "zen", "ambient", "enhancer").forEach {
+            assertTrue("the player chapter never mentions «$it»", playerTitles.contains(it))
+        }
     }
 
     @Test
-    fun every_chapter_carries_a_glyph_from_the_catalog() {
-        val catalog = ir.hawraa.quran.ui.components.ICON_GLYPHS.keys
+    fun every_chapter_and_shot_carries_a_glyph_from_the_catalog() {
+        val catalog = ICON_GLYPHS.keys
         GuideAppContent.categories.forEach { category ->
             assertTrue(
                 "chapter «${category.key}» uses unknown glyph «${category.icon}»",
                 category.icon in catalog,
+            )
+        }
+        GuideAppContent.allShots.forEach { shot ->
+            assertTrue(
+                "shot «${shot.key}» uses unknown glyph «${shot.icon}»",
+                shot.icon in catalog,
             )
         }
     }

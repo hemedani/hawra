@@ -34,14 +34,24 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import ir.hawraa.quran.domain.quran.toArabicDigits
 import ir.hawraa.quran.domain.quran.toPersianDigits
+import ir.hawraa.quran.ui.components.ChevronIcon
 import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.Icon
 import ir.hawraa.quran.ui.theme.LocalGlassColors
@@ -54,17 +64,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The app guide: chapters, each with a real capture of the screen it describes.
+ * The app guide: a quick-start walkthrough followed by deep, practical chapters and real captures
+ * (or styled placeholders where a new capture is pending).
  *
- * The page is a **manual**, so it is ordered the way a reader meets the app rather than the way the
- * code is organised, and it opens with a chip index because seven chapters is more than a thumb
- * wants to scroll blind. The chips jump — `BringIntoViewRequester`, not a re-layout — so the reader
- * keeps their place in the page and can come back the same way.
- *
- * Nothing here is a mock-up. Every plate is `assets/guide/<lang>/<key>.webp`, captured from the
- * shipped screen in that language by the screenshot suite and downsized by `tools/guide_assets.py`;
- * `GuideAppContentTest` fails if the copy references a plate that is not packaged, so the page and
- * its pictures cannot drift apart.
+ * The page is ordered the way a reader meets Hawraa — sixty-second Quick Start first, then Home,
+ * the Mushaf page, Recitation Presets, the Full Player & Zen Mode, Quick Move, History, Audio &
+ * Downloads, and Settings. Chips jump cleanly via [BringIntoViewRequester] without hiding content.
  */
 @Composable
 internal fun AppGuidePage(language: GuideLanguage) {
@@ -99,9 +104,7 @@ internal fun AppGuidePage(language: GuideLanguage) {
 /**
  * One chapter: its header and its item cards.
  *
- * Split out of [AppGuidePage] so a screenshot test can capture a single chapter at full length —
- * a page-sized capture of a manual only ever shows the top of it, and the chapters the owner asked
- * to be described in depth are exactly the ones that run past a screenful.
+ * Split out of [AppGuidePage] so screenshot tests can render any single chapter at full length.
  */
 @Composable
 internal fun AppGuideChapter(
@@ -130,7 +133,7 @@ internal fun AppGuideChapter(
     }
 }
 
-/** The chapter's lead-in: what this manual is, and that its pictures are of the real app. */
+/** The guide's lead-in card: warm orientation and an invitation to start quickly. */
 @Composable
 private fun GuideAppIntro(language: GuideLanguage, modifier: Modifier = Modifier) {
     val geometry = LocalHawraaGeometry.current
@@ -147,8 +150,6 @@ private fun GuideAppIntro(language: GuideLanguage, modifier: Modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = geometry.spacing.lg, vertical = geometry.spacing.lg),
         ) {
-            // No title here: the header already says «راهنمای برنامه», and a card that repeats the
-            // header spends its first line saying nothing.
             Text(
                 text = GuideAppContent.subtitle.text(language),
                 style = MaterialTheme.typography.bodyMedium,
@@ -159,11 +160,8 @@ private fun GuideAppIntro(language: GuideLanguage, modifier: Modifier = Modifier
 }
 
 /**
- * The chapter index: one pill per chapter, in the manual's order, wrapping across the page.
- *
- * A pill is a jump, not a filter — the whole manual is already on the page, and hiding chapters
- * behind a filter would make the index the only way to find anything. It wraps rather than
- * scrolling sideways so the reader can see all seven chapters at once and pick the one they want.
+ * The chapter index: one chip per chapter, wrapping cleanly across the page so every destination
+ * is reachable in one tap.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -211,8 +209,8 @@ private fun ChapterIndex(
 }
 
 /**
- * A chapter's opening: its glyph on an accent-soft tile, its name, its place in the manual
- * ("۲ / ۷") and the line that says what it covers.
+ * A chapter's opening card: glyph on an accent-soft tile, chapter title, index ("۲ / ۹") and the
+ * opening promise of what this chapter unlocks.
  */
 @Composable
 private fun ChapterHeader(
@@ -224,7 +222,6 @@ private fun ChapterHeader(
     val geometry = LocalHawraaGeometry.current
     val tokens = LocalHawraaTokens.current
     val glass = LocalGlassColors.current
-    val guide = geometry.guide
     GlassSurface(
         modifier = modifier
             .fillMaxWidth()
@@ -263,8 +260,6 @@ private fun ChapterHeader(
                         color = tokens.text,
                     )
                     Text(
-                        // The chapter's place in the manual, not a page number: the reader is
-                        // told how far through they are, which is what a manual owes them.
                         text = "${digits(index + 1, language)} / " +
                             digits(GuideAppContent.categories.size, language),
                         style = MaterialTheme.typography.labelSmall,
@@ -282,7 +277,11 @@ private fun ChapterHeader(
     }
 }
 
-/** One documented thing: what it is, how it behaves, and — when it is a page — what it looks like. */
+/**
+ * One documented feature or workflow step: optional step/tag eyebrow, title, clear prose,
+ * scannable bullets, optional visual recipe flow, optional tip callout, and screenshot plate or
+ * deliberate placeholder.
+ */
 @Composable
 private fun GuideItemCard(
     item: GuideAppItem,
@@ -291,6 +290,7 @@ private fun GuideItemCard(
 ) {
     val geometry = LocalHawraaGeometry.current
     val tokens = LocalHawraaTokens.current
+    val glass = LocalGlassColors.current
     val guide = geometry.guide
     val quran = LocalQuranColors.current
     GlassSurface(
@@ -302,6 +302,15 @@ private fun GuideItemCard(
                 .fillMaxWidth()
                 .padding(horizontal = geometry.spacing.lg, vertical = geometry.spacing.lg),
         ) {
+            item.badge?.let { badge ->
+                Text(
+                    text = badge.text(language),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = tokens.accent,
+                )
+                Spacer(Modifier.height(geometry.spacing.xs))
+            }
             Text(
                 text = item.title.text(language),
                 style = MaterialTheme.typography.titleSmall,
@@ -314,6 +323,10 @@ private fun GuideItemCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = tokens.textSecondary,
             )
+            if (item.recipe.isNotEmpty()) {
+                Spacer(Modifier.height(geometry.spacing.md))
+                RecipeStrip(steps = item.recipe, language = language)
+            }
             item.bullets.forEach { bullet ->
                 Spacer(Modifier.height(geometry.spacing.sm))
                 Row(verticalAlignment = Alignment.Top) {
@@ -332,6 +345,32 @@ private fun GuideItemCard(
                     )
                 }
             }
+            item.tip?.let { tip ->
+                Spacer(Modifier.height(geometry.spacing.md))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(geometry.radius.md))
+                        .background(glass.accentSoft)
+                        .padding(horizontal = geometry.spacing.md, vertical = geometry.spacing.sm),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+                ) {
+                    Icon(
+                        name = "sparkle",
+                        contentDescription = null,
+                        tint = tokens.accent,
+                        size = geometry.icons.sm,
+                        modifier = Modifier.padding(top = geometry.spacing.xxs),
+                    )
+                    Text(
+                        text = tip.text(language),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tokens.text,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
             item.shot?.let { shot ->
                 Spacer(Modifier.height(geometry.spacing.md))
                 ShotPlate(shot = shot, language = language, pageColor = quran.page)
@@ -340,23 +379,65 @@ private fun GuideItemCard(
     }
 }
 
+/** Visualizes an ordered step recipe (e.g. Verse ×3 -> Pause -> Translation) inline on a card. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RecipeStrip(
+    steps: List<LocalizedText>,
+    language: GuideLanguage,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val tileShape = RoundedCornerShape(geometry.radius.sm)
+
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+    ) {
+        steps.forEachIndexed { index, step ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .clip(tileShape)
+                        .background(tokens.glassFill)
+                        .border(geometry.glass.borderWidth, tokens.glassBorder, tileShape)
+                        .padding(horizontal = geometry.spacing.sm, vertical = geometry.spacing.xs),
+                ) {
+                    Text(
+                        text = step.text(language),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tokens.text,
+                    )
+                }
+                if (index < steps.lastIndex) {
+                    Spacer(Modifier.width(geometry.spacing.xs))
+                    ChevronIcon(
+                        pointsLeft = rtl,
+                        tint = tokens.accent,
+                        size = geometry.icons.xs,
+                    )
+                }
+            }
+        }
+    }
+}
+
 /**
- * The capture itself.
- *
- * It sits on the **reading surface's** colour, not on glass, because a screenshot of a page is a
- * page: putting it on a frosted pane would tint the picture with whatever is behind the card and
- * make the chrome in the image unreadable. The plate is cropped from the top — the part of a screen
- * that identifies it — and named underneath in the reader's language.
+ * The capture itself — or an intentional, styled screenshot placeholder when the asset for [shot]
+ * is still pending capture.
  */
 @Composable
 private fun ShotPlate(
     shot: GuideShot,
     language: GuideLanguage,
-    pageColor: androidx.compose.ui.graphics.Color,
+    pageColor: Color,
     modifier: Modifier = Modifier,
 ) {
     val geometry = LocalHawraaGeometry.current
     val tokens = LocalHawraaTokens.current
+    val glass = LocalGlassColors.current
     val guide = geometry.guide
     val image = rememberGuideShot(shot.key, language)
     val shape = RoundedCornerShape(geometry.radius.md)
@@ -369,8 +450,34 @@ private fun ShotPlate(
                 .aspectRatio(guide.shotAspect)
                 .clip(shape)
                 .background(pageColor)
-                .border(BorderStroke(geometry.glass.borderWidth, tokens.glassBorder), shape)
+                .then(
+                    if (image != null) {
+                        Modifier.border(
+                            BorderStroke(geometry.glass.borderWidth, tokens.glassBorder),
+                            shape,
+                        )
+                    } else {
+                        Modifier.drawBehind {
+                            val strokeWidth = geometry.glass.borderWidth.toPx()
+                            val dash = geometry.spacing.sm.toPx()
+                            val gap = geometry.spacing.xs.toPx()
+                            val corner = geometry.radius.md.toPx()
+                            drawRoundRect(
+                                color = tokens.accent.copy(alpha = 0.45f),
+                                cornerRadius = CornerRadius(corner, corner),
+                                style = Stroke(
+                                    width = strokeWidth,
+                                    pathEffect = PathEffect.dashPathEffect(
+                                        floatArrayOf(dash, gap),
+                                        0f,
+                                    ),
+                                ),
+                            )
+                        }
+                    },
+                )
                 .testTag("guide-shot-${shot.key}"),
+            contentAlignment = Alignment.Center,
         ) {
             if (image != null) {
                 Image(
@@ -379,6 +486,12 @@ private fun ShotPlate(
                     contentScale = ContentScale.Crop,
                     alignment = Alignment.TopCenter,
                     modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                PlaceholderPlateContent(
+                    shot = shot,
+                    language = language,
+                    accentSoft = glass.accentSoft,
                 )
             }
         }
@@ -391,12 +504,65 @@ private fun ShotPlate(
     }
 }
 
+@Composable
+private fun PlaceholderPlateContent(
+    shot: GuideShot,
+    language: GuideLanguage,
+    accentSoft: Color,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(geometry.spacing.xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(geometry.tiles.xl)
+                .clip(RoundedCornerShape(geometry.radius.lg))
+                .background(accentSoft),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                name = shot.icon,
+                contentDescription = null,
+                tint = tokens.accent,
+                size = geometry.icons.xl,
+            )
+        }
+        Spacer(Modifier.height(geometry.spacing.md))
+        Text(
+            text = GuideAppContent.placeholderLabel.text(language),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = tokens.text,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(geometry.spacing.xs))
+        Text(
+            text = shot.caption.text(language),
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.textSecondary,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(geometry.spacing.sm))
+        Text(
+            text = "guide/${language.code}/${shot.key}.webp",
+            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+            color = tokens.textTertiary,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
 /**
  * Loads one plate off the main thread and keeps it for as long as the language does not change.
  *
- * The assets are WebP at roughly 700 px wide — big enough to read, small enough that seven of them
- * decode in a frame or two. A missing file is `null`, never a crash: the guide is the one page that
- * must still open on a build where an asset went missing.
+ * A missing file returns `null` rather than throwing, allowing pending placeholder frames to
+ * render cleanly until captured and packaged into `assets/guide/<lang>/<key>.webp`.
  */
 @Composable
 private fun rememberGuideShot(key: String, language: GuideLanguage): ImageBitmap? {
@@ -413,7 +579,7 @@ private fun rememberGuideShot(key: String, language: GuideLanguage): ImageBitmap
     return state
 }
 
-/** A number in the manual's own digits, so the index does not read as a code in two languages. */
+/** A number in the manual's own digits, so the index never reads as a code in two languages. */
 private fun digits(value: Int, language: GuideLanguage): String = when (language) {
     GuideLanguage.PERSIAN -> value.toPersianDigits()
     GuideLanguage.ARABIC -> value.toArabicDigits()
