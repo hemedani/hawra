@@ -35,9 +35,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import ir.hawraa.quran.R
 import ir.hawraa.quran.ui.theme.LiveSeaGeometry
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
@@ -71,21 +68,8 @@ fun LiveSeaBackground(
     val tokens = LocalHawraaTokens.current
     val context = LocalContext.current
     val motionEnabled = useMotionEnabled()
-    val lifecycleOwner = LocalLifecycleOwner.current
 
-    var resumed by remember { mutableStateOf(false) }
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> resumed = true
-                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> resumed = false
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        resumed = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val resumed = rememberIsResumed()
 
     val powerSave = rememberPowerSaveMode(resumed)
     // Still scene: reduced motion, battery saver, or simply not on screen. The fish then sit at their

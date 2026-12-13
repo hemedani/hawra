@@ -10,9 +10,15 @@ import android.view.Surface
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import kotlin.math.atan2
 import kotlin.math.sqrt
@@ -25,6 +31,34 @@ import kotlin.math.sqrt
 internal class TiltParallax {
     internal val x = mutableFloatStateOf(0f)
     internal val y = mutableFloatStateOf(0f)
+}
+
+/**
+ * Whether the screen this is composed into is on top of the app right now.
+ *
+ * A sensor is a battery cost that a backgrounded screen has no use for: a scene or a wordmark that
+ * nobody is looking at must not keep the gyroscope awake. Both the sea and Home's mark gate
+ * their tilt on this.
+ */
+@Composable
+internal fun rememberIsResumed(): Boolean {
+    val owner = LocalLifecycleOwner.current
+    var resumed by remember {
+        mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> resumed = true
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> resumed = false
+                else -> Unit
+            }
+        }
+        owner.lifecycle.addObserver(observer)
+        resumed = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    return resumed
 }
 
 /**

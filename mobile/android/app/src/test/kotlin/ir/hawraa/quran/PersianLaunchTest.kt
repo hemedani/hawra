@@ -59,15 +59,15 @@ class PersianLaunchTest {
     fun home_opens_in_persian() {
         render {
             HomeContent(
-                state = HomeUiState(todaySeconds = 125, streakDays = 3, liveBackgroundEnabled = false),
-                onStartReading = {},
-                onResume = {},
-                onHistory = {},
+                state = HomeUiState(isLoading = false, liveBackgroundEnabled = false),
+                onGuide = {},
+                onGlossary = {},
                 onSettings = {},
             )
         }
         val tree = composeRule.onRoot().printToString()
-        assertTrue(tree.contains("ادامه خواندن") || tree.contains("شروع خواندن"))
+        // The masthead's tagline is the one line Home always draws, whatever the data does.
+        assertTrue(tree.contains("قرآن کریم؛ نفیس و حرفه‌ای"))
     }
 
     @Test

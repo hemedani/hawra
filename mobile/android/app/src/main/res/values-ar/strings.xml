@@ -18,6 +18,16 @@
     <string name="home_title">الرئيسية</string>
     <string name="home_overline">مساحة قراءتك</string>
     <string name="home_subtitle">القرآن الكريم</string>
+    <!-- Home's masthead: the line under the wordmark, and the two doors beside it. -->
+    <string name="home_wordmark">حوراء</string>
+    <string name="home_tagline">قرآن كريم؛ أنيق واحترافي</string>
+    <string name="home_guide">الدليل</string>
+    <string name="home_verse_of_day">آية اليوم</string>
+    <string name="home_verse_of_day_hint">آية جديدة كل يوم</string>
+    <string name="home_glossary">المعجم</string>
+    <string name="home_glossary_hint">مصطلحات القرآن وألفاظه</string>
+    <string name="glossary_coming_soon">قريباً</string>
+    <string name="glossary_coming_soon_hint">يجري إعداد معجم المصطلحات القرآنية.</string>
     <string name="reader_title">قراءة</string>
     <string name="history_title">السجل</string>
     <string name="history_overline">كل قراءة محفوظة</string>
@@ -115,7 +125,8 @@
     <string name="language_english">الإنجليزية</string>
     <string name="language_arabic">العربية</string>
 
-    <string name="home_continue">متابعة القراءة</string>
+    <!-- The rule that opens the presets on Home: where the reader carries on from. -->
+    <string name="home_continue">متابعة</string>
     <string name="home_page">الصفحة %1$s</string>
     <string name="home_today">اليوم</string>
     <string name="home_nothing_yet">لم تقرأ شيئًا بعد</string>

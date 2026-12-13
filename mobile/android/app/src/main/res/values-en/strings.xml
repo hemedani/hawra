@@ -6,6 +6,18 @@
     <string name="home_title">Home</string>
     <string name="home_overline">Your reading space</string>
     <string name="home_subtitle">The Holy Quran</string>
+    <!-- Home's masthead: the line under the wordmark, and the two doors beside it. -->
+    <!-- The wordmark is the app's own name, drawn in Persian script in every language: a logo is
+         not a caption. Only the tagline under it is translated. -->
+    <string name="home_wordmark">حوراء</string>
+    <string name="home_tagline">An exquisite, professional Quran</string>
+    <string name="home_guide">Guide</string>
+    <string name="home_verse_of_day">Verse of the day</string>
+    <string name="home_verse_of_day_hint">A fresh verse every day</string>
+    <string name="home_glossary">Glossary</string>
+    <string name="home_glossary_hint">Quranic terms and words</string>
+    <string name="glossary_coming_soon">Coming soon</string>
+    <string name="glossary_coming_soon_hint">The glossary of Quranic terms is being prepared.</string>
     <string name="reader_title">Read</string>
     <string name="history_title">History</string>
     <string name="history_overline">Every reading, recorded</string>
@@ -99,7 +111,8 @@
     <string name="language_english">English</string>
     <string name="language_arabic">Arabic</string>
 
-    <string name="home_continue">Continue reading</string>
+    <!-- The rule that opens the presets on Home: where the reader carries on from. -->
+    <string name="home_continue">Continue</string>
     <string name="home_page">Page %1$s</string>
     <string name="home_today">Today</string>
     <string name="home_nothing_yet">Nothing read yet</string>

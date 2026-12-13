@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Forward30
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
@@ -397,6 +398,10 @@ val ICON_GLYPHS: Map<String, ImageVector> = mapOf(
     "person" to Icons.Rounded.Person,
     "logout" to Icons.AutoMirrored.Rounded.Logout,
     "info" to Icons.Rounded.Info,
+    // Home's guide bubble uses a question mark, and its last row opens the glossary
+    // with a translation mark: two destinations that had no glyph of their own.
+    "help" to Icons.Rounded.HelpOutline,
+    "glossary" to Icons.Rounded.Translate,
     "warning" to Icons.Rounded.WarningAmber,
     "error" to Icons.Rounded.ErrorOutline,
 )

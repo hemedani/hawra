@@ -20,93 +20,135 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hawraa.quran.R
+import ir.hawraa.quran.core.isRtlText
+import ir.hawraa.quran.domain.preset.Preset
+import ir.hawraa.quran.domain.quran.toArabicDigits
 import ir.hawraa.quran.domain.quran.toPersianDigits
+import ir.hawraa.quran.ui.appLocale
 import ir.hawraa.quran.ui.components.BubbleButton
 import ir.hawraa.quran.ui.components.ChevronIcon
-import ir.hawraa.quran.ui.components.DiamondBullet
+import ir.hawraa.quran.ui.components.FrostedSurface
 import ir.hawraa.quran.ui.components.GlassHeader
-import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
+import ir.hawraa.quran.ui.components.Icon
+import ir.hawraa.quran.ui.components.LocalBackdrop
 import ir.hawraa.quran.ui.components.LocalShellInsets
-import ir.hawraa.quran.ui.components.PrimaryButton
 import ir.hawraa.quran.ui.components.ScreenFrame
-import ir.hawraa.quran.ui.screens.home.livebackground.LiveSeaBackground
-import ir.hawraa.quran.ui.quran.LocalQuranFace
-import ir.hawraa.quran.ui.quran.inkLayers
+import ir.hawraa.quran.ui.components.backdropSource
+import ir.hawraa.quran.ui.components.rememberBackdrop
 import ir.hawraa.quran.ui.quran.QuranText
+import ir.hawraa.quran.ui.quran.boteh
+import ir.hawraa.quran.ui.quran.hairline
+import ir.hawraa.quran.ui.quran.khatam
 import ir.hawraa.quran.ui.quran.quranLineHeight
+import ir.hawraa.quran.ui.screens.history.HistoryDetailSheet
+import ir.hawraa.quran.ui.screens.home.livebackground.LiveSeaBackground
+import ir.hawraa.quran.ui.theme.Estedad
+import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
 import ir.hawraa.quran.ui.theme.LocalQuranColors
 import ir.hawraa.quran.ui.theme.OceanCascade
 import ir.hawraa.quran.ui.theme.oceanEntrance
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
- * The landing page.
+ * The landing page — a front door rather than a dashboard (round 21, revised round 22).
  *
- * The whole screen is an argument for the two product pillars: the mushaf itself is the
- * hero (a real page of Uthmani text, set in the real face, inside the continue card), and
- * the tracking is quiet but present (today's minutes against a small daily goal, and the
- * streak). Everything else is restrained — one filled action, two ghost ones — because a
- * reading app's home screen should invite one thing, not five.
+ * Reading order, top to bottom:
  *
- * The chrome is the shell's: a floating glass header over the same ambient canvas every
- * destination uses, with the body scrolling behind it.
+ *  1. the shell's **plain header**: the page's name, its overline, and Settings;
+ *  2. the **guide**, as a bubble of its own just under the header — it is a page-level action, and
+ *     the header is already full;
+ *  3. the **mark**: headpiece, «حوراء», tagline, with air around it and a parallax of its own;
+ *  4. the **«ادامه» rule**, which opens the presets the way a layer's name opens its pane;
+ *  5. one **card per recitation pattern**, each carrying the one or two verses the reader last
+ *     reached with it — tapping one opens that sitting's record, and the record resumes it;
+ *  6. **«آیهٔ روز»**, the same verse for the whole day;
+ *  7. the **glossary**.
+ *
+ * The header is deliberately the ordinary [GlassHeader] and not a custom masthead: a header names a
+ * destination, and the mark that used to live inside it now sits in the body where it can breathe.
+ *
+ * Every container here is a frosted pane, like the header and the dock. That is only possible
+ * because the cards do **not** sample the screen body they live in: [rememberBackdrop] is a second,
+ * screen-scoped source holding nothing but the scene, so a card frosts the water behind it instead
+ * of compositing a copy of itself into a halo (DESIGN.md §3.3, D53).
+ *
+ * Scripture is never painted on glass: every verse sits on an opaque [ir.hawraa.quran.ui.theme.QuranColors.page]
+ * slip, exactly as the old "continue reading" card did.
  */
 @Composable
 fun HomeScreen(
-    onStartReading: () -> Unit,
-    onResume: (Int) -> Unit,
-    onHistory: () -> Unit,
+    onOpenVerse: (page: Int, surah: Int, ayah: Int, presetClientId: String?) -> Unit,
+    onGuide: () -> Unit,
+    onGlossary: () -> Unit,
     onSettings: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
     HomeContent(
         state = state,
-        onStartReading = onStartReading,
-        onResume = onResume,
-        onHistory = onHistory,
+        onReading = { section, reading ->
+            val row = reading.row
+            if (row != null) {
+                // A real sitting: open its record, the same sheet History shows.
+                viewModel.openDetail(row)
+            } else {
+                // The first-run fallback is not history — it starts the pattern at the book's
+                // first verse instead of pretending something was recited.
+                onOpenVerse(reading.verse.pageIndex, reading.verse.surah, reading.verse.ayah, section.preset.clientId)
+            }
+        },
+        onVerse = { verse -> onOpenVerse(verse.pageIndex, verse.surah, verse.ayah, null) },
+        onGuide = onGuide,
+        onGlossary = onGlossary,
         onSettings = onSettings,
     )
+
+    state.detail?.let { row ->
+        HistoryDetailSheet(
+            row = row,
+            onDismiss = viewModel::dismissDetail,
+            onResume = { fromStart -> viewModel.resume(row, fromStart, onOpenVerse) },
+            onDelete = { viewModel.delete(row) },
+        )
+    }
 }
 
 /** Stateless body, so the landing page can be screenshot-tested without Hilt. */
 @Composable
 internal fun HomeContent(
     state: HomeUiState,
-    onStartReading: () -> Unit,
-    onResume: (Int) -> Unit,
-    onHistory: () -> Unit,
-    onSettings: () -> Unit,
+    onReading: (PresetSection, RecentReading) -> Unit = { _, _ -> },
+    onVerse: (HomeVerse) -> Unit = {},
+    onGuide: () -> Unit = {},
+    onGlossary: () -> Unit = {},
+    onSettings: () -> Unit = {},
 ) {
     val geometry = LocalHawraaGeometry.current
     val shellInsets = LocalShellInsets.current
+    // The cards' own backdrop: the scene, and nothing that contains the cards.
+    val sceneBackdrop = rememberBackdrop()
 
     ScreenFrame(
         header = { headerModifier ->
@@ -126,456 +168,508 @@ internal fun HomeContent(
         },
     ) { topInset ->
         Box(Modifier.fillMaxSize()) {
-            // The live sea scene is the landing page's own backdrop (plan 23). It sits *inside* the
-            // ScreenFrame body, so the floating header and the shell's dock still frost the scene
-            // rather than a flat colour, and it is drawn behind the scrolling content only here.
-            LiveSeaBackground(
-                modifier = Modifier.fillMaxSize(),
-                enabled = state.liveBackgroundEnabled,
-            )
-            OceanCascade {
-            // No opaque background: the app shell paints the ambient canvas behind every screen,
-            // and an opaque page colour here would hide it — which is exactly what makes the glass
-            // stop reading as glass. The body scrolls under the floating header.
-            Column(
-                modifier = Modifier
+            // The live sea is recorded as the card backdrop's only source. It stays inside the
+            // ScreenFrame body, so the shell's header and dock keep frosting the scrolling
+            // content exactly as they do on every other destination.
+            Box(
+                Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        top = topInset,
-                        bottom = shellInsets.bottom + geometry.spacing.xxl,
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .backdropSource(sceneBackdrop, zIndex = 0f),
             ) {
-                HeroHeader(modifier = Modifier.oceanEntrance(0))
-
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = geometry.spacing.xl),
-                ) {
-                    ContinueCard(
-                        state = state,
-                        onOpen = {
-                            val resume = state.resume
-                            if (resume != null) onResume(resume.pageIndex) else onStartReading()
-                        },
-                        modifier = Modifier.oceanEntrance(1),
-                    )
-
-                    Spacer(Modifier.height(geometry.spacing.md))
-                    TodayStrip(
-                        state = state,
-                        modifier = Modifier.oceanEntrance(2),
-                    )
-                    Spacer(Modifier.height(geometry.spacing.xl))
-
-                    PrimaryButton(
-                        label = stringResource(R.string.home_start_reading),
-                        onClick = onStartReading,
-                        modifier = Modifier.oceanEntrance(3),
-                    )
-
-                    Spacer(Modifier.height(geometry.spacing.sm))
-
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+                LiveSeaBackground(
+                    modifier = Modifier.fillMaxSize(),
+                    enabled = state.liveBackgroundEnabled,
+                )
+            }
+            // No opaque background: the shell paints the ambient canvas behind every screen, and
+            // an opaque page colour here would hide it — which is exactly what makes the glass
+            // stop reading as glass.
+            CompositionLocalProvider(LocalBackdrop provides sceneBackdrop) {
+                OceanCascade {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(
+                                top = topInset + geometry.spacing.sm,
+                                bottom = shellInsets.bottom + geometry.spacing.xl,
+                            ),
                     ) {
-                        GhostAction(
-                            label = stringResource(R.string.history_title),
-                            onClick = onHistory,
-                            modifier = Modifier.weight(1f).oceanEntrance(4),
-                        )
-                        GhostAction(
-                            label = stringResource(R.string.settings_title),
-                            onClick = onSettings,
-                            modifier = Modifier.weight(1f).oceanEntrance(5),
-                        )
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = geometry.spacing.xl),
+                        ) {
+                            // The guide sits just under the header, on the header's own trailing
+                            // edge, so the two bubbles read as one column of page-level actions.
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .oceanEntrance(0),
+                                horizontalArrangement = Arrangement.End,
+                            ) {
+                                BubbleButton(
+                                    icon = ICON_GLYPHS.getValue("help"),
+                                    contentDescription = stringResource(R.string.home_guide),
+                                    onClick = onGuide,
+                                    size = geometry.controls.md,
+                                )
+                            }
+
+                            HomeLogo(modifier = Modifier.oceanEntrance(1))
+
+                            // The presets are not a list of settings: they are the way back into
+                            // the book, so they open on a rule that says so.
+                            SectionRule(
+                                label = stringResource(R.string.home_continue),
+                                modifier = Modifier.oceanEntrance(2),
+                            )
+                            Spacer(Modifier.height(geometry.spacing.md))
+
+                            state.sections.forEachIndexed { index, section ->
+                                PresetCard(
+                                    section = section,
+                                    onReading = { reading -> onReading(section, reading) },
+                                    modifier = Modifier.oceanEntrance(index + 3),
+                                )
+                                Spacer(Modifier.height(geometry.spacing.md))
+                            }
+                            state.daily?.let { daily ->
+                                VerseOfDayCard(
+                                    verse = daily,
+                                    onClick = { onVerse(daily) },
+                                    modifier = Modifier.oceanEntrance(state.sections.size + 3),
+                                )
+                                Spacer(Modifier.height(geometry.spacing.md))
+                            }
+                            GlossaryRow(
+                                onClick = onGlossary,
+                                modifier = Modifier.oceanEntrance(state.sections.size + 4),
+                            )
+                        }
                     }
                 }
             }
-            }
         }
     }
 }
 
 /**
- * Wordmark on a lattice of faint octagrams, faded into the paper at the bottom so the
- * pattern never competes with the card. The lattice is the same eight-point geometry as
- * the ayah marker, at 7% opacity: a texture, not an illustration.
- */
-@Composable
-private fun HeroHeader(modifier: Modifier = Modifier) {
-    val quran = LocalQuranColors.current
-    val tokens = LocalHawraaTokens.current
-    val geometry = LocalHawraaGeometry.current
-
-    Box(
-        modifier = modifier.fillMaxWidth().height(geometry.home.heroHeight),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val step = geometry.spacing.huge.toPx()
-            val radius = step * 0.46f
-            val hairline = geometry.glass.hairline.toPx()
-            val ink = quran.mark.copy(alpha = 0.07f)
-            // The lattice is stroked with a gradient brush rather than a solid colour, so it fades
-            // out towards the cards by itself. Fading it with a box painted over the top does not
-            // work here: the hero sits on the shell's ambient canvas, so a fade to the mushaf paper
-            // left a hard white band where the hero met the grey canvas, and a fade to transparent
-            // is not a fade at all.
-            val brush = Brush.verticalGradient(
-                0f to ink,
-                0.7f to ink,
-                1f to Color.Transparent,
-                endY = size.height,
-            )
-            var row = 0
-            var y = -step
-            while (y < size.height + step) {
-                var x = if (row % 2 == 0) -step / 2f else 0f
-                while (x < size.width + step) {
-                    drawPath(
-                        path = octagram(Offset(x, y), radius),
-                        brush = brush,
-                        style = Stroke(width = hairline),
-                    )
-                    x += step
-                }
-                row++
-                y += step
-            }
-        }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // The wordmark is set in the mushaf face: the app should look like the book.
-            Text(
-                text = stringResource(R.string.app_name),
-                fontFamily = LocalQuranFace.current.inkLayers.letters,
-                fontSize = geometry.home.wordmarkSizeSp.sp,
-                color = tokens.accent,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(geometry.spacing.xs))
-            OrnamentRule()
-            Spacer(Modifier.height(geometry.spacing.sm))
-            Text(
-                text = stringResource(R.string.home_subtitle),
-                style = MaterialTheme.typography.labelLarge,
-                color = tokens.textSecondary,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-/** Gold rule broken by a diamond — the same motif as the banner's terminals. */
-@Composable
-private fun OrnamentRule() {
-    val quran = LocalQuranColors.current
-    val geometry = LocalHawraaGeometry.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier
-                .width(geometry.home.ornamentRuleWidth)
-                .height(geometry.glass.hairline)
-                .background(quran.mark.copy(alpha = 0.5f)),
-        )
-        Spacer(Modifier.width(geometry.spacing.sm))
-        Box(
-            Modifier
-                .size(geometry.home.ornamentDiamond)
-                .rotate(45f)
-                .background(quran.mark.copy(alpha = 0.85f)),
-        )
-        Spacer(Modifier.width(geometry.spacing.sm))
-        Box(
-            Modifier
-                .width(geometry.home.ornamentRuleWidth)
-                .height(geometry.glass.hairline)
-                .background(quran.mark.copy(alpha = 0.5f)),
-        )
-    }
-}
-
-/**
- * "Pick up where you left off", shown as a page rather than a row: the opening verses of
- * the page the reader stopped on, set in the mushaf face at reading size. Before there is
- * any history it falls back to the basmala, so the card is never empty.
+ * The presets' opening rule: **khatam · hairline · «ادامه» · boteh**.
  *
- * The card itself is glass chrome, but the verses sit on an opaque [QuranColors.page]
- * inset — scripture is never painted directly on a glass token.
+ * This is the reader's layer rule (`VerseDivider`) spoken in the page's own scale. Above every
+ * layer of the mushaf a rule runs from a khatam at its start to a boteh at its end and carries that
+ * layer's name at the end of the line; the front door's sections deserve the same treatment, so
+ * «ادامه» is not a label floating over a divider but the line's own caption, closed by the boteh
+ * that closes every other rule in the app.
+ *
+ * The ornament is gold and the label is `textSecondary`: gold is the printer's hand, never the
+ * accent, and this rule is not interactive. The whole row is pinned to the layout's direction, so
+ * it mirrors by itself in an LTR app.
  */
 @Composable
-private fun ContinueCard(
-    state: HomeUiState,
-    onOpen: () -> Unit,
+private fun SectionRule(
+    label: String,
     modifier: Modifier = Modifier,
 ) {
-    val quran = LocalQuranColors.current
-    val tokens = LocalHawraaTokens.current
     val geometry = LocalHawraaGeometry.current
-    val resume = state.resume
-    val preview = resume?.preview?.takeIf { it.isNotBlank() } ?: state.basmala
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val shape = RoundedCornerShape(geometry.radius.card)
+    val tokens = LocalHawraaTokens.current
+    val home = geometry.home
+    val ink = LocalQuranColors.current.mark
+    val line = ink.copy(alpha = 0.45f)
 
-    GlassSurface(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .clickable(role = Role.Button, onClick = onOpen),
-        shape = shape,
-        strong = true,
+            .height(home.ruleHeight),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Start: the khatam that opens every rule in this app.
+        Canvas(Modifier.size(home.ruleMotif)) {
+            khatam(size.width / 2f, size.height / 2f, size.width * 0.44f, ink)
+        }
+        Canvas(
+            Modifier
+                .weight(1f)
+                .height(home.ruleMotif),
+        ) {
+            hairline(0f, size.width, size.height / 2f, line, 1.dp.toPx())
+        }
+        Spacer(Modifier.width(home.ruleLabelGap))
+        val base = MaterialTheme.typography.labelSmall.copy(
+            fontSize = home.ruleLabelSp.sp,
+            letterSpacing = 0.sp,
+        )
+        Text(
+            text = label,
+            // The caption follows the text, not the locale: Estedad for a Persian or Arabic
+            // label, the app's own label face for a Latin one.
+            style = if (isRtlText(label)) base.copy(fontFamily = Estedad) else base,
+            color = tokens.textSecondary,
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(home.ruleLabelGap))
+        // End: the boteh, the same one that closes a layer's rule on the page.
+        Canvas(Modifier.size(home.ruleMotif)) {
+            boteh(size.width / 2f, size.height / 2f, size.width * 0.34f, ink)
+        }
+    }
+}
+
+/**
+ * One pattern and the verses it was last used on.
+ *
+ * The card leads with the pattern's **mode mark** — the same `presetAuto` / `recite` glyph the
+ * reader saw when they chose it — because "which of these plays by itself" is the first thing a
+ * reader needs to know and the last thing a name tells them.
+ */
+@Composable
+private fun PresetCard(
+    section: PresetSection,
+    onReading: (RecentReading) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    val glass = LocalGlassColors.current
+    val preset = section.preset
+    val shape = RoundedCornerShape(geometry.radius.card)
+
+    FrostedSurface(modifier = modifier.fillMaxWidth(), shape = shape) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = geometry.spacing.lg, vertical = geometry.spacing.md),
+                .padding(geometry.spacing.lg),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.home_resume_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = tokens.textSecondary,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(geometry.spacing.md),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(geometry.tiles.sm)
+                        .clip(RoundedCornerShape(geometry.radius.tile))
+                        .background(glass.accentSoft),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        name = if (preset.mode.isManual) "recite" else "presetAuto",
+                        contentDescription = null,
+                        tint = tokens.accent,
+                        size = geometry.icons.sm,
                     )
-                    Spacer(Modifier.height(geometry.spacing.xs))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = resume?.surahName
-                                ?.takeIf { it.isNotBlank() }
-                                ?: stringResource(R.string.home_subtitle),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = tokens.accent,
-                        )
-                        Spacer(Modifier.width(geometry.spacing.sm))
-                        DiamondBullet(tint = quran.mark)
-                        Spacer(Modifier.width(geometry.spacing.sm))
-                        Text(
-                            text = stringResource(
-                                R.string.home_page,
-                                (resume?.page ?: 1).toPersianDigits(),
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = tokens.textSecondary,
-                        )
-                    }
                 }
-                ChevronIcon(
-                    pointsLeft = rtl,
-                    tint = tokens.textSecondary,
-                    size = geometry.icons.md,
-                    strokeWidth = geometry.glass.borderWidth,
+                PresetName(preset = preset, modifier = Modifier.weight(1f))
+            }
+
+            section.readings.forEachIndexed { index, reading ->
+                if (index > 0) {
+                    Spacer(Modifier.height(geometry.spacing.sm))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(geometry.glass.hairline)
+                            .background(tokens.glassBorder.copy(alpha = 0.6f)),
+                    )
+                    Spacer(Modifier.height(geometry.spacing.sm))
+                } else {
+                    Spacer(Modifier.height(geometry.spacing.md))
+                }
+                ReadingRow(
+                    reading = reading,
+                    onClick = { onReading(reading) },
                 )
             }
+        }
+    }
+}
 
-            Spacer(Modifier.height(geometry.spacing.md))
+/**
+ * The pattern's name, in the face it was written in.
+ *
+ * A preset's name is **user data**, and the shipped ones are Persian — so the type follows the
+ * text (Estedad) even in an English app. The *direction* deliberately stays the row's: forcing an
+ * RTL paragraph inside an LTR card pushed the name to the far edge and left a hole where the tile
+ * was, and bidi already shapes the Arabic script and its parentheses correctly on its own.
+ */
+@Composable
+private fun PresetName(preset: Preset, modifier: Modifier = Modifier) {
+    val tokens = LocalHawraaTokens.current
+    val base = MaterialTheme.typography.titleMedium
+    Text(
+        text = preset.name,
+        style = if (isRtlText(preset.name)) base.copy(fontFamily = Estedad) else base,
+        fontWeight = FontWeight.SemiBold,
+        color = tokens.text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
 
-            if (preview.isNotBlank()) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(geometry.radius.md))
-                        .background(quran.page)
-                        .padding(
-                            horizontal = geometry.spacing.md,
-                            vertical = geometry.spacing.sm,
-                        ),
-                ) {
-                    QuranText(
-                        text = preview,
-                        letterColor = quran.letter,
-                        diacriticColor = quran.diacritic,
-                        fontSize = geometry.home.previewSizeSp.sp,
-                        lineHeight = quranLineHeight(geometry.home.previewSizeSp.toInt()),
-                        textAlign = TextAlign.Start,
-                        maxLines = 2,
-                    )
-                }
-                Spacer(Modifier.height(geometry.spacing.md))
-            }
+/**
+ * One verse a pattern stopped on: where it is, the verse itself, and a way in.
+ *
+ * The verse is a **quotation**, not the page — two lines at reading size on an opaque slip, so a
+ * card never pretends to be the mushaf. Tapping opens the sitting's record, which is where the
+ * resume lives; a card is for recognising where you were, not for restarting a recitation by
+ * accident.
+ */
+@Composable
+private fun ReadingRow(
+    reading: RecentReading,
+    onClick: () -> Unit,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    val quran = LocalQuranColors.current
+    val home = geometry.home
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val language = LocalConfiguration.current.appLocale().language
+    val surahName = if (language == "fa") reading.verse.surahNameFa else reading.verse.surahNameEn
+    val shape = RoundedCornerShape(geometry.radius.md)
 
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("home_reading_${reading.key}"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = listOf(
+                    surahName,
+                    stringResource(R.string.history_ayah_span, digits(reading.verse.ayah, language)),
+                    stringResource(R.string.home_page, digits(reading.verse.page, language)),
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.labelSmall,
+                color = tokens.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(geometry.spacing.xs))
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(geometry.glass.hairline)
-                    .background(tokens.glassBorder),
-            )
-            Spacer(Modifier.height(geometry.spacing.sm))
-            Text(
-                text = stringResource(R.string.home_open),
-                style = MaterialTheme.typography.labelLarge,
-                color = tokens.accent,
-            )
+                    .clip(RoundedCornerShape(geometry.radius.sm))
+                    .background(quran.page)
+                    .padding(
+                        horizontal = geometry.spacing.md,
+                        vertical = geometry.spacing.sm,
+                    ),
+            ) {
+                QuranText(
+                    text = reading.verse.textUthmani,
+                    letterColor = quran.letter,
+                    diacriticColor = quran.diacritic,
+                    fontSize = home.recentVerseSizeSp.sp,
+                    lineHeight = quranLineHeight(home.recentVerseSizeSp.toInt()),
+                    textAlign = TextAlign.Start,
+                    maxLines = home.recentVerseLines,
+                )
+            }
         }
+        ChevronIcon(
+            pointsLeft = rtl,
+            tint = tokens.textTertiary,
+            size = geometry.icons.md,
+            strokeWidth = geometry.glass.borderWidth,
+        )
     }
 }
 
-/** Today against the daily goal, plus the streak when there is one worth showing. */
+/**
+ * «آیهٔ روز» — the day's verse, and a way into it.
+ *
+ * The pick is deterministic per calendar day ([ir.hawraa.quran.domain.quran.VerseOfDay]), so the
+ * card is stable through recomposition and rotation; a prostration verse is never chosen.
+ */
 @Composable
-private fun TodayStrip(
-    state: HomeUiState,
+private fun VerseOfDayCard(
+    verse: HomeVerse,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tokens = LocalHawraaTokens.current
     val geometry = LocalHawraaGeometry.current
-    val goalMinutes = state.dailyGoalSeconds / 60
+    val tokens = LocalHawraaTokens.current
+    val glass = LocalGlassColors.current
+    val quran = LocalQuranColors.current
+    val home = geometry.home
+    val language = LocalConfiguration.current.appLocale().language
+    val surahName = if (language == "fa") verse.surahNameFa else verse.surahNameEn
+    val shape = RoundedCornerShape(geometry.radius.card)
 
-    GlassSurface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(geometry.radius.lg),
+    FrostedSurface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("home_verse_of_day"),
+        shape = shape,
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = geometry.spacing.lg, vertical = geometry.spacing.md),
+                .padding(geometry.spacing.lg),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.home_today),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = tokens.textSecondary,
-                    )
-                    Spacer(Modifier.height(geometry.spacing.xs))
-                    Text(
-                        text = if (state.hasReadToday) {
-                            stringResource(
-                                R.string.home_minutes,
-                                state.todayMinutes.coerceAtLeast(1).toPersianDigits(),
-                            )
-                        } else {
-                            stringResource(R.string.home_nothing_yet)
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (state.hasReadToday) tokens.accent else tokens.textSecondary,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(geometry.spacing.md),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(geometry.tiles.sm)
+                        .clip(RoundedCornerShape(geometry.radius.tile))
+                        .background(glass.accentSoft),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        name = "book",
+                        contentDescription = null,
+                        tint = tokens.accent,
+                        size = geometry.icons.sm,
                     )
                 }
-                if (state.streakDays > 1) {
-                    StreakPill(days = state.streakDays)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.home_verse_of_day),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tokens.text,
+                    )
+                    Text(
+                        text = stringResource(R.string.home_verse_of_day_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tokens.textSecondary,
+                    )
                 }
             }
 
             Spacer(Modifier.height(geometry.spacing.md))
-            GoalBar(fraction = state.goalFraction)
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(geometry.radius.sm))
+                    .background(quran.page)
+                    .padding(
+                        horizontal = geometry.spacing.md,
+                        vertical = geometry.spacing.sm,
+                    ),
+            ) {
+                QuranText(
+                    text = verse.textUthmani,
+                    letterColor = quran.letter,
+                    diacriticColor = quran.diacritic,
+                    fontSize = home.dailyVerseSizeSp.sp,
+                    lineHeight = quranLineHeight(home.dailyVerseSizeSp.toInt()),
+                    textAlign = TextAlign.Start,
+                    maxLines = home.dailyVerseLines,
+                )
+            }
             Spacer(Modifier.height(geometry.spacing.sm))
-            Text(
-                text = if (state.goalFraction >= 1f) {
-                    stringResource(R.string.home_goal_met)
-                } else {
-                    stringResource(
-                        R.string.home_goal,
-                        state.todayMinutes.toPersianDigits(),
-                        goalMinutes.toPersianDigits(),
-                    )
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = if (state.goalFraction >= 1f) tokens.accent else tokens.textSecondary,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = listOf(
+                        surahName,
+                        stringResource(R.string.history_ayah_span, digits(verse.ayah, language)),
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.textSecondary,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.home_open),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = tokens.accent,
+                )
+            }
         }
     }
 }
 
+/**
+ * The glossary's door — a row, not a card, because it is one destination and says so by shape.
+ *
+ * The page behind it does not exist yet and says so («به‌زودی»); a button that promises content
+ * and then apologises is worse than one that never existed, so the row is honest about being a
+ * placeholder for a thing that is coming.
+ */
 @Composable
-private fun StreakPill(days: Int) {
-    val tokens = LocalHawraaTokens.current
-    val geometry = LocalHawraaGeometry.current
-    GlassSurface(
-        shape = RoundedCornerShape(geometry.radius.pill),
-        filled = false,
-        rimLight = false,
-    ) {
-        Text(
-            text = stringResource(R.string.home_streak_days, days.toPersianDigits()),
-            style = MaterialTheme.typography.labelMedium,
-            color = tokens.accentTeal,
-            modifier = Modifier.padding(
-                horizontal = geometry.spacing.md,
-                vertical = geometry.spacing.xs,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun GoalBar(fraction: Float) {
-    val tokens = LocalHawraaTokens.current
-    val geometry = LocalHawraaGeometry.current
-    // Progress runs from the leading edge, which is the right side in RTL. The canvas is
-    // not mirrored for us, so the fill is placed explicitly.
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(geometry.bars.thick)
-            .clip(RoundedCornerShape(geometry.radius.pill)),
-    ) {
-        val radius = CornerRadius(size.height / 2f)
-        drawRoundRect(
-            color = tokens.glassBorder,
-            size = size,
-            cornerRadius = radius,
-        )
-        if (fraction > 0f) {
-            val filled = size.width * fraction
-            val left = if (rtl) size.width - filled else 0f
-            drawRoundRect(
-                brush = Brush.horizontalGradient(
-                    listOf(tokens.accent, tokens.accentTeal),
-                    startX = if (rtl) size.width else 0f,
-                    endX = if (rtl) size.width - filled else filled,
-                ),
-                topLeft = Offset(left, 0f),
-                size = Size(filled, size.height),
-                cornerRadius = radius,
-            )
-        }
-    }
-}
-
-@Composable
-private fun GhostAction(
-    label: String,
+private fun GlossaryRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tokens = LocalHawraaTokens.current
     val geometry = LocalHawraaGeometry.current
-    val shape = RoundedCornerShape(geometry.radius.md)
-    GlassSurface(
+    val tokens = LocalHawraaTokens.current
+    val glass = LocalGlassColors.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val shape = RoundedCornerShape(geometry.radius.lg)
+
+    FrostedSurface(
         modifier = modifier
-            .height(geometry.controls.lg)
+            .fillMaxWidth()
             .clip(shape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("home_glossary"),
         shape = shape,
-        filled = false,
-        rimLight = false,
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = tokens.text,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = geometry.spacing.lg, vertical = geometry.spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.md),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(geometry.tiles.sm)
+                    .clip(RoundedCornerShape(geometry.radius.tile))
+                    .background(glass.accentSoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    name = "glossary",
+                    contentDescription = null,
+                    tint = tokens.accent,
+                    size = geometry.icons.sm,
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.home_glossary),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = tokens.text,
+                )
+                Text(
+                    text = stringResource(R.string.home_glossary_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            ChevronIcon(
+                pointsLeft = rtl,
+                tint = tokens.textTertiary,
+                size = geometry.icons.md,
+                strokeWidth = geometry.glass.borderWidth,
             )
         }
     }
 }
 
-/** Two overlapping squares: the eight-point star of the ayah marker, as a texture. */
-private fun octagram(center: Offset, radius: Float): Path {
-    val path = Path()
-    for (square in 0 until 2) {
-        val phase = square * PI.toFloat() / 4f
-        for (corner in 0 until 4) {
-            val angle = phase + corner * PI.toFloat() / 2f
-            val x = center.x + radius * cos(angle)
-            val y = center.y + radius * sin(angle)
-            if (corner == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        path.close()
-    }
-    return path
+/**
+ * A number in the language's own digits.
+ *
+ * The Persian UI writes ۱۲, the Arabic one ١٢ and the English one 12: sharing a table prints the
+ * wrong shapes in two of the three, which is the giveaway of a string table checked in one
+ * language only.
+ */
+private fun digits(value: Int, language: String): String = when (language) {
+    "fa" -> value.toPersianDigits()
+    "ar" -> value.toArabicDigits()
+    else -> value.toString()
 }

@@ -518,14 +518,54 @@ data class ReaderGeometry(
     val bannerTip: Dp = 16.dp,
 )
 
-/** Home's hero and ornament scale (DESIGN.md §11.2). */
+/**
+ * Home's mark, its section rule and its verse cards (DESIGN.md §10.2).
+ *
+ * The three parallax amplitudes are **depth**, not decoration: the headpiece is the farthest
+ * object and travels most, the wordmark a little, the tagline least. One shared tilt then reads as
+ * a shallow box instead of three things sliding together. They are calibrated against the sea's
+ * fish (whose nearest layer travels 25.6 dp) so the mark moves with the water rather than past it.
+ */
 @Immutable
 data class HomeGeometry(
-    val heroHeight: Dp = 192.dp,
-    val wordmarkSizeSp: Float = 64f,
-    val previewSizeSp: Float = 24f,
-    val ornamentRuleWidth: Dp = 52.dp,
-    val ornamentDiamond: Dp = 6.dp,
+    /** The wordmark — the largest type in the app outside the reader's own. */
+    val wordmarkSizeSp: Float = 34f,
+    /** The tazhib headpiece above the wordmark: a khatam between two boteh-tipped rules. */
+    val ornamentWidth: Dp = 108.dp,
+    val ornamentHeight: Dp = 20.dp,
+    val ornamentKhatam: Dp = 7.dp,
+    val ornamentBoteh: Dp = 4.5.dp,
+    /** The small filled diamond riding each flanking rule. */
+    val ornamentKnot: Dp = 1.6.dp,
+    /** Air between the khatam and the rule that leaves it. */
+    val ornamentRuleGap: Dp = 6.dp,
+    /**
+     * The logo's tilt amplitudes, in dp at full tilt. The mark rides the water the way the fish do
+     * (same signal, same direction), so it is calibrated against them: the nearest fish travels
+     * 25.6 dp, and the mark stays under that while still being plainly visible. Three amplitudes
+     * are what make it read as depth rather than as one plate sliding around.
+     */
+    val ornamentParallaxDp: Float = 16f,
+    val wordmarkParallaxDp: Float = 10f,
+    val taglineParallaxDp: Float = 5.5f,
+    /** Vertical travel is damped exactly like the sea's, so the mark shares the tank's depth. */
+    val logoPitchScale: Float = 0.6f,
+    /** Breathing room above and below the logo: it is a mark on a wall, not a header. */
+    val logoSpaceAbove: Dp = 32.dp,
+    val logoSpaceBelow: Dp = 32.dp,
+    /** Air between the wordmark and the line under it, so the tagline is not a descender. */
+    val taglineGap: Dp = 8.dp,
+    /** The section rule that opens the presets: khatam, hairline, label, boteh. */
+    val ruleHeight: Dp = 30.dp,
+    val ruleMotif: Dp = 9.dp,
+    val ruleLabelSp: Float = 12f,
+    val ruleLabelGap: Dp = 8.dp,
+    /** A card's verse: reading size, not reader size — it is a quotation, not the page. */
+    val recentVerseSizeSp: Float = 19f,
+    val dailyVerseSizeSp: Float = 23f,
+    /** Lines printed before a card's verse is cut; the reader opens the page to read on. */
+    val recentVerseLines: Int = 2,
+    val dailyVerseLines: Int = 3,
 )
 
 /**

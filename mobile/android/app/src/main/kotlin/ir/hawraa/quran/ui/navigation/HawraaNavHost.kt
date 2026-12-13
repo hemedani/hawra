@@ -25,6 +25,7 @@ import androidx.navigation.navArgument
 import ir.hawraa.quran.ui.components.NavWaveKind
 import ir.hawraa.quran.ui.screens.downloads.DownloadsScreen
 import ir.hawraa.quran.ui.screens.guide.GuideScreen
+import ir.hawraa.quran.ui.screens.glossary.GlossaryScreen
 import ir.hawraa.quran.ui.screens.history.HistoryScreen
 import ir.hawraa.quran.ui.screens.home.HomeScreen
 import ir.hawraa.quran.ui.screens.presets.PresetsScreen
@@ -64,6 +65,9 @@ object Routes {
     /** Settings' guide: a local-language reference, opened from the top of Settings. */
     const val GUIDE = "guide"
 
+    /** Home's glossary: a pushed page that currently says «به‌زودی». */
+    const val GLOSSARY = "glossary"
+
     /** Offline audio: catalogue, scope picker and the download queue. */
     const val DOWNLOADS = "downloads"
 
@@ -100,9 +104,16 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
     ) {
         composable(Routes.HOME) {
             HomeScreen(
-                onStartReading = { navController.navigate(Routes.reader()) },
-                onResume = { pageIndex -> navController.navigate(Routes.reader(pageIndex)) },
-                onHistory = { navController.navigate(Routes.HISTORY) },
+                // One door for every way Home opens the reader: a preset's verse, the daily verse,
+                // or a resumed sitting. The page index and the verse travel together, so the reader
+                // lands on the verse rather than merely near it.
+                onOpenVerse = { page, surah, ayah, presetClientId ->
+                    navController.navigate(Routes.reader(page, surah, ayah, presetClientId)) {
+                        launchSingleTop = true
+                    }
+                },
+                onGuide = { navController.navigate(Routes.GUIDE) },
+                onGlossary = { navController.navigate(Routes.GLOSSARY) },
                 onSettings = { navController.navigate(Routes.SETTINGS) },
             )
         }
@@ -155,6 +166,9 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
         }
         composable(Routes.GUIDE) {
             GuideScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.GLOSSARY) {
+            GlossaryScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.DOWNLOADS) {
             DownloadsScreen(onBack = { navController.popBackStack() })

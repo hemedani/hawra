@@ -7,6 +7,16 @@
     <string name="home_title">خانه</string>
     <string name="home_overline">فضای خواندن شما</string>
     <string name="home_subtitle">قرآن کریم</string>
+    <!-- Home's masthead: the line under the wordmark, and the two doors beside it. -->
+    <string name="home_wordmark">حوراء</string>
+    <string name="home_tagline">قرآن کریم؛ نفیس و حرفه‌ای</string>
+    <string name="home_guide">راهنما</string>
+    <string name="home_verse_of_day">آیهٔ روز</string>
+    <string name="home_verse_of_day_hint">هر روز، آیه‌ای تازه</string>
+    <string name="home_glossary">واژه‌نامه</string>
+    <string name="home_glossary_hint">اصطلاحات و واژه‌های قرآن</string>
+    <string name="glossary_coming_soon">به‌زودی</string>
+    <string name="glossary_coming_soon_hint">واژه‌نامهٔ اصطلاحات قرآنی در حال آماده‌سازی است.</string>
     <string name="reader_title">خواندن</string>
     <string name="history_title">تاریخ</string>
     <string name="history_overline">هر خواندن، ثبت‌شده</string>
@@ -106,7 +116,8 @@
     <string name="language_english">انگلیسی</string>
     <string name="language_arabic">عربی</string>
 
-    <string name="home_continue">ادامه خواندن</string>
+    <!-- The rule that opens the presets on Home: where the reader carries on from. -->
+    <string name="home_continue">ادامه</string>
     <string name="home_page">صفحه %1$s</string>
     <string name="home_today">امروز</string>
     <string name="home_nothing_yet">هنوز چیزی نخوانده‌اید</string>
