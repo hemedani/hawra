@@ -3,15 +3,13 @@ package ir.hawraa.quran.ui.screens.history
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import ir.hawraa.quran.data.audio.AudioEffectsRepository
 import ir.hawraa.quran.data.quran.QuranContentRepository
 import ir.hawraa.quran.data.repository.PresetRepository
 import ir.hawraa.quran.data.repository.PresetSittingRepository
-import ir.hawraa.quran.data.repository.SettingsRepository
+import ir.hawraa.quran.data.repository.SessionResumer
 import ir.hawraa.quran.domain.audio.PlaybackConditions
 import ir.hawraa.quran.domain.preset.PresetMode
 import ir.hawraa.quran.domain.preset.PresetSitting
-import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -104,8 +102,7 @@ data class HistoryUiState(
 class HistoryViewModel @Inject constructor(
     private val presetSittings: PresetSittingRepository,
     private val presetRepository: PresetRepository,
-    private val settings: SettingsRepository,
-    private val audioEffects: AudioEffectsRepository,
+    private val resumer: SessionResumer,
     contentRepository: QuranContentRepository,
 ) : ViewModel() {
 
@@ -121,7 +118,7 @@ class HistoryViewModel @Inject constructor(
         presetSittings.observeHistory(),
         content,
     ) { sittings, quran ->
-        sittings.map { it.toRow(quran) }.sortedByDescending { it.startedAt }
+        sittings.map { it.toHistoryRow(quran) }.sortedByDescending { it.startedAt }
     }
 
     val state: StateFlow<HistoryUiState> = combine(
@@ -207,37 +204,9 @@ class HistoryViewModel @Inject constructor(
         onTarget: (page: Int, surah: Int, ayah: Int, presetClientId: String?) -> Unit,
     ) {
         viewModelScope.launch {
-            val sitting = row.sitting
-            val conditions = sitting.conditions
-            audioEffects.setVolume(conditions.volume)
-            if (conditions.ambientTone == PlaybackConditions.NO_TONE) {
-                audioEffects.setToneLevel(0)
-            } else {
-                audioEffects.setTone(conditions.ambientTone)
-                audioEffects.setToneLevel(conditions.ambientLevel)
-            }
-            audioEffects.setEnhancer(
-                enabled = conditions.enhancerEnabled,
-                boostDb = conditions.enhancerBoostDb,
-                bassDb = conditions.enhancerBassDb,
-                trebleDb = conditions.enhancerTrebleDb,
-            )
-            settings.setReciter(sitting.reciterKey)
-            settings.setPlaybackSpeed(PlaybackSpeed.fromValue(sitting.speed))
-            val preset = sitting.presetClientId?.let { id -> presetRepository.preset(id) }
-            // Both modes arrange the page (round 15, D124): an automatic pattern through its
-            // recipe, a manual one through its arrangement. A pattern that arranges nothing is
-            // skipped — restoring it would blank the translations the reader is reading.
-            if (preset != null && (!preset.mode.isManual || preset.hasArrangement)) {
-                settings.setLayoutPreset(preset.clientId)
-            }
-
-            val surah = if (fromStart) row.fromSurah else row.toSurah
-            val ayah = if (fromStart) row.fromAyah else row.toAyah
-            val page = if (fromStart) row.fromPage else row.toPage
-            // A deleted pattern cannot be resumed: it has no recipe any more, so the reader is
-            // taken to the place and the pattern is simply not re-activated.
-            onTarget(page ?: 0, surah, ayah, preset?.clientId)
+            // The same resumer Home's preset cards use, so both doors restore one contract.
+            val target = resumer.prepare(row.sitting, fromStart)
+            onTarget(target.pageIndex, target.surah, target.ayah, target.presetClientId)
             controls.value = controls.value.copy(detail = null)
         }
     }
@@ -250,46 +219,6 @@ class HistoryViewModel @Inject constructor(
     }
 
     // ---- mapping ---------------------------------------------------------------
-
-    private fun PresetSitting.toRow(quran: ir.hawraa.quran.domain.quran.QuranContent): HistoryRow {
-        val span = ayahSpan(fromSurah, fromAyah, toSurah, toAyah)
-        return HistoryRow(
-            key = clientId,
-            surahNameFa = quran.surahs[fromSurah]?.nameFa ?: fromSurah.toString(),
-            surahNameEn = quran.surahs[fromSurah]?.nameEn ?: fromSurah.toString(),
-            ayahSpan = span,
-            startedAt = startedAt,
-            durationSec = activeSec,
-            completed = completed,
-            marked = markedManually,
-            mode = mode,
-            presetName = presetName,
-            conditions = conditions,
-            reciterName = reciterName,
-            speed = speed,
-            fromSurah = fromSurah,
-            fromAyah = fromAyah,
-            toSurah = toSurah,
-            toAyah = toAyah,
-            fromPage = fromPage,
-            toPage = toPage,
-            pages = pageCount(fromPage, toPage),
-            sitting = this,
-        )
-    }
-
-    /** `۵–۷` inside one surah, `۱:۱–۲:۵` across two, a single verse as `۵`. */
-    private fun ayahSpan(fromSurah: Int, fromAyah: Int, toSurah: Int, toAyah: Int): String = when {
-        fromSurah == toSurah && fromAyah == toAyah -> "$toAyah"
-        fromSurah == toSurah -> "$fromAyah\u2013$toAyah"
-        else -> "$fromSurah:$fromAyah\u2013$toSurah:$toAyah"
-    }
-
-    private fun pageCount(fromPage: Int?, toPage: Int?): Int {
-        val a = fromPage ?: return 0
-        val b = toPage ?: return 1
-        return (b - a + 1).coerceAtLeast(1)
-    }
 
     private fun byDay(rows: List<HistoryRow>): List<HistoryDay> {
         val zone = ZoneId.systemDefault()
