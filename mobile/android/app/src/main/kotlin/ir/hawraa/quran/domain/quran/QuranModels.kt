@@ -137,7 +137,44 @@ data class QuranContent(
     fun surahOf(page: QuranPage): SurahInfo? = page.verses.firstOrNull()?.let { surah(it.surah) }
 
     fun layer(key: String): ContentLayer? = layers.firstOrNull { it.key == key }
+
+    /**
+     * `surah:ayah` → the verse and the index of the page it sits on.
+     *
+     * Built lazily and once: Home asks "where is this verse" for every row it draws and for the
+     * daily pick, and a linear walk of 6 236 verses per question is work nobody sees the result
+     * of. The map is not part of the value — it is derived from [pages] — so it stays out of the
+     * data class's constructor and out of `equals`.
+     */
+    private val verseIndex: Map<Long, IndexedVerse> by lazy {
+        buildMap {
+            pages.forEachIndexed { pageIndex, page ->
+                page.verses.forEach { verse ->
+                    put(verseKey(verse.surah, verse.ayah), IndexedVerse(verse, pageIndex))
+                }
+            }
+        }
+    }
+
+    /** The verse at [surah]:[ayah], or null when the book does not have that pair. */
+    fun verseAt(surah: Int, ayah: Int): QuranVerse? =
+        verseIndex[verseKey(surah, ayah)]?.verse
+
+    /**
+     * 0-based index into [pages] of the page carrying [surah]:[ayah] — the coordinate the reader
+     * route takes. Null when the verse is not in this book, so a caller can fall back to the page
+     * number it was given rather than opening the wrong one.
+     */
+    fun pageIndexOf(surah: Int, ayah: Int): Int? =
+        verseIndex[verseKey(surah, ayah)]?.pageIndex
+
+    /** Every verse in reading order — the sequence [VerseOfDay] picks from. */
+    fun verses(): List<QuranVerse> = pages.flatMap { it.verses }
+
+    private class IndexedVerse(val verse: QuranVerse, val pageIndex: Int)
 }
+
+private fun verseKey(surah: Int, ayah: Int): Long = surah.toLong() * 1000L + ayah
 
 /**
  * A surah opens with a basmala line that is *not* a numbered ayah (all surahs but
