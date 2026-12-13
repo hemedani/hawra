@@ -1684,20 +1684,39 @@ hides the thing being described. The bytes come from `assets/guide/<lang>/<key>.
 `rememberGuideShot` on `Dispatchers.IO` and `runCatching` → `null`, so a missing plate degrades to
 an empty frame instead of crashing a page a reader is only browsing.
 
+Because the plate crops to its **top**, a plate shows the top of whatever the capture handed it —
+so the capture is responsible for *being* the subject. A screen whose interesting part sits below
+the fold (a sheet's recipe steps, a record's actions) is cropped **in the test**, to the bounds the
+subject was measured at, never re-laid-out in the guide: the plate keeps its one geometry and the
+screenshot is framed to fit it. Where the subject is still taller than a plate, the **tail** is
+kept, because the actions a card draws last are exactly what its caption promises. Two consequences
+worth knowing before adding a plate:
+
+- **A sheet is a window of its own.** `GlassSheet` is a `ModalBottomSheet`, so a root capture
+  photographs the scrim and the screen behind it and the sheet is simply absent. Sheet plates
+  capture `isDialog()` and trim to the sheet's measured rect — the `glass_sheet` tag — and a sheet
+  taller than a plate is trimmed to its body, not its header, whose title the first fact repeats.
+- **Names are user data and are never translated.** A preset or reciter name printed on a plate is
+  the name a reader *in that language* would have stored, so the tests build it per language
+  (`Reciter.displayName(persian)`: Persian gets `nameFa`, English *and* Arabic get `nameEn`). One
+  fixed Arabic string would put a Persian name on the English plate — a state the app cannot be in.
+
 The pipeline is one command and is deliberately not hand-maintained:
 
 1. `:app:testDebugUnitTest` writes PNGs to `app/build/screenshots` — the same Robolectric captures
    that gate every screen, now including Arabic stages (§11).
-2. `tools/guide_assets.py` maps nine keys (`home`, `reader`, `presets`, `preset_editor`,
-   `quickmove`, `history`, `player`, `downloads`, `settings`) × three languages to those PNGs,
-   resizes to 800 px wide and writes WebP (`quality=80, method=6`) into `app/src/main/assets/`.
-   It **fails loudly** listing missing sources rather than shipping a guide with a hole in it.
+2. `tools/guide_assets.py` maps eighteen keys (`home`, `reader`, `reader_selection`,
+   `reader_manual_bar`, `presets`, `preset_editor`, `preset_steps`, `quickmove`, `quickmove_pages`,
+   `history`, `history_detail`, `player`, `player_zen`, `player_ambient`, `player_enhancer`,
+   `downloads`, `downloads_media`, `settings`) × three languages to those PNGs, resizes to 800 px
+   wide and writes WebP (`quality=80, method=6`) into `app/src/main/assets/`. It **fails loudly**
+   listing missing sources rather than shipping a guide with a hole in it.
 3. `GuideAppContentTest` fails if any shot referenced by the copy has no file for any language, if
    a plate is under 4 000 bytes, or if it does not start with `RIFF`.
 
 That three-way link is the point: the copy cannot reference a picture that does not exist, and the
-picture cannot be stale-by-omission because the test names every file. Current output: **27 plates,
-1.06 MB**.
+picture cannot be stale-by-omission because the test names every file. Current output: **54 plates,
+1.84 MB**.
 
 **Copy rules.** No blank string in any language; at most two Arabic strings may be byte-identical to
 their Persian counterparts (the languages are close enough that identical copy usually means an
@@ -1854,12 +1873,12 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
   fetched. Recordings play straight from the APK via a local `asset:///` URI — no copy, no decode on
   the main thread (plan 15 D83).
 - Canvas blooms and the auth medallion are drawn in code — no image assets.
-- **Guide plates:** `assets/guide/<fa|en|ar>/<key>.webp` — 27 pictures (9 keys × 3 languages,
-  1.06 MB), the only bundled raster UI. They are **captures of the shipped screens**, produced by the
+- **Guide plates:** `assets/guide/<fa|en|ar>/<key>.webp` — 54 pictures (18 keys × 3 languages,
+  1.84 MB), the only bundled raster UI. They are **captures of the shipped screens**, produced by the
   screenshot suite and post-processed by `tools/guide_assets.py` (§10.10), never drawn or
   hand-edited, so they cannot depict a screen the app no longer has. 800 px wide, WebP quality 80 —
-  the plate is drawn ~340 dp, so 800 px stays crisp at 3× without shipping 1200 px PNGs nine times
-  over three languages.
+  the plate is drawn ~340 dp, so 800 px stays crisp at 3× without shipping 1200 px PNGs eighteen
+  times over three languages.
 - **Sacred text is never fetched at runtime.** It ships with the app and is never modified by code.
 
 ---
