@@ -455,6 +455,18 @@ class NowPlayingScreenshotTest {
     }
 
     @Test
+    fun enhancer_light_en() {
+        renderEnhancer(ThemeMode.LIGHT, AppLanguage.ENGLISH)
+        capture("player-enhancer-light-en.png")
+    }
+
+    @Test
+    fun enhancer_light_ar() {
+        renderEnhancer(ThemeMode.LIGHT, AppLanguage.ARABIC)
+        capture("player-enhancer-light-ar.png")
+    }
+
+    @Test
     @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
     fun enhancer_dark_en() {
         renderEnhancer(ThemeMode.DARK, AppLanguage.ENGLISH)
@@ -509,6 +521,12 @@ class NowPlayingScreenshotTest {
     }
 
     @Test
+    fun ambient_picker_light_ar() {
+        renderTone(ThemeMode.LIGHT, AppLanguage.ARABIC)
+        capture("player-ambient-picker-light-ar.png")
+    }
+
+    @Test
     @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
     fun ambient_picker_dark_en() {
         renderTone(ThemeMode.DARK, AppLanguage.ENGLISH)
@@ -556,5 +574,17 @@ class NowPlayingScreenshotTest {
     fun zen_dark_en() {
         renderZen(ThemeMode.DARK, persian = false)
         capture("player-zen-dark-en.png")
+    }
+
+    /**
+     * Zen mode in Arabic chrome — the guide's Arabic plate. `persian = false` is deliberate: the
+     * player's numerals follow the locale, so an Arabic phone reads Arabic-Indic figures, and the
+     * payload's missing Arabic surah name is the same known gap `player_light_arabic` records.
+     */
+    @Test
+    @Config(qualifiers = "ar-rSA-w411dp-h891dp-xxhdpi")
+    fun zen_light_ar() {
+        renderZen(ThemeMode.LIGHT, persian = false)
+        capture("player-zen-light-ar.png")
     }
 }

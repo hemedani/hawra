@@ -42,8 +42,10 @@ import ir.hawraa.quran.ui.quran.BoundaryText
 import ir.hawraa.quran.ui.quran.AyahRule
 import ir.hawraa.quran.ui.quran.VerseDivider
 import ir.hawraa.quran.ui.screens.reader.ReaderUiState
+import ir.hawraa.quran.ui.theme.HawraaGeometry
 import ir.hawraa.quran.ui.theme.HawraaTheme
 import java.io.File
+import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -494,6 +496,91 @@ class ReaderScreenshotTest {
     /** The bar the way the view model publishes it: a manual session is open, nothing is playing. */
     private fun ReaderUiState.withManualRule(): ReaderUiState =
         copy(recitation = recitation.copy(manualPresetActive = true))
+
+    // ── The two reader states the in-app guide illustrates ───────────────────────────────
+    //
+    // Both are captured in the three shipped locales, because they are the plates of the guide's
+    // "Quran page" and "presets" chapters: a reader on an Arabic phone must see the same box and
+    // the same ruler, in Arabic, as the one the manual describes.
+
+    /**
+     * A tapped verse and its floating action box.
+     *
+     * The click goes through the real node rather than setting a flag: the box's position is
+     * computed from the selected verse's bounds, so a capture that skipped the gesture would
+     * photograph a box anchored to nothing.
+     */
+    private fun selectionPlate(language: AppLanguage, name: String) {
+        stage(language = language, theme = ThemeMode.LIGHT) {
+            ReaderContent(state = state(ReadingSettings()))
+        }
+        // The opening verse, because it is the only one the first screen holds *entirely*: it sits
+        // below the surah cartouche, so the box opens beside a verse that is whole, rather than
+        // beside one sliced by the viewport edge or hidden under the dock.
+        composeRule.onNodeWithTag("verse-1:1").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("selection-actions").assertIsDisplayed()
+        composeRule.onNodeWithTag("selection-preset-builtin.dual").assertIsDisplayed()
+        // The box opens **below** the tapped verse, past the point where the guide's plate crops
+        // (it shows the top of a capture). The plate is therefore a window that *ends* at the
+        // subject: exactly one plate tall, so nothing is cropped from the sides either.
+        val verse = composeRule.onNodeWithTag("verse-1:1").fetchSemanticsNode().boundsInRoot
+        val box = composeRule.onNodeWithTag("selection-actions").fetchSemanticsNode().boundsInRoot
+        capturePlateWindow(maxOf(verse.bottom, box.bottom), name)
+    }
+
+    /**
+     * Save the root capture as a window one plate tall, ending at [bottom].
+     *
+     * `boundsInRoot` is in root pixels, the same space `captureToImage` returns, so the window is
+     * measured rather than eyeballed. Its height is the plate's own aspect (`GuideGeometry`), which
+     * is what keeps the plate from cropping the picture again.
+     */
+    private fun capturePlateWindow(bottom: Float, name: String) {
+        composeRule.waitForIdle()
+        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val plateHeight = (bitmap.width / HawraaGeometry().guide.shotAspect).roundToInt()
+        val end = bottom.roundToInt().coerceIn(plateHeight, bitmap.height)
+        val cropped = Bitmap.createBitmap(bitmap, 0, end - plateHeight, bitmap.width, plateHeight)
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, name).outputStream().use {
+            cropped.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test
+    fun reader_selection_light_fa() =
+        selectionPlate(AppLanguage.PERSIAN, "reader-selection-light-fa.png")
+
+    @Test
+    fun reader_selection_light_en() =
+        selectionPlate(AppLanguage.ENGLISH, "reader-selection-light-en.png")
+
+    @Test
+    fun reader_selection_light_ar() =
+        selectionPlate(AppLanguage.ARABIC, "reader-selection-light-ar.png")
+
+    /** The manual session's centred ruler, in the three locales the guide ships. */
+    private fun manualBarPlate(language: AppLanguage, name: String) {
+        stage(language = language, theme = ThemeMode.LIGHT) {
+            ReaderContent(state = state(ReadingSettings()).withManualRule())
+        }
+        composeRule.onNodeWithTag("reader_mark_tab").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_mark_close").assertIsDisplayed()
+        capture(name)
+    }
+
+    @Test
+    fun reader_manual_bar_light_fa() =
+        manualBarPlate(AppLanguage.PERSIAN, "reader-manual-bar-light-fa.png")
+
+    @Test
+    fun reader_manual_bar_light_en() =
+        manualBarPlate(AppLanguage.ENGLISH, "reader-manual-bar-light-en.png")
+
+    @Test
+    fun reader_manual_bar_light_ar() =
+        manualBarPlate(AppLanguage.ARABIC, "reader-manual-bar-light-ar.png")
 
     /** The dock in the dark theme: the fill, border and rim light all invert. */
     @Test

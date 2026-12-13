@@ -34,6 +34,16 @@ MANIFEST = {
         "en": "reader-light-en.png",
         "ar": "reader-light-ar.png",
     },
+    "reader_selection": {
+        "fa": "reader-selection-light-fa.png",
+        "en": "reader-selection-light-en.png",
+        "ar": "reader-selection-light-ar.png",
+    },
+    "reader_manual_bar": {
+        "fa": "reader-manual-bar-light-fa.png",
+        "en": "reader-manual-bar-light-en.png",
+        "ar": "reader-manual-bar-light-ar.png",
+    },
     "presets": {
         "fa": "presets-light-fa.png",
         "en": "presets-light-en.png",
@@ -44,25 +54,60 @@ MANIFEST = {
         "en": "preset-editor-light-en.png",
         "ar": "preset-editor-light-ar.png",
     },
+    "preset_steps": {
+        "fa": "preset-editor-steps-light-fa.png",
+        "en": "preset-editor-steps-light-en.png",
+        "ar": "preset-editor-steps-light-ar.png",
+    },
     "quickmove": {
         "fa": "quick-move-fa.png",
         "en": "quick-move-light-en.png",
         "ar": "quick-move-ar.png",
+    },
+    "quickmove_pages": {
+        "fa": "quick-move-page-tab.png",
+        "en": "quick-move-page-tab-en.png",
+        "ar": "quick-move-page-tab-ar.png",
     },
     "history": {
         "fa": "history-light-fa.png",
         "en": "history-light-en.png",
         "ar": "history-light-ar.png",
     },
+    "history_detail": {
+        "fa": "history-detail-light-fa.png",
+        "en": "history-detail-light-en.png",
+        "ar": "history-detail-light-ar.png",
+    },
     "player": {
         "fa": "player-light-fa.png",
         "en": "player-light-en.png",
         "ar": "player-light-ar.png",
     },
+    "player_zen": {
+        "fa": "player-zen-light-fa.png",
+        "en": "player-zen-light-en.png",
+        "ar": "player-zen-light-ar.png",
+    },
+    "player_ambient": {
+        "fa": "player-ambient-picker-light-fa.png",
+        "en": "player-ambient-picker-light-en.png",
+        "ar": "player-ambient-picker-light-ar.png",
+    },
+    "player_enhancer": {
+        "fa": "player-enhancer-light-fa.png",
+        "en": "player-enhancer-light-en.png",
+        "ar": "player-enhancer-light-ar.png",
+    },
     "downloads": {
         "fa": "downloads-library-light-fa.png",
         "en": "downloads-library-light-en.png",
         "ar": "downloads-library-light-ar.png",
+    },
+    "downloads_media": {
+        "fa": "downloads-media-written-light-fa.png",
+        "en": "downloads-media-written-light-en.png",
+        "ar": "downloads-media-written-light-ar.png",
     },
     "settings": {
         "fa": "settings-light-fa.png",
@@ -71,19 +116,27 @@ MANIFEST = {
     },
 }
 
-# The plate is drawn ~340 dp wide; 800 px keeps it crisp on a 3x screen without shipping 1200 px
-# PNGs for nine pictures in three languages.
 WIDTH = 800
 QUALITY = 80
+
+# Guide plates whose capture does not exist yet (`pending = true` in GuideAppContent.kt). Empty
+# today: every plate the guide references is packaged. Kept so a new card can ship its copy before
+# its picture — pass `--include-pending` to package these into `assets/guide/<lang>/` as well.
+PENDING_MANIFEST = {}
 
 SOURCE_DIR = os.path.join("app", "build", "screenshots")
 ASSET_DIR = os.path.join("app", "src", "main", "assets", "guide")
 
 
 def main() -> int:
+    include_pending = "--include-pending" in sys.argv[1:]
+    manifest = dict(MANIFEST)
+    if include_pending:
+        manifest.update(PENDING_MANIFEST)
+
     missing = []
     written = []
-    for key, languages in MANIFEST.items():
+    for key, languages in manifest.items():
         for lang, name in languages.items():
             src = os.path.join(SOURCE_DIR, name)
             if not os.path.exists(src):

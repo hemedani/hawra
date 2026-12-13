@@ -220,8 +220,23 @@ class QuickMoveScreenshotTest {
     /** Round 7: the dedicated **Pages** tab — a focused page-navigator separate from the atlas. */
     @Test
     fun quick_move_page_tab() {
+        pageTab(AppLanguage.PERSIAN, "quick-move-page-tab.png")
+    }
+
+    /** The guide's English and Arabic plates for the same tab. */
+    @Test
+    fun quick_move_page_tab_en() {
+        pageTab(AppLanguage.ENGLISH, "quick-move-page-tab-en.png")
+    }
+
+    @Test
+    fun quick_move_page_tab_ar() {
+        pageTab(AppLanguage.ARABIC, "quick-move-page-tab-ar.png")
+    }
+
+    private fun pageTab(language: AppLanguage, name: String) {
         composeRule.setContent {
-            LocalizedApp(AppLanguage.PERSIAN) {
+            LocalizedApp(language) {
                 HawraaTheme(themeMode = ThemeMode.LIGHT) {
                     val glass = LocalHawraaTokens.current
                     Box(
@@ -229,7 +244,9 @@ class QuickMoveScreenshotTest {
                     ) {
                         ir.hawraa.quran.ui.screens.reader.PageJumpPanel(
                             atlas = atlas(),
-                            persian = true,
+                            // Page numbers are a digit switch, not a copy switch: Arabic borrows
+                            // the Eastern branch the atlas already uses for Persian.
+                            persian = language != AppLanguage.ENGLISH,
                             currentPage = 255,
                             onGoToPage = {},
                         )
@@ -238,8 +255,6 @@ class QuickMoveScreenshotTest {
             }
         }
         composeRule.waitForIdle()
-        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
-        val dir = File("build/screenshots").apply { mkdirs() }
-        File(dir, "quick-move-page-tab.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        capture(name)
     }
 }

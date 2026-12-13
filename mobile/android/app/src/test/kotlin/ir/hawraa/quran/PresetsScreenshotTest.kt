@@ -3,9 +3,12 @@ package ir.hawraa.quran
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import ir.hawraa.quran.data.repository.PresetCoverageSummary
 import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.ThemeMode
@@ -22,8 +25,10 @@ import ir.hawraa.quran.ui.screens.presets.PresetEditorUiState
 import ir.hawraa.quran.ui.screens.presets.PresetRow
 import ir.hawraa.quran.ui.screens.presets.PresetsContent
 import ir.hawraa.quran.ui.screens.presets.PresetsUiState
+import ir.hawraa.quran.ui.theme.HawraaGeometry
 import ir.hawraa.quran.ui.theme.HawraaTheme
 import java.io.File
+import kotlin.math.roundToInt
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -311,4 +316,105 @@ class PresetsScreenshotTest {
 
     @Test
     fun editor_light_ar() = editorLight(AppLanguage.ARABIC, "preset-editor-light-ar.png")
+
+    // ── The automatic recipe, scrolled to its steps ──────────────────────────────────────
+    //
+    // The guide's preset chapter explains the recipe field by field, so its plate has to show the
+    // steps themselves — a repeat count, a step's own voice, a spoken-audio choice and a silence
+    // measured against the verse. The editor's identity fields sit above the fold, so the capture
+    // scrolls to the list rather than photographing four text fields.
+
+    /**
+     * The recipe the guide describes: the verse three times, its spoken translation, then a pause
+     * the length of the verse — the hifz loop, which is the one a reader actually builds first.
+     */
+    private fun stepsState(name: String) = PresetEditorUiState(
+        name = name,
+        mode = PresetMode.AUTOMATIC,
+        reciterKey = "shakernejad",
+        steps = listOf(
+            PresetStep.ayah(repeat = 3, reciterKey = "shakernejad"),
+            PresetStep.translation(
+                TranslationKeys.ANSARIAN,
+                audioEditionKey = "ansarian-guya-ayah-mobin",
+            ),
+            PresetStep.silence(0, fromVerse = true),
+        ),
+        isNew = false,
+        loading = false,
+        reciters = listOf(
+            EditorChoice("shakernejad", "حامد شاکرنژاد", "Hamed Shakernejad"),
+            EditorChoice("parhizgar", "شهریار پرهیزگار", "Shahriar Parhizgar"),
+        ),
+        translations = listOf(EditorChoice(TranslationKeys.ANSARIAN, "انصاریان", "Ansarian")),
+        // Without a verified narration the step draws no audio rail, and the plate would be
+        // missing the very control the chapter's caption names.
+        audioByTextureKey = mapOf(
+            TranslationKeys.ANSARIAN to listOf(
+                EditorChoice("ansarian-guya-ayah-mobin", "گویای انصاریان", "Ansarian (spoken)"),
+            ),
+        ),
+        audioKeys = setOf(TranslationKeys.ANSARIAN),
+    )
+
+    private fun editorSteps(language: AppLanguage, name: String) {
+        val presetName = when (language) {
+            AppLanguage.PERSIAN -> "آیه ×۳، ترجمهٔ گویا، مکث"
+            AppLanguage.ARABIC -> "آیة ×٣، ترجمة منطوقة، صمت"
+            // SYSTEM has no copy of its own; it resolves to the device locale, which these
+            // captures pin explicitly.
+            AppLanguage.ENGLISH, AppLanguage.SYSTEM -> "Verse ×3, spoken translation, pause"
+        }
+        composeRule.setContent {
+            LocalizedApp(language) {
+                HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                    TestShell(selected = "settings") {
+                        PresetEditorContent(state = stepsState(presetName), onBack = {})
+                    }
+                }
+            }
+        }
+        // The recipe, not the form header. The guide's plate crops every capture to its **top**
+        // (aspect 0.72), and the editor's four identity fields are taller than that crop — so a
+        // whole-page capture of this screen can only ever show the fields. The plate is therefore
+        // trimmed to the step list itself, which is exactly what its caption promises.
+        composeRule.onNodeWithTag("editor_save").performScrollTo()
+        composeRule.onNodeWithTag("editor_step_0").assertIsDisplayed()
+        composeRule.onNodeWithTag("editor_pause_from_verse").assertIsDisplayed()
+        captureFromFirstStep(name)
+    }
+
+    /**
+     * The capture, trimmed to start at the first step row.
+     *
+     * `boundsInRoot` is in root pixels, the same space `captureToImage` returns, so the crop is
+     * exact rather than eyeballed. The height is the **plate's own aspect** (`GuideGeometry`), so
+     * the plate scales the picture without cropping its sides — a card whose edges were shaved off
+     * would look like a rendering fault rather than a photograph.
+     */
+    private fun captureFromFirstStep(name: String) {
+        composeRule.waitForIdle()
+        val firstStep = composeRule.onNodeWithTag("editor_step_0").fetchSemanticsNode().boundsInRoot
+        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val top = firstStep.top.roundToInt().coerceIn(0, bitmap.height - 1)
+        val aspect = HawraaGeometry().guide.shotAspect
+        val height = (bitmap.width / aspect).roundToInt().coerceAtMost(bitmap.height - top)
+        val cropped = Bitmap.createBitmap(bitmap, 0, top, bitmap.width, height)
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, name).outputStream().use {
+            cropped.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test
+    fun editor_steps_light_fa() =
+        editorSteps(AppLanguage.PERSIAN, "preset-editor-steps-light-fa.png")
+
+    @Test
+    fun editor_steps_light_en() =
+        editorSteps(AppLanguage.ENGLISH, "preset-editor-steps-light-en.png")
+
+    @Test
+    fun editor_steps_light_ar() =
+        editorSteps(AppLanguage.ARABIC, "preset-editor-steps-light-ar.png")
 }

@@ -553,15 +553,34 @@ class DownloadsScreenshotTest {
      */
     @Test
     fun media_written_light_fa() {
+        writtenPlate(AppLanguage.PERSIAN, "downloads-media-written-light-fa.png")
+    }
+
+    /** The guide's English and Arabic plates: the same two states, in the reader's language. */
+    @Test
+    fun media_written_light_en() {
+        writtenPlate(AppLanguage.ENGLISH, "downloads-media-written-light-en.png")
+    }
+
+    @Test
+    fun media_written_light_ar() {
+        writtenPlate(AppLanguage.ARABIC, "downloads-media-written-light-ar.png")
+    }
+
+    /**
+     * One installed written pack and one still to fetch, so a single plate shows both halves of the
+     * card's promise: what is on the device, and what it would cost to add.
+     */
+    private fun writtenPlate(language: AppLanguage, name: String) {
         stage(
-            AppLanguage.PERSIAN,
+            language,
             ThemeMode.LIGHT,
             writtenState(installed = setOf("fa.fooladvand")),
         )
         composeRule.onNodeWithTag("download_translation_fa.fooladvand").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("download_text_remove_fa.fooladvand").assertIsDisplayed()
         composeRule.onNodeWithTag("download_text_install_ar.muyassar").performScrollTo().assertIsDisplayed()
-        capture("downloads-media-written-light-fa.png")
+        capture(name)
     }
 
     /** An in-flight install draws its progress state, not a second install button. */

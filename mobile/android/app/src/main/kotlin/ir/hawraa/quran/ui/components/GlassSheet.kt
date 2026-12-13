@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -188,6 +189,10 @@ fun GlassSheet(
                     .fillMaxWidth()
                     .clip(shape)
                     .border(BorderStroke(geo.glass.borderWidth, tokens.glassBorder), shape)
+                    // A sheet lives in its own window, so a screenshot of the window is mostly
+                    // scrim. This tag is the sheet's own rect, which is what a capture has to
+                    // trim to in order to photograph the sheet rather than the void around it.
+                    .testTag("glass_sheet")
                     .graphicsLayer {
                         // Fish glide: the content rises out of the water with a slow
                         // lateral weave; on exit it reverses back under the surface.

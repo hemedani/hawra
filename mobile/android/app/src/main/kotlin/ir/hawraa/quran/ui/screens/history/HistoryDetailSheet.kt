@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,7 +68,15 @@ internal fun HistoryDetailSheet(
         subtitle = "$surahName · ${stringResource(R.string.history_ayah_span, span)}",
         icon = "history",
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(geometry.spacing.md)) {
+        Column(
+            // The record body: the facts and the actions, without the sheet's own header. A
+            // capture of the whole sheet is taller than a guide plate can hold, and the header
+            // is the part a plate can spare — its title is the preset name, which the first
+            // fact repeats verbatim. Tagged so a plate can start at the record instead of
+            // guessing a pixel offset into the header.
+            modifier = Modifier.testTag("history_detail_body"),
+            verticalArrangement = Arrangement.spacedBy(geometry.spacing.md),
+        ) {
             Fact("presetAuto", stringResource(R.string.history_detail_pattern), row.presetName ?: title)
             Fact(
                 if (row.mode.isManual) "recite" else "presetAuto",
