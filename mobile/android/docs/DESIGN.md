@@ -1241,9 +1241,13 @@ page, because the titles are words and the icons are shapes. A card that leads s
 `LinkRow` (icon, title, hint, chevron) instead of a bare text link; a card that *does* something
 uses `ActionRow` (accent-soft tile, accent label, no chevron), so "go" and "do" never look alike.
 
-The page opens with a full-width **Guide entry** (`GlassSurface`, book tile, title + why-it-is-here
-hint, chevron), because the first question a reader asks is what the small marks mean; tuning ink
-comes after that. Then, in order:
+The page opens with a full-width **Guide entry** that is now **two rows in one card** (round 23,
+**D143**): **App guide** (`help` glyph, strong — the manual of every screen, §10.10) and, beneath
+it, the original **Guide** (`book` glyph — what the small marks mean). They share a card because
+they answer one question — "how do I use this?" — but they are separate rows because they are
+separate documents: the first is a pictured tour of the app, the second a glossary of the mushaf's
+symbols. The strong row is the app guide, since a reader who has just installed the app needs the
+tour before the diacritics. Tuning ink comes after both. Then, in order:
 
 - **ظاهر و زبان / Appearance & language** (`palette`) — theme mode (light/dark/system) and app
   language (system / فارسی / English / العربية) as two `GlassSegments`. One card, because both are
@@ -1613,9 +1617,19 @@ and for a bare number that could mean several things:
   scrolls the reader's `LazyColumn` to `ReaderItems.indexOfVerse(...)`, so the sheet and the reader
   agree on one index rather than each computing a page.
 
-### 10.10 Guide — the symbols reference
+### 10.10 Guide — the app manual and the symbols reference
 
-A pushed page from the first card on Settings, with a back bubble.
+A pushed page from the first card on Settings (§10.4), with a back bubble. It has **two documents**
+behind one destination, chosen by `?topic=` (round 23, **D143**):
+
+- `GuideTopic.APP` — the **app guide**, a pictured manual of every screen, and **the first row of
+  the topic list** (it is `GuideTopic.entries.first()`, which is also what makes its row the strong
+  pane). Settings' own "App guide" row opens this topic directly.
+- every other topic — the original **symbols reference** and its Coming Soon siblings.
+
+The order is deliberate: the manual answers "what is this app?" for a reader on day one; the
+symbols reference answers "what is that mark?" for a reader on day thirty. The topic list is
+therefore not alphabetical and not historical — it is the order of the questions.
 
 **The guide speaks the app's language — it has no switcher of its own** (round 20, **D130**). It used to carry a local
 Arabic / English / Persian segmented control, which meant two language controls could disagree and
@@ -1626,6 +1640,72 @@ surface moves together; `values-ar` makes Arabic a real locale rather than a Per
 `LocalizedText(ar, en, fa)` triples next to the mark they describe, because a symbol's Arabic name,
 English explanation and Persian explanation belong on one card — that is what makes translation
 review possible without losing the sign being discussed.
+
+#### The app guide (`ui/screens/guide/GuideAppContent.kt`, `AppGuidePage.kt`)
+
+**It is a manual in seven chapters, and the chapters are the app's own surfaces** — not a feature
+list. Each chapter is a `GuideAppCategory(key, icon, title, intro, items)`; each item is a
+`GuideAppItem(title, body, bullets, shot)`. The order is the order a reader meets the app:
+
+| # | key | title (en) | icon | what it explains |
+|---|-----|-----------|------|------------------|
+| 1 | `start` | Getting started | `home` | the four dock destinations, Home's header → help → wordmark → «Continue» rhythm |
+| 2 | `page` | The Quran page | `book` | the mushaf page **in full** — §10.1's layers, rules, ornaments, header |
+| 3 | `presets` | Recitation presets | `presetAuto` | what a preset is, its two modes, its editor, the recent list |
+| 4 | `move` | Moving through the book | `quickMove` | the atlas, its command line, the page ruler |
+| 5 | `history` | History | `history` | what is recorded, the detail sheet, resuming |
+| 6 | `audio` | Audio and downloads | `volume` | the player, the three download tabs, offline spans |
+| 7 | `settings` | Settings | `settings` | every section, what is tunable and what is not |
+
+The two chapters the owner asked to be described **in depth** are 2 and 3, and the content test
+enforces it (`the_page_and_the_presets_are_described_in_depth`): the page chapter must carry at
+least six items that between them name the page, the surah, the layer, the boundary, the ayah, the
+ornament, the header and the face; the presets chapter at least four naming preset, mode, field,
+recent and reader. Depth is a **tested property**, not an aspiration — a future edit that trims the
+manual back to one-liners fails the build.
+
+**Every chapter is introduced by an index, not by a table of contents.** `ChapterIndex` is a
+`FlowRow` of pills (`guide-chapter-<key>`) reading "۱ شروع", "۲ صفحهٔ قرآن", … — numbered with the
+locale's own digits — and each pill scrolls its chapter into view through a `BringIntoViewRequester`.
+A reader who came for one thing is one tap from it; a reader who came to browse reads down. Chapter
+headers carry the glyph on an accent-soft tile, the "n / N" position and the chapter's intro line,
+so the page always says where it is.
+
+**Each item is a `GuideItemCard`: title, body, optional bullets, optional screenshot plate.** Bullets
+are marked with a small accent dot, not a bullet glyph — the same "this is the current thing" accent
+as the rest of the app. The card is `GlassSurface`: prose is chrome, and only scripture earns the
+opaque `quran.page` token. Nothing in the manual ever draws Quran text on glass — the screenshots
+themselves are plates of the real page, which is opaque in its own right (§3.2).
+
+**Screenshots are assets, generated from the test suite, and gated by a test.** `ShotPlate` renders
+`guide-shot-<key>` at `GuideGeometry.shotAspect` (0.72) on the `quran.page` token, cropped from the
+top centre, with the caption *below* the plate rather than over it — a caption over a screenshot
+hides the thing being described. The bytes come from `assets/guide/<lang>/<key>.webp`, loaded with
+`rememberGuideShot` on `Dispatchers.IO` and `runCatching` → `null`, so a missing plate degrades to
+an empty frame instead of crashing a page a reader is only browsing.
+
+The pipeline is one command and is deliberately not hand-maintained:
+
+1. `:app:testDebugUnitTest` writes PNGs to `app/build/screenshots` — the same Robolectric captures
+   that gate every screen, now including Arabic stages (§11).
+2. `tools/guide_assets.py` maps nine keys (`home`, `reader`, `presets`, `preset_editor`,
+   `quickmove`, `history`, `player`, `downloads`, `settings`) × three languages to those PNGs,
+   resizes to 800 px wide and writes WebP (`quality=80, method=6`) into `app/src/main/assets/`.
+   It **fails loudly** listing missing sources rather than shipping a guide with a hole in it.
+3. `GuideAppContentTest` fails if any shot referenced by the copy has no file for any language, if
+   a plate is under 4 000 bytes, or if it does not start with `RIFF`.
+
+That three-way link is the point: the copy cannot reference a picture that does not exist, and the
+picture cannot be stale-by-omission because the test names every file. Current output: **27 plates,
+1.06 MB**.
+
+**Copy rules.** No blank string in any language; at most two Arabic strings may be byte-identical to
+their Persian counterparts (the languages are close enough that identical copy usually means an
+untranslated line); terminology must match the UI it describes — «الگوهای تلاوت» not "patterns",
+«راهنمای برنامه» for the guide, `Settings → Recitation presets` as the path — because a manual that
+renames its own subject teaches the reader the wrong words.
+
+#### The symbols reference
 
 The first topic, **Quranic symbols**, is a complete reference rather than a stub. It covers the
 eight waqf marks (صلى, قلى, م, لا, ج, ∴, س and the legacy ط), mixed signs and the rule that the
@@ -1774,6 +1854,12 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
   fetched. Recordings play straight from the APK via a local `asset:///` URI — no copy, no decode on
   the main thread (plan 15 D83).
 - Canvas blooms and the auth medallion are drawn in code — no image assets.
+- **Guide plates:** `assets/guide/<fa|en|ar>/<key>.webp` — 27 pictures (9 keys × 3 languages,
+  1.06 MB), the only bundled raster UI. They are **captures of the shipped screens**, produced by the
+  screenshot suite and post-processed by `tools/guide_assets.py` (§10.10), never drawn or
+  hand-edited, so they cannot depict a screen the app no longer has. 800 px wide, WebP quality 80 —
+  the plate is drawn ~340 dp, so 800 px stays crisp at 3× without shipping 1200 px PNGs nine times
+  over three languages.
 - **Sacred text is never fetched at runtime.** It ships with the app and is never modified by code.
 
 ---
