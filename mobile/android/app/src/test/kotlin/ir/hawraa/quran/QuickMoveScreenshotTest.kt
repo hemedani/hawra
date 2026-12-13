@@ -95,7 +95,9 @@ class QuickMoveScreenshotTest {
                         atlas = atlas(),
                         surah = surah,
                         ayah = ayah,
-                        persian = language == AppLanguage.PERSIAN,
+                        // The atlas' digit switch is still a two-way one (Eastern / Latin), so
+                        // Arabic borrows the Eastern branch rather than falling back to `123`.
+                        persian = language != AppLanguage.ENGLISH,
                     )
                 }
             }
@@ -137,6 +139,18 @@ class QuickMoveScreenshotTest {
             ayah = 255,
             name = "quick-move-en-dark.png",
         )
+    }
+
+    /** Arabic, light: the same al-Kahf position, for the in-app guide's Arabic capture. */
+    @Test
+    fun quick_move_atlas_ar() {
+        stage(AppLanguage.ARABIC, ThemeMode.LIGHT, surah = 18, ayah = 10, name = "quick-move-ar.png")
+    }
+
+    /** English, light: the guide's English plate, so all three locales share one theme. */
+    @Test
+    fun quick_move_atlas_en() {
+        stage(AppLanguage.ENGLISH, ThemeMode.LIGHT, surah = 18, ayah = 10, name = "quick-move-light-en.png")
     }
 
     /** The opening of the book: the needle at the leading edge, the first surah band at full width. */

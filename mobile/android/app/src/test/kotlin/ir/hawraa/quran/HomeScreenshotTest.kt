@@ -177,6 +177,19 @@ class HomeScreenshotTest {
         name = "home-dark-en.png",
     )
 
+    /** The capture the in-app guide shows on an Arabic phone. */
+    @Test
+    fun home_light_with_history_ar() = stage(
+        language = AppLanguage.ARABIC,
+        theme = ThemeMode.LIGHT,
+        state = HomeUiState(
+            isLoading = false,
+            sections = sectionsWithHistory(),
+            daily = verse(50, 2),
+        ),
+        name = "home-light-ar.png",
+    )
+
     /**
      * The whole page on one tall capture: the header, the guide, the mark, the «ادامه» rule, three
      * pattern cards, the daily verse and the glossary all at once, so the gate can see the

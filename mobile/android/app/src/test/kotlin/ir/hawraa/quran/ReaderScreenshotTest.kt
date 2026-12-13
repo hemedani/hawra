@@ -295,6 +295,19 @@ class ReaderScreenshotTest {
     }
 
     /**
+     * The reader in Arabic chrome — the capture the in-app guide shows on an Arabic phone. The
+     * mushaf's own anatomy is RTL by definition, so what this gates is the chrome around it: the
+     * header, the action box and the dock must all resolve in `values-ar`.
+     */
+    @Test
+    fun reader_ar_locale() {
+        stage(language = AppLanguage.ARABIC, theme = ThemeMode.LIGHT) {
+            ReaderContent(state = state(ReadingSettings()))
+        }
+        capture("reader-light-ar.png")
+    }
+
+    /**
      * Plan 03 D36 + round 4 D49: a page arranged by a layout preset — verse, Ansarian,
      * Al-Mizan-style tafsir, Khorramshahi — each layer named at the **end of the rule above its
      * own pane**, horizontally, with the custom kind and medium marks. This is the capture that

@@ -349,6 +349,22 @@ class NowPlayingScreenshotTest {
         capture("player-dark-en.png")
     }
 
+    /**
+     * Arabic chrome, for the in-app guide.
+     *
+     * `PlayerContent` picks its numerals and its surah name from the *locale*, not from a flag, so
+     * this capture is also the honest record of a gap: the payload ships `nameFa` / `nameEn` only,
+     * and an Arabic phone therefore reads the transliterated name with Latin figures. It is a
+     * content limitation, not a layout bug — the fix is Arabic names in the payload, not a third
+     * branch in the player.
+     */
+    @Test
+    @Config(qualifiers = "ar-rSA-w411dp-h891dp-xxhdpi")
+    fun player_light_arabic() {
+        render(ThemeMode.LIGHT, persian = false, isPlaying = true)
+        capture("player-light-ar.png")
+    }
+
     @Test
     fun player_dark_persian_juz() {
         render(ThemeMode.DARK, persian = true, isPlaying = true, juz = 1)

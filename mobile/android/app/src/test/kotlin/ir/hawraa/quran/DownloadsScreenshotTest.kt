@@ -371,6 +371,13 @@ class DownloadsScreenshotTest {
         capture("downloads-library-dark-en.png")
     }
 
+    /** The capture the in-app guide shows on an Arabic phone. */
+    @Test
+    fun library_light_ar() {
+        stage(AppLanguage.ARABIC, ThemeMode.LIGHT, libraryState())
+        capture("downloads-library-light-ar.png")
+    }
+
     @Test
     fun voices_light_fa() {
         stage(AppLanguage.PERSIAN, ThemeMode.LIGHT, voicesState())

@@ -173,6 +173,17 @@ class PresetsScreenshotTest {
     )
 
     /**
+     * Arabic. The rows carry user data (pattern names) which stay in the face they were written in,
+     * so what this gates is the chrome and the recipe summary around them.
+     */
+    @Test
+    fun presets_light_ar() = stage(
+        language = AppLanguage.ARABIC,
+        theme = ThemeMode.LIGHT,
+        name = "presets-light-ar.png",
+    )
+
+    /**
      * Round 16: the list a **fresh install** actually shows — the three shipped presets, no coverage
      * yet. Captured because their names are longer than the fixtures above and the manual row
      * carries a layer count instead of a recipe, so "does this still read as one list?" is a real
@@ -272,4 +283,32 @@ class PresetsScreenshotTest {
         }
         capture("preset-editor-manual-en.png")
     }
+
+    /**
+     * The manual editor in **light** chrome, in the three shipped locales: these three are the
+     * captures the in-app guide shows, and the guide's preset chapter is the one that has to explain
+     * the form field by field — so it cannot be illustrated with a dark English page and a light
+     * Persian one.
+     */
+    private fun editorLight(language: AppLanguage, name: String) {
+        composeRule.setContent {
+            LocalizedApp(language) {
+                HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                    TestShell(selected = "settings") {
+                        PresetEditorContent(
+                            state = manualState(english = language == AppLanguage.ENGLISH),
+                            onBack = {},
+                        )
+                    }
+                }
+            }
+        }
+        capture(name)
+    }
+
+    @Test
+    fun editor_light_en() = editorLight(AppLanguage.ENGLISH, "preset-editor-light-en.png")
+
+    @Test
+    fun editor_light_ar() = editorLight(AppLanguage.ARABIC, "preset-editor-light-ar.png")
 }

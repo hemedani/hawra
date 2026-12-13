@@ -231,4 +231,16 @@ class HistoryScreenshotTest {
         theme = ThemeMode.DARK,
         name = "history-dark-en.png",
     )
+
+    /**
+     * Arabic is a shipped locale, not a translation of convenience: this capture is the one the
+     * in-app guide shows on an Arabic phone, so a key that fell back to Persian would be visible
+     * inside the help page itself.
+     */
+    @Test
+    fun history_light_ar() = stage(
+        language = AppLanguage.ARABIC,
+        theme = ThemeMode.LIGHT,
+        name = "history-light-ar.png",
+    )
 }
