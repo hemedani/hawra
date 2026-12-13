@@ -61,10 +61,17 @@ import ir.hawraa.quran.ui.theme.oceanEntrance
 
 /**
  * The Guide destination. Its language is the app language — there is no second switcher here.
+ *
+ * [initialTopic] lets a caller open the guide *at* a chapter instead of at the list: Settings does
+ * that for the app guide, because "how does this app work" is a settings-page question and a row
+ * that leads to a list that leads to the answer is a signpost to a signpost.
  */
 @Composable
-fun GuideScreen(onBack: () -> Unit) {
-    var topic by rememberSaveable { mutableStateOf<GuideTopic?>(null) }
+fun GuideScreen(
+    onBack: () -> Unit,
+    initialTopic: GuideTopic? = null,
+) {
+    var topic by rememberSaveable { mutableStateOf(initialTopic) }
 
     GuideContentScreen(
         topic = topic,
@@ -122,6 +129,7 @@ internal fun GuideContentScreen(
             ) {
                 when (topic) {
                     null -> GuideTopics(language = language, onTopic = onTopic)
+                    GuideTopic.APP -> AppGuidePage(language = language)
                     GuideTopic.SYMBOLS -> SymbolsGuide(language = language)
                     else -> ComingSoon(topic = topic, language = language)
                 }
@@ -162,6 +170,9 @@ private fun TopicRow(
     val tokens = LocalHawraaTokens.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val shape = RoundedCornerShape(geometry.radius.card)
+    // The manual leads: it is the row that answers "what is this app", and the reference chapters
+    // below it answer "what does this mark mean". Whichever topic comes first gets the strong pane.
+    val lead = topic == GuideTopic.entries.first()
     GlassSurface(
         modifier = modifier
             .fillMaxWidth()
@@ -169,7 +180,7 @@ private fun TopicRow(
             .clickable(onClick = onClick)
             .testTag("guide-topic-${topic.key}"),
         shape = shape,
-        strong = topic == GuideTopic.SYMBOLS,
+        strong = lead,
     ) {
         Row(
             modifier = Modifier
@@ -182,13 +193,13 @@ private fun TopicRow(
                 modifier = Modifier
                     .size(geometry.tiles.md)
                     .clip(RoundedCornerShape(geometry.radius.tile))
-                    .background(if (topic == GuideTopic.SYMBOLS) LocalGlassColors.current.accentSoft else tokens.glassFill),
+                    .background(if (lead) LocalGlassColors.current.accentSoft else tokens.glassFill),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     name = topic.icon,
                     contentDescription = null,
-                    tint = if (topic == GuideTopic.SYMBOLS) tokens.accent else tokens.textSecondary,
+                    tint = if (lead) tokens.accent else tokens.textSecondary,
                     size = geometry.icons.lg,
                 )
             }

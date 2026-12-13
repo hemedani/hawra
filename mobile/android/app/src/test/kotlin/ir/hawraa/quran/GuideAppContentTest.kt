@@ -1,0 +1,145 @@
+package ir.hawraa.quran
+
+import ir.hawraa.quran.ui.screens.guide.GuideAppContent
+import ir.hawraa.quran.ui.screens.guide.GuideLanguage
+import ir.hawraa.quran.ui.screens.guide.GuideTopic
+import ir.hawraa.quran.ui.screens.guide.text
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The app guide is content, and content rots silently: a paragraph with an empty Arabic string
+ * renders as a blank card, and a plate whose asset was never regenerated renders as an empty frame
+ * that still looks deliberate.
+ *
+ * These checks are deliberately about **coverage**, not wording: they cannot tell whether the
+ * Persian is good, but they can tell that every paragraph exists in all three shipped languages,
+ * that every screenshot the guide names is actually packaged for all three, and that the chapters
+ * the manual promises — the Quran page and the recitation patterns — are still the deep ones.
+ */
+class GuideAppContentTest {
+
+    /** Tests run with the module directory as the working directory, like the screenshot suite. */
+    private val assets = File("src/main/assets/guide")
+
+    private fun bodies(language: GuideLanguage): List<String> =
+        GuideAppContent.categories.flatMap { category ->
+            listOf(category.title.text(language), category.intro.text(language)) +
+                category.items.flatMap { item ->
+                    listOf(item.title.text(language), item.body.text(language)) +
+                        item.bullets.map { it.text(language) } +
+                        listOfNotNull(item.shot?.caption?.text(language))
+                }
+        }
+
+    @Test
+    fun the_manual_is_the_first_topic_in_the_guide() {
+        assertEquals(
+            "The app guide must lead: it is the chapter a new reader needs first.",
+            GuideTopic.APP,
+            GuideTopic.entries.first(),
+        )
+    }
+
+    @Test
+    fun every_paragraph_exists_in_all_three_languages() {
+        GuideLanguage.entries.forEach { language ->
+            val blanks = bodies(language).filter { it.isBlank() }
+            assertTrue(
+                "${language.code}: ${blanks.size} blank strings in the app guide",
+                blanks.isEmpty(),
+            )
+        }
+    }
+
+    @Test
+    fun the_three_languages_are_not_copies_of_each_other() {
+        // A missing translation is often a pasted one: `values/` is Persian, so an Arabic string
+        // that equals its Persian twin is the classic silent fallback.
+        val fa = bodies(GuideLanguage.PERSIAN)
+        val ar = bodies(GuideLanguage.ARABIC)
+        val en = bodies(GuideLanguage.ENGLISH)
+        assertEquals(fa.size, ar.size)
+        assertEquals(fa.size, en.size)
+        val identical = fa.indices.count { fa[it] == ar[it] }
+        assertTrue("$identical Arabic strings are identical to the Persian ones", identical <= 2)
+    }
+
+    @Test
+    fun every_shot_is_packaged_for_every_language() {
+        val missing = GuideAppContent.shots.flatMap { shot ->
+            GuideLanguage.entries
+                .map { language -> File(assets, "${language.code}/${shot.key}.webp") }
+                .filterNot { it.isFile }
+        }
+        assertTrue(
+            "Run the screenshot suite, then tools/guide_assets.py. Missing: " +
+                missing.joinToString { it.path },
+            missing.isEmpty(),
+        )
+    }
+
+    @Test
+    fun every_packaged_plate_is_a_real_image() {
+        GuideAppContent.shots.forEach { shot ->
+            GuideLanguage.entries.forEach { language ->
+                val file = File(assets, "${language.code}/${shot.key}.webp")
+                assertTrue("${file.path} is suspiciously small", file.length() > 4_000)
+                val header = file.inputStream().use { stream ->
+                    ByteArray(4).also { stream.read(it) }
+                }
+                // "RIFF" — a WebP that is not a WebP is usually a failed copy, not a corrupt file.
+                assertEquals(
+                    "not a WebP: ${file.path}",
+                    "RIFF",
+                    String(header, Charsets.US_ASCII),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun chapter_keys_and_shot_keys_are_unique() {
+        val chapterKeys = GuideAppContent.categories.map { it.key }
+        assertEquals(chapterKeys.size, chapterKeys.toSet().size)
+        val shotKeys = GuideAppContent.shots.map { it.key }
+        assertEquals(shotKeys.size, shotKeys.toSet().size)
+    }
+
+    /**
+     * The owner asked for two chapters in particular: the Quran page's layout, described fully, and
+     * the presets. This pins them as the substantial ones so a future edit cannot quietly reduce
+     * them to a paragraph each.
+     */
+    @Test
+    fun the_page_and_the_presets_are_described_in_depth() {
+        val page = GuideAppContent.categories.single { it.key == "page" }
+        val presets = GuideAppContent.categories.single { it.key == "presets" }
+        assertTrue("the page chapter has ${page.items.size} items", page.items.size >= 6)
+        assertTrue("the presets chapter has ${presets.items.size} items", presets.items.size >= 4)
+
+        // Each of these is a distinct thing on the page, and each must be its own item.
+        val pageTitles = page.items.map { it.title.en.lowercase() }.joinToString(" | ")
+        listOf("page", "surah", "layer", "boundar", "ayah", "ornament", "header", "face").forEach {
+            assertTrue("the page chapter never mentions «$it»", pageTitles.contains(it))
+        }
+
+        val presetTitles = presets.items.map { it.title.en.lowercase() }.joinToString(" | ")
+        listOf("preset", "mode", "field", "recent", "reader").forEach {
+            assertTrue("the presets chapter never mentions «$it»", presetTitles.contains(it))
+        }
+    }
+
+    @Test
+    fun every_chapter_carries_a_glyph_from_the_catalog() {
+        val catalog = ir.hawraa.quran.ui.components.ICON_GLYPHS.keys
+        GuideAppContent.categories.forEach { category ->
+            assertTrue(
+                "chapter «${category.key}» uses unknown glyph «${category.icon}»",
+                category.icon in catalog,
+            )
+        }
+    }
+}

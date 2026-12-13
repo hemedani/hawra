@@ -569,6 +569,30 @@ data class HomeGeometry(
 )
 
 /**
+ * The app guide's page (DESIGN.md §10.10).
+ *
+ * A screenshot is documentation, not a thumbnail: it has to be big enough to read the chrome in it,
+ * which is why [shotAspect] is a tall plate rather than a square tile. The ratio is width ÷ height,
+ * so `0.72` is a phone-ish portrait crop that still fits three cards on one screen.
+ */
+@Immutable
+data class GuideGeometry(
+    /** Width ÷ height of a screenshot plate. */
+    val shotAspect: Float = 0.72f,
+    /** Air between a plate and the line that names it. */
+    val shotCaptionGap: Dp = 8.dp,
+    /** Air above a chapter's first card, so the chapters do not run together. */
+    val chapterGap: Dp = 28.dp,
+    /** The chapter index chips: height and the gap between them. */
+    val chipHeight: Dp = 34.dp,
+    val chipGap: Dp = 8.dp,
+    /** The numbered medallion in front of a chapter's title. */
+    val chapterMark: Dp = 30.dp,
+    /** Bullet glyph size inside an item card. */
+    val bulletMark: Dp = 6.dp,
+)
+
+/**
  * The live deep-sea scene behind Home (plan 23).
  *
  * These are tuning constants, not chrome tokens: every number here was chosen by feel and is meant
@@ -689,6 +713,7 @@ data class HawraaGeometry(
     val reader: ReaderGeometry = ReaderGeometry(),
     val atlas: AtlasGeometry = AtlasGeometry(),
     val home: HomeGeometry = HomeGeometry(),
+    val guide: GuideGeometry = GuideGeometry(),
     val liveSea: LiveSeaGeometry = LiveSeaGeometry(),
     val navMotion: NavMotionGeometry = NavMotionGeometry(),
     val waveSweep: WaveSweepGeometry = WaveSweepGeometry(),

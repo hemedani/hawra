@@ -2,16 +2,27 @@ package ir.hawraa.quran
 
 import android.app.Application
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.ui.LocalizedApp
+import ir.hawraa.quran.ui.screens.guide.AppGuideChapter
+import ir.hawraa.quran.ui.screens.guide.GuideAppCategory
+import ir.hawraa.quran.ui.screens.guide.GuideAppContent
 import ir.hawraa.quran.ui.screens.guide.GuideContentScreen
+import ir.hawraa.quran.ui.screens.guide.GuideLanguage
 import ir.hawraa.quran.ui.screens.guide.GuideTopic
 import ir.hawraa.quran.ui.theme.HawraaTheme
 import java.io.File
@@ -122,4 +133,71 @@ class GuideScreenshotTest {
         GuideTopic.RECITATION,
         "guide-coming-soon-en.png",
     )
+
+    // ── The app guide ────────────────────────────────────────────────────────────────────
+    //
+    // Tall captures rather than one screenful: the page is a manual, and the thing worth gating is
+    // the rhythm of chapter header → item cards → screenshot plate, which only reads across a few
+    // thousand dp. The plates themselves are decoded from `assets/guide/`, so these captures also
+    // prove the assets resolve at runtime and not only that the files exist.
+
+    @Test
+    @Config(qualifiers = "fa-rIR-w411dp-h2600dp-xxhdpi")
+    fun guide_app_fa() = stage(AppLanguage.PERSIAN, GuideTopic.APP, "guide-app-fa.png")
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h2600dp-xxhdpi")
+    fun guide_app_en() = stage(AppLanguage.ENGLISH, GuideTopic.APP, "guide-app-en.png")
+
+    @Test
+    @Config(qualifiers = "ar-rSA-w411dp-h2600dp-xxhdpi")
+    fun guide_app_ar() = stage(AppLanguage.ARABIC, GuideTopic.APP, "guide-app-ar.png")
+
+    /** The chapter the owner asked to be described in full: the Quran page's own layout. */
+    @Test
+    @Config(qualifiers = "fa-rIR-w411dp-h1800dp-xxhdpi")
+    fun guide_app_page_chapter_fa() =
+        chapter(GuideAppContent.categories.single { it.key == "page" }, "guide-app-page-fa.png")
+
+    /** …and the other one: the recitation presets. */
+    @Test
+    @Config(qualifiers = "fa-rIR-w411dp-h2600dp-xxhdpi")
+    fun guide_app_presets_chapter_fa() =
+        chapter(GuideAppContent.categories.single { it.key == "presets" }, "guide-app-presets-fa.png")
+
+    /**
+     * A chapter on its own, at full length.
+     *
+     * A page-sized capture of the manual only ever shows its top; the two chapters that carry the
+     * detail the owner asked for run past a screenful, so they are captured as themselves — header,
+     * every item, every plate — rather than as a scroll position.
+     */
+    private fun chapter(category: GuideAppCategory, name: String) {
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.PERSIAN) {
+                HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                    TestShell(selected = "settings") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 20.dp, vertical = 20.dp),
+                        ) {
+                            AppGuideChapter(
+                                index = GuideAppContent.categories.indexOf(category),
+                                category = category,
+                                language = GuideLanguage.PERSIAN,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, name).outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
 }

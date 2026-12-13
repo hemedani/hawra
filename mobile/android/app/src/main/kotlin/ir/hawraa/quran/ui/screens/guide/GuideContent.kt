@@ -42,6 +42,20 @@ enum class GuideTopic(
     val title: LocalizedText,
     val subtitle: LocalizedText,
 ) {
+    /**
+     * The manual, and the first thing on the page: a reader who has just installed the app needs to
+     * know what the screens are before they need to know what a waqf mark means.
+     */
+    APP(
+        key = "app",
+        icon = "help",
+        title = LocalizedText("دليل التطبيق", "App guide", "راهنمای برنامه"),
+        subtitle = LocalizedText(
+            "كل صفحة وكل أداة، بالصورة والشرح",
+            "Every page and every tool, pictured and explained",
+            "هر صفحه و هر ابزار، با تصویر و توضیح",
+        ),
+    ),
     SYMBOLS(
         key = "symbols",
         icon = "book",
