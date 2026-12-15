@@ -49,6 +49,16 @@ export const user_pure = {
   lastLoginAt: optional(date()),
   setting: optional(setting_pure),
   role: defaulted(enums(["user", "admin"]), "user"),
+  /**
+   * Privilege tier for infrastructure acts, separate from `role`.
+   *
+   * `Ghost` is the level `tempUser` creates: the only level allowed to call the bootstrap acts
+   * (`bootstrapAudio`, `getBootstrapReport`, `getDownloadedAudioReport`). It exists because those
+   * acts write to the server's disk and read its mirror accounting, which no ordinary reader has a
+   * claim on. Kept apart from `role` so an admin account in the app is not automatically a
+   * bootstrap credential — and so the bootstrap credential is not a normal login anyone registers.
+   */
+  level: defaulted(enums(["normal", "Ghost"]), "normal"),
   status: defaulted(enums(["active", "suspended", "deleted"]), "active"),
   ...createUpdateAt,
 };

@@ -16,6 +16,7 @@ export const setUser = async () => {
     projection: {
       _id: 1,
       role: 1,
+      level: 1,
       status: 1,
       deviceId: 1,
       email: 1,
@@ -33,6 +34,7 @@ export const setUser = async () => {
     user: {
       ...foundedUser,
       role: foundedUser!.role ?? "user",
+      level: foundedUser!.level ?? "normal",
       status: foundedUser!.status ?? "active",
     },
   });
