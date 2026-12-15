@@ -13,6 +13,7 @@ import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.domain.audio.DEFAULT_TONE_LEVEL
 import ir.hawraa.quran.domain.preset.BuiltInPresets
+import ir.hawraa.quran.domain.settings.QuranFace
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +72,7 @@ class SettingsRepositoryTest {
     }
 
     /**
-     * Round 16: what a **fresh install** opens on. These four are the owner's defaults and each is a
+     * Round 16: what a **fresh install** opens on. These are the owner's defaults and each is a
      * product decision, so they are pinned together — a change to any of them should fail here and
      * be argued for, not slip in.
      */
@@ -90,6 +91,9 @@ class SettingsRepositoryTest {
         // 4. No pinned reciter: the catalogue's `defaultReciter` (Shakernejad) answers instead, so
         //    updating the voice list cannot strand a stale key in DataStore.
         assertNull(repository.recitationSettings.first().reciterKey)
+        // 5. The mushaf face is واضح, and it is the first entry so the gallery offers it first.
+        assertEquals(QuranFace.VAZEH, repository.readingSettings.first().quranFace)
+        assertEquals(QuranFace.VAZEH, QuranFace.entries.first())
     }
 
     /**
