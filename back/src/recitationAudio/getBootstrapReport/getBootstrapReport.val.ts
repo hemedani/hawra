@@ -1,4 +1,4 @@
-import { number, object, optional, string } from "lesan";
+import { enums, number, object, optional, string } from "lesan";
 
 export const getBootstrapReportValidator = () =>
   object({
@@ -7,4 +7,5 @@ export const getBootstrapReportValidator = () =>
       runId: optional(string()),
       limit: optional(number()),
     }),
+    get: optional(object({ result: optional(enums([0, 1])) })),
   });

@@ -77,6 +77,7 @@ export const bootstrapAudioFn: ActFn = async (body) => {
       model: "audioFile",
       act: "getBootstrapReport",
       set: { runId: String(runId) },
+      get: { result: 1 },
     },
   };
 };

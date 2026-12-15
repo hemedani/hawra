@@ -20,4 +20,5 @@ export const prepareAudioValidator = () =>
       /** Re-fetch files the server already holds. Off by default; mirroring is idempotent. */
       force: optional(boolean()),
     }),
+    get: optional(object({ result: optional(enums([0, 1])) })),
   });

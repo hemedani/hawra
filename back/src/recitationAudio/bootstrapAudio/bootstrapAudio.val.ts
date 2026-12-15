@@ -17,4 +17,7 @@ export const bootstrapAudioValidator = () =>
       /** Plan only — no run row is created and nothing is fetched. */
       dryRun: optional(boolean()),
     }),
+    // Every Lesan validator declares `get`, even for an act that returns a computed object: a
+    // validator with only `set` rejects any request that carries `get` ("Expected never").
+    get: optional(object({ result: optional(enums([0, 1])) })),
   });

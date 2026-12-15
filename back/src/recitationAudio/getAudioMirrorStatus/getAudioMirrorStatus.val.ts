@@ -1,4 +1,4 @@
-import { object, optional, string } from "lesan";
+import { enums, object, optional, string } from "lesan";
 
 /**
  * No coordinates: this act reports on every edition, optionally narrowed to one.
@@ -10,4 +10,5 @@ export const getAudioMirrorStatusValidator = () =>
     set: object({
       editionKey: optional(string()),
     }),
+    get: optional(object({ result: optional(enums([0, 1])) })),
   });
