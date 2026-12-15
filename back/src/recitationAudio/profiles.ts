@@ -10,7 +10,24 @@ import type { EditionDescriptor } from "./edition.ts";
  * a single edition.
  */
 
-export type BootstrapProfile = "dev" | "full";
+/** The bootstrap methods a run — and therefore a stored file — can be attributed to. */
+export type BootstrapMethod = "dev" | "lite" | "full";
+export type BootstrapProfile = BootstrapMethod;
+
+/**
+ * The **lite** bootstrap: the whole Quran, four editions only.
+ *
+ * Chosen by the owner as the smallest set that makes the app feel complete on a phone: the default
+ * reciter (Shakernejad), a second reciter (Minshawi), and the two Persian spoken translations the
+ * app is built around (Ansarian — the default — and Maleki). Keys, not patterns: an edition that is
+ * renamed or retired upstream must fail loudly here rather than silently leave the set.
+ */
+export const LITE_EDITIONS: readonly string[] = [
+  "shakernejad-murattal-ayah-1014",
+  "minshawi-murattal-ayah-128",
+  "maleki-guya-ayah-mobin",
+  "ansarian-guya-ayah-mobin",
+];
 
 /**
  * Mushaf pages 1–5 of the Madani 604-page layout are Al-Fatiha plus Al-Baqarah 1–29, i.e. the verse
@@ -37,7 +54,9 @@ export const FULL_RANGE: ManifestScopeInput = {
 
 export const PROFILE_LABELS: Record<BootstrapProfile, string> = {
   dev: "dev — mushaf pages 1–5 (1:1–2:29)",
-  full: "full — the whole Quran (1:1–114:6)",
+  lite:
+    "lite — the whole Quran, 4 core editions (Shakernejad, Minshawi, Maleki guya, Ansarian guya)",
+  full: "full — the whole Quran (1:1–114:6), every verified ayah edition",
 };
 
 /** Resolves a profile name to a scope. Unknown names throw instead of defaulting. */
@@ -45,13 +64,40 @@ export const profileScope = (profile: string): ManifestScopeInput => {
   switch (profile) {
     case "dev":
       return DEV_PAGE_RANGE;
+    // `lite` is a *narrower edition set*, not a narrower Quran: it covers all 6236 ayahs.
+    case "lite":
     case "full":
       return FULL_RANGE;
     default:
       throw new Error(
-        `--profile=${profile}: expected "dev" (pages 1–5) or "full" (the whole Quran)`,
+        `--profile=${profile}: expected "dev" (pages 1–5), "lite" (4 core editions, whole Quran) or "full" (the whole Quran)`,
       );
   }
+};
+
+/**
+ * Narrows an edition list to the profile's set.
+ *
+ * `dev`/`full` allow every eligible edition; `lite` allows exactly [LITE_EDITIONS]. A lite edition
+ * missing from the catalogue throws — a silently smaller lite set would be a lie about what was
+ * mirrored.
+ */
+export const restrictToProfile = <T extends { key: string }>(
+  profile: string,
+  editions: readonly T[],
+): T[] => {
+  if (profile !== "lite") return [...editions];
+  const available = new Set(editions.map((edition) => edition.key));
+  const missing = LITE_EDITIONS.filter((key) => !available.has(key));
+  if (missing.length > 0) {
+    throw new Error(
+      `lite profile: edition(s) missing from the catalogue: ${
+        missing.join(", ")
+      } — run \`deno task seed\` first`,
+    );
+  }
+  const allowed = new Set(LITE_EDITIONS);
+  return editions.filter((edition) => allowed.has(edition.key));
 };
 
 /**

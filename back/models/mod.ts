@@ -4,6 +4,7 @@ export * from "./reciter.ts";
 export * from "./recitationEdition.ts";
 export * from "./mediaEdition.ts";
 export * from "./audioFile.ts";
+export * from "./bootstrapRun.ts";
 export * from "./preset.ts";
 export * from "./presetAyahProgress.ts";
 export * from "./presetSession.ts";

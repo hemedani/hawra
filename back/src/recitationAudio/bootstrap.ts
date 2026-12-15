@@ -13,8 +13,10 @@ import { audioRoot } from "./paths.ts";
 import {
   type BootstrapProfile,
   isBootstrappable,
+  LITE_EDITIONS,
   PROFILE_LABELS,
   profileScope,
+  restrictToProfile,
   selectEditions,
 } from "./profiles.ts";
 import { lesanMirrorStore } from "./store.ts";
@@ -58,12 +60,14 @@ export interface BootstrapOptions {
   force?: boolean;
   dryRun?: boolean;
   log?: (line: string) => void;
-  /** Fired once per edition, after it finishes. */
+  /** Fired after each file finishes, whatever the outcome — for a run's progress heartbeat. */
+  onFileProgress?: (editionKey: string, done: number, total: number) => void;
+  /** Fired once per edition, after it finishes. Awaited, so a run record can persist it. */
   onEditionDone?: (
     done: number,
     total: number,
     result: EditionBootstrapResult,
-  ) => void;
+  ) => void | Promise<void>;
 }
 
 export interface EditionBootstrapResult {
@@ -123,7 +127,25 @@ export const bootstrapAudio = async (
   const all = await listEditionDescriptors();
   // Validated against the **full** list, then filtered: an explicitly named edition that exists but
   // is out of scope should be reported as "juz-granularity, skipped", not as "unknown edition key".
-  const selected = selectEditions(all, options.editions);
+  let selected: typeof all;
+  if (options.editions && options.editions.length > 0) {
+    if (options.profile === "lite") {
+      const outside = options.editions.filter((key) =>
+        !LITE_EDITIONS.includes(key)
+      );
+      if (outside.length > 0) {
+        throw new Error(
+          `--editions=${outside.join(",")} is outside the lite profile (${
+            LITE_EDITIONS.join(", ")
+          })`,
+        );
+      }
+    }
+    selected = selectEditions(all, options.editions);
+  } else {
+    // `lite` narrows the *edition set* (4 keys), not the Quran; dev/full keep every edition.
+    selected = restrictToProfile(options.profile, all);
+  }
   const wanted = selected.filter(isBootstrappable);
   const chosen = new Set(wanted.map((edition) => edition.key));
 
@@ -132,9 +154,13 @@ export const bootstrapAudio = async (
     .map((edition) => ({
       key: edition.key,
       source: edition.source,
-      reason: isBootstrappable(edition)
+      reason: !isBootstrappable(edition)
+        ? skipReason(edition)
+        : options.profile === "lite" && !LITE_EDITIONS.includes(edition.key)
+        ? "outside the lite profile"
+        : options.editions && options.editions.length > 0
         ? "not selected by --editions"
-        : skipReason(edition),
+        : "not selected by profile",
     }));
 
   const report: BootstrapReport = {
@@ -204,7 +230,7 @@ export const bootstrapAudio = async (
       report.totals.editions += 1;
       report.totals.files += files.length;
       done += 1;
-      options.onEditionDone?.(done, wanted.length, result);
+      await options.onEditionDone?.(done, wanted.length, result);
       continue;
     }
 
@@ -217,11 +243,16 @@ export const bootstrapAudio = async (
     const summary = await mirrorFiles(files, lesanMirrorStore, {
       editionKey: edition.key,
       root,
+      // Stamped on every stored row so the per-file report can attribute it to this method.
+      method: options.profile,
       concurrency: options.concurrency,
       limit: options.limit,
       force: options.force,
       dryRun: options.dryRun,
       log,
+      onProgress: options.onFileProgress
+        ? (done, total) => options.onFileProgress!(edition.key, done, total)
+        : undefined,
     });
 
     const result: EditionBootstrapResult = {
@@ -245,7 +276,7 @@ export const bootstrapAudio = async (
     report.totals.bytes += summary.bytes;
 
     done += 1;
-    options.onEditionDone?.(done, wanted.length, result);
+    await options.onEditionDone?.(done, wanted.length, result);
   }
 
   return report;

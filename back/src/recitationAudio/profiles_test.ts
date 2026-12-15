@@ -1,10 +1,13 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@^1";
 import {
   isBootstrappable,
+  LITE_EDITIONS,
   parseEditionFilter,
   profileScope,
+  restrictToProfile,
   selectEditions,
 } from "./profiles.ts";
+import { MEDIA_EDITIONS, RECITATION_EDITIONS } from "../catalogue/sources.ts";
 
 /**
  * The two decisions the bootstrap makes before it touches a network socket: how wide the scope is,
@@ -44,14 +47,62 @@ Deno.test("profileScope - full is the whole Quran", () => {
   });
 });
 
+Deno.test("profileScope - lite is also the whole Quran (a narrower edition set, not a narrower range)", () => {
+  assertEquals(profileScope("lite"), profileScope("full"));
+});
+
 Deno.test("profileScope - an unknown profile throws instead of widening", () => {
   // The failure mode this guards is a typo (`--profile=fulll`, `--profile=all`) silently falling back
   // to "everything" on a 25 GB source set.
   assertThrows(
     () => profileScope("everything"),
     Error,
-    'expected "dev" (pages 1–5) or "full"',
+    'expected "dev" (pages 1–5), "lite"',
   );
+});
+
+Deno.test("restrictToProfile - lite keeps exactly the four core editions", () => {
+  const list = [
+    descriptor("shakernejad-murattal-ayah-1014", "ayah", "verified"),
+    descriptor("parhizgar-murattal-ayah-48", "ayah", "verified"),
+    descriptor("minshawi-murattal-ayah-128", "ayah", "verified"),
+    descriptor("maleki-guya-ayah-mobin", "ayah", "verified"),
+    descriptor("ansarian-guya-ayah-mobin", "ayah", "verified"),
+  ];
+  assertEquals(
+    restrictToProfile("lite", list).map((e) => e.key),
+    [
+      "shakernejad-murattal-ayah-1014",
+      "minshawi-murattal-ayah-128",
+      "maleki-guya-ayah-mobin",
+      "ansarian-guya-ayah-mobin",
+    ],
+  );
+  // dev/full keep the list untouched.
+  assertEquals(restrictToProfile("full", list).length, 5);
+  assertEquals(restrictToProfile("dev", list).length, 5);
+});
+
+Deno.test("restrictToProfile - a lite edition missing from the catalogue throws", () => {
+  assertThrows(
+    () => restrictToProfile("lite", [descriptor("a", "ayah", "verified")]),
+    Error,
+    "lite profile: edition(s) missing from the catalogue",
+  );
+});
+
+Deno.test("LITE_EDITIONS - every key is a seeded, verified ayah edition", () => {
+  // A lite profile that names a retired or unverified key would fail on the VPS, not in a unit test.
+  assertEquals(LITE_EDITIONS.length, 4);
+  const seeded = [...RECITATION_EDITIONS, ...MEDIA_EDITIONS];
+  for (const key of LITE_EDITIONS) {
+    const edition = seeded.find((e) => e.key === key);
+    if (!edition) {
+      throw new Error(`lite edition not in catalogue seeds: ${key}`);
+    }
+    assertEquals(edition.granularity, "ayah", key);
+    assertEquals(edition.availability, "verified", key);
+  }
 });
 
 Deno.test("isBootstrappable - only verified ayah editions", () => {

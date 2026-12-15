@@ -62,11 +62,14 @@ export interface MirrorStore {
     editionKey: string,
     file: MirrorFileInput,
     result: StoredAudio,
+    /** Which bootstrap method fetched it — recorded on the row for the per-file report. */
+    meta?: { method?: string },
   ): Promise<void>;
   recordFailure(
     editionKey: string,
     file: MirrorFileInput,
     error: string,
+    meta?: { method?: string },
   ): Promise<void>;
 }
 
@@ -74,6 +77,8 @@ export interface MirrorOptions {
   editionKey: string;
   /** Absolute directory the relative paths are resolved under. */
   root: string;
+  /** The bootstrap method this fetch belongs to (`lite` / `full` / `dev`), stored per file. */
+  method?: string;
   concurrency?: number;
   /** Re-fetch even when a stored row and an intact file already exist. */
   force?: boolean;
@@ -265,13 +270,18 @@ export const mirrorFiles = async (
         timeoutMs,
       );
       const sha256 = await sha256Of(target);
-      await store.recordStored(options.editionKey, file, {
-        bytes,
-        sha256,
-        // The measured container, not a hardcoded "audio/mpeg": `audioFile.contentType` is the only
-        // place a mislabelled upstream file leaves a trace.
-        contentType: audioMimeType(container),
-      });
+      await store.recordStored(
+        options.editionKey,
+        file,
+        {
+          bytes,
+          sha256,
+          // The measured container, not a hardcoded "audio/mpeg": `audioFile.contentType` is the only
+          // place a mislabelled upstream file leaves a trace.
+          contentType: audioMimeType(container),
+        },
+        { method: options.method },
+      );
       summary.stored += 1;
       summary.bytes += bytes;
       log(`stored ${file.fileKey} (${(bytes / 1024).toFixed(1)} KB)`);
@@ -280,7 +290,9 @@ export const mirrorFiles = async (
       // Drop the partial: a corrupt `.part` that fails verification would otherwise be
       // resumed forever, turning one bad response into a permanently stuck file.
       await Deno.remove(`${target}.part`).catch(() => {});
-      await store.recordFailure(options.editionKey, file, message);
+      await store.recordFailure(options.editionKey, file, message, {
+        method: options.method,
+      });
       summary.failed += 1;
       summary.failures.push({
         fileKey: file.fileKey,

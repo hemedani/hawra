@@ -1,5 +1,6 @@
 import { audioFile } from "../../mod.ts";
 import type { MirrorFileInput, MirrorStore } from "./mirror.ts";
+import type { BootstrapMethod } from "./profiles.ts";
 
 /**
  * The [MirrorStore] the backend actually uses.
@@ -25,22 +26,25 @@ export const lesanMirrorStore: MirrorStore = {
     };
   },
 
-  recordStored: async (editionKey, file, result) => {
+  recordStored: async (editionKey, file, result, meta) => {
     await upsert(editionKey, file, {
       status: "stored",
       bytes: result.bytes,
       sha256: result.sha256,
       contentType: result.contentType,
       error: undefined,
+      method: meta?.method as BootstrapMethod | undefined,
       fetchedAt: new Date(),
     });
   },
 
-  recordFailure: async (editionKey, file, error) => {
+  recordFailure: async (editionKey, file, error, meta) => {
     await upsert(editionKey, file, {
       status: "failed",
       bytes: 0,
       error,
+      // Keep the method that last attempted the file so a failure is attributable too.
+      ...(meta?.method ? { method: meta.method as BootstrapMethod } : {}),
     });
   },
 };
@@ -54,6 +58,8 @@ const upsert = async (
     sha256?: string;
     contentType?: string;
     error?: string;
+    /** Which bootstrap method fetched (or last attempted) the file. */
+    method?: BootstrapMethod;
     fetchedAt?: Date;
   },
 ): Promise<void> => {
@@ -62,6 +68,7 @@ const upsert = async (
     projection: { _id: 1, attempts: 1 },
   });
 
+  const { method, ...rest } = fields;
   const shared = {
     kind: file.kind,
     surah: file.surah,
@@ -70,7 +77,8 @@ const upsert = async (
     globalAyah: file.globalAyah,
     relativePath: file.relativePath,
     sourceUrl: file.url,
-    ...fields,
+    ...rest,
+    ...(method ? { bootstrapMethod: method } : {}),
     updatedAt: new Date(),
   };
 

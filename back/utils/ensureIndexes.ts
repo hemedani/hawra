@@ -46,10 +46,12 @@ const ensureUniqueSparse = async (
   const coll = db.collection(collection);
   const name = `${field}_1`;
 
-  const existing = (await coll.indexes?.())?.find((index) =>
-    index.name === name
-  );
-  if (existing && existing.sparse !== true && coll.dropIndex) {
+  // A collection that does not exist yet answers `listIndexes` with NamespaceNotFound; on a fresh
+  // database that is every collection, and it must read as "no existing index", not crash boot.
+  const existing = await coll.indexes?.().catch(() => []) ??
+    [];
+  const found = existing.find((index) => index.name === name);
+  if (found && found.sparse !== true && coll.dropIndex) {
     await coll.dropIndex(name);
   }
   await coll.createIndex({ [field]: 1 }, { unique: true, sparse: true });
@@ -124,4 +126,14 @@ export const ensureIndexes = async (db: IndexableDb): Promise<void> => {
     editionKey: 1,
     status: 1,
   });
+  // The per-file report filters by bootstrap method (lite / full / dev) and status.
+  await db.collection("audioFile").createIndex({
+    bootstrapMethod: 1,
+    status: 1,
+  });
+
+  // ---- bootstrap runs --------------------------------------------------------------
+  // "the active run" and "the latest runs, newest first".
+  await db.collection("bootstrapRun").createIndex({ status: 1 });
+  await db.collection("bootstrapRun").createIndex({ startedAt: -1 });
 };
