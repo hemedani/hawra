@@ -10,9 +10,15 @@ import type { EditionDescriptor } from "./edition.ts";
  * a single edition.
  */
 
-/** The bootstrap methods a run — and therefore a stored file — can be attributed to. */
-export type BootstrapMethod = "dev" | "lite" | "full";
-export type BootstrapProfile = BootstrapMethod;
+/**
+ * The bootstrap methods a run — and therefore a stored file — can be attributed to.
+ *
+ * `dev` / `lite` / `full` are profiles (scope + edition set). `selected` is the hand-picked set
+ * (`audioFile/bootstrapSelected`): the whole Quran, exactly the edition keys resolved from the
+ * selector flags / `editions` list.
+ */
+export type BootstrapProfile = "dev" | "lite" | "full" | "selected";
+export type BootstrapMethod = BootstrapProfile;
 
 /**
  * The **lite** bootstrap: the whole Quran, four editions only.
@@ -57,6 +63,7 @@ export const PROFILE_LABELS: Record<BootstrapProfile, string> = {
   lite:
     "lite — the whole Quran, 4 core editions (Shakernejad, Minshawi, Maleki guya, Ansarian guya)",
   full: "full — the whole Quran (1:1–114:6), every verified ayah edition",
+  selected: "selected — the whole Quran, the chosen edition keys only",
 };
 
 /** Resolves a profile name to a scope. Unknown names throw instead of defaulting. */
@@ -64,13 +71,14 @@ export const profileScope = (profile: string): ManifestScopeInput => {
   switch (profile) {
     case "dev":
       return DEV_PAGE_RANGE;
-    // `lite` is a *narrower edition set*, not a narrower Quran: it covers all 6236 ayahs.
+    // `lite` and `selected` are *narrower edition sets*, not a narrower Quran: all 6236 ayahs.
     case "lite":
+    case "selected":
     case "full":
       return FULL_RANGE;
     default:
       throw new Error(
-        `--profile=${profile}: expected "dev" (pages 1–5), "lite" (4 core editions, whole Quran) or "full" (the whole Quran)`,
+        `--profile=${profile}: expected "dev" (pages 1–5), "lite" (4 core editions, whole Quran), "full" or "selected"`,
       );
   }
 };

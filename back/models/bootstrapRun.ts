@@ -78,7 +78,7 @@ export const bootstrapProgress_pure = object({
 });
 
 export const bootstrapRun_pure = {
-  method: enums(["dev", "lite", "full"]),
+  method: enums(["dev", "lite", "full", "selected"]),
   status: defaulted(
     enums([
       "running",
@@ -91,6 +91,10 @@ export const bootstrapRun_pure = {
   ),
   scope: bootstrapScope_pure,
   ayahCount: number(),
+  /** Selector flags used by a `selected` run (e.g. `["fooladvand"]`) — kept for the resume call. */
+  selection: defaulted(array(string()), []),
+  /** Resolved edition keys of a `selected` run (the exact set the run covers). */
+  selectedEditions: defaulted(array(string()), []),
   editions: defaulted(array(bootstrapEditionResult_pure), []),
   skipped: defaulted(array(bootstrapSkippedEdition_pure), []),
   totals: bootstrapTotals_pure,

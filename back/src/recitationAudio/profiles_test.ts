@@ -49,6 +49,7 @@ Deno.test("profileScope - full is the whole Quran", () => {
 
 Deno.test("profileScope - lite is also the whole Quran (a narrower edition set, not a narrower range)", () => {
   assertEquals(profileScope("lite"), profileScope("full"));
+  assertEquals(profileScope("selected"), profileScope("full"));
 });
 
 Deno.test("profileScope - an unknown profile throws instead of widening", () => {

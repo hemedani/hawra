@@ -260,6 +260,26 @@ Nothing is "done" until these pass. The full production run is the owner's, on t
   each, `reusedFromLite: 4`; CLI `--profile=lite --dry-run` and `--limit=1` green. Backend gates:
   `deno check` / `deno lint` / `deno fmt --check` clean, **78/78 tests**.
 
+- **2026-12-15 (validator `get`, hand-picked `bootstrapSelected`)** — Lesan rejected the
+  playground's `get: {}` on `getBootstrapReport` with `At path: get -- Expected a value of type
+  never`: a validator that declares only `set` treats `get` as an unknown key. All computed-result
+  acts now declare `get: optional(object({ result: optional(enums([0, 1])) }))` (`bootstrapAudio`,
+  `getBootstrapReport`, `getDownloadedAudioReport`, `getAudioMirrorStatus`, `prepareAudio`,
+  `bootstrapSelected`); rule recorded in `back/AGENTS.md` §4.7. New **`audioFile/bootstrapSelected`**
+  act (Ghost-only): pick editions from the playground with selector flags in `set`
+  (`set: { fooladvand: 1 }`; reciter keys and guya text names derived from the catalogue in
+  `src/recitationAudio/selection.ts`, plus `editions: [...]` for exact keys), optional
+  `concurrency`/`limit`/`force`/`dryRun`, whole-Quran scope, runs off-request and records a
+  `bootstrapRun` with `method: "selected"`, `selection`, `selectedEditions`; re-running the same
+  call (or the report's `resume.act.set`) resumes — stored skipped, failed retried.
+  `getBootstrapReport` reports `selection`/`selectedEditions` and a `bootstrapSelected` resume act;
+  `getDownloadedAudioReport` accepts `method: "selected"`. **Verified live on a test DB:**
+  `getBootstrapReport` with `get: {}` and `get: { result: 1 }` both succeed; `bootstrapSelected
+  {fooladvand: 1, dryRun}` → `fooladvand-guya-ayah-mobin` × 6236; unknown selector rejected by the
+  validator; non-Ghost rejected; `{fooladvand: 1, limit: 1}` → 1 stored; re-run with `limit: 2` →
+  1 skipped + 1 stored (resume); per-file report shows method `selected`, host
+  `asset.nasimrezvan.com`. Backend gates clean, **88/88 tests**.
+
 ## What to run, and where
 
 | Where | Command | Result |

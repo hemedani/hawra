@@ -44,7 +44,7 @@ export const audioFile_pure = {
    * Which bootstrap method fetched this file (`lite` / `full` / `dev`), so the per-file report can
    * say how each file arrived. Optional: rows written before the field existed have none.
    */
-  bootstrapMethod: optional(enums(["dev", "lite", "full"])),
+  bootstrapMethod: optional(enums(["dev", "lite", "full", "selected"])),
   /**
    * `stored` means the file is on disk and measured. `failed` keeps the attempt visible so a
    * broken upstream URL is a queryable fact instead of a silent gap.

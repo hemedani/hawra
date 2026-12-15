@@ -26,6 +26,8 @@ const RUN_FIELDS = {
   status: 1,
   scope: 1,
   ayahCount: 1,
+  selection: 1,
+  selectedEditions: 1,
   editions: 1,
   skipped: 1,
   totals: 1,
@@ -110,10 +112,15 @@ export const getBootstrapReportFn: ActFn = async (body) => {
 
   for (const row of rows) {
     const method = row.method as BootstrapMethod;
-    let planned = plannedCache.get(method);
+    const selectedEditions = (row.selectedEditions ?? []) as string[];
+    const plannedKey = `${method}|${selectedEditions.join(",")}`;
+    let planned = plannedCache.get(plannedKey);
     if (!planned) {
-      planned = await plannedEditions(method);
-      plannedCache.set(method, planned);
+      planned = await plannedEditions(
+        method,
+        method === "selected" ? selectedEditions : undefined,
+      );
+      plannedCache.set(plannedKey, planned);
     }
 
     const byEdition = planned.map((edition) => {
@@ -147,14 +154,25 @@ export const getBootstrapReportFn: ActFn = async (body) => {
       (row.totals as { failed?: number } | undefined)?.failed ?? 0;
 
     const complete = remainingFiles === 0 && failedFiles === 0;
+    const isSelected = method === "selected";
     const resume = complete ? null : {
       method,
-      command: `deno task bootstrap --profile=${method}`,
-      act: {
-        model: "audioFile",
-        act: "bootstrapAudio",
-        set: { method },
-      },
+      command: isSelected
+        ? `deno task bootstrap --profile=selected --editions=${
+          selectedEditions.join(",")
+        }`
+        : `deno task bootstrap --profile=${method}`,
+      act: isSelected
+        ? {
+          model: "audioFile",
+          act: "bootstrapSelected",
+          set: { editions: selectedEditions },
+        }
+        : {
+          model: "audioFile",
+          act: "bootstrapAudio",
+          set: { method },
+        },
       remainingFiles,
       failedFiles,
     };
@@ -164,7 +182,11 @@ export const getBootstrapReportFn: ActFn = async (body) => {
         ? `lite is complete — run method "full" to add the remaining editions; the ${
           String(row.reusedFromLite ?? 0)
         } files already stored are skipped, not re-fetched`
+        : isSelected
+        ? "selected bootstrap is complete"
         : `${method} is complete`
+      : isSelected
+      ? `re-run bootstrapSelected with the same selection (or the resume act set) to resume — stored files are skipped and missing/failed ones are retried`
       : `re-run method "${method}" to resume — stored files are skipped and missing/failed ones are retried`;
 
     const updatedAt = row.updatedAt ? new Date(row.updatedAt as Date) : null;
@@ -178,6 +200,10 @@ export const getBootstrapReportFn: ActFn = async (body) => {
       trigger: row.trigger ?? "cli",
       scope: row.scope,
       ayahCount: row.ayahCount,
+      /** Selector flags of a `selected` run, e.g. `["fooladvand"]`. */
+      selection: (row.selection ?? []) as string[],
+      /** Resolved edition keys of a `selected` run. */
+      selectedEditions,
       startedAt: row.startedAt ?? null,
       finishedAt: row.finishedAt ?? null,
       heartbeatStale,

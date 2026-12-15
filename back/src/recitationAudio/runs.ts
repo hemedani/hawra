@@ -7,7 +7,7 @@ import {
   type BootstrapReport,
   type EditionBootstrapResult,
 } from "./bootstrap.ts";
-import { listEditionDescriptors } from "./edition.ts";
+import { type EditionDescriptor, listEditionDescriptors } from "./edition.ts";
 import {
   type BootstrapMethod,
   isBootstrappable,
@@ -48,6 +48,8 @@ const DEFAULT_CONCURRENCY = 4;
 export interface RunOptions {
   method: BootstrapMethod;
   editions?: readonly string[];
+  /** Selector flags of a `selected` run (e.g. `["fooladvand"]`) — stored for the resume call. */
+  selection?: readonly string[];
   concurrency?: number;
   limit?: number;
   force?: boolean;
@@ -67,8 +69,11 @@ const capFailures = (
   failures: result.failures.slice(0, MAX_STORED_FAILURES),
 });
 
-/** Stored rows fetched by the lite method — i.e. what a later full run did not have to fetch. */
-const countLiteStored = async (): Promise<number> => {
+/** Stored rows fetched by the lite method within [editionKeys] — what a later run skipped. */
+const countLiteStored = async (
+  editionKeys: readonly string[],
+): Promise<number> => {
+  if (editionKeys.length === 0) return 0;
   const rows = await audioFile
     .aggregation({
       pipeline: [
@@ -76,7 +81,7 @@ const countLiteStored = async (): Promise<number> => {
           $match: {
             status: "stored",
             bootstrapMethod: "lite",
-            editionKey: { $in: [...LITE_EDITIONS] },
+            editionKey: { $in: [...editionKeys] },
           },
         },
         { $group: { _id: null, count: { $sum: 1 } } },
@@ -171,6 +176,14 @@ export const createBootstrapRun = async (
   if (options.seed !== false) {
     await seedCatalogue();
   }
+  if (
+    options.method === "selected" &&
+    (!options.editions || options.editions.length === 0)
+  ) {
+    throw new Error(
+      "a selected bootstrap run requires at least one resolved edition key",
+    );
+  }
 
   const scope = profileScope(options.method);
   const ayahs = resolveScope(scope) ?? [];
@@ -186,6 +199,8 @@ export const createBootstrapRun = async (
         toAyah: scope.toAyah ?? 0,
       },
       ayahCount: ayahs.length,
+      selection: [...(options.selection ?? [])],
+      selectedEditions: [...(options.editions ?? [])],
       editions: [],
       skipped: [],
       totals: {
@@ -276,9 +291,15 @@ export const executeBootstrapRun = async (
     const status = report.totals.failed > 0
       ? "completed_with_errors"
       : "completed";
-    const reusedFromLite = options.method === "full"
-      ? await countLiteStored()
-      : 0;
+    const reusedFromLite = options.method === "dev" || options.method === "lite"
+      ? 0
+      : await countLiteStored(
+        options.method === "full"
+          ? LITE_EDITIONS
+          : (options.editions ?? []).filter((key) =>
+            LITE_EDITIONS.includes(key)
+          ),
+      );
     finalized = true;
     await bootstrapRun.findOneAndUpdate({
       filter: { _id: runId },
@@ -292,7 +313,8 @@ export const executeBootstrapRun = async (
           totals: report.totals,
           reusedFromLite,
           progress: {
-            done: report.totals.files,
+            done: report.totals.stored + report.totals.skipped +
+              report.totals.failed,
             total: report.totals.files,
           },
         },
@@ -356,14 +378,27 @@ export interface PlannedEdition {
   fileCount: number;
 }
 
-/** The editions a method covers and how many files each needs — no network, no manifest strings. */
+/**
+ * The editions a method covers and how many files each needs — no network, no manifest strings.
+ *
+ * For `selected`, [editionKeys] is the resolved set stored on the run (the method alone cannot say
+ * which editions were picked).
+ */
 export const plannedEditions = async (
   method: BootstrapMethod,
+  editionKeys?: readonly string[],
 ): Promise<PlannedEdition[]> => {
   const all = await listEditionDescriptors();
   const scope = profileScope(method);
   const ayahs = resolveScope(scope) ?? [];
-  return restrictToProfile(method, all)
+  let candidates: EditionDescriptor[];
+  if (method === "selected") {
+    const wanted = new Set(editionKeys ?? []);
+    candidates = all.filter((edition) => wanted.has(edition.key));
+  } else {
+    candidates = restrictToProfile(method, all);
+  }
+  return candidates
     .filter(isBootstrappable)
     .map((edition) => ({
       key: edition.key,

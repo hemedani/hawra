@@ -298,6 +298,12 @@ export const addValidator = () =>
 
 - `selectStruct(schema, depth)` is the *only* legal shape for `get`: it restricts the projection to
   that schema's fields, so a client cannot ask for arbitrary document paths.
+- **Every validator declares `get`, even an act that returns a computed object** (a bootstrap
+  report, a status summary, an aggregation result). A validator with only `set` makes Lesan reject
+  any request carrying `get` — the playground always sends `get: {}` — with
+  `At path: get -- Expected a value of type never, but received: [object Object]`. For computed
+  results use `get: optional(object({ result: optional(enums([0, 1])) }))`; the client sends
+  `get: { result: 1 }` (or `{}`), and the act returns its computed body regardless.
 - A `set` object for an update lists only the updatable fields; use `optional()` for each.
 - Batched acts take `array(<elementStruct>)` with `defaulted(..., [])` so an empty batch is valid.
 - `utils/pagination.ts` exports `{ page, limit, skip }`; reuse it instead of re-declaring.
@@ -553,6 +559,17 @@ that token in `x-admin-token`, and refuses scopes above 60 files — the bulk pa
 the endpoint. As of plan 02 the status act reports **both catalogues** (`editionSource` says which):
 the bootstrap mirrors verse-tied media through the same engine, so an answer that walked only
 `recitationEdition` would leave four of the eighteen sources invisible.
+
+**Bootstrap acts (Ghost-only, plan 02).** `audioFile/bootstrapAudio` (`method: "lite" | "full"`),
+`audioFile/bootstrapSelected` (hand-picked: selector flags directly in `set`, e.g.
+`set: { fooladvand: 1 }`, plus `editions: [...]` for exact keys — vocabulary in
+`src/recitationAudio/selection.ts`), `audioFile/getBootstrapReport` (run report: failures,
+`remaining`, `resume` command/act, `nextStep`, `reusedFromLite`) and
+`audioFile/getDownloadedAudioReport` (per-file: `sourceUrl`/`sourceHost`, `bootstrapMethod`).
+All four are gated by `requireGhost`, run off-request (the act returns a `runId`), persist a
+`bootstrapRun` row (`src/recitationAudio/runs.ts`), and resume when the same call is repeated —
+stored files are skipped, failed rows retried. Their validators all declare
+`get: optional(object({ result: optional(enums([0, 1])) }))` — see §4.7.
 
 **The "is this audio?" check names the container; it does not guess it** (`src/recitationAudio/mp3.ts`).
 It used to scan **4096 bytes** for `0xFF` followed by three set bits. Raw PCM — a WAV's body — contains

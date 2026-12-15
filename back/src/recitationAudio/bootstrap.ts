@@ -142,7 +142,26 @@ export const bootstrapAudio = async (
       }
     }
     selected = selectEditions(all, options.editions);
+    if (options.profile === "selected") {
+      const notBootstrappable = selected.filter((edition) =>
+        !isBootstrappable(edition)
+      );
+      if (notBootstrappable.length > 0) {
+        throw new Error(
+          `edition(s) not bootstrappable (must be verified ayah editions): ${
+            notBootstrappable.map((edition) =>
+              `${edition.key} (${edition.granularity}, ${edition.availability})`
+            ).join(", ")
+          }`,
+        );
+      }
+    }
   } else {
+    if (options.profile === "selected") {
+      throw new Error(
+        "the selected profile requires at least one edition key in `editions`",
+      );
+    }
     // `lite` narrows the *edition set* (4 keys), not the Quran; dev/full keep every edition.
     selected = restrictToProfile(options.profile, all);
   }
@@ -159,7 +178,7 @@ export const bootstrapAudio = async (
         : options.profile === "lite" && !LITE_EDITIONS.includes(edition.key)
         ? "outside the lite profile"
         : options.editions && options.editions.length > 0
-        ? "not selected by --editions"
+        ? "not selected"
         : "not selected by profile",
     }));
 
