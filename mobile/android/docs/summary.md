@@ -305,6 +305,8 @@ its on-device sound needs guya audio or a Persian TTS voice.)
 | **Round 17 — "Shakernejad is juz-only" is gone from the project:** the claim had been stale since 2026-11-16 (Inoor publishes him verse by verse as `shakernejad-murattal-ayah-1014`), but it survived in five code comments and three test fixtures that used *him* as the juz example. Those now use a synthetic `juz-only`/`minshawi` voice, `PresetVoiceTest` gained the positive case (a pinned per-ayah default **is** honoured), and the backend docs (`plan 01` D14 + the probe paragraph, `AGENTS.md`'s mirror ledger and command example) were corrected. **No shipped voice is juz-granular**; the juz *format* stays supported for future sources | ✅ done |
 | **Plan 21 — the ayah opens on a rule (D127, placement set above by D128):** the verse-number marker and its play seal left the vertical end-gutter column (which stole width from a long ayah and floated at the text's mid-height) and now sit **horizontally at the end of a new `AyahRule` above the Arabic** — khatam · hairline · `MahiMark` · play seal · boteh, the same furniture a translation's `VerseDivider` carries above its pane, so the Arabic pane spans the **full frame width** and every ayah opens with a rule exactly like each layer does. The rule lives inside the verse frame (the frame still wraps scripture + number as one unit, D58-rev), reuses `layerRuleHeight` for the seal's touch target, keeps the number at the block's end edge (physically left) in both locales, and mints no new colour/font/motif; the dead `ornamentGap`/`playSealGap` tokens were removed and the stale gutter text in `AGENTS.md` (which also predated D49's layer rails) corrected. Verified: `clean assembleDebug testDebugUnitTest --no-build-cache` green, **848/848**, zero Kotlin warnings; new `reader-ayah-rule(-dark)` captures | ✅ done (owner: on-device) |
 | **Plan 22 — background auto-preset audio and history on pause:** `ON_STOP` no longer pauses the recitation; a foreground `MediaSessionService` owns the notification and lock-screen/headset controls while the engine keeps the player and its disk-first/fail-over logic. A sustained pause (manual, unplug, permanent focus loss) after at least one completed ayah recipe files a history row; brief focus ducks do not. A resumed run opens a new sitting without restarting the paused verse, and orphan recovery files a completed cycle after process death | ✅ done (owner: on-device) |
+| **Plan 24 — the support ask:** a periodic banner shown **once every three days**, hung **directly below the header** by `ScreenFrame` so it is visible on **every** screen, themed to match the header (`FrostedSurface`, the header's margin/radius) the way the mini-player hangs off the dock. One persisted epoch stamp (`support_toast_last_shown`) is the whole cadence — stamped on *appearance*, not dismiss (D1). Close bubble dismisses for the process; tapping the card opens `http://lamahat.ir/support`. Enter/exit animate (expand + slide from behind the header on `OceanSwellEasing`), gated by `useMotionEnabled()`. Text localised fa/en/ar key-for-key. Shell owns the decision once via `SupportToastStore` (@Singleton); `ScreenFrame` only observes. **Owner follow-ups (same day):** the card now **slides out from beneath the header** (`clipToBounds` at the capsule bottom) with **square top corners**; the URL renders as a **distinct clickable link** (`LinkAnnotation.Clickable` + `TextLinkStyles` accent/underline/semi-bold) via shared `SupportMessageText`, and the card is no longer broadly clickable; a **persistent `SupportCard`** (same link + a filled `PrimaryButton`) sits at the end of Settings; and a **debug-only 5-minute cadence** (`BuildConfig.DEBUG`) made the ask easy to trigger while developing — **later reverted (D12): the cadence is three days in every build again**. **Then:** the header is now drawn **in front of** the ask (`ScreenFrame` mounts it before the header) with the ask **tucked under** it — reveal line raised by `radius.xl`, banner top padding `radius.xl` so its flat corners hide behind the capsule while the first text line clears it — copy updated to «این اپ با کمک شما زنده میمونه، کمکمون کنید:» / "This app stays alive thanks to you—please help us:", and a `SupportToastScreenshotTest` (light/dark × fa/en) proves it. Verified: `assembleDebug testDebugUnitTest --no-build-cache` green, zero **new** Kotlin warnings (the lone `Icon.kt` `HelpOutline` deprecation predates this change and has no `AutoMirrored` variant to switch to) | ✅ done (owner: on-device) |
+| **Plan 25 — install defaults:** the owner's list — dark theme, forest («جنگل») ambient bed at 25, Shakernejad as the recitation (no pinned reciter → catalogue `defaultReciter`), Ansarian as the default Persian translation (dual default layout), and the auto `dual` + `manual` presets (`Shakernejad → Ansarian → Maleki`) — was **already** the round-16 default; the only change is the **mushaf face**: `QuranFace.DEFAULT = VAZEH` and the enum reordered so واضح leads the Settings gallery (keys unchanged). The `a_fresh_install_opens_on_the_owner_defaults` test now pins the face too | ✅ done (owner: on-device; clear app data to see the new default) |
 | Shakernejad per-ayah audio (no public source — see D13), Persian tafsir drop-file | ⬜ next |
 
 ## 3. Tech stack (pinned, verified stable Nov 2026)
@@ -351,6 +353,12 @@ These are non-obvious and will break a naive build. Full detail in [`../AGENTS.m
   for artifacts it lacks, which aborts Gradle's fall-through — so it must come after mavenCentral.
   Kotlin/KSP/Hilt/Ktor resolve from Central; AGP/AndroidX fall through to the mirror. **Do not reorder**
   and do not add the Aliyun `public`/`gradle-plugin` mirrors (they 502).
+- **Gradle HTTP timeouts:** the mirrors stall variably on this route (a tiny POM takes 0.8–4s; a
+  483KB jar once stalled >25s, later 1.5s), so Gradle's 10s connect / 30s socket defaults turn a
+  stall into a fatal "plugin not found" (AGP 9.5.1, 2026-12-14: a 1m53s timeout build, then a 2s
+  retry off the cached miss, with the artifact serving 200 throughout). `gradle.properties` sets
+  60s/120s (`org.gradle.internal.http.connectionTimeout`/`socketTimeout`); if a not-found error
+  recurs right after a failed cold build, rerun with `--refresh-dependencies`.
 - **Gradle wrapper distribution** downloads crawl (~5KB/s) here. The cache is pre-seeded at
   `~/.gradle/wrapper/dists/gradle-9.6.0-bin/<hash>/`. If it ever re-downloads, pre-seed the zip +
   extracted dir + `.ok` marker, or build with an already-extracted Gradle.
@@ -1254,6 +1262,21 @@ so confusing صلى with لا must not be possible. It occurs 68 times.
 - **Judge the active bed by its label, not by ear.** The forest recording is a deciduous forest with
   wind and birds in it, so it reads as wind or ocean to a listener expecting jungle; the ambient sheet
   highlights the active row and the player labels it, which is the only trustworthy answer.
+- **A full recompile (`--no-build-cache` / `--rerun-tasks`) surfaces pre-existing warnings that an
+  incremental build hides.** The support-ask gate run showed one `Icon.kt:403` `HelpOutline` deprecation
+  that has nothing to do with the feature — it only re-appears because the whole module is recompiled.
+  Classify with `git diff`/`git blame` before touching it. Here the recommended
+  `Icons.AutoMirrored.Rounded.HelpOutline` **does not exist** in this icon set (the switch fails to
+  compile), so the warning cannot be cleaned without changing the glyph — leave it, and say so, rather
+  than silently bundling an out-of-scope edit into the feature diff.
+- **The support ask's cadence is one stamp, not two.** Stamped when the banner *appears*, not when it is
+  dismissed (D1). A separate "dismissed at" clock can drift against a "shown at" clock and re-nag inside
+  the window; one timestamp cannot disagree with itself.
+- **Clickable links in Compose 1.12.1 are `TextLinkStyles` + `linkInteractionListener`, not the old
+  names.** The stable API is `LinkAnnotation.Clickable(tag, styles: TextLinkStyles?, linkInteractionListener)`
+  with `TextLinkStyles(style = SpanStyle(...))`, rendered in a plain `Text` (which handles the tap — no
+  `ClickableText`, which is deprecated and would break the zero-warning gate). Guessing `LinkStyle` or an
+  `onClick` param does **not** compile here; the type is `androidx.compose.ui.text.TextLinkStyles`.
 
 ## 11. Conventions (condensed — full rules in `../AGENTS.md`)
 
@@ -1269,7 +1292,7 @@ repositories/services (screens never touch DB/network directly).
 | `../AGENTS.md` | sector rules / conventions |
 | `docs/summary.md` | this file — orientation & ground truth |
 | **`docs/DESIGN.md`** | **the UI/UX contract — read before any UI work** (colour, type, geometry, glass recipe, motion, every component, Do/Don't, enforcement) |
-| `docs/plans/NN-*.md` | roadmap **and** progress record — update after every small task (04 = audio from our backend, 05 = Inoor voices, 06 = origin fallback, 20 = preset modes & history) |
+| `docs/plans/NN-*.md` | roadmap **and** progress record — update after every small task (04 = audio from our backend, 05 = Inoor voices, 06 = origin fallback, 20 = preset modes & history, 24 = support ask, 25 = install defaults) |
 | `docs/prompts/01-*.md` | the original user brief(s) — the "why" |
 | `../../AGENTS.md` | root product invariants |
 | `../../docs/ROADMAP.md` | cross-sector phased plan |
