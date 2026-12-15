@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.MotionSetting
@@ -63,6 +64,12 @@ class SettingsRepository @Inject constructor(
     private val ambientToneKey = stringPreferencesKey("ambient_tone_id")
     private val ambientLevelKey = intPreferencesKey("ambient_tone_level")
     private val enhancerKey = stringPreferencesKey("audio_enhancer")
+
+    /**
+     * When the periodic support ask last appeared (epoch millis). The single stamp behind the
+     * three-day cadence — see [supportToastLastShown]. Absent means "never shown".
+     */
+    private val supportToastLastShownKey = longPreferencesKey("support_toast_last_shown")
 
     /**
      * Whether the reader has ever moved the ambient controls themselves. Set by both setters, and
@@ -294,6 +301,18 @@ class SettingsRepository @Inject constructor(
             )
             prefs[enhancerKey] = serializeEnhancer(next)
         }
+    }
+
+    /**
+     * The epoch-millis stamp of the last time the periodic support ask was shown, or `null` when it has
+     * never been shown. Read once at launch by the shell's support store to decide whether three days
+     * have passed; written the moment the ask appears (never on dismiss), so the rhythm is measured from
+     * appearance. Kept here because this repository is the single owner of persisted preferences.
+     */
+    suspend fun supportToastLastShown(): Long? = dataStore.data.first()[supportToastLastShownKey]
+
+    suspend fun setSupportToastLastShown(millis: Long) {
+        dataStore.edit { prefs -> prefs[supportToastLastShownKey] = millis }
     }
 
     private companion object {

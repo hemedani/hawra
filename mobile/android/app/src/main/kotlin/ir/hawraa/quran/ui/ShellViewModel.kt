@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.stateIn
 class ShellViewModel @Inject constructor(
     private val store: NowPlayingStore,
     authRepository: AuthRepository,
+    /** The periodic support ask (plan 24): the shell evaluates it once and hands it down to every frame. */
+    val supportToast: SupportToastStore,
 ) : ViewModel() {
 
     val player: StateFlow<PlayerUi?> = store.state

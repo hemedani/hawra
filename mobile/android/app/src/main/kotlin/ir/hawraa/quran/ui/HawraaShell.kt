@@ -39,6 +39,7 @@ import ir.hawraa.quran.ui.components.DockTab
 import ir.hawraa.quran.ui.components.LocalBackdrop
 import ir.hawraa.quran.ui.components.LocalSheetPresence
 import ir.hawraa.quran.ui.components.LocalShellInsets
+import ir.hawraa.quran.ui.components.LocalSupportToast
 import ir.hawraa.quran.ui.components.NavWaveKind
 import ir.hawraa.quran.ui.components.NowPlayingUi
 import ir.hawraa.quran.ui.components.PresetChoice
@@ -164,10 +165,14 @@ fun HawraaShell(
                 AuthScreen()
             }
             is AuthState.SignedIn -> {
+                // The support ask is decided once, on the first signed-in composition (plan 24). The
+                // store ignores a repeat call, so navigating back to Home never re-rolls the cadence.
+                LaunchedEffect(Unit) { viewModel.supportToast.evaluate() }
                 CompositionLocalProvider(
                     LocalBackdrop provides backdrop,
                     LocalShellInsets provides shellInsets,
                     LocalSheetPresence provides sheetPresence,
+                    LocalSupportToast provides viewModel.supportToast,
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         // The whole shell — canvas, content, dock and crest — frosts while a

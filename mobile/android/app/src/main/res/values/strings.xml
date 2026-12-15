@@ -513,4 +513,10 @@
     <string name="settings_default_translation_hint">وقتی الگوی صفحه ترجمهای مشخص نکند، از این ترجمه استفاده میشود.</string>
     <string name="settings_translation_automatic">خودکار</string>
     <string name="selected">انتخاب شده</string>
+
+    <!-- Plan 24: the periodic support ask below the header, and the persistent Settings donation card. -->
+    <string name="support_message">این اپ با کمک شما زنده میمونه، کمکمون کنید:</string>
+    <string name="support_title">حمایت از حوراء</string>
+    <string name="support_action">حمایت کنید</string>
+    <string name="support_toast_close">بستن پیام حمایت</string>
 </resources>

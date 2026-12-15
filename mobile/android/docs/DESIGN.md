@@ -1025,6 +1025,50 @@ drawn by the system window, so it cannot be set in **Estedad**, and it always ap
 - `AudioNoticeHost` holds one notice at a time, and `key(generation)` restarts the drain when the
   same kind of notice repeats — the reader's gesture was new even if the message was not.
 
+### 9.9 The support ask (`ui/components/SupportToast.kt`)
+
+A **periodic** ask, not a transient notice: it appears **once every three days**, hangs **directly below
+the header** so it is visible on every screen, and stays until the reader dismisses it (then returns on
+the cadence). It is chrome, so it borrows the header's whole recipe — the way the mini-player hangs off
+the dock.
+
+```
+╭──────────────────────────────────────────╮  ← square top (tucked under the header), rounded bottom
+│  ◍ ♥   برای ادامه دادن به کمک شما…        │  ← filled accent disc (`favorite`), message, ✕ bubble
+│        …حمایتمان کنید: http://…          │  ← one localised line, `bodyMedium`, Estedad
+╰──────────────────────────────────────────╯  ← slides DOWN out from beneath the header, UP back under it
+```
+
+- **Mounted by `ScreenFrame`, not each screen.** The frame already measures the header's real height, so
+  the ask lands exactly under it on all nine screens without opting in, and stays outside the body's
+  backdrop source so its frost samples the page (the same exclusion §3.3 and §9.8 rely on). The cadence
+  itself lives once in `SupportToastStore` (shell-owned, like the player store), so the animation runs
+  once per process, not once per navigation.
+- **The header is drawn ON TOP of the ask, which tucks beneath it.** In `ScreenFrame` the banner is mounted
+  **before** the header, so the capsule paints over it — never the other way round. The reveal line is
+  raised by the header's corner radius above the capsule's bottom edge (`headerHeight − header.margin −
+  radius.xl`) and clipped there, and the banner's own **top padding is `radius.xl + spacing.md`**: the
+  `radius.xl` strip is what hides behind the capsule (so the flat top corners sit behind the header's
+  straight sides — no "muffin top"), and the extra `spacing.md` is a little air so the first text line
+  breathes just below the header rather than sitting flush on it. **Square top, rounded bottom**
+  (`RoundedCornerShape(0, 0, radius.xl, radius.xl)`) reads as the
+  header continuing down into the ask.
+- **Overlay, never push.** It floats over the top of the body instead of growing the content inset — a
+  dismissible, three-day ask must not reflow a list the instant it arrives or leaves.
+- **The URL is a distinct, clickable link** (`SupportMessageText`), not plain text. `support_message` is
+  the localised sentence alone (fa/en/ar, key-for-key, no baked-in URL); the URL is appended through a
+  `LinkAnnotation.Clickable` styled with `TextLinkStyles(SpanStyle(accent, underline, semi-bold))` — the
+  universal "this is pressable" cue. The card itself is **not** broadly clickable: the link is the single
+  CTA, so a tap is never ambiguous. (Compose 1.12.1: `TextLinkStyles` + `linkInteractionListener`.)
+- **A persistent twin lives at the end of Settings.** `SupportCard` reuses this same link and adds a
+  filled `PrimaryButton`, so a reader who dismissed or never saw the periodic ask still has a standing
+  path to support the app. The ask is transient and time-gated; the card is durable (§10).
+- **Motion:** a pure vertical slide (no height-expand) that travels down out from behind the clip line on
+  a gentle spring (`dampingRatio 0.82 / stiffness 260`) with a short `QUICK` fade to soften the leading
+  edge; the exit springs back up under the header (`dampingRatio 1.0 / stiffness 320`) with an `EXIT`
+  fade. Reduced motion takes the final value with an instant fade. A 600 ms beat of air before the
+  descent so it reads as an arrival, not a first frame.
+
 ---
 
 ## 10. Screen specifications

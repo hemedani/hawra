@@ -507,4 +507,10 @@
     <string name="settings_default_translation_hint">Used when the page preset does not arrange a translation.</string>
     <string name="settings_translation_automatic">Automatic</string>
     <string name="selected">Selected</string>
+
+    <!-- Plan 24: the periodic support ask below the header, and the persistent Settings donation card. -->
+    <string name="support_message">This app stays alive thanks to you—please help us:</string>
+    <string name="support_title">Support Hawraa</string>
+    <string name="support_action">Support us</string>
+    <string name="support_toast_close">Dismiss support message</string>
 </resources>

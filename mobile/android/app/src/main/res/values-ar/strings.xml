@@ -535,4 +535,10 @@
     <string name="settings_default_translation_hint">تُستخدم حين لا يرتّب نمط الصفحة أي ترجمة.</string>
     <string name="settings_translation_automatic">تلقائي</string>
     <string name="selected">مختار</string>
+
+    <!-- Plan 24: the periodic support ask below the header, and the persistent Settings donation card. -->
+    <string name="support_message">يبقى هذا التطبيق قائمًا بفضلكم؛ من فضلكم ساعدونا:</string>
+    <string name="support_title">ادعم حوراء</string>
+    <string name="support_action">ادعمونا</string>
+    <string name="support_toast_close">إخفاء رسالة الدعم</string>
 </resources>

@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -67,6 +68,25 @@ fun ScreenFrame(
                 .backdropSource(backdrop, zIndex = 1f),
         ) {
             content(contentTopInset)
+        }
+        // The periodic support ask slides **out from beneath the header** and back **under** it
+        // (plan 24). It is mounted BEFORE the header below, so the header paints **on top** — the ask
+        // tucks under the capsule rather than covering it. It is a sibling outside the body's backdrop
+        // source, so its frost samples the page and never itself. The reveal line is raised by the
+        // header's corner radius above the capsule's bottom edge (`headerHeight − margin − radius.xl`)
+        // and everything above it is clipped, so the card's flat top corners hide behind the header's
+        // straight sides and only its body shows below — while the banner's own top padding keeps the
+        // first text line at the capsule's bottom, never hidden. It overlays the body rather than
+        // growing [contentTopInset]: a dismissible ask must not reflow the page (D3). Absent outside
+        // the shell.
+        Box(
+            Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .padding(top = headerHeight - geo.header.margin - geo.radius.xl)
+                .clipToBounds(),
+        ) {
+            SupportToastHost()
         }
         header(
             Modifier

@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -71,7 +72,10 @@ import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.components.Icon
 import ir.hawraa.quran.ui.components.LocalShellInsets
+import ir.hawraa.quran.ui.components.PrimaryButton
 import ir.hawraa.quran.ui.components.ScreenFrame
+import ir.hawraa.quran.ui.components.SupportMessageText
+import ir.hawraa.quran.ui.components.openSupportUrl
 import ir.hawraa.quran.ui.quran.QuranText
 import ir.hawraa.quran.ui.quran.quranLineHeight
 import ir.hawraa.quran.ui.screens.presets.PresetEditorSheet
@@ -454,6 +458,14 @@ internal fun SettingsContent(
                     modifier = Modifier.oceanEntrance(5),
                 )
 
+                Spacer(Modifier.height(geometry.spacing.md))
+
+                // The standing donation ask (plan 24). Unlike the header toast — which appears on a
+                // three-day cadence and can be dismissed — this card is always here at the end of the
+                // page, so a reader who missed or closed the ask still has a way to reach the support
+                // link. Same message and same distinct, clickable link, plus a filled accent button.
+                SupportCard(modifier = Modifier.oceanEntrance(6))
+
                 Spacer(Modifier.height(geometry.spacing.xl))
 
                 // The ayah marker is Delapouite's CC BY icon; the licence requires the
@@ -588,6 +600,73 @@ private fun GuideRow(
                 tint = if (strong) tokens.accent else tokens.textSecondary,
                 size = geometry.icons.md,
                 strokeWidth = geometry.glass.borderWidth,
+            )
+        }
+    }
+}
+
+/**
+ * The standing donation ask at the end of Settings (plan 24). Always present — unlike the header toast,
+ * which appears on a cadence and can be dismissed — so the support link is reachable from the one page a
+ * reader goes to when they want to do something. It reuses the ask's own glass and the shared, distinct
+ * link ([SupportMessageText]), and adds a filled accent button so the call to act is unmistakable.
+ */
+@Composable
+private fun SupportCard(modifier: Modifier = Modifier) {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    val glass = LocalGlassColors.current
+    val context = LocalContext.current
+    GlassSurface(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("settings_support_card"),
+        shape = RoundedCornerShape(geometry.radius.card),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(geometry.spacing.lg),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(geometry.spacing.md),
+            ) {
+                // The same accent-soft identity tile the sections use, so the ask belongs to this page.
+                Box(
+                    modifier = Modifier
+                        .size(geometry.tiles.md)
+                        .clip(RoundedCornerShape(geometry.radius.tile))
+                        .background(glass.accentSoft),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        name = "favorite",
+                        contentDescription = null,
+                        tint = tokens.accent,
+                        size = geometry.icons.lg,
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.support_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tokens.text,
+                    )
+                    Spacer(Modifier.height(geometry.spacing.xs))
+                    SupportMessageText(
+                        onOpen = { context.openSupportUrl() },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = tokens.textSecondary,
+                    )
+                }
+            }
+            Spacer(Modifier.height(geometry.spacing.md))
+            PrimaryButton(
+                label = stringResource(R.string.support_action),
+                onClick = { context.openSupportUrl() },
             )
         }
     }
