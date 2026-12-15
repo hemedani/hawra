@@ -229,11 +229,44 @@ Nothing is "done" until these pass. The full production run is the owner's, on t
   **484/484**; `python3 tools/verify-recitation-audio.py` → **10/10 reciters ok**.
   Backend gates: `deno check` / `deno lint` / `deno fmt --check` clean, **67/67 tests**.
 
+- **2026-12-15 (lite bootstrap, run reports, per-file report, Ghost gate)** — Added a third
+  profile, **`lite`**: the whole Quran (all 6236 ayahs) in four editions only —
+  `shakernejad-murattal-ayah-1014`, `minshawi-murattal-ayah-128`, `maleki-guya-ayah-mobin`,
+  `ansarian-guya-ayah-mobin` (`LITE_EDITIONS` in `profiles.ts`, `restrictToProfile()`; a lite key
+  missing from the catalogue throws). **Runs are now recorded**: `models/bootstrapRun.ts` +
+  `src/recitationAudio/runs.ts` wrap `bootstrapAudio()` with a persisted run row (method, status,
+  per-edition results, totals, capped failures, progress heartbeat, `reusedFromLite`), used by both
+  the CLI and the API. A run is refused while another is heart-beating; a run silent for 2 minutes
+  is marked `interrupted` so the next call resumes it. Every stored `audioFile` row now carries
+  `bootstrapMethod` (`lite`/`full`/`dev`) via `MirrorOptions.method` → `MirrorStore.recordStored`.
+  **Three Ghost-gated acts** (`preAct: [setTokens, setUser, requireGhost]`):
+  `audioFile/bootstrapAudio` (method `lite`|`full`, starts the run off-request and returns the run
+  id; `dryRun` plans synchronously after seeding), `audioFile/getBootstrapReport` (run report:
+  failures, `remaining` per edition from the mirror, `resume` command/act, `nextStep` — "run full"
+  when lite is complete, `reusedFromLite` on full), and `audioFile/getDownloadedAudioReport`
+  (per-file: edition, fileKey, `sourceUrl` + `sourceHost`, `bootstrapMethod`, bytes, status; plus
+  `totals`/`byMethod`/`byEdition` over the whole filtered set). **Ghost credential**:
+  `models/user.ts` gained `level: enums(["normal","Ghost"])` (separate from `role`), `tempUser` act
+  (`src/users/tempUser/`, modelled on ziwound's `tempUser`: returns a session, refuses once a Ghost
+  exists — ziwound's "no user at all" guard would be uncallable on a server that already has
+  readers), and `utils/ghost.ts` (`isGhost`, `requireGhost`). `setUser` projects `level`.
+  Fixed `ensureUniqueSparse` crashing boot on a fresh database (`listIndexes` throws
+  NamespaceNotFound; now read as "no existing index"). **Verified live on a test DB**: `tempUser`
+  → Ghost token; second call and non-Ghost call refused; lite dry run → 4 editions × 6236;
+  `bootstrapAudio {method:lite, limit:1}` → 4 files stored (205,297 bytes) from
+  `apiquran.inoor.ir`, `cdn.islamic.network`, `asset.nasimrezvan.com`; `getBootstrapReport` →
+  completed, remaining 24,940, resume hint; `getDownloadedAudioReport` → 4 files with method
+  `lite` + source hosts; `full` run on two lite editions with `limit:2` → 1 skipped + 1 stored
+  each, `reusedFromLite: 4`; CLI `--profile=lite --dry-run` and `--limit=1` green. Backend gates:
+  `deno check` / `deno lint` / `deno fmt --check` clean, **78/78 tests**.
+
 ## What to run, and where
 
 | Where | Command | Result |
 |---|---|---|
 | This machine (development) | `cd back && deno task bootstrap` | pages 1–5 for all 18 editions, ≈ 650 files / 140 MB |
+| The VPS, minimal set | `cd back && deno task bootstrap --profile=lite` | all 6236 ayahs × 4 core editions, **24,944 files** |
+| The VPS, then upgrade | `cd back && deno task bootstrap --profile=full` | skips everything lite stored (`reusedFromLite`), adds the rest |
 | The VPS (production, once) | `cd back && deno task bootstrap --profile=full` | all 6236 ayahs × 18 editions, **112,248 files ≈ 28 GB** |
 | Before committing to that | `deno task bootstrap --profile=full --dry-run` | file count + expected GB, nothing written |
 | After a dropped connection | the same command again | resumes from `.part`, skips what is stored |
@@ -253,3 +286,9 @@ looks like an attack.
   by name and says why.
 - **`getAudioMirrorStatus` has no `mediaEdition` counterpart act** — it grew an `editionSource` field
   instead of a second endpoint. If the app ever shows mirror health per source, that is the seam.
+- **`bootstrapRun` is capped at 100 stored failure entries per edition** (`MAX_STORED_FAILURES`);
+  `failed` and `failuresTruncated` carry the true count. A dead source with 6236 failures therefore
+  reports its first 100 reasons rather than a multi-megabyte document.
+- **A background API run lives in the server process.** If the process restarts mid-run the row is
+  left `running`; the next `bootstrapAudio` call marks it `interrupted` after 2 minutes without a
+  heartbeat and resumes from the stored files. There is no automatic restart-on-boot (BD1).

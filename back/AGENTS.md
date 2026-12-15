@@ -310,10 +310,18 @@ const userId = new ObjectId(user._id);
 ```
 
 `MyContext` (`utils/context.ts`) is `LesanContenxt & { user: { _id: ObjectId } & Partial<UserPure> }`.
-`setUser` loads only `_id, role, status, email, displayName` — read anything else you need from the DB.
+`setUser` loads only `_id, role, level, status, email, displayName` — read anything else you need from the DB.
 
 Roles here are `user` / `admin`. There is no org/unit scoping (that is lesanSatek's world): ownership
 is per user row, and `admin` is only used for catalogue maintenance.
+
+**`level` is the bootstrap credential, separate from `role`.** `models/user.ts` declares
+`level: enums(["normal", "Ghost"])`; `user/tempUser` creates the one Ghost account (first caller wins;
+refuses once a Ghost exists, unlike ziwound's "no users at all" guard) and returns a normal session.
+Infrastructure acts (`audioFile/bootstrapAudio`, `audioFile/getBootstrapReport`,
+`audioFile/getDownloadedAudioReport`) use `preAct: [setTokens, setUser, requireGhost]` from
+`utils/ghost.ts` — never `ADMIN_TOKEN` (unset on the VPS). Never let a validator accept `level` or
+`role` from the client; only `tempUser` sets `level`.
 
 ### 4.9 Errors
 

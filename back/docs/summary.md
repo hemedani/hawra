@@ -46,7 +46,8 @@ end-to-end over HTTP.
 | Acts: reciters + editions + download manifest | ✅ done, smoke-tested |
 | Audio mirror (`audioFile`, engine, `audio-mirror`, 2 acts) | ✅ done, 23 tests, **37 files mirrored live** |
 | Verse-by-verse catalogue (plan 02: 10 reciters, 14 editions, 5 media) | ✅ done, seeded, **648 files mirrored live across 18 editions** |
-| Audio bootstrap (`deno task bootstrap`, dev + full profiles) | ✅ done, resumable, verified by re-run (648 skips / 0 stored) |
+| Audio bootstrap (`deno task bootstrap`, dev + lite + full profiles) | ✅ done, resumable, verified by re-run (648 skips / 0 stored) |
+| Lite bootstrap (4 core editions), run reports (`bootstrapRun`), per-file report, Ghost-gated acts + `user/tempUser` | ✅ done, verified live on a test DB (plan 02, 2026-12-15) |
 | Inoor / CRCIS sources (plan 03: 31 reciters, 49 editions, 10 media) | ✅ done, seeded, **2088 files mirrored live, 0 failed** |
 | HTTP/e2e test suite (committed, not ad-hoc) | ⬜ pending |
 | Settings LWW sync, aggregate stats | ⬜ later phases |
