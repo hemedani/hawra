@@ -1,5 +1,7 @@
-import { enums, number, object, optional, string } from "lesan";
+import { enums, object, optional, string } from "lesan";
+import { numeric, optionalFlag } from "../../../utils/numeric.ts";
 
+/** Coordinates and `limit` accept string numbers (`surah: "2"`) from the playground. */
 export const getDownloadedAudioReportValidator = () =>
   object({
     set: object({
@@ -7,9 +9,9 @@ export const getDownloadedAudioReportValidator = () =>
       method: optional(enums(["dev", "lite", "full", "selected"])),
       editionKey: optional(string()),
       status: optional(enums(["stored", "failed"])),
-      surah: optional(number()),
-      page: optional(number()),
-      limit: optional(number()),
+      surah: optional(numeric()),
+      page: optional(numeric()),
+      limit: optional(numeric()),
     }),
-    get: optional(object({ result: optional(enums([0, 1])) })),
+    get: optional(object({ result: optionalFlag() })),
   });

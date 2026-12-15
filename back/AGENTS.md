@@ -302,8 +302,17 @@ export const addValidator = () =>
   report, a status summary, an aggregation result). A validator with only `set` makes Lesan reject
   any request carrying `get` — the playground always sends `get: {}` — with
   `At path: get -- Expected a value of type never, but received: [object Object]`. For computed
-  results use `get: optional(object({ result: optional(enums([0, 1])) }))`; the client sends
+  results use `get: optional(object({ result: optionalFlag() }))`; the client sends
   `get: { result: 1 }` (or `{}`), and the act returns its computed body regardless.
+- **Numbers from the playground are strings.** The playground sends every input as text
+  (`set: { ansarian: "1", limit: "2" }`); strict `number()` / `enums([0, 1])` rejects it with
+  `At path: set.limit -- Expected a number, but received: 2`. For acts an operator invokes by hand
+  use `utils/numeric.ts` (import from `../../../utils/numeric.ts`, **not** `@lib`: the barrel pulls
+  `mod.ts` and breaks unit tests that import a validator). `numeric()` parses `"5"` → `5` (leaving
+  `""`/`"many"` untouched so they still fail), `optionalFlag()` accepts `1`, `"1"`, `true`,
+  `"true"` and the zero forms and coerces to `0`/`1`. Coercion only happens on
+  `validationRunType: "create"` acts (Lesan validates those with superstruct's `create()`); an
+  `"assert"` act would never see it.
 - A `set` object for an update lists only the updatable fields; use `optional()` for each.
 - Batched acts take `array(<elementStruct>)` with `defaulted(..., [])` so an empty batch is valid.
 - `utils/pagination.ts` exports `{ page, limit, skip }`; reuse it instead of re-declaring.

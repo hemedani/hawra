@@ -279,6 +279,22 @@ Nothing is "done" until these pass. The full production run is the owner's, on t
   validator; non-Ghost rejected; `{fooladvand: 1, limit: 1}` → 1 stored; re-run with `limit: 2` →
   1 skipped + 1 stored (resume); per-file report shows method `selected`, host
   `asset.nasimrezvan.com`. Backend gates clean, **88/88 tests**.
+- **2026-12-15 — lenient numeric validators.** The playground sends numbers as strings
+  (`set: { ansarian: "1", limit: "2" }`) and `bootstrapSelected` rejected them with
+  `At path: set.ansarian -- Expected one of 0, 1, but received: 1`. Added `utils/numeric.ts`
+  (`numeric()`: `"5"` → `5`; `flag()` / `optionalFlag()`: `1`, `"1"`, `true`, `"true"` and the zero
+  forms → `0`/`1`; empty or non-numeric text is left untouched so it still fails). Applied to
+  `bootstrapAudio`, `bootstrapSelected`, `getBootstrapReport`, `getDownloadedAudioReport`,
+  `prepareAudio`, `getAudioMirrorStatus` (validators import `utils/numeric.ts` directly, not
+  `@lib`, to keep unit tests free of the `mod.ts` cycle). Works because Lesan validates
+  `validationRunType: "create"` acts with superstruct's `create()`, which applies coercers.
+  **Verified live (test DB, port 1409):** `bootstrapSelected {ansarian: "1", fooladvand: "1",
+  dryRun}` → selection `["ansarian","fooladvand"]`, both × 6236; `{fooladvand: "true", ansarian:
+  "false", limit: "1", concurrency: "2"}` → 1 stored; `getDownloadedAudioReport {surah: "1",
+  limit: "5"}` and `getBootstrapReport {limit: "1"}` with `get: {result: "1"}` succeed;
+  `getAudioMirrorStatus` with `get: {}` succeeds; `ansarian: "yes" | "2"` and `limit: "many" |
+  "2.5.1"` still rejected. Rule recorded in `back/AGENTS.md` §4.7. Backend gates clean,
+  **94/94 tests** (new `src/recitationAudio/lenientValidators_test.ts`).
 
 ## What to run, and where
 

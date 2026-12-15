@@ -2,6 +2,7 @@ export * from "./context.ts";
 export * from "./createUpdateAt.ts";
 export * from "./ghost.ts";
 export * from "./networkBanner.ts";
+export * from "./numeric.ts";
 export * from "./pagination.ts";
 export * from "./password.ts";
 export * from "./projection.ts";
