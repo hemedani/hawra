@@ -4,10 +4,16 @@
  *
  * ```sh
  * deno task bootstrap                          # dev: mushaf pages 1–5, every source
+ * deno task bootstrap --profile=lite           # production VPS: whole Quran, 4 core editions
  * deno task bootstrap --profile=full           # production VPS: all 6236 ayahs, all sources
  * deno task bootstrap --profile=full --dry-run # what it would fetch, and how much space that is
  * deno task bootstrap --editions=ansarian-guya-ayah-mobin --limit=3
  * ```
+ *
+ * Every real run is recorded in `bootstrapRun` (see `src/recitationAudio/runs.ts`), so the same
+ * report is readable afterwards via `audioFile/getBootstrapReport` and every stored file carries the
+ * method that fetched it (`audioFile.bootstrapMethod`, reported by `audioFile/getDownloadedAudioReport`).
+ * A `lite` run followed by `full` resumes: full skips everything lite already stored.
  *
  * **Run it once, after the first deploy.** It is a command and not a boot hook on purpose: a 25 GB
  * pull must never start because a container restarted (plan 02, BD1). It is safe to re-run — stored
@@ -27,9 +33,11 @@ import {
   PROFILE_LABELS,
 } from "../src/recitationAudio/bootstrap.ts";
 import {
+  type BootstrapMethod,
   parseEditionFilter,
   profileScope,
 } from "../src/recitationAudio/profiles.ts";
+import { startBootstrapRun } from "../src/recitationAudio/runs.ts";
 
 const USAGE = `
 Bootstrap the audio catalogue onto this server.
@@ -37,18 +45,25 @@ Bootstrap the audio catalogue onto this server.
   deno task bootstrap [options]
 
   Local development            deno task bootstrap
+  Production VPS, lite         deno task bootstrap --profile=lite
   Production VPS, everything   deno task bootstrap --profile=full
 
 Options:
-  --profile=dev|full   dev = mushaf pages 1-5 (1:1-2:29), full = the whole Quran. Default dev.
-  --editions=a,b,c     only these edition keys (default: every verified ayah edition)
-  --concurrency=<n>    parallel downloads per edition, default 4
-  --limit=<n>          stop after n files per edition (smoke test)
-  --force              re-fetch files that are already stored
-  --dry-run            plan and size the run, write nothing
-  --estimate           print the expected byte total and exit
-  --no-seed            skip seeding the catalogue (it must already be seeded)
-  -h, --help           this text
+  --profile=dev|lite|full   dev = pages 1-5 (1:1-2:29), lite = whole Quran, 4 core editions
+                            (Shakernejad, Minshawi, Maleki guya, Ansarian guya), full = whole
+                            Quran, every verified ayah edition. Default dev.
+  --editions=a,b,c          only these edition keys (default: every verified ayah edition
+                            in the profile; for lite they must be within the lite set)
+  --concurrency=<n>         parallel downloads per edition, default 4
+  --limit=<n>               stop after n files per edition (smoke test)
+  --force                   re-fetch files that are already stored
+  --dry-run                 plan and size the run, write nothing
+  --estimate                print the expected byte total and exit
+  --no-seed                 skip seeding the catalogue (it must already be seeded)
+  -h, --help                this text
+
+Re-running the same command resumes: stored files are skipped, failed ones retried, and a full
+run after lite skips everything lite already fetched.
 `;
 
 const args = parseArgs(Deno.args, {
@@ -129,7 +144,7 @@ const plan = await bootstrapAudio({
 const ayahCount = (resolveScope(scope!) ?? []).length;
 console.log(
   `\n▸ profile ${
-    PROFILE_LABELS[profile as "dev" | "full"]
+    PROFILE_LABELS[profile as BootstrapMethod]
   } → ${ayahCount} ayahs`,
 );
 console.log(
@@ -162,12 +177,15 @@ if (args["dry-run"]) {
 
 // ---- 3. the fetch -----------------------------------------------------------------------------
 console.log("");
-const report = await bootstrapAudio({
-  profile,
+const { runId, report } = await startBootstrapRun({
+  method: profile as BootstrapMethod,
   editions,
   concurrency: positiveInt(args.concurrency, "concurrency"),
   limit: positiveInt(args.limit, "limit"),
   force: Boolean(args.force),
+  trigger: "cli",
+  // The catalogue was seeded above (unless --no-seed); don't seed a second time.
+  seed: false,
   log: (line) => console.log(line),
 });
 
@@ -185,6 +203,9 @@ for (const edition of report.editions) {
   );
 }
 console.log(`\n  ${describeReport(report)}`);
+console.log(
+  `  run ${runId} recorded — inspect with audioFile/getBootstrapReport`,
+);
 
 const failures = report.editions.flatMap((edition) =>
   edition.failures.map((failure) => ({ edition: edition.key, ...failure }))
@@ -228,6 +249,17 @@ console.log(
 console.log(
   "  the app's download manifests carry mirrorPath for all of them.\n",
 );
+if (
+  profile === "lite" && report.totals.failed === 0 &&
+  report.totals.stored + report.totals.skipped === report.totals.files
+) {
+  console.log(
+    "  lite is complete. To add the remaining editions later, run",
+  );
+  console.log(
+    "  `deno task bootstrap --profile=full` — files already stored are skipped, not re-fetched.\n",
+  );
+}
 
 // Exit explicitly. Importing `mod.ts` opens a Mongo connection pool, which keeps the event loop
 // alive — without this the tool finishes, prints, and then sits there until something kills it.

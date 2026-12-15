@@ -1,6 +1,7 @@
 import { lesan, MongoClient } from "lesan";
 import {
   audioFiles,
+  bootstrapRuns,
   mediaEditions,
   presetAyahProgresses,
   presets,
@@ -35,6 +36,8 @@ export const recitationEdition = recitationEditions();
 export const mediaEdition = mediaEditions();
 /** The server's own copies of recitation files — see `src/recitationAudio/`. */
 export const audioFile = audioFiles();
+/** One row per bootstrap run (lite / full / dev) — the run's report lives here. */
+export const bootstrapRun = bootstrapRuns();
 export const preset = presets();
 export const presetAyahProgress = presetAyahProgresses();
 export const presetSession = presetSessions();
