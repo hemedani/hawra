@@ -130,3 +130,22 @@ diff, not by looking.)
   instantly" observation is the backend's `deno task bootstrap --profile=dev` mirror (36 files per
   edition), not app code; the full book needs `--profile=full`. **Verified:** `assembleDebug` green;
   `testDebugUnitTest` → 705 tests, only the 2 known pre-existing Maleki-bundling failures.
+
+- **2026-12-15** — Diagnosed the friend's-phone report ("Shakernejad downloads and plays, no
+  translation downloads or plays"): recitation works on a cold start because its catalogue is
+  bundled (`recitations-v1.json`) and its mirror is Inoor/CDN; **guya has no bundled catalogue**.
+  `MediaCatalogueRepository.editionFor`/`editionByKey` read only the persisted cache, and the
+  cache is filled only by a Downloads-tab refresh or a Reader cold-cache refresh. When that first
+  look hit a server whose catalogue was still empty (unbootstrapped VPS), the cache stayed empty
+  and every later guya lookup answered "no edition" — `MediaGuyaAudioSource` returned no origins,
+  `AutoCacheMediaProvisioner`/`MediaAutoCache` found nothing to queue, so the reader fell back to
+  TTS and no translation file was ever downloaded. Fix: `MediaCatalogueRepository.loaded()` —
+  cached, else one throttled refresh (30 s cooldown) then cached again — used by `editionFor`,
+  `editionByKey`, and `PresetEditorViewModel.loadContent`; `refresh()` now awaits `write()` and is
+  serialised by its own mutex so two taps cannot race the cache. Server side: the VPS needs the
+  new backend deployed and `bootstrapAudio {method:"lite"}` (or `deno task bootstrap
+  --profile=lite`) so `mediaEdition/gets` returns the guya editions and `/uploads/recitation/…`
+  serves them; verified over HTTP that `mediaEdition/gets` lists `ansarian-guya-ayah-mobin`
+  (textKey `fa.ansarian`, default, mirrorTemplate) and `maleki-guya-ayah-mobin`, and both mirror
+  URLs return `200 audio/mpeg`. **Verified:** `testDebugUnitTest` → 948 tests, 0 failures;
+  `assembleDebug` green.

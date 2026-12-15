@@ -246,7 +246,7 @@ class PresetEditorViewModel @Inject constructor(
     ) {
         val content = contentRepository.content()
         val catalog = recitationRepository.catalog()
-        val editions = mediaCatalogue.cached().filter { it.isVerified }
+        val editions = mediaCatalogue.loaded().filter { it.isVerified }
         val installedKeys = packs.installedNow()
         // Bundled + installed layers are available; a catalogue pack that is not installed is offered
         // for inline download (plan 10 MD5), never as a step until it lands.

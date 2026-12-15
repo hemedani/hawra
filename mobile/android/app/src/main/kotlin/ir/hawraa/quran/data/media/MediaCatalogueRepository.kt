@@ -31,28 +31,54 @@ class MediaCatalogueRepository @Inject constructor(
 ) {
     private val cacheKey = stringPreferencesKey("media_catalogue_v1")
     private val mutex = Mutex()
+    private val refreshMutex = Mutex()
 
     @Volatile
     private var memory: List<MediaEdition>? = null
+
+    /** Last time a refresh was attempted (success or not) — the cooldown's clock. */
+    @Volatile
+    private var lastRefreshAttemptMs: Long = 0L
 
     /** Cached catalogue, or an empty list when the app has never been online. */
     suspend fun cached(): List<MediaEdition> =
         memory ?: mutex.withLock { memory ?: read().also { memory = it } }
 
+    /**
+     * Cached catalogue, with one network retry when the cache is empty.
+     *
+     * The friend's-phone bug: a fresh install whose first look at the catalogue happened while the
+     * server's catalogue was still empty cached nothing, and every later guya lookup answered "no
+     * edition" — the app spoke TTS and never downloaded a translation, even after the server was
+     * bootstrapped. `editionFor`/`editionByKey` now go through here, so an empty cache heals itself
+     * on the next play tap instead of needing an app restart or a detour to Downloads.
+     *
+     * Cooldown keeps a genuinely unreachable server from adding a failed request to every spoken
+     * cue; a successful refresh fills [memory] and the cooldown stops mattering.
+     */
+    suspend fun loaded(): List<MediaEdition> {
+        val current = cached()
+        if (current.isNotEmpty()) return current
+        if (System.currentTimeMillis() - lastRefreshAttemptMs < REFRESH_COOLDOWN_MS) return current
+        refresh()
+        return cached()
+    }
+
     /** Snapshot already in memory (non-suspending, for synchronous tap-frame checks). */
     fun currentCached(): List<MediaEdition> = memory.orEmpty()
 
     /** Fetches the catalogue and replaces the cache. Falls back to the cache on failure. */
-    suspend fun refresh(): Result<List<MediaEdition>> {
+    suspend fun refresh(): Result<List<MediaEdition>> = refreshMutex.withLock {
+        lastRefreshAttemptMs = System.currentTimeMillis()
         val fetched = client.editions()
         val list = fetched.getOrNull()
         if (list != null && list.isNotEmpty()) {
             memory = list
             write(list)
-            return fetched
+            return@withLock fetched
         }
         val fallback = cached()
-        return if (fallback.isNotEmpty()) {
+        if (fallback.isNotEmpty()) {
             Result.success(fallback)
         } else {
             Result.failure(fetched.exceptionOrNull() ?: IllegalStateException("empty catalogue"))
@@ -72,7 +98,7 @@ class MediaCatalogueRepository @Inject constructor(
      * With no [textKey] the content type's default is used, then any verified of that type.
      */
     suspend fun editionFor(contentType: MediaContentType, textKey: String?): MediaEdition? =
-        pickEdition(cached(), contentType, textKey)
+        pickEdition(loaded(), contentType, textKey)
 
     /** Non-suspending variant using only what is already in [memory]. */
     fun cachedEditionFor(contentType: MediaContentType, textKey: String?): MediaEdition? =
@@ -104,7 +130,12 @@ class MediaCatalogueRepository @Inject constructor(
      * text-key selection, then to TTS.
      */
     suspend fun editionByKey(key: String): MediaEdition? =
-        cached().firstOrNull { it.key == key && it.isVerified }
+        loaded().firstOrNull { it.key == key && it.isVerified }
+
+    private companion object {
+        /** How long an empty-cache lookup waits before retrying the catalogue fetch. */
+        const val REFRESH_COOLDOWN_MS = 30_000L
+    }
 
     private suspend fun read(): List<MediaEdition> {
         val raw = dataStore.data.first()[cacheKey] ?: return emptyList()
