@@ -40,8 +40,9 @@ app/src/main/kotlin/ir/hawraa/quran/
     ├── quran/              # mushaf rendering: QuranText, AyahOrnament, MahiMark, MushafBanner, QuranFont,
     │                       #   MushafMarkers, Ornament, PageFrame, ReaderPlay (play seal; live wavy rim while sounding)
     └── screens/            # one package per screen (auth/, home/, reader/, history/, settings/,
-                            #   guide/, downloads/, presets/); presets/ holds the list page + PresetEditorSheet;
-                            #   reader/ holds MushafAtlas + QuickMoveSheet
+                            #   guide/, downloads/, presets/, user/, onboarding/); presets/ holds the list page + PresetEditorSheet;
+                            #   reader/ holds MushafAtlas + QuickMoveSheet; onboarding/ holds the first-launch
+                            #   tour + its Compose-drawn plates (OnboardingPlates.kt — no bitmaps)
 ```
 
 ## Design system — read `docs/DESIGN.md` before any UI work
@@ -189,6 +190,12 @@ Non-negotiables it encodes:
 - **The dock is one glass panel with two halves** (mini-player + nav), owned by the app shell
   (`ui/HawraaShell.kt`). Screens owe it `LocalShellInsets.current.bottom` of bottom padding and
   nothing else; no screen draws its own bottom bar.
+- **The first-launch tour comes before the gate, once** (`SettingsRepository.onboardingSeen`,
+  tri-state in `HawraaShell`: `null` = canvas only, `false` = `OnboardingScreen`, `true` = the app).
+  It has no dock and no `GlassHeader`, and its language pills switch the tour's **own** language
+  through a nested `LocalizedApp` while reporting the pick as the app language. Its six plates are
+  drawn in Compose from the real components and tokens — never shipped as bitmaps — so they
+  re-theme and re-localise (`docs/DESIGN.md` §10.13).
 - **Icons**: use the semantic `ICON_GLYPHS` catalog (`ui/components/Icon.kt`), drawn from Material
   **Rounded** in `material-icons-extended`. This is the accepted exception to the old "core only"
   rule (D3): Pejvak's catalog needs exact Rounded glyphs, and the ~10 MB APK cost is a stated,
@@ -219,7 +226,7 @@ Non-negotiables it encodes:
 ## Product rules (see root AGENTS.md for the full list)
 
 - **Offline-first**: write local first; sync is background, batched (≤50), idempotent on `clientId`, never blocks or errors the UI.
-- **The account gate**: nothing runs until someone is signed in (`AuthState` from `AuthRepository`, drawn by `HawraaShell`). After that the app is offline-first again — the cached session opens it with no connection, and **only a server answer may sign a reader out** (`LesanException`, i.e. "the server replied and refused"; a network failure is not a refusal). Never call `IdentityRepository.token()` directly for a request: use `AuthRepository.token()`, which returns null unless the state is `SignedIn`, so a signed-out device cannot push rows under a stale credential. The gate's server messages are the only ones the UI reads — see the mapping note in the backend's `AGENTS.md` §4.9 before rewording one.
+- **The account gate**: nothing runs until someone is signed in (`AuthState` from `AuthRepository`, drawn by `HawraaShell`); a fresh install meets the one-time tour first (§10.13). After that the app is offline-first again — the cached session opens it with no connection, and **only a server answer may sign a reader out** (`LesanException`, i.e. "the server replied and refused"; a network failure is not a refusal). Never call `IdentityRepository.token()` directly for a request: use `AuthRepository.token()`, which returns null unless the state is `SignedIn`, so a signed-out device cannot push rows under a stale credential. The gate's server messages are the only ones the UI reads — see the mapping note in the backend's `AGENTS.md` §4.9 before rewording one.
 - **Recitation granularity is a property of the edition** (`ReciterGranularity.AYAH | JUZ`). A juz
   edition gets `RecitationQueue.buildJuz` — **one track per distinct juz the page touches** — never a
   silent substitution into the per-ayah queue: a 70-minute file cannot start at verse 17, so it

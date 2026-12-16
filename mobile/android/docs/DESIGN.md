@@ -1555,6 +1555,10 @@ The one screen with no dock, no back and no content: it is the condition for the
 exist. Three bands — a drawn eight-point medallion with a radial accent glow, the wordmark, and one
 centred `GlassSurface(strong, Panel)` card at `radius.card`.
 
+The first-launch tour (§10.13) runs **before** this screen: a fresh install meets the tutorial, and
+the gate is what the shell shows once the tour is finished or skipped (a returning reader lands here
+directly).
+
 - One screen, two verbs (sign in / register) switched by `GlassSegments`; switching clears the error.
 - Fields are hand-built with labels above the box; the hairline border is the only focus affordance.
   Email and passwords are LTR even inside a Persian sentence.
@@ -1866,6 +1870,82 @@ signed in, and what does this device know about me", and the one place a session
 - **Cards are `GlassSurface`**, for the same backdrop reason as the glossary above; they enter
   through `OceanCascade` in reading order. No language switcher: the page reads the app locale.
 
+### 10.13 First-launch tour — the tutorial (`ui/screens/onboarding/`)
+
+A one-time, six-page introduction shown **once per install, before the gate**: `HawraaShell` reads
+`SettingsRepository.onboardingSeen` (a tri-state flow: `null` = DataStore has not answered yet →
+canvas only, `false` → the tour, `true` → the ordinary app), and both **Skip** and the last page's
+primary button write the flag through `ShellViewModel.completeOnboarding()`. There is no dock and no
+`GlassHeader`: the tour sits directly on the ambient canvas.
+
+**The six pages**, in order, each a `OnboardingPage` (`key`, `title`, `body`, three `bullets`, a
+`plate`) in `OnboardingPages.all`:
+
+1. **`script`** — the faces, diacritics and waqf inks, with full control in Settings → Reading.
+2. **`presets`** — several translations on one page, every step audio-enabled, order set by the
+   pattern and recited in that order.
+3. **`page`** — the page reshapes around the active preset; surah banner, juz/hizb boundary, verse
+   frame and translation pane; one continuous scroll.
+4. **`move`** — finding any surah, page or verse: the quick-move command line, tabs, atlas bands,
+   live coordinates and the destination-naming go pill.
+5. **`history`** — a sitting is recorded every time a pattern is read; automatic vs. manual presets;
+   the time/pages/streak summary.
+6. **`settings`** — appearance/language/live background, reading inks, recitation, presets,
+   downloads and the guide.
+
+**Anatomy of a page** (inside a `HorizontalPager`, one page per viewport, keyed by `key` so a
+language switch never re-identifies a page):
+
+- `OnboardingPlateView(plate, index)` — a `GlassSurface(strong)` card, `radius.card`, at least
+  `OnboardingGeometry.plateMinHeight` (232 dp), `testTag("onboarding-plate-<index>")`.
+- Title (`headlineSmall`, Estedad Bold, `text`), body (`bodyMedium`, `textSecondary`), then three
+  bullets with a `DiamondBullet` in `accent` and `bodySmall` copy. Each page scrolls vertically on
+  short screens.
+- **Plates are drawn in Compose**, never shipped as bitmaps — the same rule as the auth medallion
+  and the guide's drawn parts. They reuse the real components (`QuranText`, `AyahOrnament`,
+  `MushafBanner`, `BoundarySeparator`, `PageFrame`, `ChevronIcon`) and tokens, so a plate cannot
+  depict a screen the app no longer has, re-themes with the app, and stays sharp at any density:
+  - `ScriptPlate`: two `MiniMushafPage`s side by side — one forced `ThemeMode.LIGHT`, one `DARK` —
+    each rendering Yunus 10:65 through `QuranText` with its `AyahOrnament`, above an `InkLegend`
+    strip on `pageVariant` naming the five inks (letters, diacritics, waqf stop / continue / open)
+    in the colours they actually print in. The legend strip is always light parchment because that
+    is the surface the inks were chosen for.
+  - `PresetsPlate`: the pattern header (mode tile, name, filled play seal) over three numbered
+    `PresetStep` rows — verse, translation · layer 1, translation · layer 2 — each on a parchment
+    slip with its own play seal, closed by a caption row with the `queue` glyph.
+  - `ReaderPagePlate`: a miniature mushaf page inside `LocalQuranColors.page` with `PageFrame`, a
+    `MushafBanner` (surah division), a `BoundarySeparator` carrying the juz/hizb context, one verse
+    frame (QuranText + `AyahOrnament` + play seal), a `LayerRule` and a `pageVariant` translation
+    pane with its own play seal.
+  - `MovePlate`: the quick-move sheet in miniature — header, pill field, three tabs, a canvas
+    `AtlasMock` (surah/juz/hizb bands, page ruler, khatam-topped needle, mirrored in RTL), four
+    coordinates (surah · juz · hizb · page) and the accent go pill naming its destination.
+  - `HistoryPlate`: the three-stat summary strip over Today (an automatic pattern, chip
+    `onboarding_plate_history_chip_auto`, `presetAuto` tile) and Yesterday (a manual sitting, chip
+    `…_chip_manual`, `recite` tile), using the real History iconography.
+  - `SettingsPlate`: four real `SettingRow`-style rows (appearance/language with its value, live
+    background, manage presets, app guide) with RTL-aware `ChevronIcon`s.
+
+**Top bar and language pills.** The top row holds a `GlassSurface` capsule of three pills —
+**العربية · فارسی · English**, in their own scripts, so they never translate — and **Skip**
+(`onboarding-skip`). Picking a pill sets the tour's own language through a **nested
+`LocalizedApp`** (every string, including the reused `reader_move_*`/`settings_*`/`user_stat_*`
+keys, resolves in that locale, and RTL follows), and reports the pick through `onLanguage`, which
+`HawraaShell` forwards to `SettingsRepository.setAppLanguage` — the app the reader lands in speaks
+the language they chose. The tour's initial language follows the app's current UI locale, falling
+back to Persian. The selected pill is filled `accent`; the others are flat on the capsule
+(`selected` semantics, `Role.Tab`, `testTag("onboarding-lang-<fa|ar|en>")`).
+
+**Foot.** Dots (`dot` / `dotActiveWidth`, animated, `onboarding-dots`) and the step counter
+(`onboarding_step`, locale digits, `tnum`, `onboarding-step`); below, a `SecondaryPill` **Back**
+(`onboarding-back`, only when page > 0; the system back gesture walks the tour the same way) and a
+`PrimaryButton` **Next** (`onboarding-next`), which becomes **Get started** (`onboarding_start`)
+on the last page and calls `onDone`. Skipping calls `onDone` from any page.
+
+Copy lives in `strings.xml` in all three locales (`values/`, `values-en/`, `values-ar/`,
+key-for-key identical, prefixed `onboarding_`); geometry lives in `OnboardingGeometry` (Tokens.kt) —
+no literal sizes or colours in the tour's composables.
+
 ---
 
 ## 11. Accessibility & the contrast contract
@@ -1974,6 +2054,9 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
   fetched. Recordings play straight from the APK via a local `asset:///` URI — no copy, no decode on
   the main thread (plan 15 D83).
 - Canvas blooms and the auth medallion are drawn in code — no image assets.
+- **Onboarding plates** (`ui/screens/onboarding/OnboardingPlates.kt`) are drawn in Compose from the
+  app's tokens, faces and `QuranText` — no bitmaps either, so each plate re-themes and re-localises
+  (§10.13). The guide's captures (§10.10) photograph shipped screens; the tour's plates compose them.
 - **Guide plates:** `assets/guide/<fa|en|ar>/<key>.webp` — 54 pictures (18 keys × 3 languages,
   1.84 MB), the only bundled raster UI. They are **captures of the shipped screens**, produced by the
   screenshot suite and post-processed by `tools/guide_assets.py` (§10.10), never drawn or
