@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hawraa.quran.data.repository.AuthRepository
+import ir.hawraa.quran.data.repository.SettingsRepository
+import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.auth.AuthState
 import ir.hawraa.quran.domain.quran.PlayUntilScope
 import ir.hawraa.quran.ui.recitation.NowPlayingStore
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * The shell's only job is to hand the dock what it draws, forward what it presses, and say whether
@@ -29,6 +32,7 @@ import kotlinx.coroutines.flow.stateIn
 class ShellViewModel @Inject constructor(
     private val store: NowPlayingStore,
     authRepository: AuthRepository,
+    private val settingsRepository: SettingsRepository,
     /** The periodic support ask (plan 24): the shell evaluates it once and hands it down to every frame. */
     val supportToast: SupportToastStore,
 ) : ViewModel() {
@@ -69,6 +73,32 @@ class ShellViewModel @Inject constructor(
 
     /** `Restoring` until the cached session is read, so the gate never flashes for a known user. */
     val authState: StateFlow<AuthState> = authRepository.state
+
+    /**
+     * Whether the first-launch tutorial has been dismissed.
+     *
+     * `null` is the pre-read state: the shell draws the canvas and nothing else rather than
+     * flashing the gate (or the tutorial) before DataStore answers. `false` shows the tutorial
+     * once; `true` is the ordinary app.
+     */
+    val onboardingSeen: StateFlow<Boolean?> = settingsRepository.onboardingSeen.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = null,
+    )
+
+    /** The tutorial finished or was skipped: remember it so it never opens again. */
+    fun completeOnboarding() {
+        viewModelScope.launch { settingsRepository.setOnboardingSeen() }
+    }
+
+    /**
+     * The tutorial's language pills also set the app's language: a reader who chose English in the
+     * first minute should not be handed a Persian app a moment later.
+     */
+    fun setAppLanguage(language: AppLanguage) {
+        viewModelScope.launch { settingsRepository.setAppLanguage(language) }
+    }
 
     fun togglePlayPause() = store.toggle()
 

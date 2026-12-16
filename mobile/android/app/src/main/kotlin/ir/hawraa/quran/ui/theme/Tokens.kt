@@ -693,6 +693,69 @@ data class AtlasGeometry(
     val surahCellMin: Dp = 132.dp,
 )
 
+/**
+ * The first-launch tutorial (DESIGN.md §10.13).
+ *
+ * The tutorial is a six-page pager: a drawn plate per page, a title, a body and a short bullet
+ * list, with language pills at the top and a step row at the foot. Every number below is the
+ * tutorial's own so the six pages share one rhythm; the plates' miniatures reuse the app's ordinary
+ * geometry (spacing, radius, tiles, atlas) wherever they draw a piece of the real UI.
+ */
+@Immutable
+data class OnboardingGeometry(
+    /** Horizontal air between the screen edge and the pager. */
+    val gutter: Dp = 20.dp,
+    /** Padding inside a plate's glass card. */
+    val platePadding: Dp = 14.dp,
+    /** The plate's minimum height, so a sparse drawing still fills its card. */
+    val plateMinHeight: Dp = 232.dp,
+    /** Air between the plate and the title. */
+    val plateToTitle: Dp = 22.dp,
+    /** Air between the title and the body. */
+    val titleToBody: Dp = 10.dp,
+    /** Air between the body and the bullet list. */
+    val bodyToBullets: Dp = 16.dp,
+    /** Air between bullets. */
+    val bulletGap: Dp = 8.dp,
+    /** The gold diamond in front of a bullet. */
+    val bulletDot: Dp = 5.dp,
+    /** The page dots: a resting dot and the current pill. */
+    val dot: Dp = 7.dp,
+    val dotActiveWidth: Dp = 22.dp,
+    val dotGap: Dp = 6.dp,
+    /** Air between the pager and the foot controls. */
+    val pagerToFoot: Dp = 12.dp,
+    /** Air between the step row and the buttons. */
+    val stepToButtons: Dp = 12.dp,
+    /** Verse size inside the light/dark miniature pages of the script plate. */
+    val miniVerseSp: Float = 14f,
+    /** The miniature mushaf page's inner air. */
+    val miniPagePadding: Dp = 10.dp,
+    /** The miniature play seal on a preset step and a verse pane. */
+    val miniSeal: Dp = 26.dp,
+    /** The miniature tile in a preset header, history row or settings row. */
+    val miniTile: Dp = 30.dp,
+    /** The miniature row's vertical padding. */
+    val miniRowPadding: Dp = 10.dp,
+    /** Gap inside a miniature stack. */
+    val miniGap: Dp = 8.dp,
+    /** Height of the illustrative atlas in the move plate. */
+    val miniAtlasHeight: Dp = 62.dp,
+    /** Height of the miniature quick-move field and go pill. */
+    val miniFieldHeight: Dp = 38.dp,
+    val miniGoHeight: Dp = 42.dp,
+    /** The arrow that links one preset step to the next, and its vertical run. */
+    val stepLink: Dp = 14.dp,
+    /** Width of the illustrative bands' gaps in the move plate's atlas. */
+    val atlasBandGap: Dp = 4.dp,
+    /** The needle's khatam knot in the illustrative atlas. */
+    val atlasKnot: Dp = 8.dp,
+    /** The history row's accent bar. */
+    val rowBar: Dp = 3.dp,
+    /** The settings plate's trailing value column width. */
+    val settingsValueMax: Dp = 96.dp,
+)
+
 @Immutable
 data class HawraaGeometry(
     val radius: Radius = Radius(),
@@ -718,6 +781,7 @@ data class HawraaGeometry(
     val atlas: AtlasGeometry = AtlasGeometry(),
     val home: HomeGeometry = HomeGeometry(),
     val guide: GuideGeometry = GuideGeometry(),
+    val onboarding: OnboardingGeometry = OnboardingGeometry(),
     val liveSea: LiveSeaGeometry = LiveSeaGeometry(),
     val navMotion: NavMotionGeometry = NavMotionGeometry(),
     val waveSweep: WaveSweepGeometry = WaveSweepGeometry(),

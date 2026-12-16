@@ -59,6 +59,13 @@ class SettingsRepository @Inject constructor(
     private val motionKey = stringPreferencesKey("motion_preference")
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
     private val liveBackgroundKey = booleanPreferencesKey("live_background_enabled")
+
+    /**
+     * Whether the first-launch tutorial has been dismissed (finished or skipped). Absent means
+     * "never shown", which is what makes the tutorial appear once on a fresh install — and never
+     * again, however the app is later reopened.
+     */
+    private val onboardingSeenKey = booleanPreferencesKey("onboarding_seen")
     private val layoutPresetKey = stringPreferencesKey("reader_layout_preset")
     private val volumeKey = intPreferencesKey("playback_volume")
     private val ambientToneKey = stringPreferencesKey("ambient_tone_id")
@@ -104,6 +111,16 @@ class SettingsRepository @Inject constructor(
      */
     val liveBackgroundEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
         prefs[liveBackgroundKey] ?: true
+    }
+
+    /** False until the reader finishes or skips the first-launch tutorial. */
+    val onboardingSeen: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[onboardingSeenKey] ?: false
+    }
+
+    /** Marks the tutorial as seen. Idempotent: dismissing twice writes the same value. */
+    suspend fun setOnboardingSeen() {
+        dataStore.edit { prefs -> prefs[onboardingSeenKey] = true }
     }
 
     suspend fun setAppLanguage(language: AppLanguage) {

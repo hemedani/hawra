@@ -53,6 +53,7 @@ import ir.hawraa.quran.ui.navigation.Routes
 import ir.hawraa.quran.ui.navigation.navWaveKind
 import ir.hawraa.quran.ui.navigation.navigateTopLevel
 import ir.hawraa.quran.ui.screens.auth.AuthScreen
+import ir.hawraa.quran.ui.screens.onboarding.OnboardingScreen
 import ir.hawraa.quran.ui.screens.player.NowPlayingSheet
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.recitation.labelRes
@@ -81,6 +82,7 @@ fun HawraaShell(
     val navController = rememberNavController()
     val player by viewModel.player.collectAsStateWithLifecycle()
     val authState by viewModel.authState.collectAsStateWithLifecycle()
+    val onboardingSeen by viewModel.onboardingSeen.collectAsStateWithLifecycle()
     val density = LocalDensity.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
@@ -150,7 +152,21 @@ fun HawraaShell(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        when (authState) {
+        // The first launch belongs to the tutorial, before the gate. `null` means DataStore has
+        // not answered yet: the canvas alone, so neither the gate nor the tutorial flashes.
+        if (onboardingSeen != true) {
+            AmbientCanvas(
+                navTrigger = navTrigger,
+                navShiftX = canvasShiftX,
+                navShiftY = canvasShiftY,
+            )
+            if (onboardingSeen == false) {
+                OnboardingScreen(
+                    onDone = viewModel::completeOnboarding,
+                    onLanguage = viewModel::setAppLanguage,
+                )
+            }
+        } else when (authState) {
             AuthState.Restoring -> AmbientCanvas(
                 navTrigger = navTrigger,
                 navShiftX = canvasShiftX,
