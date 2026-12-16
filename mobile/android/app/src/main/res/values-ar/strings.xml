@@ -639,6 +639,15 @@
     <string name="onboarding_plate_history_chip_manual">يدوي</string>
     <string name="onboarding_plate_history_row">%1$s · الآية %2$s · صفحة %3$s</string>
     <string name="onboarding_plate_history_surah">البقرة</string>
+    <string name="onboarding_player_title">المشغّل: مصغّرًا وبملء الشاشة</string>
+    <string name="onboarding_player_body">في كل صفحة مشغّلٌ مصغّر في الشريط السفلي: السورة والآية والقارئ، وإلى جانبه التشغيل والإيقاف وتغيير النمط و«التشغيل حتى». انقر عليه ليتّسع إلى المشغّل الكامل: الآية على سطح القراءة، وشريط موجيّ، وأدوات النقل ومستوى الصوت. وفي وضع السكينة تتراجع الهوامش لتملأ بطاقة الآية الشاشة؛ وتحت التلاوة يمكنك إضافة صوت محيط متواصل بمستواه الخاص، وصقل الصوت برفع الجهارة والجهير والحادّ.</string>
+    <string name="onboarding_player_bullet_1">المشغّل المصغّر في الشريط السفلي: تشغيل وتغيير النمط و«التشغيل حتى» في الصفحة نفسها</string>
+    <string name="onboarding_player_bullet_2">وضع السكينة: تختفي الهوامش وتملأ بطاقة الآية الشاشة</string>
+    <string name="onboarding_player_bullet_3">سبعة أصوات محيطة بمستوى مستقل، مع رفع الجهارة والجهير والحادّ</string>
+    <string name="onboarding_plate_player_surah">الفاتحة</string>
+    <string name="onboarding_plate_player_subtitle">الآية %1$s · برهيزگار</string>
+    <string name="onboarding_plate_player_download">تنزيل</string>
+    <string name="onboarding_plate_player_mini">المشغّل المصغّر في الشريط السفلي</string>
     <string name="onboarding_settings_title">كل شيء في الإعدادات</string>
     <string name="onboarding_settings_body">من مكانٍ واحدٍ تضبط حوراء كلّها على ذوقك: المظهر فاتحًا أو داكنًا أو حسب النظام؛ لغة التطبيق الموحّدة؛ الخلفية الحيّة خلف الرئيسية؛ خطّ المصحف وحجمه وأحباره؛ صوت القارئ وسرعته وصوت المحيط؛ إدارة الأنماط؛ تنزيل التلاوات للاستماع دون اتصال؛ ودليل التطبيق الكامل بالصور. وحسابك تجده هنا أيضًا.</string>
     <string name="onboarding_settings_bullet_1">المظهر واللغة والخلفية الحيّة</string>

@@ -611,6 +611,15 @@
     <string name="onboarding_plate_history_chip_manual">Manual</string>
     <string name="onboarding_plate_history_row">%1$s · Ayah %2$s · Page %3$s</string>
     <string name="onboarding_plate_history_surah">Al-Baqarah</string>
+    <string name="onboarding_player_title">The player, small and full-screen</string>
+    <string name="onboarding_player_body">Every page keeps a mini-player in the dock — surah, verse and reciter, with play/pause, preset and play-until beside it. Tap it to open the full player: the sounding verse on a reading surface, a wavy scrubber, transport and volume. Zen mode clears the chrome so the verse fills the screen; underneath, layer a continuous ambient bed at its own level and shape the sound with loudness boost, bass and treble.</string>
+    <string name="onboarding_player_bullet_1">Mini-player in the dock: play, preset and play-until without leaving the page</string>
+    <string name="onboarding_player_bullet_2">Zen mode: one tap clears the chrome and fills the screen with the verse</string>
+    <string name="onboarding_player_bullet_3">Seven ambient beds with their own level, plus loudness boost, bass and treble</string>
+    <string name="onboarding_plate_player_surah">Al-Fatiha</string>
+    <string name="onboarding_plate_player_subtitle">Ayah %1$s · Parhizgar</string>
+    <string name="onboarding_plate_player_download">Download</string>
+    <string name="onboarding_plate_player_mini">Mini-player, docked above the tabs</string>
     <string name="onboarding_settings_title">Everything in Settings</string>
     <string name="onboarding_settings_body">One place tunes all of Hawraa to your taste: light, dark or system theme; the app\'s single language; the live background behind Home; the Quran\'s face, size and ink colours; the reciter\'s voice, speed and ambience; managing your presets; downloading recitations for offline listening; and the full pictured app guide. Your account lives here too.</string>
     <string name="onboarding_settings_bullet_1">Appearance, language and live background</string>

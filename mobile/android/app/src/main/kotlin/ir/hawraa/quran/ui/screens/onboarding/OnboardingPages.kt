@@ -20,6 +20,9 @@ internal enum class OnboardingPlate {
     /** The history summary strip and two sittings — one automatic, one manual. */
     HISTORY,
 
+    /** The full player, the mini-player in the dock and the zen / ambient / enhancement trio. */
+    PLAYER,
+
     /** The settings list: appearance, live background, presets and the app guide. */
     SETTINGS,
 }
@@ -35,8 +38,9 @@ internal data class OnboardingPage(
 )
 
 /**
- * The six pages of the first-launch tour, in the order the owner asked for them: the script, the
- * presets, the page, finding a place, the history, and settings.
+ * The seven pages of the first-launch tour, in the order the owner asked for them: the script, the
+ * presets, the page, finding a place, the history, the player (mini-player and full player) and
+ * settings.
  *
  * The copy is trilingual in `strings.xml` (`values/`, `values-en/`, `values-ar/`), key-for-key
  * identical, because the tutorial's language pills switch the whole tour without touching the
@@ -98,6 +102,17 @@ internal object OnboardingPages {
                 R.string.onboarding_history_bullet_3,
             ),
             plate = OnboardingPlate.HISTORY,
+        ),
+        OnboardingPage(
+            key = "player",
+            title = R.string.onboarding_player_title,
+            body = R.string.onboarding_player_body,
+            bullets = listOf(
+                R.string.onboarding_player_bullet_1,
+                R.string.onboarding_player_bullet_2,
+                R.string.onboarding_player_bullet_3,
+            ),
+            plate = OnboardingPlate.PLAYER,
         ),
         OnboardingPage(
             key = "settings",

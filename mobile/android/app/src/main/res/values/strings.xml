@@ -617,6 +617,15 @@
     <string name="onboarding_plate_history_chip_manual">دستی</string>
     <string name="onboarding_plate_history_row">%1$s · آیۀ %2$s · صفحۀ %3$s</string>
     <string name="onboarding_plate_history_surah">بقره</string>
+    <string name="onboarding_player_title">پخش‌کننده؛ کوچک و تمام‌صفحه</string>
+    <string name="onboarding_player_body">هر صفحه پخش‌کنندهٔ کوچکی در نوار پایین دارد: سوره، آیه و قاری. با یک لمس به پخش‌کنندهٔ تمام‌صفحه می‌رود: آیه روی سطح خواندن، نوار موجی، کنترل‌های پخش و صدا. حالت آرامش حاشیه‌ها را کنار می‌زند تا کارت آیه سراسر صفحه را پر کند؛ زیر تلاوت هم می‌توانید صدای محیط پیوسته‌ای با تراز مستقل بیندازید و صدا را با تقویت بلندی، باس و زیر پرداخت کنید.</string>
+    <string name="onboarding_player_bullet_1">پخش‌کنندهٔ کوچک در نوار پایین: پخش، تغییر الگو و «پخش تا» در همان صفحه</string>
+    <string name="onboarding_player_bullet_2">حالت آرامش: حاشیه‌ها کنار می‌روند و کارت آیه سراسر صفحه را پر می‌کند</string>
+    <string name="onboarding_player_bullet_3">هفت صدای محیط با تراز مستقل و بهبود صدا: بلندی، باس، زیر</string>
+    <string name="onboarding_plate_player_surah">فاتحه</string>
+    <string name="onboarding_plate_player_subtitle">آیۀ %1$s · پرهیزگار</string>
+    <string name="onboarding_plate_player_download">دانلود</string>
+    <string name="onboarding_plate_player_mini">پخش‌کنندهٔ کوچک، در نوار پایین</string>
     <string name="onboarding_settings_title">همه‌چیز در تنظیمات</string>
     <string name="onboarding_settings_body">از یک‌جا می‌توانید حوراء را کامل با سلیقهٔ خود هماهنگ کنید: پوستهٔ روشن، تیره یا سیستم؛ زبان یکپارچهٔ برنامه؛ پس‌زمینهٔ زندهٔ صفحهٔ خانه؛ قلم، اندازه و رنگ‌های متن قرآن؛ صدای قاری، سرعت و صدای محیط؛ مدیریت پیش‌تنظیم‌ها؛ دانلود تلاوت‌ها برای شنیدن آفلاین؛ و راهنمای کامل برنامه با تصویر هر صفحه. حسابتان هم در همین بخش در دسترس است.</string>
     <string name="onboarding_settings_bullet_1">ظاهر، زبان و پس‌زمینهٔ زنده</string>

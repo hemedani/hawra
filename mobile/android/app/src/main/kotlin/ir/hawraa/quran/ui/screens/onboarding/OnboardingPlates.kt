@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,11 +48,14 @@ import ir.hawraa.quran.R
 import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.domain.quran.toArabicDigits
 import ir.hawraa.quran.domain.quran.toPersianDigits
+import ir.hawraa.quran.domain.recitation.PlaybackSpeed
 import ir.hawraa.quran.ui.appLocale
 import ir.hawraa.quran.ui.components.ChevronIcon
 import ir.hawraa.quran.ui.components.DiamondBullet
 import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.Icon
+import ir.hawraa.quran.ui.components.PaletteTile
+import ir.hawraa.quran.ui.components.player.WavyProgress
 import ir.hawraa.quran.ui.quran.AyahOrnament
 import ir.hawraa.quran.ui.quran.BoundarySeparator
 import ir.hawraa.quran.ui.quran.BoundaryText
@@ -69,7 +73,7 @@ import ir.hawraa.quran.ui.theme.QuranColors
 import kotlin.math.roundToInt
 
 /**
- * The tutorial's six illustrations, drawn in Compose from the app's own tokens, faces and
+ * The tutorial's seven illustrations, drawn in Compose from the app's own tokens, faces and
  * scripture renderer — never shipped as bitmaps.
  *
  * That is a deliberate rule (DESIGN.md §10.13): a picture of the light/dark page has to be the
@@ -77,8 +81,8 @@ import kotlin.math.roundToInt
  * its point, and a PNG would freeze one theme, one density and one language. Drawn, each plate
  * re-themes with the app, speaks the tutorial's language, and stays sharp on any screen. The
  * miniatures reuse the real components wherever a piece of the real UI is the subject —
- * `MushafBanner`, `BoundarySeparator`, `PageFrame`, `AyahOrnament` — so the tour and the app
- * cannot drift apart.
+ * `MushafBanner`, `BoundarySeparator`, `PageFrame`, `AyahOrnament`, `PaletteTile`, `WavyProgress`
+ * — so the tour and the app cannot drift apart.
  */
 @Composable
 internal fun OnboardingPlateView(
@@ -106,6 +110,7 @@ internal fun OnboardingPlateView(
                 OnboardingPlate.PAGE -> ReaderPagePlate()
                 OnboardingPlate.MOVE -> MovePlate()
                 OnboardingPlate.HISTORY -> HistoryPlate()
+                OnboardingPlate.PLAYER -> PlayerPlate()
                 OnboardingPlate.SETTINGS -> SettingsPlate()
             }
         }
@@ -123,12 +128,16 @@ private fun digits(value: Int, language: String): String = when (language) {
     else -> value.toString()
 }
 
-/** A non-interactive play seal: the tour points at playback, it does not start it. */
+/** A non-interactive bubble: the tour points at playback, it does not start it. */
 @Composable
-private fun MiniPlaySeal(modifier: Modifier = Modifier, filled: Boolean = false) {
+private fun MiniPlaySeal(
+    modifier: Modifier = Modifier,
+    filled: Boolean = false,
+    icon: String = "play",
+    size: Dp = LocalHawraaGeometry.current.onboarding.miniSeal,
+) {
     val geometry = LocalHawraaGeometry.current
     val tokens = LocalHawraaTokens.current
-    val size = geometry.onboarding.miniSeal
     Box(
         modifier = modifier
             .size(size)
@@ -141,7 +150,7 @@ private fun MiniPlaySeal(modifier: Modifier = Modifier, filled: Boolean = false)
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            name = "play",
+            name = icon,
             contentDescription = null,
             tint = if (filled) tokens.onAccent else tokens.text,
             size = geometry.icons.sm,
@@ -1110,7 +1119,328 @@ private fun HistoryEntry(icon: String, preset: String, row: String, chip: String
     }
 }
 
-// ---- page 6: settings ---------------------------------------------------------------------
+// ---- page 6: the player -------------------------------------------------------------------
+
+@Composable
+private fun PlayerPlate() {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+    ) {
+        PlayerShot()
+        PlayerFeatureStrip()
+        MiniPlayerCapsule()
+        Text(
+            text = stringResource(R.string.onboarding_plate_player_mini),
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.textTertiary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/**
+ * The full player in miniature: the opaque reading card (zen and close bubbles, surah and rosette,
+ * verse, translation layer and translation) over the player's canvas, then the wavy scrubber,
+ * transport, the ambient bed with its own wave slider, and the sound chips. Drawn from the real
+ * palette and wave component, so it re-themes with the app.
+ */
+@Composable
+private fun PlayerShot() {
+    val geometry = LocalHawraaGeometry.current
+    val onboarding = geometry.onboarding
+    val tokens = LocalHawraaTokens.current
+    val glass = LocalGlassColors.current
+    val quran = LocalQuranColors.current
+    val language = localeLanguage()
+    val shotShape = RoundedCornerShape(geometry.radius.lg)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shotShape)
+            .background(glass.canvas)
+            .border(geometry.glass.borderWidth, glass.glassBorder, shotShape)
+            .padding(onboarding.playerShotPadding),
+        verticalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+    ) {
+        // The featured verse card — the one surface in the player that is opaque page, not glass.
+        val cardShape = RoundedCornerShape(geometry.radius.xl)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(quran.page)
+                .border(geometry.glass.borderWidth, quran.frameEdge, cardShape)
+                .padding(horizontal = geometry.spacing.md, vertical = geometry.spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(geometry.spacing.xxs),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+            ) {
+                CardBubble(icon = "zen", quran = quran, size = onboarding.playerBubble)
+                CardBubble(icon = "close", quran = quran, size = onboarding.playerBubble)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = stringResource(R.string.onboarding_plate_player_surah),
+                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = Estedad),
+                    color = quran.letter,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.width(geometry.spacing.xxs))
+                AyahOrnament(size = onboarding.miniSeal, number = 3)
+            }
+            QuranText(
+                text = stringResource(R.string.onboarding_plate_reader_verse),
+                letterColor = quran.letter,
+                diacriticColor = quran.diacritic,
+                fontSize = onboarding.playerVerseSp.sp,
+                lineHeight = quranLineHeight(onboarding.playerVerseSp.roundToInt()),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+            )
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(geometry.glass.hairline)
+                    .background(quran.hairline),
+            )
+            Text(
+                text = stringResource(R.string.onboarding_plate_reader_translation),
+                style = MaterialTheme.typography.bodySmall,
+                color = quran.translation,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        // The wavy scrubber and the transport, on the player's canvas.
+        WavyProgress(
+            progress = 0.34f,
+            isPlaying = false,
+            modifier = Modifier.fillMaxWidth(),
+            waveSeed = "player-plate",
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            MiniPlaySeal(icon = "previous", size = onboarding.playerBubble)
+            Spacer(Modifier.width(geometry.spacing.lg))
+            MiniPlaySeal(icon = "pause", filled = true, size = onboarding.playerPlay)
+            Spacer(Modifier.width(geometry.spacing.lg))
+            MiniPlaySeal(icon = "next", size = onboarding.playerBubble)
+        }
+
+        // The ambient bed's name and level, on the player's canvas.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+        ) {
+            Icon(
+                name = "music",
+                contentDescription = null,
+                tint = tokens.textSecondary,
+                size = geometry.icons.sm,
+            )
+            Text(
+                text = stringResource(R.string.tone_forest),
+                style = MaterialTheme.typography.labelMedium,
+                color = tokens.text,
+                maxLines = 1,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = digits(35, language) + "%",
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                color = tokens.textSecondary,
+                maxLines = 1,
+            )
+        }
+
+        // The sound chips: speed, sound enhancement and the page download, one equal row so no
+        // label can squeeze its neighbour at any text length or direction.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+        ) {
+            PlayerChip(
+                label = PlaybackSpeed.ONE_AND_QUARTER.label(persian = language == "fa"),
+                modifier = Modifier.weight(1f),
+            )
+            PlayerChip(
+                label = stringResource(R.string.player_enhancer_short),
+                icon = "enhancer",
+                highlighted = true,
+                modifier = Modifier.weight(1f),
+            )
+            PlayerChip(
+                label = stringResource(R.string.onboarding_plate_player_download),
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CardBubble(icon: String, quran: QuranColors, size: Dp) {
+    val geometry = LocalHawraaGeometry.current
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(quran.pageVariant)
+            .border(geometry.glass.borderWidth, quran.frameEdge, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            name = icon,
+            contentDescription = null,
+            tint = quran.letterMuted,
+            size = geometry.icons.xs,
+        )
+    }
+}
+
+@Composable
+private fun PlayerChip(
+    label: String,
+    modifier: Modifier = Modifier,
+    icon: String? = null,
+    highlighted: Boolean = false,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    val glass = LocalGlassColors.current
+    val shape = RoundedCornerShape(geometry.radius.pill)
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(if (highlighted) glass.glassFillStrong else tokens.glassFill)
+            .border(geometry.glass.borderWidth, glass.glassBorder, shape)
+            .padding(horizontal = geometry.spacing.xs, vertical = geometry.spacing.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) {
+            Icon(
+                name = icon,
+                contentDescription = null,
+                tint = tokens.text,
+                size = geometry.icons.xs,
+            )
+            Spacer(Modifier.width(geometry.spacing.xxs))
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Names the three player features the plate draws: zen, the ambient bed and sound enhancement. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlayerFeatureStrip() {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = geometry.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.md),
+        verticalArrangement = Arrangement.spacedBy(geometry.spacing.xxs),
+    ) {
+        PlayerFeature(icon = "zen", label = stringResource(R.string.player_zen_enter))
+        PlayerFeature(icon = "music", label = stringResource(R.string.player_tone_title))
+        PlayerFeature(icon = "enhancer", label = stringResource(R.string.player_enhancer_title))
+    }
+}
+
+@Composable
+private fun PlayerFeature(icon: String, label: String) {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+    ) {
+        Icon(
+            name = icon,
+            contentDescription = null,
+            tint = tokens.accent,
+            size = geometry.icons.xs,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.textSecondary,
+            maxLines = 1,
+        )
+    }
+}
+
+/** The dock's mini-player row: palette tile, surah and verse, wave, pause and the three bubbles. */
+@Composable
+private fun MiniPlayerCapsule() {
+    val geometry = LocalHawraaGeometry.current
+    val onboarding = geometry.onboarding
+    val tokens = LocalHawraaTokens.current
+    val glass = LocalGlassColors.current
+    val language = localeLanguage()
+    val shape = RoundedCornerShape(geometry.radius.lg)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(glass.glassFillStrong)
+            .border(geometry.glass.borderWidth, glass.glassBorder, shape)
+            .padding(horizontal = geometry.spacing.sm, vertical = geometry.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+    ) {
+        PaletteTile(
+            seedKey = "1",
+            number = digits(1, language),
+            size = onboarding.miniTile,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.onboarding_plate_player_surah),
+                style = MaterialTheme.typography.labelLarge,
+                color = tokens.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(
+                    R.string.onboarding_plate_player_subtitle,
+                    digits(3, language),
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = tokens.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        MiniPlaySeal(icon = "pause", filled = true, size = onboarding.playerPlay)
+        MiniPlaySeal(icon = "playUntil", size = onboarding.playerBubble)
+        MiniPlaySeal(icon = "preset", size = onboarding.playerBubble)
+        MiniPlaySeal(icon = "close", size = onboarding.playerBubble)
+    }
+}
+
+// ---- page 7: settings ---------------------------------------------------------------------
 
 @Composable
 private fun SettingsPlate() {

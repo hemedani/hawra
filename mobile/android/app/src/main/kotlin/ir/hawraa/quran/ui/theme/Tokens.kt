@@ -754,6 +754,14 @@ data class OnboardingGeometry(
     val rowBar: Dp = 3.dp,
     /** The settings plate's trailing value column width. */
     val settingsValueMax: Dp = 96.dp,
+    /** The player plate's full-player shot: inner air around the miniature player. */
+    val playerShotPadding: Dp = 8.dp,
+    /** The small round transport/action bubbles in the player plate. */
+    val playerBubble: Dp = 28.dp,
+    /** The filled play/pause bubble in the player plate. */
+    val playerPlay: Dp = 34.dp,
+    /** Verse size inside the player plate's parchment card. */
+    val playerVerseSp: Float = 14f,
 )
 
 @Immutable

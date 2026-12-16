@@ -60,9 +60,9 @@ import ir.hawraa.quran.ui.theme.oceanEntrance
 import kotlinx.coroutines.launch
 
 /**
- * The first-launch tour (DESIGN.md §10.13): six pages, one per part of the app — the script, the
- * presets, the reading page, quick move, history and settings — each with a drawn plate above a
- * title, a paragraph and the three points that matter.
+ * The first-launch tour (DESIGN.md §10.13): seven pages, one per part of the app — the script, the
+ * presets, the reading page, quick move, history, the player and settings — each with a drawn plate
+ * above a title, a paragraph and the three points that matter.
  *
  * It runs **before the gate**, because it is the one thing a reader should see before being asked
  * for an account: what the app is. `HawraaShell` mounts it once, when `onboarding_seen` is false,
