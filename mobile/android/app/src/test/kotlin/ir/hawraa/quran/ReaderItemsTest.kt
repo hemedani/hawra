@@ -156,4 +156,36 @@ class ReaderItemsTest {
         assertEquals(-1, ReaderItems.indexOfPage(emptyList(), 1))
         assertEquals(-1, ReaderItems.indexOfVerse(emptyList(), 1, 1))
     }
+
+    @Test
+    fun surah_landing_opens_the_banner_not_the_first_ayah() {
+        val start = ReaderItems.indexOfSurah(items, 61)
+        assertTrue(items[start] is SurahHeaderItem)
+        assertEquals(61, (items[start] as SurahHeaderItem).surah.number)
+        // Ayah 1 of a surah lands on its banner, so the heading is what the reader arrives at.
+        assertEquals(start, ReaderItems.indexOfLanding(items, 61, 1))
+        // Any later ayah lands on the verse itself.
+        val second = ReaderItems.indexOfLanding(items, 61, 2)
+        assertTrue(items[second] is VerseItem)
+        assertEquals(2, (items[second] as VerseItem).verse.ayah)
+        // Unknown targets fall through to -1 rather than to an unrelated item.
+        assertEquals(-1, ReaderItems.indexOfSurah(items, 115))
+        assertEquals(-1, ReaderItems.indexOfLanding(items, 115, 1))
+    }
+
+    @Test
+    fun a_page_can_span_two_surahs_and_the_scroll_knows_both() {
+        // Page 551 carries the end of al-Mumtahana (60) and the opening of as-Saff (61). The
+        // header names the first visible *verse*, never the page's first verse — that was the bug
+        // that kept saying 60 while the reader was already in 61.
+        val page = content.pages.first { it.page == 551 }
+        assertEquals(listOf(60, 61), page.verses.map { it.surah }.distinct())
+
+        val banner = ReaderItems.indexOfSurah(items, 61)
+        val lastOf60 = items.subList(0, banner).last { it is VerseItem } as VerseItem
+        assertEquals(60, lastOf60.verse.surah)
+        val firstOf61 = items.subList(banner + 1, items.size).first { it is VerseItem } as VerseItem
+        assertEquals(61, firstOf61.verse.surah)
+        assertEquals(1, firstOf61.verse.ayah)
+    }
 }

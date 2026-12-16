@@ -123,4 +123,27 @@ object ReaderItems {
     /** Index of a specific verse in the scroll, or -1. Used by follow-along scrolling. */
     fun indexOfVerse(items: List<ReaderItem>, surah: Int, ayah: Int): Int =
         items.indexOfFirst { it is VerseItem && it.verse.surah == surah && it.verse.ayah == ayah }
+
+    /**
+     * Index of a surah's opening plate, or -1 when the bundle lacks the surah. Used by quick-move
+     * so jumping to a surah lands on its name banner rather than on the first verse beneath it
+     * (which would leave the banner scrolled off the top of the screen).
+     */
+    fun indexOfSurah(items: List<ReaderItem>, surah: Int): Int {
+        val header = items.indexOfFirst { it is SurahHeaderItem && it.surah.number == surah }
+        if (header >= 0) return header
+        return items.indexOfFirst { it is VerseItem && it.verse.surah == surah }
+    }
+
+    /**
+     * Where a quick-move destination should land: a surah's first ayah lands on its banner, every
+     * other verse on the verse itself.
+     */
+    fun indexOfLanding(items: List<ReaderItem>, surah: Int, ayah: Int): Int {
+        if (ayah <= 1) {
+            val surahStart = indexOfSurah(items, surah)
+            if (surahStart >= 0) return surahStart
+        }
+        return indexOfVerse(items, surah, ayah)
+    }
 }

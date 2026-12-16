@@ -284,9 +284,8 @@ internal fun ReaderContent(
         }
         val visiblePage = state.pages.firstOrNull { it.page == visiblePageNumber }
             ?: state.pages.firstOrNull()
-        val currentSurah = state.surahOf(visiblePage)
         // The header names what the reader is actually looking at (plan 03 D39): the first
-        // visible *verse* carries the juz/hizb the scroll currently sits in.
+        // visible *verse* carries both the surah and the juz/hizb the scroll currently sits in.
         val visibleVerse by remember(items) {
             derivedStateOf {
                 val info = listState.layoutInfo.visibleItemsInfo
@@ -299,25 +298,11 @@ internal fun ReaderContent(
                     ?.verse
             }
         }
-
-        // Restore "continue reading" once: scroll to the first item of the stored page — or to the
-        // verse a history resume named (D117), which is more precise than its page.
-        var restored by remember(items) { mutableStateOf(false) }
-        LaunchedEffect(items, state.startPageIndex, state.focusVerse) {
-            if (restored || items.isEmpty()) return@LaunchedEffect
-            val focus = state.focusVerse
-            val verseIndex = focus?.let { (surah, ayah) ->
-                ReaderItems.indexOfVerse(items, surah, ayah)
-            } ?: -1
-            val index = if (verseIndex >= 0) {
-                verseIndex
-            } else {
-                val page = state.pages.getOrNull(state.startPageIndex)?.page
-                page?.let { ReaderItems.indexOfPage(items, it) } ?: -1
-            }
-            if (index > 0) listState.scrollToItem(index)
-            restored = true
-        }
+        // The title follows the first visible *verse*, never the page's first verse: a page can
+        // carry the end of one surah and the start of the next (Mumtahana → Saff on page 551),
+        // and the title must cross with the reader rather than lag behind the page boundary.
+        val currentSurah = visibleVerse?.surah?.let { state.surahs[it] }
+            ?: state.surahOf(visiblePage)
 
         // A new page at the top of the screen is the session's event source: it opens a session,
         // and scrolling past closes the previous one as completed.
@@ -370,11 +355,13 @@ internal fun ReaderContent(
                         val digits: (Int) -> String = { n ->
                             if (persian) n.toPersianDigits() else n.toString()
                         }
-                        val hizb = visibleVerse?.hizb ?: 1
+                        val juz = visibleVerse?.juz ?: page.juz
+                        val hizb = visibleVerse?.hizb ?: page.verses.firstOrNull()?.hizb ?: 1
+                        val pageNumber = visiblePageNumber
                         stringResource(
                             R.string.reader_page_juz_hizb,
-                            digits(page.page),
-                            digits(visibleVerse?.juz ?: page.juz),
+                            digits(pageNumber),
+                            digits(juz),
                             digits(hizb),
                         )
                     },
@@ -421,6 +408,12 @@ internal fun ReaderContent(
                     val containerHeightPx = constraints.maxHeight.toFloat()
                     val dockInsetPx = with(density) { shellInsets.bottom.toPx() }
                     val topSafePx = with(density) { topInset.toPx() }
+                    // A jump lands below the floating header, not under it: scrollToItem places
+                    // the target at the viewport's top edge, so a negative offset of the header
+                    // inset + breathing room puts the banner/verse in the clear.
+                    val jumpOffsetPx = -with(density) {
+                        (topInset + geometry.spacing.sm).roundToPx()
+                    }
 
                     // ---- the layout picker (round 8: one sheet, morphed into the editor) ----
                     // The "create new" row used to close this sheet and open a second one, so the
@@ -550,8 +543,12 @@ internal fun ReaderContent(
                             onDismiss = { moveSheetOpen = false },
                             onGo = { surah, ayah ->
                                 moveSheetOpen = false
-                                val index = ReaderItems.indexOfVerse(items, surah, ayah)
-                                if (index >= 0) scope.launch { listState.scrollToItem(index) }
+                                val index = ReaderItems.indexOfLanding(items, surah, ayah)
+                                if (index >= 0) {
+                                    scope.launch {
+                                        listState.scrollToItem(index, jumpOffsetPx)
+                                    }
+                                }
                             },
                         )
                     }
@@ -699,6 +696,28 @@ internal fun ReaderContent(
                 }
             },
         ) { topInset ->
+            // Restore "continue reading" once: scroll to the first item of the stored page — or to
+            // the landing point a history/quick-move target named (D117), which is more precise
+            // than its page — and leave it clear of the floating header.
+            var restored by remember(items) { mutableStateOf(false) }
+            val restoreOffset = -with(LocalDensity.current) {
+                (topInset + geometry.spacing.sm).roundToPx()
+            }
+            LaunchedEffect(items, state.startPageIndex, state.focusVerse) {
+                if (restored || items.isEmpty()) return@LaunchedEffect
+                val focus = state.focusVerse
+                val verseIndex = focus?.let { (surah, ayah) ->
+                    ReaderItems.indexOfLanding(items, surah, ayah)
+                } ?: -1
+                val index = if (verseIndex >= 0) {
+                    verseIndex
+                } else {
+                    val page = state.pages.getOrNull(state.startPageIndex)?.page
+                    page?.let { ReaderItems.indexOfPage(items, it) } ?: -1
+                }
+                if (index > 0) listState.scrollToItem(index, restoreOffset)
+                restored = true
+            }
             // The mushaf is **full-bleed** (plan 03 D35): the opaque page fills the screen
             // edge-to-edge and the scroll runs under the floating frosted header, whose inset
             // is the list's top padding. Scripture still sits on the most stable field in the

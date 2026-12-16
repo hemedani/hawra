@@ -1116,6 +1116,14 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
   the player opens from the dock row — the mushaf header draws none of them. Both actions are
   outline bubbles of equal size; neither is filled, because no single action on the reader outranks
   the others.
+- **The header names the verse under the reader, not the page's first verse (round 24).** Title,
+  juz and hizb come from the first visible `VerseItem` (the overline's page from the first visible
+  item). A page can carry the end of one surah and the start of the next — page 551 closes
+  al-Mumtahana (60) and opens as-Saff (61) — and deriving the title from `page.verses.first()`
+  left the header reading «ممتحنه» while the reader was already in «صف». The title now crosses
+  with the banner. Quick-move, resume and history landings scroll with a negative offset of
+  `topInset + spacing.sm`, so the surah banner or verse arrives **below** the floating header
+  rather than under it; ayah 1 of a surah lands on its banner (`ReaderItems.indexOfLanding`).
 - The verse block is always RTL (D34) whatever the app locale, and its identity lives on the
   **left** (round 2 D44): the ayah number inside the shamsa at the end edge, every Persian pane
   flowing right-to-left. Each layer is named on the rule above its own pane — horizontally, at the
