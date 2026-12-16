@@ -1163,15 +1163,14 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
 streak) and the single "continue reading" hero are gone: a reader arriving at Home wants the verse
 they left, not a report about themselves.
 
-**The header is the ordinary one (round 22, D139).** `GlassHeader` — title, overline, and Settings as
-its one action — exactly like every other destination. Round 21 wrapped the wordmark in a custom
-masthead capsule instead; that read as a second header and squeezed the mark into a strip, so the
-mark moved out into the body where it has room. A header names a destination and holds the actions
-that belong to the whole screen; the mark is neither.
-
-**The guide sits under the header, not in it (D140).** A `BubbleButton` with the `help` glyph on the
-body's trailing edge, directly under the Settings bubble, so the page's two actions read as one
-column. It is the same bubble as the header's, because it is the same kind of thing.
+**The header carries the whole screen's four actions (round 24, superseding D139/D140).**
+`GlassHeader` — title, overline, and four `BubbleButton`s in reading order: **quick move**
+(`reader_move_action`, opens the atlas sheet — §10.9), **help** (`home_guide`, the Guide), **user**
+(`home_user`, the user page — §10.12), **settings** (`settings_title`). The guide no longer sits on
+the body's trailing edge (D140 retired): one row of bubbles is where a reader looks for a page
+action, and splitting the same kind of control between header and body made two columns of one.
+All four are outline bubbles of equal size; none is filled, because no one of them outranks the
+others. The mark stays in the body — a header names a destination, not the logo.
 
 **The mark** is `HomeLogo`, top to bottom:
 
@@ -1181,12 +1180,17 @@ column. It is the same bubble as the header's, because it is the same kind of th
   **boteh** tip at each end. It is gold (`mark`) and therefore not interactive — a printer's mark
   above a title. Tokens: `home.ornamentWidth / ornamentHeight / ornamentKhatam / ornamentBoteh /
   ornamentKnot / ornamentRuleGap`.
-- the wordmark «حوراء» (`home_wordmark`) in the **mushaf face**, `home.wordmarkSizeSp = 34`, accent
-  ink. It stays in **Persian script in every locale** — a logo is not a caption, and the same mark
-  must read the same on an English phone. Only the tagline under it translates (`home_tagline`),
-  separated from the wordmark by `home.taglineGap` so it is not read as a descender.
-- **Breathing room is part of the component**: `home.logoSpaceAbove` / `logoSpaceBelow` (32 dp each)
-  are applied by `HomeLogo` itself, so no placement of the mark can crowd it.
+- the wordmark «حوراء» (`home_wordmark`) in **Estedad Bold** at `home.wordmarkSizeSp = 38`, accent
+  ink. A single clean face rather than the mushaf face with ink layers: at display size the mushaf
+  face read as scripture being quoted, not as a logo. `home.headpieceGap = 10` keeps the wordmark
+  off the headpiece. It stays in **Persian script in every locale** — a logo is not a caption, and
+  the same mark must read the same on an English phone. Only the tagline under it translates
+  (`home_tagline`), separated from the wordmark by `home.taglineGap` so it is not read as a
+  descender.
+- **Breathing room is part of the component**: `home.logoSpaceAbove` (40 dp) / `logoSpaceBelow`
+  (32 dp) are applied by `HomeLogo` itself, so no placement of the mark can crowd it; the
+  headpiece is `home.ornamentWidth = 124` × `ornamentHeight = 26`, slightly larger than before so
+  the mark section holds its own above the cards.
 
 **The mark's parallax is the sea's, and it is its own (D141).** It reads the same gyroscope the fish
 do — same sensor, same ~30 Hz low-pass damping, same `pitchScale` on the vertical axis — and it moves
@@ -1220,7 +1224,9 @@ the face it was written in (Estedad when the text is RTL, but **the paragraph di
 row's**: forcing RTL inside an LTR card pushed the name to the far edge and left a hole where the
 tile was, and bidi already shapes the script correctly on its own). Each verse is a **quotation**,
 not the page: a locator line (surah · ayah · page, in the locale's digits) over an opaque `page`
-slip at `home.recentVerseSizeSp = 19` / `recentVerseLines = 2`. Tapping a row opens that sitting's
+slip at `home.recentVerseSizeSp = 19` / `recentVerseLines = 2`. The locator line carries
+`spacing.sm` on its **logical start** (`padding(start = …)`), so the surah name never kisses the
+card's edge — right in the RTL app, left in the LTR one. Tapping a row opens that sitting's
 **`HistoryDetailSheet`** — the same record History shows, so the resume lives in exactly one place.
 **A fresh install has no history**, so each pattern falls back to the book's **first verse** (1:1)
 with key `first-verse:<clientId>` and no row; that fallback is *not* a sitting, so it opens the

@@ -529,16 +529,18 @@ data class ReaderGeometry(
 @Immutable
 data class HomeGeometry(
     /** The wordmark — the largest type in the app outside the reader's own. */
-    val wordmarkSizeSp: Float = 34f,
+    val wordmarkSizeSp: Float = 38f,
     /** The tazhib headpiece above the wordmark: a khatam between two boteh-tipped rules. */
-    val ornamentWidth: Dp = 108.dp,
-    val ornamentHeight: Dp = 20.dp,
+    val ornamentWidth: Dp = 124.dp,
+    val ornamentHeight: Dp = 26.dp,
     val ornamentKhatam: Dp = 7.dp,
     val ornamentBoteh: Dp = 4.5.dp,
     /** The small filled diamond riding each flanking rule. */
     val ornamentKnot: Dp = 1.6.dp,
     /** Air between the khatam and the rule that leaves it. */
     val ornamentRuleGap: Dp = 6.dp,
+    /** Air between the headpiece and the wordmark below it. */
+    val headpieceGap: Dp = 10.dp,
     /**
      * The logo's tilt amplitudes, in dp at full tilt. The mark rides the water the way the fish do
      * (same signal, same direction), so it is calibrated against them: the nearest fish travels
@@ -551,7 +553,7 @@ data class HomeGeometry(
     /** Vertical travel is damped exactly like the sea's, so the mark shares the tank's depth. */
     val logoPitchScale: Float = 0.6f,
     /** Breathing room above and below the logo: it is a mark on a wall, not a header. */
-    val logoSpaceAbove: Dp = 32.dp,
+    val logoSpaceAbove: Dp = 40.dp,
     val logoSpaceBelow: Dp = 32.dp,
     /** Air between the wordmark and the line under it, so the tagline is not a descender. */
     val taglineGap: Dp = 8.dp,

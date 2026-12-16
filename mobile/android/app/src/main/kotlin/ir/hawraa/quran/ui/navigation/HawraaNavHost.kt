@@ -32,6 +32,7 @@ import ir.hawraa.quran.ui.screens.home.HomeScreen
 import ir.hawraa.quran.ui.screens.presets.PresetsScreen
 import ir.hawraa.quran.ui.screens.reader.ReaderScreen
 import ir.hawraa.quran.ui.screens.settings.SettingsScreen
+import ir.hawraa.quran.ui.screens.user.UserScreen
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.NavMotionGeometry
 import ir.hawraa.quran.ui.theme.OceanSwellEasing
@@ -62,6 +63,9 @@ object Routes {
         "&preset=${presetClientId.orEmpty()}"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
+
+    /** The user page: account details, reading numbers and the session action. */
+    const val USER = "user"
 
     /** Settings' guide: a local-language reference, opened from the top of Settings. */
     const val GUIDE = "guide"
@@ -125,6 +129,7 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                 onGuide = { navController.navigate(Routes.GUIDE) },
                 onGlossary = { navController.navigate(Routes.GLOSSARY) },
                 onSettings = { navController.navigate(Routes.SETTINGS) },
+                onUser = { navController.navigate(Routes.USER) },
             )
         }
         composable(
@@ -192,6 +197,12 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
         }
         composable(Routes.GLOSSARY) {
             GlossaryScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.USER) {
+            UserScreen(
+                onBack = { navController.popBackStack() },
+                onSignIn = { navController.popBackStack() },
+            )
         }
         composable(Routes.DOWNLOADS) {
             DownloadsScreen(onBack = { navController.popBackStack() })

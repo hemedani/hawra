@@ -22,6 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,6 +65,7 @@ import ir.hawraa.quran.ui.quran.khatam
 import ir.hawraa.quran.ui.quran.quranLineHeight
 import ir.hawraa.quran.ui.screens.history.HistoryDetailSheet
 import ir.hawraa.quran.ui.screens.home.livebackground.LiveSeaBackground
+import ir.hawraa.quran.ui.screens.reader.QuickMoveSheet
 import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
@@ -102,6 +106,7 @@ fun HomeScreen(
     onGuide: () -> Unit,
     onGlossary: () -> Unit,
     onSettings: () -> Unit,
+    onUser: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -120,9 +125,11 @@ fun HomeScreen(
             }
         },
         onVerse = { verse -> onOpenVerse(verse.pageIndex, verse.surah, verse.ayah, null) },
+        onOpenVerse = { page, surah, ayah -> onOpenVerse(page, surah, ayah, null) },
         onGuide = onGuide,
         onGlossary = onGlossary,
         onSettings = onSettings,
+        onUser = onUser,
     )
 
     state.detail?.let { row ->
@@ -141,115 +148,138 @@ internal fun HomeContent(
     state: HomeUiState,
     onReading: (PresetSection, RecentReading) -> Unit = { _, _ -> },
     onVerse: (HomeVerse) -> Unit = {},
+    onOpenVerse: (page: Int, surah: Int, ayah: Int) -> Unit = { _, _, _ -> },
     onGuide: () -> Unit = {},
     onGlossary: () -> Unit = {},
     onSettings: () -> Unit = {},
+    onUser: () -> Unit = {},
 ) {
     val geometry = LocalHawraaGeometry.current
     val shellInsets = LocalShellInsets.current
+    val persian = LocalConfiguration.current.appLocale().language == "fa"
     // The cards' own backdrop: the scene, and nothing that contains the cards.
     val sceneBackdrop = rememberBackdrop()
+    var moveOpen by remember { mutableStateOf(false) }
 
-    ScreenFrame(
-        header = { headerModifier ->
-            GlassHeader(
-                modifier = headerModifier,
-                title = stringResource(R.string.home_title),
-                overline = stringResource(R.string.home_overline),
-                userTitle = true,
-                actions = {
-                    BubbleButton(
-                        icon = ICON_GLYPHS.getValue("settings"),
-                        contentDescription = stringResource(R.string.settings_title),
-                        onClick = onSettings,
-                    )
-                },
-            )
-        },
-    ) { topInset ->
-        Box(Modifier.fillMaxSize()) {
-            // The live sea is recorded as the card backdrop's only source. It stays inside the
-            // ScreenFrame body, so the shell's header and dock keep frosting the scrolling
-            // content exactly as they do on every other destination.
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .backdropSource(sceneBackdrop, zIndex = 0f),
-            ) {
-                LiveSeaBackground(
-                    modifier = Modifier.fillMaxSize(),
-                    enabled = state.liveBackgroundEnabled,
+    Box(Modifier.fillMaxSize()) {
+        ScreenFrame(
+            header = { headerModifier ->
+                GlassHeader(
+                    modifier = headerModifier,
+                    title = stringResource(R.string.home_title),
+                    overline = stringResource(R.string.home_overline),
+                    userTitle = true,
+                    actions = {
+                        BubbleButton(
+                            icon = ICON_GLYPHS.getValue("quickMove"),
+                            contentDescription = stringResource(R.string.reader_move_action),
+                            onClick = { moveOpen = true },
+                        )
+                        BubbleButton(
+                            icon = ICON_GLYPHS.getValue("help"),
+                            contentDescription = stringResource(R.string.home_guide),
+                            onClick = onGuide,
+                        )
+                        BubbleButton(
+                            icon = ICON_GLYPHS.getValue("person"),
+                            contentDescription = stringResource(R.string.home_user),
+                            onClick = onUser,
+                        )
+                        BubbleButton(
+                            icon = ICON_GLYPHS.getValue("settings"),
+                            contentDescription = stringResource(R.string.settings_title),
+                            onClick = onSettings,
+                        )
+                    },
                 )
-            }
-            // No opaque background: the shell paints the ambient canvas behind every screen, and
-            // an opaque page colour here would hide it — which is exactly what makes the glass
-            // stop reading as glass.
-            CompositionLocalProvider(LocalBackdrop provides sceneBackdrop) {
-                OceanCascade {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(
-                                top = topInset + geometry.spacing.sm,
-                                bottom = shellInsets.bottom + geometry.spacing.xl,
-                            ),
-                    ) {
+            },
+        ) { topInset ->
+            Box(Modifier.fillMaxSize()) {
+                // The live sea is recorded as the card backdrop's only source. It stays inside the
+                // ScreenFrame body, so the shell's header and dock keep frosting the scrolling
+                // content exactly as they do on every other destination.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .backdropSource(sceneBackdrop, zIndex = 0f),
+                ) {
+                    LiveSeaBackground(
+                        modifier = Modifier.fillMaxSize(),
+                        enabled = state.liveBackgroundEnabled,
+                    )
+                }
+                // No opaque background: the shell paints the ambient canvas behind every screen, and
+                // an opaque page colour here would hide it — which is exactly what makes the glass
+                // stop reading as glass.
+                CompositionLocalProvider(LocalBackdrop provides sceneBackdrop) {
+                    OceanCascade {
                         Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = geometry.spacing.xl),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(
+                                    top = topInset + geometry.spacing.sm,
+                                    bottom = shellInsets.bottom + geometry.spacing.xl,
+                                ),
                         ) {
-                            // The guide sits just under the header, on the header's own trailing
-                            // edge, so the two bubbles read as one column of page-level actions.
-                            Row(
-                                modifier = Modifier
+                            Column(
+                                Modifier
                                     .fillMaxWidth()
-                                    .oceanEntrance(0),
-                                horizontalArrangement = Arrangement.End,
+                                    .padding(horizontal = geometry.spacing.xl),
                             ) {
-                                BubbleButton(
-                                    icon = ICON_GLYPHS.getValue("help"),
-                                    contentDescription = stringResource(R.string.home_guide),
-                                    onClick = onGuide,
-                                    size = geometry.controls.md,
-                                )
-                            }
+                                HomeLogo(modifier = Modifier.oceanEntrance(1))
 
-                            HomeLogo(modifier = Modifier.oceanEntrance(1))
-
-                            // The presets are not a list of settings: they are the way back into
-                            // the book, so they open on a rule that says so.
-                            SectionRule(
-                                label = stringResource(R.string.home_continue),
-                                modifier = Modifier.oceanEntrance(2),
-                            )
-                            Spacer(Modifier.height(geometry.spacing.md))
-
-                            state.sections.forEachIndexed { index, section ->
-                                PresetCard(
-                                    section = section,
-                                    onReading = { reading -> onReading(section, reading) },
-                                    modifier = Modifier.oceanEntrance(index + 3),
+                                // The presets are not a list of settings: they are the way back into
+                                // the book, so they open on a rule that says so.
+                                SectionRule(
+                                    label = stringResource(R.string.home_continue),
+                                    modifier = Modifier.oceanEntrance(2),
                                 )
                                 Spacer(Modifier.height(geometry.spacing.md))
-                            }
-                            state.daily?.let { daily ->
-                                VerseOfDayCard(
-                                    verse = daily,
-                                    onClick = { onVerse(daily) },
-                                    modifier = Modifier.oceanEntrance(state.sections.size + 3),
+
+                                state.sections.forEachIndexed { index, section ->
+                                    PresetCard(
+                                        section = section,
+                                        onReading = { reading -> onReading(section, reading) },
+                                        modifier = Modifier.oceanEntrance(index + 3),
+                                    )
+                                    Spacer(Modifier.height(geometry.spacing.md))
+                                }
+                                state.daily?.let { daily ->
+                                    VerseOfDayCard(
+                                        verse = daily,
+                                        onClick = { onVerse(daily) },
+                                        modifier = Modifier.oceanEntrance(state.sections.size + 3),
+                                    )
+                                    Spacer(Modifier.height(geometry.spacing.md))
+                                }
+                                GlossaryRow(
+                                    onClick = onGlossary,
+                                    modifier = Modifier.oceanEntrance(state.sections.size + 4),
                                 )
-                                Spacer(Modifier.height(geometry.spacing.md))
                             }
-                            GlossaryRow(
-                                onClick = onGlossary,
-                                modifier = Modifier.oceanEntrance(state.sections.size + 4),
-                            )
                         }
                     }
                 }
             }
+        }
+
+        // Home's quick-move: the same atlas the reader opens, jumping straight into the reader
+        // at the chosen verse (the reader lands the target below its own floating header).
+        val atlas = state.atlas
+        if (moveOpen && atlas != null) {
+            val start = state.sections.firstOrNull()?.readings?.firstOrNull()?.verse
+            QuickMoveSheet(
+                atlas = atlas,
+                surah = start?.surah ?: 1,
+                ayah = start?.ayah ?: 1,
+                persian = persian,
+                onDismiss = { moveOpen = false },
+                onGo = { surah, ayah ->
+                    moveOpen = false
+                    onOpenVerse(atlas.pageIndexOf(surah, ayah), surah, ayah)
+                },
+            )
         }
     }
 }
@@ -449,6 +479,7 @@ private fun ReadingRow(
                 color = tokens.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = geometry.spacing.sm),
             )
             Spacer(Modifier.height(geometry.spacing.xs))
             Box(

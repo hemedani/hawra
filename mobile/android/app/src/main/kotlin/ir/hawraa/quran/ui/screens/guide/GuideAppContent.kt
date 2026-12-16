@@ -190,9 +190,9 @@ object GuideAppContent {
             GuideAppItem(
                 title = LocalizedText(ar = "شاشة الرئيسية وبحرها الحيّ", en = "Home & the live sea", fa = "صفحهٔ خانه و دریای زنده"),
                 body = LocalizedText(
-                    ar = "تتوسّط الشاشة علامة «حوراء» وتذهيبها الذهبي فوق بحرٍ حيّ تسبح فيه الأسماك وتتحرّك طبقاته برفق مع ميلان الهاتف. في الأعلى زرّ الإعدادات وزرّ الدليل «؟»، وتحت الشعار خطّ «متابعة» الذي يضمّ بطاقات أنماطك.",
-                    en = "Home opens with the «حوراء» wordmark and gold headpiece floating over a calm live sea whose fish and depth parallax react gently as you tilt your phone. Above sit Settings and the «?» guide bubble; below sits the «Continue» rule holding your preset cards.",
-                    fa = "درِ ورودی برنامه است: نشان «حوراء» با سرلوحهٔ طلاکوب بر فرازِ دریایی زنده می‌درخشد که ماهی‌هایش با حرکت گوشی عمق و بُعد می‌گیرند. بالا دکمهٔ تنظیمات و حباب راهنما «؟» هست و پایین‌تر، خطِ «ادامه» کارت‌های الگوی شما را پیش رویتان می‌گذارد.",
+                    ar = "تتوسّط الشاشة علامة «حوراء» وتذهيبها الذهبي فوق بحرٍ حيّ تسبح فيه الأسماك وتتحرّك طبقاته برفق مع ميلان الهاتف. في الأعلى أربعة أزرار: الانتقال السريع، والدليل «؟»، والحساب، والإعدادات؛ وتحت الشعار خطّ «متابعة» الذي يضمّ بطاقات أنماطك.",
+                    en = "Home opens with the «حوراء» wordmark and gold headpiece floating over a calm live sea whose fish and depth parallax react gently as you tilt your phone. Its header carries four bubbles — quick move, the «?» guide, your account, and settings; below sits the «Continue» rule holding your preset cards.",
+                    fa = "درِ ورودی برنامه است: نشان «حوراء» با سرلوحهٔ طلاکوب بر فرازِ دریایی زنده می‌درخشد که ماهی‌هایش با حرکت گوشی عمق و بُعد می‌گیرند. بالای صفحه چهار دکمه هست: رفتن سریع، راهنمای «؟»، حساب کاربری و تنظیمات؛ و پایین‌تر، خطِ «ادامه» کارت‌های الگوی شما را پیش رویتان می‌گذارد.",
                 ),
                 bullets = listOf(
                     LocalizedText(

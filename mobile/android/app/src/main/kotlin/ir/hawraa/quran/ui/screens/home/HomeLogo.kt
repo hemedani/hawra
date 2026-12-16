@@ -16,18 +16,18 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.hawraa.quran.R
-import ir.hawraa.quran.ui.quran.LocalQuranFace
 import ir.hawraa.quran.ui.quran.boteh
 import ir.hawraa.quran.ui.quran.diamond
-import ir.hawraa.quran.ui.quran.inkLayers
 import ir.hawraa.quran.ui.quran.khatam
 import ir.hawraa.quran.ui.screens.home.livebackground.TiltParallax
 import ir.hawraa.quran.ui.screens.home.livebackground.rememberIsResumed
 import ir.hawraa.quran.ui.screens.home.livebackground.rememberTiltParallax
+import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
 import ir.hawraa.quran.ui.theme.LocalQuranColors
@@ -70,14 +70,17 @@ internal fun HomeLogo(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         LogoHeadpiece(modifier = Modifier.parallax(tilt, home.ornamentParallaxDp, home.logoPitchScale))
-        Spacer(Modifier.height(geometry.spacing.xs))
+        Spacer(Modifier.height(home.headpieceGap))
         Text(
             // The wordmark is the app's own name and stays in Persian script in every locale —
             // a logo is not a caption, and the same mark must read the same on an English phone.
-            // Only the tagline beneath it follows the reader's language.
+            // Only the tagline beneath it follows the reader's language. Estedad Bold gives the
+            // mark a clean, even weight that reads as a logotype rather than a verse.
             text = stringResource(R.string.home_wordmark),
-            fontFamily = LocalQuranFace.current.inkLayers.letters,
+            fontFamily = Estedad,
+            fontWeight = FontWeight.Bold,
             fontSize = home.wordmarkSizeSp.sp,
+            letterSpacing = 0.sp,
             color = tokens.accent,
             textAlign = TextAlign.Center,
             modifier = Modifier.parallax(tilt, home.wordmarkParallaxDp, home.logoPitchScale),

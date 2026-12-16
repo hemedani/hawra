@@ -13,6 +13,7 @@ import ir.hawraa.quran.domain.quran.QuranContent
 import ir.hawraa.quran.domain.quran.VerseOfDay
 import ir.hawraa.quran.ui.screens.history.HistoryRow
 import ir.hawraa.quran.ui.screens.history.toHistoryRow
+import ir.hawraa.quran.ui.screens.reader.MushafAtlas
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,6 +67,8 @@ data class HomeUiState(
     val daily: HomeVerse? = null,
     /** The live deep-sea scene (plan 23); the setting defaults on. */
     val liveBackgroundEnabled: Boolean = true,
+    /** The book indexed for Home's quick-move sheet; null until content loads. */
+    val atlas: MushafAtlas? = null,
     /** The sitting whose detail sheet is open, if any. */
     val detail: HistoryRow? = null,
 )
@@ -95,8 +98,14 @@ class HomeViewModel @Inject constructor(
     private val resumer: SessionResumer,
 ) : ViewModel() {
 
+    /** The bundled content plus its quick-move index, built once per content load. */
+    private data class LoadedContent(val quran: QuranContent, val atlas: MushafAtlas?)
+
     // The content repository caches its parse, so re-emitting on each collection is cheap.
-    private val content = flow { emit(contentRepository.content()) }
+    private val content = flow {
+        val quran = contentRepository.content()
+        emit(LoadedContent(quran, MushafAtlas.build(quran.pages, quran.surahs)))
+    }
 
     /** The open sheet is UI state, not database state. */
     private val detail = MutableStateFlow<HistoryRow?>(null)
@@ -107,7 +116,8 @@ class HomeViewModel @Inject constructor(
         content,
         settings.liveBackgroundEnabled,
         detail,
-    ) { presets, history, quran, liveBackground, openDetail ->
+    ) { presets, history, loaded, liveBackground, openDetail ->
+        val quran = loaded.quran
         val byPreset = history
             .filter { it.presetClientId != null }
             .groupBy { it.presetClientId!! }
@@ -142,6 +152,7 @@ class HomeViewModel @Inject constructor(
             sections = sections,
             daily = VerseOfDay.pick(quran, LocalDate.now())?.let { quran.homeVerse(it.surah, it.ayah) },
             liveBackgroundEnabled = liveBackground,
+            atlas = loaded.atlas,
             detail = openDetail,
         )
     }.stateIn(
