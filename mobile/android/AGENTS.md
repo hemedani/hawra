@@ -193,7 +193,7 @@ Non-negotiables it encodes:
 - **The first-launch tour comes before the gate, once** (`SettingsRepository.onboardingSeen`,
   tri-state in `HawraaShell`: `null` = canvas only, `false` = `OnboardingScreen`, `true` = the app).
   It has no dock and no `GlassHeader`, and its language pills switch the tour's **own** language
-  through a nested `LocalizedApp` while reporting the pick as the app language. Its six plates are
+  through a nested `LocalizedApp` while reporting the pick as the app language. Its seven plates are
   drawn in Compose from the real components and tokens — never shipped as bitmaps — so they
   re-theme and re-localise (`docs/DESIGN.md` §10.13).
 - **Icons**: use the semantic `ICON_GLYPHS` catalog (`ui/components/Icon.kt`), drawn from Material

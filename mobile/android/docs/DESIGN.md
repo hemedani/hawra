@@ -1872,13 +1872,13 @@ signed in, and what does this device know about me", and the one place a session
 
 ### 10.13 First-launch tour — the tutorial (`ui/screens/onboarding/`)
 
-A one-time, six-page introduction shown **once per install, before the gate**: `HawraaShell` reads
+A one-time, seven-page introduction shown **once per install, before the gate**: `HawraaShell` reads
 `SettingsRepository.onboardingSeen` (a tri-state flow: `null` = DataStore has not answered yet →
 canvas only, `false` → the tour, `true` → the ordinary app), and both **Skip** and the last page's
 primary button write the flag through `ShellViewModel.completeOnboarding()`. There is no dock and no
 `GlassHeader`: the tour sits directly on the ambient canvas.
 
-**The six pages**, in order, each a `OnboardingPage` (`key`, `title`, `body`, three `bullets`, a
+**The seven pages**, in order, each a `OnboardingPage` (`key`, `title`, `body`, three `bullets`, a
 `plate`) in `OnboardingPages.all`:
 
 1. **`script`** — the faces, diacritics and waqf inks, with full control in Settings → Reading.
@@ -1890,7 +1890,10 @@ primary button write the flag through `ShellViewModel.completeOnboarding()`. The
    live coordinates and the destination-naming go pill.
 5. **`history`** — a sitting is recorded every time a pattern is read; automatic vs. manual presets;
    the time/pages/streak summary.
-6. **`settings`** — appearance/language/live background, reading inks, recitation, presets,
+6. **`player`** — the mini-player in the dock and the full player it opens into: the featured verse
+   card on the reading surface, the wavy scrubber, transport, ambient bed, zen mode, sound
+   enhancement (loudness boost, bass, treble) and playback speed.
+7. **`settings`** — appearance/language/live background, reading inks, recitation, presets,
    downloads and the guide.
 
 **Anatomy of a page** (inside a `HorizontalPager`, one page per viewport, keyed by `key` so a
@@ -1923,6 +1926,19 @@ language switch never re-identifies a page):
   - `HistoryPlate`: the three-stat summary strip over Today (an automatic pattern, chip
     `onboarding_plate_history_chip_auto`, `presetAuto` tile) and Yesterday (a manual sitting, chip
     `…_chip_manual`, `recite` tile), using the real History iconography.
+  - `PlayerPlate`: three stacked pieces on the plate's glass —
+    - `PlayerShot`: the full player in miniature over `GlassColors.canvas` (the real player's
+      background), with the featured verse card on `LocalQuranColors.page` (zen and close bubbles,
+      surah name, `AyahOrnament`, `QuranText` verse, hairline, translation), then the real
+      `WavyProgress` scrubber, transport bubbles, the ambient bed's name and level, and an equal
+      three-chip row (playback speed via `PlaybackSpeed.label`, Enhance, Download) so no label can
+      squeeze its neighbour;
+    - `PlayerFeatureStrip`: three icon-labelled names — `player_zen_enter`, `player_tone_title`,
+      `player_enhancer_title` — so Zen mode, ambient sound and sound enhancement are spelled out;
+    - `MiniPlayerCapsule`: the dock's mini-player row (`PaletteTile`, surah and `Ayah n · reciter`,
+      filled pause bubble and the play-until / preset / close bubbles) with the caption
+      `onboarding_plate_player_mini`.
+    The plate re-themes (light canvas / dark canvas / dark page) and mirrors in RTL.
   - `SettingsPlate`: four real `SettingRow`-style rows (appearance/language with its value, live
     background, manage presets, app guide) with RTL-aware `ChevronIcon`s.
 

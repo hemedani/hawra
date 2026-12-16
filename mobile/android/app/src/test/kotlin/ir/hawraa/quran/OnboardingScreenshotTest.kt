@@ -35,7 +35,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The first-launch tour: every page in the default Persian, the script page in all three
- * languages, and the contracts the tour has to keep.
+ * languages, the player page in all three languages and dark mode, and the contracts the tour has
+ * to keep.
  *
  * The tour is drawn over the ambient canvas with no dock — exactly the frame `HawraaShell` gives
  * it — so a capture is the screen the reader actually sees on first launch. The language pills
@@ -89,7 +90,7 @@ class OnboardingScreenshotTest {
         capture(name)
     }
 
-    // ---- the six pages, in the default Persian ---------------------------------------------
+    // ---- the seven pages, in the default Persian -------------------------------------------
 
     @Test
     fun page_one_the_script() = stage(AppLanguage.PERSIAN, ThemeMode.LIGHT, "onboarding-1-script-fa.png")
@@ -111,8 +112,26 @@ class OnboardingScreenshotTest {
         stage(AppLanguage.PERSIAN, ThemeMode.LIGHT, "onboarding-5-history-fa.png", initialPage = 4)
 
     @Test
-    fun page_six_settings() =
-        stage(AppLanguage.PERSIAN, ThemeMode.LIGHT, "onboarding-6-settings-fa.png", initialPage = 5)
+    fun page_six_the_player() =
+        stage(AppLanguage.PERSIAN, ThemeMode.LIGHT, "onboarding-6-player-fa.png", initialPage = 5)
+
+    @Test
+    fun page_seven_settings() =
+        stage(AppLanguage.PERSIAN, ThemeMode.LIGHT, "onboarding-7-settings-fa.png", initialPage = 6)
+
+    // ---- the player page in the other languages and themes ---------------------------------
+
+    @Test
+    fun the_player_page_in_english() =
+        stage(AppLanguage.ENGLISH, ThemeMode.LIGHT, "onboarding-6-player-en.png", initialPage = 5)
+
+    @Test
+    fun the_player_page_in_arabic() =
+        stage(AppLanguage.ARABIC, ThemeMode.LIGHT, "onboarding-6-player-ar.png", initialPage = 5)
+
+    @Test
+    fun the_player_page_in_dark_theme() =
+        stage(AppLanguage.PERSIAN, ThemeMode.DARK, "onboarding-6-player-dark-fa.png", initialPage = 5)
 
     // ---- the language pills ----------------------------------------------------------------
 
@@ -157,7 +176,7 @@ class OnboardingScreenshotTest {
     // ---- walking, skipping, finishing ------------------------------------------------------
 
     @Test
-    fun next_walks_the_six_pages_and_the_last_button_finishes() {
+    fun next_walks_the_seven_pages_and_the_last_button_finishes() {
         var done = 0
         stage(
             language = AppLanguage.PERSIAN,
@@ -182,6 +201,10 @@ class OnboardingScreenshotTest {
         composeRule.onNodeWithTag("onboarding-next").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("تاریخچهٔ تلاوت شما").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("onboarding-next").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("پخش‌کننده؛ کوچک و تمام‌صفحه").assertIsDisplayed()
 
         composeRule.onNodeWithTag("onboarding-next").performClick()
         composeRule.waitForIdle()
