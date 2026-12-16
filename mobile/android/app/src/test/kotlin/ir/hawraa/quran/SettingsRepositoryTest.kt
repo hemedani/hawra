@@ -129,6 +129,18 @@ class SettingsRepositoryTest {
         assertEquals(60, audio.toneLevel)
     }
 
+    /**
+     * The first-launch tour is shown exactly once: absent means "not seen yet" (so a fresh install
+     * opens on the tutorial), and dismissing it writes a flag that never flips back.
+     */
+    @Test
+    fun onboarding_seen_defaults_to_false_and_round_trips() = runBlocking {
+        val repository = repository()
+        assertTrue("a fresh install has not seen the tour", !repository.onboardingSeen.first())
+        repository.setOnboardingSeen()
+        assertTrue(repository.onboardingSeen.first())
+    }
+
     /** One migration per generation: a later choice survives a second call. */
     @Test
     fun the_migration_runs_once() = runBlocking {

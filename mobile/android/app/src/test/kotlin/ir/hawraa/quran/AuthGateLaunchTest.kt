@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import java.util.Collections
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -15,8 +16,15 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The real app — Hilt graph, Room, DataStore, navigation, `LocalizedApp` — launches into the gate in
- * the language it was configured for, and nothing thrown off the main thread kills the process.
+ * The real app — Hilt graph, Room, DataStore, navigation, `LocalizedApp` — opens on a fresh
+ * install into the first-launch tour, in the app's default language (Persian) whatever the phone
+ * speaks; dismissing the tour lands on the gate, and nothing thrown off the main thread kills the
+ * process.
+ *
+ * The tour sits **before** the gate (DESIGN.md §10.13), so a fresh install never shows the sign-in
+ * form first: the first assertion is the tutorial's own title and plate, and the gate is asserted
+ * only after the skip button has written `onboarding_seen`. That ordering is the contract — a
+ * returning reader never sees the tour again, and a new one always does.
  *
  * This replaces the old "switch to Persian from Settings" test, which the gate made unreachable:
  * Settings now lives behind a session, and a session cannot be faked without either a server or a
@@ -27,10 +35,9 @@ import org.robolectric.annotation.GraphicsMode
  * `LocalizedAppTest`, which drives the same recomposition without needing a signed-in app.
  *
  * The device locale is pinned per test rather than persisted, so the launch is deterministic and
- * needs no server: with no session, the gate is the only thing that can appear. Because the install
- * default language is now Persian, an English device still launches the gate in Persian — the first
- * test pins that (the app's language, not the phone's, decides), the second confirms the same on a
- * Persian device.
+ * needs no server. Because the install default language is now Persian, an English device still
+ * launches the tour and the gate in Persian — the first test pins that (the app's language, not the
+ * phone's, decides), the second confirms the same on a Persian device.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -41,11 +48,23 @@ class AuthGateLaunchTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun the_gate_opens_in_the_default_persian_on_an_english_device_and_does_not_crash() {
+    fun a_fresh_install_opens_on_the_persian_tour_then_the_gate_and_does_not_crash() {
         val errors = collectUncaught()
         try {
-            composeRule.waitForIdle()
-            // The install default is Persian, so the phone's English locale does not decide.
+            // The first launch belongs to the tour, in the install default (Persian), not the
+            // phone's English locale.
+            awaitText("قلم، اعراب و نشانه‌ها")
+            composeRule.onNodeWithText("قلم، اعراب و نشانه‌ها").assertIsDisplayed()
+            composeRule.onNodeWithTag("onboarding-plate-0").assertIsDisplayed()
+            assertTrue(
+                "the gate must wait behind the tour",
+                composeRule.onAllNodesWithText("خوش آمدید").fetchSemanticsNodes().isEmpty(),
+            )
+            // Skipping writes the flag; the shell then shows the gate in the same language. The
+            // write lands on DataStore's IO dispatcher, so wait for the emission rather than just
+            // for Compose idleness.
+            composeRule.onNodeWithTag("onboarding-skip").performClick()
+            awaitText("خوش آمدید")
             composeRule.onNodeWithText("خوش آمدید").assertIsDisplayed()
             composeRule.onNodeWithTag("auth-email").assertIsDisplayed()
             // No dock: there is nowhere to go until the gate is answered.
@@ -61,16 +80,27 @@ class AuthGateLaunchTest {
 
     @Test
     @Config(qualifiers = "fa-rIR-w411dp-h891dp-xxhdpi")
-    fun the_gate_opens_in_persian_and_the_app_does_not_crash() {
+    fun the_tour_and_gate_open_in_persian_and_the_app_does_not_crash() {
         val errors = collectUncaught()
         try {
-            composeRule.waitForIdle()
+            awaitText("قلم، اعراب و نشانه‌ها")
+            composeRule.onNodeWithText("قلم، اعراب و نشانه‌ها").assertIsDisplayed()
+            composeRule.onNodeWithTag("onboarding-skip").performClick()
+            awaitText("خوش آمدید")
             composeRule.onNodeWithText("خوش آمدید").assertIsDisplayed()
             composeRule.onNodeWithText("ثبت‌نام").assertIsDisplayed()
         } finally {
             restoreHandler()
         }
         assertTrue("the app threw: ${errors.firstOrNull()}", errors.isEmpty())
+    }
+
+    /** Waits for text that arrives through a DataStore write rather than a click. */
+    private fun awaitText(text: String) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
     }
 
     private var previousHandler: Thread.UncaughtExceptionHandler? = null
