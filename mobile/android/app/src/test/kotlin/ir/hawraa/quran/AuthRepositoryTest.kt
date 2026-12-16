@@ -231,4 +231,21 @@ class AuthRepositoryTest {
         assertEquals("new-token", identity.token())
         assertFalse(repository.token().isNullOrBlank())
     }
+
+    // ---- signing out is an explicit, local decision -------------------------------------------
+
+    @Test
+    fun signing_out_forgets_the_session_and_closes_the_gate() = runBlocking {
+        api.loginAnswer = Result.success(authSession("token-1", "user-1", "syd@example.com", "Syd"))
+        repository.signIn("syd@example.com", "password123")
+        assertTrue(repository.state.value is AuthState.SignedIn)
+        assertFalse(repository.token().isNullOrBlank())
+
+        repository.signOut()
+
+        assertEquals(AuthState.SignedOut, repository.state.value)
+        assertNull("signing out must forget the stored token", identity.token())
+        assertNull("a signed-out device must not hand out a token", repository.token())
+        assertEquals("signing out is local — no server call", 0, api.meCalls)
+    }
 }

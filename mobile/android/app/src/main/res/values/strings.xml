@@ -519,4 +519,25 @@
     <string name="support_title">حمایت از حوراء</string>
     <string name="support_action">حمایت کنید</string>
     <string name="support_toast_close">بستن پیام حمایت</string>
+
+    <!-- User page -->
+    <string name="user_title">حساب کاربری</string>
+    <string name="user_overline">اطلاعات و آمار شما</string>
+    <string name="user_display_name">نام نمایشی</string>
+    <string name="user_email">ایمیل</string>
+    <string name="user_id">شناسهٔ کاربر</string>
+    <string name="user_no_name">ثبت نشده</string>
+    <string name="user_section_stats">آمار خواندن</string>
+    <string name="user_stat_sessions">نشست‌ها</string>
+    <string name="user_stat_time">زمان</string>
+    <string name="user_stat_pages">صفحه‌ها</string>
+    <string name="user_stat_streak">روز پیاپی</string>
+    <string name="user_section_library">کتابخانه</string>
+    <string name="user_presets_count">الگوهای تلاوت</string>
+    <string name="user_section_session">نشست</string>
+    <string name="user_sign_out">خروج از حساب</string>
+    <string name="user_sign_out_hint">از حساب کاربری خارج می‌شوید.</string>
+    <string name="user_sign_in">ورود به حساب</string>
+    <string name="user_sign_in_hint">برای دیدن حساب خود وارد شوید.</string>
+    <string name="user_restoring">در حال بازیابی حساب…</string>
 </resources>

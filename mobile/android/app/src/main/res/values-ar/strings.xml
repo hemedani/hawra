@@ -541,4 +541,25 @@
     <string name="support_title">ادعم حوراء</string>
     <string name="support_action">ادعمونا</string>
     <string name="support_toast_close">إخفاء رسالة الدعم</string>
+
+    <!-- User page -->
+    <string name="user_title">الحساب</string>
+    <string name="user_overline">معلوماتك وإحصاءاتك</string>
+    <string name="user_display_name">الاسم المعروض</string>
+    <string name="user_email">البريد الإلكتروني</string>
+    <string name="user_id">معرّف المستخدم</string>
+    <string name="user_no_name">غير محدد</string>
+    <string name="user_section_stats">إحصاءات القراءة</string>
+    <string name="user_stat_sessions">الجلسات</string>
+    <string name="user_stat_time">الوقت</string>
+    <string name="user_stat_pages">الصفحات</string>
+    <string name="user_stat_streak">التتابع</string>
+    <string name="user_section_library">المكتبة</string>
+    <string name="user_presets_count">أنماط التلاوة</string>
+    <string name="user_section_session">الجلسة</string>
+    <string name="user_sign_out">تسجيل الخروج</string>
+    <string name="user_sign_out_hint">سيتم تسجيل خروجك على هذا الجهاز.</string>
+    <string name="user_sign_in">تسجيل الدخول</string>
+    <string name="user_sign_in_hint">سجّل الدخول لرؤية حسابك.</string>
+    <string name="user_restoring">جارٍ استعادة الحساب…</string>
 </resources>

@@ -513,4 +513,25 @@
     <string name="support_title">Support Hawraa</string>
     <string name="support_action">Support us</string>
     <string name="support_toast_close">Dismiss support message</string>
+
+    <!-- User page -->
+    <string name="user_title">Account</string>
+    <string name="user_overline">Your profile &amp; stats</string>
+    <string name="user_display_name">Display name</string>
+    <string name="user_email">Email</string>
+    <string name="user_id">User ID</string>
+    <string name="user_no_name">Not set</string>
+    <string name="user_section_stats">Reading stats</string>
+    <string name="user_stat_sessions">Sessions</string>
+    <string name="user_stat_time">Time</string>
+    <string name="user_stat_pages">Pages</string>
+    <string name="user_stat_streak">Streak</string>
+    <string name="user_section_library">Library</string>
+    <string name="user_presets_count">Recitation patterns</string>
+    <string name="user_section_session">Session</string>
+    <string name="user_sign_out">Sign out</string>
+    <string name="user_sign_out_hint">You will be signed out on this device.</string>
+    <string name="user_sign_in">Sign in</string>
+    <string name="user_sign_in_hint">Sign in to see your account.</string>
+    <string name="user_restoring">Restoring account…</string>
 </resources>

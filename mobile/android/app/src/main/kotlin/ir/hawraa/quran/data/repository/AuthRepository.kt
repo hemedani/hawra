@@ -122,6 +122,12 @@ class AuthRepository @Inject constructor(
     )
 
     /**
+     * Ends the session on this device: clears the stored credential and cached account, and flips
+     * the state to [AuthState.SignedOut] so the shell returns to the gate.
+     */
+    suspend fun signOut() = mutex.withLock { publishSignedOutLocked() }
+
+    /**
      * The credential to send, or null when this device must not send one.
      *
      * Gated on the state rather than on the stored value so that "signed out" and "no usable

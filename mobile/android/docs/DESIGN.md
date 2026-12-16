@@ -1562,13 +1562,21 @@ centred `GlassSurface(strong, Panel)` card at `radius.card`.
 ### 10.9 Quick move — the atlas (`ui/screens/reader/QuickMoveSheet.kt`)
 
 The reader's answer to "take me to al-Kahf 10" without a menu of four dropdowns (rounds 5–6,
-D54/D55). A `GlassSheet` in the shell palette. A `GlassSegments` **tab** splits two modes —
-**`MAP`** (the atlas: **a command line over a map of the book**, below) and **`PAGES`**
-(`PageJumpPanel`, a dedicated, focused **page navigator**). Round 8 replaced that panel's one-page
-stepper with what a reader holding a number actually wants: a numeric field on top and, beneath it,
-**every page as its own button** in a capped, scrolling grid that opens on the page in front of the
-reader (the current page filled with the accent). Tapping a page jumps straight to its first verse
-via `MushafAtlas.indexOfPage` (the same index the map uses; can't disagree).
+D54/D55; round 24 added `SURAHS` and brought the sheet to Home's header). A `GlassSheet` in the
+shell palette. A `GlassSegments` **tab** splits three modes — **`MAP`** (the atlas: **a command
+line over a map of the book**, below), **`SURAHS`** (`SurahJumpPanel`, a focused **surah
+navigator**), and **`PAGES`** (`PageJumpPanel`, a dedicated, focused **page navigator**). Round 8
+replaced the pages panel's one-page stepper with what a reader holding a number actually wants: a
+numeric field on top and, beneath it, **every page as its own button** in a capped, scrolling grid
+that opens on the page in front of the reader (the current page filled with the accent). Tapping a
+page jumps straight to its first verse via `MushafAtlas.indexOfPage` (the same index the map uses;
+can't disagree). `SURAHS` is its peer: the same capped grid, one button per surah (number + name,
+`AtlasGeometry.surahCellMin = 132`), opened at the surah the reader is already in, the current one
+filled with the accent. Tapping a surah jumps to its **opening** — `ReaderItems.indexOfLanding`
+puts ayah 1 on the surah's banner, not on a verse buried behind it. Both grids are shortcuts for a
+reader who already knows the name or number; the map remains the way to *find* an unknown place.
+The Home header opens the same sheet (with Home's current verse as its starting position), so
+there is one atlas in the app, not a second picker.
 
 ```
 ┌───────────────────────────────────────────┐
@@ -1816,6 +1824,33 @@ for Home's cards, whose backdrop holds **only** the sea; a pushed page's body *i
 (`ScreenFrame` records it at `zIndex = 1f`), so a frosted pane in here would sample the very layer
 it is being recorded into — the D53 cycle, which on API 31+ is a native stack overflow, not a bad
 look. Body cards use the shell's ordinary glass, exactly like History and Settings.
+
+### 10.12 User page — the account (`ui/screens/user/`)
+
+A pushed page from the **person bubble in Home's header** (§10.2), with a back bubble and an
+ordinary `GlassHeader` (`user_title` / `user_overline`). It is the one place that answers "who is
+signed in, and what does this device know about me", and the one place a session can end.
+
+- **It follows the auth state, not a screen state.** `AuthState.Restoring` shows a quiet line
+  (`user_restoring`); `SignedOut` shows a single `SignInCard` with one `PrimaryButton`
+  (`user_sign_in`) that returns to the gate — the page never renders a profile it does not have;
+  `SignedIn` shows the account cards below. The state comes from the same `AuthRepository` the gate
+  and the shell read, so the page cannot disagree with the app.
+- **Profile** (`user_profile`): avatar tile (`person` on `accentSoft`), greeting name
+  (`Account.greetingName`, Estedad) over the email (LTR), then labelled rows for display name
+  (`user_no_name` when absent), email and user id — the latter two forced `TextDirection.Ltr` so a
+  Persian locale cannot reverse them.
+- **Reading numbers** (`user_stats`): four `StatTile`s in a 2×2 grid — sessions, time
+  (`durationLabel`, the same formatting History uses), pages touched and streak days. The numbers
+  come from finished pattern sittings and the preset list (`UserViewModel`), so they are the
+  History numbers, not a second accounting. Values are in the locale's digits, `tnum`, accent ink.
+- **Library** (`user_library`): the preset count, on the same `playlist` tile vocabulary.
+- **Session** (`user_sign_out`): a full-width row with a `danger` `logout` tile, the sign-out label
+  and a hint; tapping it calls `AuthRepository.signOut()` and shows a spinner in the tile while it
+  runs (the page is not re-tappable). Because signing out publishes `SignedOut`, the shell itself
+  returns to the gate — no confirmation dialog, no manual navigation.
+- **Cards are `GlassSurface`**, for the same backdrop reason as the glossary above; they enter
+  through `OceanCascade` in reading order. No language switcher: the page reads the app locale.
 
 ---
 
