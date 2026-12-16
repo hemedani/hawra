@@ -1558,6 +1558,9 @@ centred `GlassSurface(strong, Panel)` card at `radius.card`.
   working, flat `glassFill` + `textTertiary` when not. The shadow is only under the live button.
 - The error is a tinted `danger` strip, not bare red text. The footnote says why the gate exists.
 - No language switcher here.
+- **Signing out is a decision made on the user page (§10.12), never here.** The gate is what the
+  shell falls back to when the session ends (`AuthRepository.signOut()` clears the stored token and
+  cached account and publishes `SignedOut`); it is not a settings menu.
 
 ### 10.9 Quick move — the atlas (`ui/screens/reader/QuickMoveSheet.kt`)
 
@@ -1671,11 +1674,16 @@ and for a bare number that could mean several things:
 - **Geometry is a contract** (`AtlasGeometry`): `height` 62, `surahBand` 18, `juzBand` 13,
   `hizbBand` 10, `bandGap` 4, `ruler` 7, `needle` 2, `knot` 9, `halo` 14, `ayahHeight` 26,
   `ayahTick` 5 / `ayahTickActive` 14, `readoutGap` 18, `goHeight` 50, `searchHeight` 46,
-  `optionHeight` 32, `pagesGridMax` 300, `pageCellMin` 52. The bands are sized so a thumb can hit
-  any of them and so a 10 dp hizb band still reads as a band and not a hairline. The pages grid caps
-  its own scroll so the field above it never leaves the sheet.
-  scrolls the reader's `LazyColumn` to `ReaderItems.indexOfVerse(...)`, so the sheet and the reader
-  agree on one index rather than each computing a page.
+  `optionHeight` 32, `pagesGridMax` 300, `pageCellMin` 52, `surahCellMin` 132. The bands are sized
+  so a thumb can hit any of them and so a 10 dp hizb band still reads as a band and not a hairline.
+  Both grids cap their own scroll (`pagesGridMax`) so the field above never leaves the sheet, and
+  both open on the reader's current position rather than at the first entry.
+- **The landing sits below the header.** Committing a jump scrolls the reader's `LazyColumn` to
+  `ReaderItems.indexOfLanding(surah, ayah)` with a negative offset of `topInset + spacing.sm`
+  (the floating header's measured inset plus one step of air). `scrollToItem` alone places the
+  target at the viewport's top edge — under the header — which is why a surah name or page opening
+  used to arrive hidden behind it. The same offset is applied by the reader's own restore effect
+  (`state.focusVerse` / `startPageIndex`), so a jump and a resume land the same way.
 
 ### 10.10 Guide — the app manual and the symbols reference
 

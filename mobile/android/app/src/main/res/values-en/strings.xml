@@ -430,7 +430,9 @@
     <string name="downloads_audio_action">Download audio</string>
     <string name="downloads_audio_none">No audio yet</string>
     <string name="reader_move_tab_map">Map</string>
+    <string name="reader_move_tab_surahs">Surahs</string>
     <string name="reader_move_tab_pages">Pages</string>
+    <string name="reader_move_surah_of">Surah %1$s of %2$s</string>
     <string name="reader_move_page_of">Page %1$s of %2$s</string>
     <string name="reader_move_page_prev">Previous page</string>
     <string name="reader_move_page_next">Next page</string>

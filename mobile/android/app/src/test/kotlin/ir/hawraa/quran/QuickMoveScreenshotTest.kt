@@ -257,4 +257,42 @@ class QuickMoveScreenshotTest {
         composeRule.waitForIdle()
         capture(name)
     }
+
+    /** Round 24: the dedicated **Surahs** tab — the page tab's peer, opened at al-Kahf. */
+    @Test
+    fun quick_move_surah_tab() {
+        surahTab(AppLanguage.PERSIAN, "quick-move-surah-tab.png")
+    }
+
+    @Test
+    fun quick_move_surah_tab_en() {
+        surahTab(AppLanguage.ENGLISH, "quick-move-surah-tab-en.png")
+    }
+
+    @Test
+    fun quick_move_surah_tab_ar() {
+        surahTab(AppLanguage.ARABIC, "quick-move-surah-tab-ar.png")
+    }
+
+    private fun surahTab(language: AppLanguage, name: String) {
+        composeRule.setContent {
+            LocalizedApp(language) {
+                HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                    val glass = LocalHawraaTokens.current
+                    Box(
+                        Modifier.fillMaxSize().background(glass.canvasBase).padding(24.dp),
+                    ) {
+                        ir.hawraa.quran.ui.screens.reader.SurahJumpPanel(
+                            atlas = atlas(),
+                            persian = language != AppLanguage.ENGLISH,
+                            currentSurah = 18,
+                            onGoToSurah = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        capture(name)
+    }
 }

@@ -458,7 +458,9 @@
     <string name="downloads_audio_action">تنزيل الصوت</string>
     <string name="downloads_audio_none">لا صوت متاح</string>
     <string name="reader_move_tab_map">الخريطة</string>
+    <string name="reader_move_tab_surahs">السور</string>
     <string name="reader_move_tab_pages">الصفحات</string>
+    <string name="reader_move_surah_of">السورة %1$s من %2$s</string>
     <string name="reader_move_page_of">الصفحة %1$s من %2$s</string>
     <string name="reader_move_page_prev">الصفحة السابقة</string>
     <string name="reader_move_page_next">الصفحة التالية</string>

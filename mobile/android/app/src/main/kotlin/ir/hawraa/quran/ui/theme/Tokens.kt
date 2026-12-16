@@ -687,6 +687,8 @@ data class AtlasGeometry(
     val pagesGridMax: Dp = 300.dp,
     /** Smallest width one page button may take; the grid picks as many columns as fit. */
     val pageCellMin: Dp = 52.dp,
+    /** Smallest width one surah button may take in the surahs tab. */
+    val surahCellMin: Dp = 132.dp,
 )
 
 @Immutable

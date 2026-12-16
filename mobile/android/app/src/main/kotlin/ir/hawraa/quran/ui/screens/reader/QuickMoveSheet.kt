@@ -154,6 +154,12 @@ fun QuickMoveSheet(
                 persian = persian,
                 onGo = { onGo(state.surah, state.ayah) },
             )
+            MoveTab.SURAHS -> SurahJumpPanel(
+                atlas = atlas,
+                persian = persian,
+                currentSurah = state.surah,
+                onGoToSurah = { surah -> onGo(surah, 1) },
+            )
             MoveTab.PAGES -> PageJumpPanel(
                 atlas = atlas,
                 persian = persian,
@@ -1005,13 +1011,132 @@ private fun Modifier.scrub(rtl: Boolean, onFraction: (Float) -> Unit): Modifier 
         }
     }
 
-/** The two quick-move modes, as a dedicated tab choice (round 7). */
+/** The quick-move modes, as a dedicated tab choice (round 7, surahs added with the home sheet). */
 enum class MoveTab(val labelRes: Int) {
     /** The atlas map + command line. */
     MAP(R.string.reader_move_tab_map),
 
+    /** A focused surah-navigator: pick a surah name and jump straight to its opening. */
+    SURAHS(R.string.reader_move_tab_surahs),
+
     /** A focused page-navigator: pick a page number and jump straight to it. */
     PAGES(R.string.reader_move_tab_pages),
+}
+
+/**
+ * **Surah mode**: the focused surah navigator, the peer of [PageJumpPanel].
+ *
+ * Every surah is a button showing its number and name; tapping one jumps to that surah's opening
+ * (its banner and first verse). The grid opens at the surah the reader is already in, so the
+ * current position is visible without hunting for it.
+ */
+@Composable
+fun SurahJumpPanel(
+    atlas: MushafAtlas,
+    persian: Boolean,
+    currentSurah: Int,
+    onGoToSurah: (surah: Int) -> Unit,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    val surahs = atlas.surahs
+    val digits: (Int) -> String = { if (persian) it.toPersianDigits() else it.toString() }
+    val startIndex = remember(atlas, currentSurah) {
+        surahs.indexOfFirst { it.number == currentSurah }.coerceAtLeast(0)
+    }
+    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = startIndex)
+
+    Column(modifier = Modifier.fillMaxWidth().padding(top = geometry.spacing.sm)) {
+        Text(
+            text = stringResource(
+                R.string.reader_move_surah_of,
+                digits(currentSurah),
+                digits(atlas.surahCount),
+            ),
+            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Estedad),
+            color = tokens.text,
+        )
+        Spacer(Modifier.height(geometry.spacing.md))
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = geometry.atlas.surahCellMin),
+            state = gridState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = geometry.atlas.pagesGridMax),
+            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+            contentPadding = PaddingValues(bottom = geometry.spacing.md),
+        ) {
+            items(surahs.size) { index ->
+                val span = surahs[index]
+                SurahJumpButton(
+                    number = span.number,
+                    name = span.name(persian),
+                    current = span.number == currentSurah,
+                    persian = persian,
+                    onClick = { onGoToSurah(span.number) },
+                )
+            }
+        }
+    }
+}
+
+/** One surah in the all-surahs grid: number and name, filled with the accent when current. */
+@Composable
+private fun SurahJumpButton(
+    number: Int,
+    name: String,
+    current: Boolean,
+    persian: Boolean,
+    onClick: () -> Unit,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    val shape = RoundedCornerShape(geometry.radius.sm)
+    val numberText = if (persian) number.toPersianDigits() else number.toString()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (current) tokens.accent else tokens.canvasBase.copy(alpha = 0.5f))
+            .border(
+                BorderStroke(
+                    geometry.glass.borderWidth,
+                    if (current) tokens.accent else tokens.glassBorder,
+                ),
+                shape,
+            )
+            .clickable(
+                onClickLabel = name,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = name }
+            .padding(horizontal = geometry.spacing.sm, vertical = geometry.spacing.sm),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+        ) {
+            Text(
+                text = numberText,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = Estedad,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = if (current) tokens.onAccent.copy(alpha = 0.8f) else tokens.textTertiary,
+                maxLines = 1,
+            )
+            Text(
+                text = name,
+                style = MaterialTheme.typography.labelLarge.copy(fontFamily = Estedad),
+                color = if (current) tokens.onAccent else tokens.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 /**

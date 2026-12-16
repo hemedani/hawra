@@ -436,7 +436,9 @@
     <string name="downloads_audio_action">دانلود صوت</string>
     <string name="downloads_audio_none">صوت موجود نیست</string>
     <string name="reader_move_tab_map">نقشه</string>
+    <string name="reader_move_tab_surahs">سوره‌ها</string>
     <string name="reader_move_tab_pages">صفحه‌ها</string>
+    <string name="reader_move_surah_of">سورۀ %1$s از %2$s</string>
     <string name="reader_move_page_of">صفحۀ %1$s از %2$s</string>
     <string name="reader_move_page_prev">صفحۀ قبلی</string>
     <string name="reader_move_page_next">صفحۀ بعدی</string>
