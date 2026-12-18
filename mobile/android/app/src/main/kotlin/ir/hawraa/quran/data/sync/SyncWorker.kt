@@ -9,6 +9,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import ir.hawraa.quran.data.repository.AuthRepository
@@ -19,6 +20,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 
 /**
  * Background sync to the Lesan backend: reading sessions, presets, preset sittings and
@@ -90,18 +92,26 @@ class SyncScheduler @Inject constructor(
     }
 
     /**
-     * Asks for an immediate push, e.g. right after a session is finalized. Unique work
-     * with KEEP: if a push is already queued there is nothing to add.
+     * Asks for an immediate push, e.g. right after a session is finalized. A request that is
+     * already running covers this call; a queued one that is parked in retry backoff is replaced,
+     * so a reader action never waits out an old failure's backoff.
      */
-    fun requestImmediate() {
+    suspend fun requestImmediate() {
         if (!signedIn.isSignedIn()) return
+        val workManager = WorkManager.getInstance(context)
+        val running = workManager
+            .getWorkInfosForUniqueWorkFlow(SyncWorker.UNIQUE_IMMEDIATE_WORK_NAME)
+            .first()
+            .any { it.state == WorkInfo.State.RUNNING }
+        if (running) return
+
         val request = OneTimeWorkRequestBuilder<SyncWorker>()
             .setConstraints(networkOnly)
             .build()
 
-        WorkManager.getInstance(context).enqueueUniqueWork(
+        workManager.enqueueUniqueWork(
             SyncWorker.UNIQUE_IMMEDIATE_WORK_NAME,
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.REPLACE,
             request,
         )
     }

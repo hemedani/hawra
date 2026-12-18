@@ -62,32 +62,24 @@ class PresetSync @Inject constructor(
     suspend fun syncPending(): Result<Int> {
         val token = auth.token() ?: return Result.failure(IllegalStateException("not signed in"))
         var total = 0
+        var firstFailure: Throwable? = null
 
-        val presets = syncPresets(token)
-        if (presets.isFailure) return Result.failure(presets.exceptionOrNull()!!)
-        total += presets.getOrThrow()
+        suspend fun step(run: suspend () -> Result<Int>) {
+            val result = run()
+            result.fold(
+                onSuccess = { total += it },
+                onFailure = { if (firstFailure == null) firstFailure = it },
+            )
+        }
 
-        val sittings = syncSittings(token)
-        if (sittings.isFailure) return Result.failure(sittings.exceptionOrNull()!!)
-        total += sittings.getOrThrow()
+        step { syncPresets(token) }
+        step { syncSittings(token) }
+        step { syncDeletes(token) }
+        step { syncCoverage(token) }
+        step { pullPresets(token) }
+        step { pullHistory(token) }
 
-        val deletes = syncDeletes(token)
-        if (deletes.isFailure) return Result.failure(deletes.exceptionOrNull()!!)
-        total += deletes.getOrThrow()
-
-        val coverage = syncCoverage(token)
-        if (coverage.isFailure) return Result.failure(coverage.exceptionOrNull()!!)
-        total += coverage.getOrThrow()
-
-        val pulledPresets = pullPresets(token)
-        if (pulledPresets.isFailure) return Result.failure(pulledPresets.exceptionOrNull()!!)
-        total += pulledPresets.getOrThrow()
-
-        val pulledHistory = pullHistory(token)
-        if (pulledHistory.isFailure) return Result.failure(pulledHistory.exceptionOrNull()!!)
-        total += pulledHistory.getOrThrow()
-
-        return Result.success(total)
+        return firstFailure?.let { Result.failure(it) } ?: Result.success(total)
     }
 
     // ---- presets: last-write-wins --------------------------------------------

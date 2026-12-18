@@ -39,9 +39,6 @@ data class WireSession(
 )
 
 @Serializable
-data class WireSyncRequest(val sessions: List<WireSession>)
-
-@Serializable
 data class WireSyncMapping(
     val clientId: String,
     val serverId: String? = null,

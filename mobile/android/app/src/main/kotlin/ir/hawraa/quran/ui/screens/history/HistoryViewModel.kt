@@ -94,7 +94,7 @@ internal fun shouldShowHistorySync(isSyncing: Boolean, auth: AuthState): Boolean
     isSyncing && auth is AuthState.SignedIn
 
 /** Opening History as a signed-in reader asks for an immediate push-and-pull; guests never do. */
-internal fun maybeRequestHistorySync(auth: AuthRepository, syncScheduler: SyncScheduler) {
+internal suspend fun maybeRequestHistorySync(auth: AuthRepository, syncScheduler: SyncScheduler) {
     if (auth.state.value is AuthState.SignedIn) syncScheduler.requestImmediate()
 }
 
@@ -126,7 +126,7 @@ class HistoryViewModel @Inject constructor(
     init {
         // Opening History signed in pulls the server's rows right away; the local list paints
         // first and the wave strip shows while that request is in flight.
-        maybeRequestHistorySync(authRepository, syncScheduler)
+        viewModelScope.launch { maybeRequestHistorySync(authRepository, syncScheduler) }
     }
 
     // The content repository caches its parse, so re-emitting on each collection is cheap.

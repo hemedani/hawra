@@ -3,11 +3,12 @@ package ir.hawraa.quran.data.sync
 import ir.hawraa.quran.data.local.ReadingSessionDao
 import ir.hawraa.quran.data.local.ReadingSessionEntity
 import ir.hawraa.quran.data.local.SyncStatus
-import ir.hawraa.quran.data.remote.LesanClient
+import ir.hawraa.quran.data.remote.LesanCaller
 import ir.hawraa.quran.data.repository.AuthRepository
 import ir.hawraa.quran.domain.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -29,7 +30,7 @@ import kotlinx.serialization.json.put
  */
 @Singleton
 class ReadingSessionSync @Inject constructor(
-    private val client: LesanClient,
+    private val client: LesanCaller,
     private val auth: AuthRepository,
     private val dao: ReadingSessionDao,
     private val clock: Clock,
@@ -77,8 +78,8 @@ class ReadingSessionSync @Inject constructor(
                 put(
                     "sessions",
                     json.encodeToJsonElement(
-                        WireSyncRequest.serializer(),
-                        WireSyncRequest(batch.map(::toWire)),
+                        ListSerializer(WireSession.serializer()),
+                        batch.map(::toWire),
                     ),
                 )
             },
