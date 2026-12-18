@@ -256,6 +256,19 @@ internal fun ReaderContent(
         // commentary at once, each highlighted on its own.
         var selection by remember { mutableStateOf(VerseSelection()) }
 
+        // The daily verse's one-tap path: open with the landing verse already selected, which is
+        // what raises the floating preset box above it. Runs once per content load so closing the
+        // box (clearing the selection) is never undone by a recomposition.
+        var autoSelected by remember(items) { mutableStateOf(false) }
+        LaunchedEffect(items, state.selectVerse, state.focusVerse) {
+            if (autoSelected || items.isEmpty()) return@LaunchedEffect
+            autoSelected = true
+            val focus = state.focusVerse ?: return@LaunchedEffect
+            if (state.selectVerse) {
+                selection = VerseSelection(VerseElement.verse(focus.first, focus.second))
+            }
+        }
+
         // Where the focused verse sits on screen, so the action box can follow it. Null when
         // nothing is selected or the verse has scrolled out of the viewport.
         var focusBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -263,6 +276,8 @@ internal fun ReaderContent(
     // The layout picker (plan 03 D36): which preset arranges the page (and the play run).
     var layoutSheetOpen by remember { mutableStateOf(false) }
     var createLayoutOpen by remember { mutableStateOf(false) }
+    // Round 26: the selection box's `+` opens the preset editor sheet over the reader.
+    var newPresetOpen by remember { mutableStateOf(false) }
     // The atlas (round 5, D54): one thumb on a map of the whole book.
     var moveSheetOpen by remember { mutableStateOf(false) }
 
@@ -519,6 +534,16 @@ internal fun ReaderContent(
                         }
                     }
 
+                    // ---- the selection box's `+`: the new-preset modal over the verse ----
+                    // The editor is the same sheet the presets page opens; the selection stays
+                    // put behind it, so the freshly saved preset appears in the box on dismiss.
+                    if (newPresetOpen) {
+                        PresetEditorSheet(
+                            presetId = null,
+                            onDismiss = { newPresetOpen = false },
+                        )
+                    }
+
                     // ---- the atlas: one thumb on a map of the whole book ----
                     val openAtlas = atlas
                     if (moveSheetOpen && openAtlas != null) {
@@ -639,6 +664,7 @@ internal fun ReaderContent(
                             SelectionActionBox(
                                 presets = presets,
                                 onClose = dismiss,
+                                onNewPreset = { newPresetOpen = true },
                                 modifier = Modifier
                                     .offset { IntOffset(0, y.roundToInt().coerceAtLeast(0)) }
                                     .onGloballyPositioned { boxHeight = it.size.height },

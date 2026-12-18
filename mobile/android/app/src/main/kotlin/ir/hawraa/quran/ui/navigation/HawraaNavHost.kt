@@ -52,15 +52,16 @@ object Routes {
      * the same recitation again from that point. An automatic pattern starts playing; a manual one
      * opens its session so the reader's bar is there. Empty means a plain open.
      */
-    const val READER = "reader?page={page}&surah={surah}&ayah={ayah}&preset={preset}"
+    const val READER = "reader?page={page}&surah={surah}&ayah={ayah}&preset={preset}&select={select}"
 
     fun reader(
         pageIndex: Int = 0,
         surah: Int? = null,
         ayah: Int? = null,
         presetClientId: String? = null,
+        select: Boolean = false,
     ): String = "reader?page=$pageIndex&surah=${surah ?: -1}&ayah=${ayah ?: -1}" +
-        "&preset=${presetClientId.orEmpty()}"
+        "&preset=${presetClientId.orEmpty()}&select=${if (select) 1 else 0}"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
 
@@ -126,6 +127,13 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                         launchSingleTop = true
                     }
                 },
+                // The daily verse opens *selected*: the reader lands on it and the floating
+                // preset box is already above it, so "verse of the day" is one tap from play.
+                onOpenSelectedVerse = { page, surah, ayah ->
+                    navController.navigate(Routes.reader(page, surah, ayah, select = true)) {
+                        launchSingleTop = true
+                    }
+                },
                 onGuide = { navController.navigate(Routes.GUIDE) },
                 onGlossary = { navController.navigate(Routes.GLOSSARY) },
                 onSettings = { navController.navigate(Routes.SETTINGS) },
@@ -150,6 +158,10 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                 navArgument("preset") {
                     type = NavType.StringType
                     defaultValue = ""
+                },
+                navArgument("select") {
+                    type = NavType.IntType
+                    defaultValue = 0
                 },
             ),
         ) {

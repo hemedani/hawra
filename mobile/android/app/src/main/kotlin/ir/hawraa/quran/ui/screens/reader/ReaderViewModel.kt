@@ -208,6 +208,11 @@ data class ReaderUiState(
      * leave the reader hunting for the line the row is about. Null for a plain open.
      */
     val focusVerse: Pair<Int, Int>? = null,
+    /**
+     * Open with [focusVerse] **already selected**, so the floating preset box appears above it
+     * (the daily verse's one-tap path from Home). False for a plain open.
+     */
+    val selectVerse: Boolean = false,
     /** The reciters the player offers to switch between, catalogue order. Empty until loaded. */
     val reciters: List<ReciterChoice> = emptyList(),
     /** The reader's standing reciter key (null = the catalogue default). */
@@ -472,6 +477,10 @@ class ReaderViewModel @Inject constructor(
     private val requestedPreset: String? =
         savedStateHandle.get<String>("preset")?.takeIf { it.isNotBlank() }
 
+    /** Whether the route asked for the landing verse to open selected (daily verse). */
+    private val requestedSelect: Boolean =
+        savedStateHandle.get<Int>("select") == 1
+
     init {
         // Seed the built-in presets before anything reads the list (plan 10 MD2). The layout flow
         // defaults to the dual, so a fresh reader opens on both translations as soon as the row lands.
@@ -496,6 +505,7 @@ class ReaderViewModel @Inject constructor(
                         startPageIndex = requestedStartPage
                             .coerceIn(0, (content.pages.size - 1).coerceAtLeast(0)),
                         focusVerse = requestedFocusVerse,
+                        selectVerse = requestedSelect && requestedFocusVerse != null,
                     )
                 }
                 contentLayers = content.layers

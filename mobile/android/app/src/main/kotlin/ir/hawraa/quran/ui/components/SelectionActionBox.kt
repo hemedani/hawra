@@ -64,6 +64,11 @@ data class SelectionPreset(
  * unrelated errand. The box's job ends when a preset is picked, and picking one **closes it**: a
  * row that stays open after the choice invites a second tap on a pattern that is already running.
  *
+ * **Round 26:** a fixed **`+`** button closes the row at its far end — outside the horizontal
+ * scroll, so it never scrolls away. It is the way to make a new pattern without leaving the
+ * verse: tapping it opens the preset editor sheet over the reader, and the new preset lands in
+ * this row as soon as it is saved.
+ *
  * It is a **[FrostedSurface]**, not a [GlassSurface] (round 5, D53): the header and the dock are
  * frosted, and a box that appears *over the page* while looking like flat plastic read as a piece
  * of another app. The caller must therefore draw it outside the screen body's backdrop source —
@@ -77,6 +82,7 @@ data class SelectionPreset(
 fun SelectionActionBox(
     presets: List<SelectionPreset>,
     onClose: () -> Unit,
+    onNewPreset: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (presets.isEmpty()) return
@@ -96,38 +102,62 @@ fun SelectionActionBox(
         softElevation = geometry.spacing.sm,
     ) {
         Row(
-            modifier = Modifier
-                .horizontalScroll(scroll)
-                .padding(horizontal = geometry.spacing.sm, vertical = geometry.spacing.sm),
+            modifier = Modifier.padding(horizontal = geometry.spacing.sm, vertical = geometry.spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
         ) {
-            // The way out sits first, at the start edge — the physical right in RTL — so the row
-            // reads "leave, or pick a pattern", and the exit is never at the end of a scroll.
-            BubbleButton(
-                icon = ICON_GLYPHS.getValue("close"),
-                contentDescription = stringResource(R.string.action_close),
-                onClick = onClose,
-                size = geometry.controls.md,
-                iconSize = 17.dp,
-                modifier = Modifier.testTag("selection-close"),
-            )
-            // A hairline keeps the close from reading as one more preset pill: it separates
-            // chrome from actions without adding a second surface.
+            // The scrolling half: close, hairline and the presets. `weight(fill = false)` keeps
+            // the box as narrow as its content when it fits and caps it when it does not, so the
+            // fixed `+` beside it never scrolls off the row.
+            Row(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .horizontalScroll(scroll),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+            ) {
+                // The way out sits first, at the start edge — the physical right in RTL — so the row
+                // reads "leave, or pick a pattern", and the exit is never at the end of a scroll.
+                BubbleButton(
+                    icon = ICON_GLYPHS.getValue("close"),
+                    contentDescription = stringResource(R.string.action_close),
+                    onClick = onClose,
+                    size = geometry.controls.md,
+                    iconSize = 17.dp,
+                    modifier = Modifier.testTag("selection-close"),
+                )
+                // A hairline keeps the close from reading as one more preset pill: it separates
+                // chrome from actions without adding a second surface.
+                Box(
+                    modifier = Modifier
+                        .width(geometry.glass.borderWidth)
+                        .height(geometry.controls.sm * 0.6f)
+                        .background(glass.glassBorder),
+                )
+                presets.forEach { preset ->
+                    PresetPlayPill(
+                        label = preset.label,
+                        mode = preset.mode,
+                        onClick = preset.onClick,
+                        modifier = Modifier.testTag("selection-preset-${preset.key}"),
+                    )
+                }
+            }
+            // Fixed trailing control: a new pattern, one tap away from the selected verse.
             Box(
                 modifier = Modifier
                     .width(geometry.glass.borderWidth)
                     .height(geometry.controls.sm * 0.6f)
                     .background(glass.glassBorder),
             )
-            presets.forEach { preset ->
-                PresetPlayPill(
-                    label = preset.label,
-                    mode = preset.mode,
-                    onClick = preset.onClick,
-                    modifier = Modifier.testTag("selection-preset-${preset.key}"),
-                )
-            }
+            BubbleButton(
+                icon = ICON_GLYPHS.getValue("add"),
+                contentDescription = stringResource(R.string.selection_new_preset),
+                onClick = onNewPreset,
+                size = geometry.controls.md,
+                iconSize = 17.dp,
+                modifier = Modifier.testTag("selection-new-preset"),
+            )
         }
     }
 }

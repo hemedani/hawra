@@ -103,6 +103,7 @@ import ir.hawraa.quran.ui.theme.oceanEntrance
 @Composable
 fun HomeScreen(
     onOpenVerse: (page: Int, surah: Int, ayah: Int, presetClientId: String?) -> Unit,
+    onOpenSelectedVerse: (page: Int, surah: Int, ayah: Int) -> Unit = { _, _, _ -> },
     onGuide: () -> Unit,
     onGlossary: () -> Unit,
     onSettings: () -> Unit,
@@ -124,7 +125,8 @@ fun HomeScreen(
                 onOpenVerse(reading.verse.pageIndex, reading.verse.surah, reading.verse.ayah, section.preset.clientId)
             }
         },
-        onVerse = { verse -> onOpenVerse(verse.pageIndex, verse.surah, verse.ayah, null) },
+        // The daily verse opens with the verse selected and the preset box above it.
+        onVerse = { verse -> onOpenSelectedVerse(verse.pageIndex, verse.surah, verse.ayah) },
         onOpenVerse = { page, surah, ayah -> onOpenVerse(page, surah, ayah, null) },
         onGuide = onGuide,
         onGlossary = onGlossary,

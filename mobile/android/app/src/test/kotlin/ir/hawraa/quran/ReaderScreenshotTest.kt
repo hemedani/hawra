@@ -548,6 +548,36 @@ class ReaderScreenshotTest {
         }
     }
 
+    /**
+     * Round 26: opening the reader from the Home page's verse of the day lands with that verse
+     * already selected, which is what raises the floating preset box above it.
+     */
+    @Test
+    fun reader_opens_with_the_focus_verse_already_selected() {
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(
+                state = state(ReadingSettings()).copy(focusVerse = 1 to 3, selectVerse = true),
+            )
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("selection-actions").assertIsDisplayed()
+        composeRule.onNodeWithTag("selection-preset-builtin.dual").assertIsDisplayed()
+        capture("reader-auto-selection.png")
+    }
+
+    /** Round 26: the selection box ends in a fixed `+` that opens the new-preset modal. */
+    @Test
+    fun selection_box_ends_with_a_new_preset_button() {
+        stage(theme = ThemeMode.LIGHT) {
+            ReaderContent(state = state(ReadingSettings()))
+        }
+        composeRule.onNodeWithTag("verse-1:3").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("selection-actions").assertIsDisplayed()
+        composeRule.onNodeWithTag("selection-new-preset").assertIsDisplayed()
+        capture("reader-selection-new-preset.png")
+    }
+
     @Test
     fun reader_selection_light_fa() =
         selectionPlate(AppLanguage.PERSIAN, "reader-selection-light-fa.png")
