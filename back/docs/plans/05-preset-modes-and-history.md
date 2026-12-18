@@ -49,6 +49,7 @@ automatic one with an empty step list, which is the one thing the client refuses
 | BD12 | `presetSession/start` stays idempotent on `clientId` and **ignores** a repeat payload's changed sound | A retried start after a lost response must return the same row, not rewrite the conditions of a sitting already in progress. The sound of a row is what it was *opened* with | pending |
 | BD13 | `activeSec` is **whatever the client bills**; for a manual row that is the wall-clock span from the row's start to the mark, not playback time | Nothing plays in a manual session, so a "time playing" counter is zero for every manual row and the reader's twenty-minute recitation would be filed as 0 seconds. The client bills the span at `mark` (round 12, D120); the server stores it and must **not** recompute it from `startedAt`/`endedAt` — the device knows what the reader was doing between the two, and a server-side subtraction would also count an abandoned app sitting in the background | pending |
 | BD15 | **`presetSession` is the only source of history; `readingSession` is a statistics ledger.** The client no longer writes a `readingSession` per page — it writes one per *visit* and never shows it in history — and it now **deletes** a preset sitting that was closed unfinished instead of finalizing it with `completed = false`. So the server must expect: sittings that simply never arrive (a run abandoned before its cycle ended), and a `finalize` that is always `completed = true` for rows that do arrive | The owner's report was that the history was filling with items for merely opening a page. The rule is now "a history item is evidence that a recitation finished", enforced on the device by not writing the row at all — which is cheaper and more honest than writing it and filtering it out server-side. `completed` stays in the model because old rows and recovered (abandoned) sittings still carry it, and `getMyPresetHistory` must keep returning it | pending |
+| BD16 | **A legacy row with no `completed` key is completed iff its `status` is `"finalized"`.** `getMyPresetHistory` normalizes that one missing case (`$ifNull`), and never rewrites an explicit `false`; the mobile pull also accepts the missing-key legacy shape | Documents written before plan 05 shipped (2026-11-15/16 in the owner's DB) have no `completed` field at all; Lesan's model default is applied on write, not read, so the field arrives missing and the client's non-null default decoded it as `false`, hiding the owner's whole existing history. Old `status: "finalized"` was the only history; `"abandoned"` stays excluded. No DB migration needed | implemented 2026-12-18 |
 | BD14 | Every new `start`/`syncPresets` field is **optional in the validator**, defaulted server-side to the model's own default (`mode` ⇒ `automatic`, `ambientTone` ⇒ `none`, …) | An installed older build omits these keys. Rejecting its `start` would strand the sitting in `pending` forever, which is exactly the silent sync failure this plan exists to prevent. The defaults equal what an untouched device would send, so an absent field means "no bed / full volume / flat enhancer", never a server-side guess about the reader | pending |
 
 ## 3. The shape, exactly
@@ -177,3 +178,15 @@ device can delete that row and have it stay deleted.
 > name and a description — it now carries an **arrangement** (ordered translation/tafsir layers) and
 > a **voice**, both inside the fields this plan already added (`mode`, `steps`, `reciterKey`). Read
 > plan 06 before changing anything that reads `steps`.
+
+- **2026-12-18** — **Legacy-history fix (BD16):** the owner's real VPS data exposed that rows
+  written before plan 05 (2026-11-15/16) have **no `completed` key at all** — Lesan applies
+  `defaulted(false)` on write, not read, so the client decoded the missing field as `false`
+  and `pullHistory` skipped every existing history row (the preset itself pulled fine). Backend
+  `getMyPresetHistory` now normalizes only the missing case with `$ifNull` before `$project`:
+  missing `completed` ⇒ `status == "finalized"`; explicit `false` stays `false`. Verified over
+  HTTP against the local copy of the owner's DB (2 finalized legacy rows ⇒ `true`, 2 abandoned
+  ⇒ `false`) and a fresh explicit-`false` row stays `false`; `deno check/lint/fmt --check` green.
+  Mobile `PresetSessionPullDto.completed` is nullable and `isHistory = completed ?: (status ==
+  "finalized")`, with `PresetSyncPullTest.history_pull_adopts_legacy_finalized_rows_that_predate_the_completed_flag`
+  pinning it, so the current APK also works before the backend is redeployed.

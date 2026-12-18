@@ -4,7 +4,14 @@ import android.app.Application
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import ir.hawraa.quran.data.local.AccountLocalData
+import ir.hawraa.quran.data.local.HawraaDatabase
+import ir.hawraa.quran.data.local.PresetEntity
+import ir.hawraa.quran.data.local.PresetProgressEntity
+import ir.hawraa.quran.data.local.PresetSessionEntity
+import ir.hawraa.quran.data.local.ReadingSessionEntity
 import ir.hawraa.quran.data.remote.AuthApi
 import ir.hawraa.quran.data.remote.AuthSession
 import ir.hawraa.quran.data.remote.AuthUserDto
@@ -18,8 +25,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -46,6 +55,7 @@ class AuthRepositoryTest {
 
     private lateinit var identity: IdentityRepository
     private lateinit var api: FakeAuthApi
+    private lateinit var db: HawraaDatabase
     private lateinit var repository: AuthRepository
 
     @Before
@@ -58,7 +68,15 @@ class AuthRepositoryTest {
         }
         identity = IdentityRepository(dataStore)
         api = FakeAuthApi()
-        repository = AuthRepository(api, identity)
+        db = Room.inMemoryDatabaseBuilder(context, HawraaDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        repository = AuthRepository(api, identity, AccountLocalData(db))
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
     }
 
     // ---- the gate opens only for a real answer ------------------------------------------------
@@ -247,5 +265,124 @@ class AuthRepositoryTest {
         assertNull("signing out must forget the stored token", identity.token())
         assertNull("a signed-out device must not hand out a token", repository.token())
         assertEquals("signing out is local — no server call", 0, api.meCalls)
+    }
+
+    @Test
+    fun signing_out_clears_presets_history_and_coverage_but_keeps_the_reading_ledger() =
+        runBlocking {
+            seedPresetRows()
+            api.loginAnswer = Result.success(authSession("token-1", "user-1", "syd@example.com"))
+            repository.signIn("syd@example.com", "password123")
+            repository.signOut()
+            assertTrue(db.presetDao().all().isEmpty())
+            assertTrue(db.presetSessionDao().recent(10).isEmpty())
+            assertTrue(db.presetProgressDao().forPreset("p1").isEmpty())
+            assertEquals(1, db.readingSessionDao().observeHistory().first().size)
+        }
+
+    @Test
+    fun a_server_refusal_while_restoring_clears_the_dropped_accounts_data() = runBlocking {
+        seedPresetRows()
+        identity.storeSession("token-1", "user-1")
+        api.meAnswer = Result.failure(LesanException("Invalid or expired token"))
+        repository.restore()
+        assertEquals(AuthState.SignedOut, repository.state.value)
+        assertTrue(db.presetDao().all().isEmpty())
+        assertTrue(db.presetSessionDao().recent(10).isEmpty())
+        assertTrue(db.presetProgressDao().forPreset("p1").isEmpty())
+    }
+
+    @Test
+    fun a_network_failure_with_no_cached_account_keeps_local_data() = runBlocking {
+        seedPresetRows()
+        identity.storeSession("token-1", "user-1")
+        api.meAnswer = Result.failure(IOException("offline"))
+        repository.restore()
+        assertEquals(AuthState.SignedOut, repository.state.value)
+        assertEquals(1, db.presetDao().all().size)
+        assertEquals(1, db.presetSessionDao().recent(10).size)
+        assertEquals(1, db.presetProgressDao().forPreset("p1").size)
+    }
+
+    @Test
+    fun a_legacy_token_without_an_account_keeps_local_data() = runBlocking {
+        seedPresetRows()
+        identity.storeSession("token-1", "user-1")
+        api.meAnswer = Result.success(AuthUserDto("user-1", "", null))
+        repository.restore()
+        assertEquals(AuthState.SignedOut, repository.state.value)
+        assertEquals(1, db.presetDao().all().size)
+    }
+
+    @Test
+    fun launching_without_a_session_keeps_local_guest_data() = runBlocking {
+        seedPresetRows()
+        repository.restore()
+        assertEquals(1, db.presetDao().all().size)
+        assertEquals(1, db.presetSessionDao().recent(10).size)
+        assertEquals(1, db.presetProgressDao().forPreset("p1").size)
+    }
+
+    private suspend fun seedPresetRows() {
+        db.presetDao().upsert(
+            PresetEntity(
+                clientId = "p1",
+                name = "dual",
+                description = null,
+                mode = "automatic",
+                stepsJson = "[]",
+                reciterKey = null,
+                autoAdvance = true,
+                ayahGapMs = 0,
+                isDefault = true,
+                isArchived = false,
+                revision = 1,
+                updatedAtMs = 1,
+                syncStatus = "synced",
+                createdAt = 1,
+                updatedAt = 1,
+            ),
+        )
+        db.presetSessionDao().upsert(
+            PresetSessionEntity(
+                clientId = "s1",
+                presetClientId = "p1",
+                presetName = "dual",
+                startedAt = 1,
+                endedAt = 2,
+                fromSurah = 1,
+                fromAyah = 1,
+                toSurah = 1,
+                toAyah = 1,
+                lastEventAt = 2,
+                completed = true,
+                syncStatus = "synced",
+                createdAt = 1,
+                updatedAt = 2,
+            ),
+        )
+        db.presetProgressDao().upsertAll(
+            listOf(
+                PresetProgressEntity(
+                    presetClientId = "p1",
+                    globalAyah = 1,
+                    surah = 1,
+                    ayah = 1,
+                    updatedAt = 1,
+                ),
+            ),
+        )
+        db.readingSessionDao().upsert(
+            ReadingSessionEntity(
+                clientId = "r1",
+                startedAt = 1,
+                endedAt = 2,
+                surah = 1,
+                fromAyah = 1,
+                toAyah = 1,
+                createdAt = 1,
+                updatedAt = 2,
+            ),
+        )
     }
 }

@@ -42,8 +42,10 @@ import ir.hawraa.quran.ui.appLocale
 import ir.hawraa.quran.ui.components.GlassHeader
 import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
+import ir.hawraa.quran.ui.components.HairlineWave
 import ir.hawraa.quran.ui.components.LocalShellInsets
 import ir.hawraa.quran.ui.components.ScreenFrame
+import ir.hawraa.quran.ui.components.rememberWavePhase
 import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
@@ -103,6 +105,17 @@ internal fun HistoryContent(
         when {
             state.isLoading -> Unit
 
+            state.isEmpty && state.isSyncing -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = topInset, bottom = shellInsets.bottom),
+                contentAlignment = Alignment.Center,
+            ) {
+                SyncWaveIndicator(
+                    modifier = Modifier.padding(horizontal = geometry.spacing.xl),
+                )
+            }
+
             state.isEmpty -> Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -127,6 +140,11 @@ internal fun HistoryContent(
                     ),
                     verticalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
                 ) {
+                    if (state.isSyncing) {
+                        item(key = "syncing") {
+                            SyncWaveIndicator(modifier = Modifier.oceanEntrance(0))
+                        }
+                    }
                     item(key = "summary") {
                         SummaryCard(
                             totalSeconds = state.totalSeconds,
@@ -423,6 +441,45 @@ private fun HistoryRowCard(
                     maxLines = 1,
                 )
             }
+        }
+    }
+}
+
+/**
+ * The quiet "checking the server" strip: a glass pill with an accent hairline wave drifting
+ * across it beside the label. Motion-gated by [rememberWavePhase], so reduced motion leaves a
+ * resting crest; it is not a progress bar because sync has no measurable percentage.
+ */
+@Composable
+private fun SyncWaveIndicator(modifier: Modifier = Modifier) {
+    val geometry = LocalHawraaGeometry.current
+    val glass = LocalGlassColors.current
+    val phase = rememberWavePhase()
+    GlassSurface(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("history_syncing"),
+        shape = RoundedCornerShape(geometry.radius.pill),
+        rimLight = false,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = geometry.spacing.md, vertical = geometry.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+        ) {
+            HairlineWave(
+                modifier = Modifier.weight(1f),
+                color = glass.accent.copy(alpha = 0.75f),
+                phase = phase,
+            )
+            Text(
+                text = stringResource(R.string.history_syncing),
+                style = MaterialTheme.typography.labelMedium,
+                color = glass.textSecondary,
+                maxLines = 1,
+            )
         }
     }
 }

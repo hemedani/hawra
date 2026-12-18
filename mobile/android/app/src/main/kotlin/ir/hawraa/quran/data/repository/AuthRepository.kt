@@ -1,5 +1,6 @@
 package ir.hawraa.quran.data.repository
 
+import ir.hawraa.quran.data.local.AccountLocalData
 import ir.hawraa.quran.data.remote.AuthApi
 import ir.hawraa.quran.data.remote.AuthCodec
 import ir.hawraa.quran.data.remote.AuthSession
@@ -40,6 +41,7 @@ import kotlinx.coroutines.sync.withLock
 class AuthRepository @Inject constructor(
     private val api: AuthApi,
     private val identity: IdentityRepository,
+    private val localData: AccountLocalData,
 ) {
     private val _state = MutableStateFlow<AuthState>(AuthState.Restoring)
     val state: StateFlow<AuthState> = _state.asStateFlow()
@@ -57,7 +59,8 @@ class AuthRepository @Inject constructor(
     suspend fun restore() {
         val token = identity.token()
         if (token == null) {
-            mutex.withLock { publishSignedOutLocked() }
+            // No session to restore: guest data written before signing in must survive.
+            mutex.withLock { publishSignedOutLocked(clearData = false) }
             return
         }
 
@@ -80,8 +83,9 @@ class AuthRepository @Inject constructor(
                     if (account == null) {
                         // A token whose row has no email is the legacy anonymous device
                         // registration from before accounts existed. It is not an account, so
-                        // the gate stays closed and the reader registers properly.
-                        publishSignedOutLocked()
+                        // the gate stays closed and the reader registers properly. Local data is
+                        // not an account's library yet, so it survives for the new account.
+                        publishSignedOutLocked(clearData = false)
                     } else {
                         writeAccount(dto)
                         _state.value = AuthState.SignedIn(account)
@@ -91,18 +95,29 @@ class AuthRepository @Inject constructor(
                     if (error is LesanException) {
                         // The server answered: the token is dead, the account is gone, or it was
                         // suspended. All three mean "not signed in".
-                        publishSignedOutLocked()
+                        publishSignedOutLocked(clearData = true)
                     } else if (cached == null) {
                         // Unreachable server *and* nothing cached: there is no account to show.
-                        // Signing out is the only honest state — and the reader can sign in
-                        // again once there is a connection, with their server history intact.
-                        publishSignedOutLocked()
+                        // Signing out is the only honest state — but a transport failure is not a
+                        // refusal, so local rows are never wiped here; the reader can sign in
+                        // again once there is a connection.
+                        publishSignedOutLocked(clearData = false)
                     }
                     // Otherwise: keep the cached session. Offline is not a credential problem.
                 },
             )
         }
     }
+
+    /**
+     * Serializes an account-scoped write against sign-out.
+     *
+     * A sync that was in flight when the reader signed out must not write its pulled rows into
+     * the tables sign-out just cleared. The caller re-checks [token] inside this block; holding
+     * the same mutex [signOut] takes means either the write finishes before the clear or it sees
+     * the cleared session and skips.
+     */
+    suspend fun <T> withAccountWrite(block: suspend () -> T): T = mutex.withLock { block() }
 
     /** Signs an existing account in. Failures carry the server's own sentence for the form. */
     suspend fun signIn(email: String, password: String): Result<Account> =
@@ -125,7 +140,7 @@ class AuthRepository @Inject constructor(
      * Ends the session on this device: clears the stored credential and cached account, and flips
      * the state to [AuthState.SignedOut] so the shell returns to the gate.
      */
-    suspend fun signOut() = mutex.withLock { publishSignedOutLocked() }
+    suspend fun signOut() = mutex.withLock { publishSignedOutLocked(clearData = true) }
 
     /**
      * The credential to send, or null when this device must not send one.
@@ -160,11 +175,14 @@ class AuthRepository @Inject constructor(
     /**
      * Clears everything that says "signed in", in the order that keeps [token] honest.
      *
-     * The identity is cleared **first**: [token] reads the state and then the store, so removing
-     * the credential before flipping the state means the worst case is a null token, never a live
-     * one handed out after a sign-out.
+     * [clearData] drops the account's preset library, sitting history and coverage when the
+     * session ends by the reader's action or by a server refusal. Guest data and a launch with no
+     * session keep it. The identity is cleared before flipping the state: [token] reads the state
+     * and then the store, so removing the credential first means the worst case is a null token,
+     * never a live one handed out after a sign-out.
      */
-    private suspend fun publishSignedOutLocked() {
+    private suspend fun publishSignedOutLocked(clearData: Boolean) {
+        if (clearData) localData.clearPresetsAndHistory()
         identity.clearSession()
         _state.value = AuthState.SignedOut
     }

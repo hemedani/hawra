@@ -48,8 +48,11 @@ import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.components.Icon
 import ir.hawraa.quran.ui.components.LocalShellInsets
-import ir.hawraa.quran.ui.components.PrimaryButton
 import ir.hawraa.quran.ui.components.ScreenFrame
+import ir.hawraa.quran.ui.screens.auth.AuthFormPane
+import ir.hawraa.quran.ui.screens.auth.AuthFormState
+import ir.hawraa.quran.ui.screens.auth.AuthMode
+import ir.hawraa.quran.ui.screens.auth.AuthViewModel
 import ir.hawraa.quran.ui.screens.history.durationLabel
 import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalGlassColors
@@ -60,7 +63,7 @@ import ir.hawraa.quran.ui.theme.oceanEntrance
 
 /**
  * The user page: the account the reader is signed in with, the numbers the device has gathered,
- * and the session action (sign out, or sign in when the gate is closed).
+ * and the session action (sign out, or the shared sign-in/register form when signed out).
  *
  * Opened from the person bubble in Home's header. Like every pushed page it has a back bubble and
  * an ordinary [GlassHeader]; its cards are ordinary [GlassSurface]s because the page body is a
@@ -69,15 +72,22 @@ import ir.hawraa.quran.ui.theme.oceanEntrance
 @Composable
 fun UserScreen(
     onBack: () -> Unit,
-    onSignIn: () -> Unit = {},
     viewModel: UserViewModel = hiltViewModel(),
+    authViewModel: AuthViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val authForm by authViewModel.form.collectAsStateWithLifecycle()
     UserContent(
         state = state,
         onBack = onBack,
         onSignOut = viewModel::signOut,
-        onSignIn = onSignIn,
+        authForm = authForm,
+        onAuthMode = authViewModel::setMode,
+        onAuthEmail = authViewModel::setEmail,
+        onAuthPassword = authViewModel::setPassword,
+        onAuthConfirmPassword = authViewModel::setConfirmPassword,
+        onAuthDisplayName = authViewModel::setDisplayName,
+        onAuthSubmit = authViewModel::submit,
     )
 }
 
@@ -87,7 +97,13 @@ internal fun UserContent(
     state: UserUiState,
     onBack: () -> Unit,
     onSignOut: () -> Unit = {},
-    onSignIn: () -> Unit = {},
+    authForm: AuthFormState = AuthFormState(),
+    onAuthMode: (AuthMode) -> Unit = {},
+    onAuthEmail: (String) -> Unit = {},
+    onAuthPassword: (String) -> Unit = {},
+    onAuthConfirmPassword: (String) -> Unit = {},
+    onAuthDisplayName: (String) -> Unit = {},
+    onAuthSubmit: () -> Unit = {},
 ) {
     val geometry = LocalHawraaGeometry.current
     val shellInsets = LocalShellInsets.current
@@ -132,11 +148,16 @@ internal fun UserContent(
                         modifier = Modifier.padding(vertical = geometry.spacing.xl),
                     )
 
-                    AuthState.SignedOut -> SignInCard(
-                        hint = stringResource(R.string.user_sign_in_hint),
-                        action = stringResource(R.string.user_sign_in),
-                        onSignIn = onSignIn,
-                        modifier = Modifier.oceanEntrance(0),
+                    AuthState.SignedOut -> AuthFormPane(
+                        form = authForm,
+                        onMode = onAuthMode,
+                        onEmail = onAuthEmail,
+                        onPassword = onAuthPassword,
+                        onConfirmPassword = onAuthConfirmPassword,
+                        onDisplayName = onAuthDisplayName,
+                        onSubmit = onAuthSubmit,
+                        onGuest = null,
+                        modifier = Modifier.oceanEntrance(0).testTag("user_auth_form"),
                     )
 
                     is AuthState.SignedIn -> {
@@ -487,34 +508,6 @@ private fun SessionCard(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SignInCard(
-    hint: String,
-    action: String,
-    onSignIn: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val geometry = LocalHawraaGeometry.current
-    UserSection(
-        title = stringResource(R.string.user_section_session),
-        icon = "person",
-        modifier = modifier,
-        tag = "user_sign_in_card",
-    ) {
-        Text(
-            text = hint,
-            style = MaterialTheme.typography.bodyMedium,
-            color = LocalHawraaTokens.current.textSecondary,
-        )
-        Spacer(Modifier.height(geometry.spacing.md))
-        PrimaryButton(
-            label = action,
-            onClick = onSignIn,
-            modifier = Modifier.testTag("user_sign_in"),
-        )
     }
 }
 

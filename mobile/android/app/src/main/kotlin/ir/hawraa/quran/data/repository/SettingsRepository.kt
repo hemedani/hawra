@@ -59,6 +59,7 @@ class SettingsRepository @Inject constructor(
     private val motionKey = stringPreferencesKey("motion_preference")
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
     private val liveBackgroundKey = booleanPreferencesKey("live_background_enabled")
+    private val guestModeKey = booleanPreferencesKey("guest_mode")
 
     /**
      * Whether the first-launch tutorial has been dismissed (finished or skipped). Absent means
@@ -121,6 +122,15 @@ class SettingsRepository @Inject constructor(
     /** Marks the tutorial as seen. Idempotent: dismissing twice writes the same value. */
     suspend fun setOnboardingSeen() {
         dataStore.edit { prefs -> prefs[onboardingSeenKey] = true }
+    }
+
+    /** Whether the reader chose "enter without an account"; the gate opens for a guest. */
+    val guestMode: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[guestModeKey] ?: false
+    }
+
+    suspend fun setGuestMode(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[guestModeKey] = enabled }
     }
 
     suspend fun setAppLanguage(language: AppLanguage) {

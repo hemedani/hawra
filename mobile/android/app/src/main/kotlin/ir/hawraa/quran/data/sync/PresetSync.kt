@@ -130,17 +130,24 @@ class PresetSync @Inject constructor(
 
             // The server's copy wins, including when it beat ours. Adopting it is the only way
             // two devices converge: keeping the local row would re-send the losing edit forever.
-            val kept = parsed.presets.associateBy { it.clientId }
-            val stamp = clock.nowMillis()
-            batch.forEach { row ->
-                val winner = kept[row.clientId]
-                if (winner == null) {
-                    // Absent means "already had it" — the row is stored, just not echoed.
-                    presetDao.setSyncStatus(listOf(row.clientId), SyncStatus.SYNCED.key, stamp)
-                } else {
-                    presetDao.upsert(adopt(winner, row, stamp))
+            // Guarded so a sign-out that lands while the request was in flight cannot be undone
+            // by these writes.
+            val written = auth.withAccountWrite {
+                if (auth.token() == null) return@withAccountWrite false
+                val kept = parsed.presets.associateBy { it.clientId }
+                val stamp = clock.nowMillis()
+                batch.forEach { row ->
+                    val winner = kept[row.clientId]
+                    if (winner == null) {
+                        // Absent means "already had it" — the row is stored, just not echoed.
+                        presetDao.setSyncStatus(listOf(row.clientId), SyncStatus.SYNCED.key, stamp)
+                    } else {
+                        presetDao.upsert(adopt(winner, row, stamp))
+                    }
                 }
+                true
             }
+            if (!written) return Result.success(acked)
             acked += batch.size
         }
         return Result.success(acked)
@@ -353,6 +360,7 @@ class PresetSync @Inject constructor(
         var adopted = 0
         var page = 1
         while (page <= MAX_PULL_PAGES) {
+            if (auth.token() == null) return Result.success(adopted)
             val response = client.callAct(
                 model = "preset",
                 act = "gets",
@@ -370,22 +378,29 @@ class PresetSync @Inject constructor(
                 json.decodeFromJsonElement(ListSerializer(PresetDto.serializer()), response.getOrThrow())
             }.getOrElse { return Result.failure(it) }
 
-            for (dto in rows) {
-                val clientId = dto.clientId.takeIf { it.isNotBlank() } ?: continue
-                val stamp = clock.nowMillis()
-                val local = presetDao.byClientId(clientId)
-                if (local == null) {
-                    presetDao.upsert(adopt(dto, freshRow(dto, stamp), stamp))
-                    if (dto.isDefault && !dto.isArchived) presetDao.demoteDefaultsExcept(clientId, stamp)
-                    adopted += 1
-                } else if (dto.updatedAtMs > local.updatedAtMs) {
-                    presetDao.upsert(adopt(dto, local, stamp))
-                    if (dto.isDefault && !dto.isArchived) presetDao.demoteDefaultsExcept(clientId, stamp)
-                    adopted += 1
-                } else if (local.updatedAtMs > dto.updatedAtMs && local.syncStatus == SyncStatus.SYNCED.key) {
-                    presetDao.setSyncStatus(listOf(clientId), SyncStatus.PENDING.key, stamp)
+            val written = auth.withAccountWrite {
+                if (auth.token() == null) return@withAccountWrite -1
+                var count = 0
+                for (dto in rows) {
+                    val clientId = dto.clientId.takeIf { it.isNotBlank() } ?: continue
+                    val stamp = clock.nowMillis()
+                    val local = presetDao.byClientId(clientId)
+                    if (local == null) {
+                        presetDao.upsert(adopt(dto, freshRow(dto, stamp), stamp))
+                        if (dto.isDefault && !dto.isArchived) presetDao.demoteDefaultsExcept(clientId, stamp)
+                        count += 1
+                    } else if (dto.updatedAtMs > local.updatedAtMs) {
+                        presetDao.upsert(adopt(dto, local, stamp))
+                        if (dto.isDefault && !dto.isArchived) presetDao.demoteDefaultsExcept(clientId, stamp)
+                        count += 1
+                    } else if (local.updatedAtMs > dto.updatedAtMs && local.syncStatus == SyncStatus.SYNCED.key) {
+                        presetDao.setSyncStatus(listOf(clientId), SyncStatus.PENDING.key, stamp)
+                    }
                 }
+                count
             }
+            if (written < 0) return Result.success(adopted)
+            adopted += written
             if (rows.size < PAGE_SIZE) break
             page += 1
         }
@@ -424,6 +439,7 @@ class PresetSync @Inject constructor(
         var inserted = 0
         var page = 1
         while (page <= MAX_PULL_PAGES) {
+            if (auth.token() == null) return Result.success(inserted)
             val response = client.callAct(
                 model = "presetSession",
                 act = "getMyPresetHistory",
@@ -444,13 +460,16 @@ class PresetSync @Inject constructor(
                 )
             }.getOrElse { return Result.failure(it) }
 
-            for (dto in rows) {
-                val clientId = dto.clientId?.takeIf { it.isNotBlank() } ?: continue
-                val endedAt = dto.endedAt ?: continue
-                if (!dto.completed) continue
-                val now = clock.nowMillis()
-                val entity = PresetSessionEntity(
-                    clientId = clientId,
+            val written = auth.withAccountWrite {
+                if (auth.token() == null) return@withAccountWrite -1
+                var count = 0
+                for (dto in rows) {
+                    val clientId = dto.clientId?.takeIf { it.isNotBlank() } ?: continue
+                    val endedAt = dto.endedAt ?: continue
+                    if (!dto.isHistory) continue
+                    val now = clock.nowMillis()
+                    val entity = PresetSessionEntity(
+                        clientId = clientId,
                     serverId = dto.serverId,
                     presetClientId = dto.preset?.clientId,
                     presetName = dto.presetName,
@@ -481,15 +500,19 @@ class PresetSync @Inject constructor(
                     enhancerBoostDb = dto.enhancerBoostDb,
                     enhancerBassDb = dto.enhancerBassDb,
                     enhancerTrebleDb = dto.enhancerTrebleDb,
-                    completed = dto.completed,
+                    completed = dto.isHistory,
                     markedManually = dto.markedManually,
                     eventsJson = PresetCodec.encodeEvents(dto.events.mapNotNull(PresetCodec::eventOf)),
                     syncStatus = SyncStatus.SYNCED.key,
                     createdAt = now,
                     updatedAt = now,
                 )
-                if (sessionDao.insertIfAbsent(entity) != -1L) inserted += 1
+                    if (sessionDao.insertIfAbsent(entity) != -1L) count += 1
+                }
+                count
             }
+            if (written < 0) return Result.success(inserted)
+            inserted += written
             if (rows.size < PAGE_SIZE) break
             page += 1
         }

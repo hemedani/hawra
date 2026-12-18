@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hawraa.quran.data.repository.AuthRepository
 import ir.hawraa.quran.data.repository.PresetRepository
 import ir.hawraa.quran.data.repository.PresetSittingRepository
+import ir.hawraa.quran.data.repository.SettingsRepository
 import ir.hawraa.quran.domain.auth.Account
 import ir.hawraa.quran.domain.auth.AuthState
 import ir.hawraa.quran.domain.preset.PresetSitting
@@ -46,6 +47,7 @@ class UserViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     presetSittings: PresetSittingRepository,
     presetRepository: PresetRepository,
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     private val signingOut = MutableStateFlow(false)
@@ -75,6 +77,7 @@ class UserViewModel @Inject constructor(
         if (signingOut.value) return
         viewModelScope.launch {
             signingOut.value = true
+            settingsRepository.setGuestMode(false)
             authRepository.signOut()
             signingOut.value = false
         }

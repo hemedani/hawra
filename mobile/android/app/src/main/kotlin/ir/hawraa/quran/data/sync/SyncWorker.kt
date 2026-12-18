@@ -11,6 +11,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import ir.hawraa.quran.data.repository.AuthRepository
+import ir.hawraa.quran.domain.auth.AuthState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,9 +33,12 @@ class SyncWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val sync: ReadingSessionSync,
     private val presetSync: PresetSync,
+    private val auth: AuthRepository,
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        // A guest has no account to upload to; rows wait locally until the reader signs in.
+        if (auth.state.value !is AuthState.SignedIn) return Result.success()
         // Both streams always run: a preset failure must not block session upload, and vice
         // versa. The result is "retry" only when something actually failed.
         val sessions = sync.syncPending()
@@ -52,10 +57,18 @@ class SyncWorker @AssistedInject constructor(
  * Owns the WorkManager schedule. Kept out of the worker so callers (app start, after a
  * session finalizes) ask for "sync please" without knowing about constraints.
  */
+/** Whether a sync may push rows; supplied by the account state, not guessed by callers. */
+fun interface SignedInGate {
+    fun isSignedIn(): Boolean
+}
+
 @Singleton
 class SyncScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val signedIn: SignedInGate,
 ) {
+    constructor(context: Context) : this(context, SignedInGate { true })
+
     private val networkOnly = Constraints.Builder()
         .setRequiredNetworkType(NetworkType.CONNECTED)
         .build()
@@ -81,6 +94,7 @@ class SyncScheduler @Inject constructor(
      * with KEEP: if a push is already queued there is nothing to add.
      */
     fun requestImmediate() {
+        if (!signedIn.isSignedIn()) return
         val request = OneTimeWorkRequestBuilder<SyncWorker>()
             .setConstraints(networkOnly)
             .build()

@@ -1305,6 +1305,14 @@ the preset relation projected so the resume link survives). Local tombstones hid
 every reader-facing query until the server confirms. A sync is requested at launch when signed in,
 right after sign-in, and after local mutations; the periodic worker is the safety net.
 
+**History is local-first and says when it is syncing (round 27).** Local rows render immediately;
+opening History while signed in requests an immediate sync (pull-then-show, never blanking the
+list). While that request is queued or running, a slim glass strip with an animated accent
+hairline wave (`SyncWaveIndicator`, `history_syncing`) sits above the summary; an empty history
+that is still syncing shows that strip in the empty state instead of «هنوز تاریخچه‌ای ثبت نشده
+است». A guest (or signed-out device) has no server copy, so it **never** shows sync UI or enqueues
+a sync.
+
 ### 10.4 Settings
 
 Push-capable peer (dock tab **and** Home's settings action), so it shows a **back bubble**.
@@ -1610,6 +1618,16 @@ directly).
 - **Signing out is a decision made on the user page (§10.12), never here.** The gate is what the
   shell falls back to when the session ends (`AuthRepository.signOut()` clears the stored token and
   cached account and publishes `SignedOut`); it is not a settings menu.
+- **«ورود بدون حساب» (round 27):** a full-width glass pill (`auth-guest`) sits under the primary
+  action in both modes. Tapping it sets the persisted `guest_mode` flag and opens the app without a
+  session; the reader can read and build presets/history locally, and those rows upload to the
+  account on the first successful sign-in or registration (which clears the flag). Sync is
+  suppressed while guest — neither the scheduler nor the worker pushes rows, and History shows no
+  sync strip.
+- A server refusal of a stored session while restoring (`LesanException`) and an explicit sign-out
+  both clear the previous account's local presets, sitting history and coverage
+  (`AccountLocalData`); the reading ledger (`reading_sessions`) is not account-scoped and stays. A
+  launch without a session or a network failure keeps local data intact.
 
 ### 10.9 Quick move — the atlas (`ui/screens/reader/QuickMoveSheet.kt`)
 
@@ -1888,11 +1906,13 @@ A pushed page from the **person bubble in Home's header** (§10.2), with a back 
 ordinary `GlassHeader` (`user_title` / `user_overline`). It is the one place that answers "who is
 signed in, and what does this device know about me", and the one place a session can end.
 
-- **It follows the auth state, not a screen state.** `AuthState.Restoring` shows a quiet line
-  (`user_restoring`); `SignedOut` shows a single `SignInCard` with one `PrimaryButton`
-  (`user_sign_in`) that returns to the gate — the page never renders a profile it does not have;
-  `SignedIn` shows the account cards below. The state comes from the same `AuthRepository` the gate
-  and the shell read, so the page cannot disagree with the app.
+- **It follows the auth state, not a screen state (round 27).** `AuthState.Restoring` shows a quiet
+  line (`user_restoring`); `SignedOut` shows the **shared auth form** (`AuthFormPane`: the same
+  mode toggle and fields as the gate, without the guest action) so a reader without a session lands
+  on a real sign-in/register form on this page too — the page never renders a profile it does not
+  have; a successful sign-in or registration flips the page to the profile in place. `SignedIn`
+  shows the account cards below. The state comes from the same `AuthRepository` the gate and the
+  shell read, so the page cannot disagree with the app.
 - **Profile** (`user_profile`): avatar tile (`person` on `accentSoft`), greeting name
   (`Account.greetingName`, Estedad) over the email (LTR), then labelled rows for display name
   (`user_no_name` when absent), email and user id — the latter two forced `TextDirection.Ltr` so a
@@ -1903,9 +1923,11 @@ signed in, and what does this device know about me", and the one place a session
   History numbers, not a second accounting. Values are in the locale's digits, `tnum`, accent ink.
 - **Library** (`user_library`): the preset count, on the same `playlist` tile vocabulary.
 - **Session** (`user_sign_out`): a full-width row with a `danger` `logout` tile, the sign-out label
-  and a hint; tapping it calls `AuthRepository.signOut()` and shows a spinner in the tile while it
-  runs (the page is not re-tappable). Because signing out publishes `SignedOut`, the shell itself
-  returns to the gate — no confirmation dialog, no manual navigation.
+  and a hint; tapping it clears `guest_mode`, calls `AuthRepository.signOut()` and shows a spinner
+  in the tile while it runs (the page is not re-tappable). Sign-out drops the account's local
+  presets, history and coverage (§10.8) while leaving the reading ledger untouched. Because signing
+  out publishes `SignedOut`, the shell itself returns to the gate — no confirmation dialog, no
+  manual navigation.
 - **Cards are `GlassSurface`**, for the same backdrop reason as the glossary above; they enter
   through `OceanCascade` in reading order. No language switcher: the page reads the app locale.
 

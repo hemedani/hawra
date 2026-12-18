@@ -21,6 +21,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -149,5 +150,15 @@ class SettingsRepositoryTest {
         repository.setAmbientTone("rain")
         repository.applyAmbientDefaultsMigration()
         assertEquals("rain", repository.audioEffects.first().toneId)
+    }
+
+    @Test
+    fun guest_mode_defaults_to_false_and_round_trips() = runBlocking {
+        val repository = repository()
+        assertFalse(repository.guestMode.first())
+        repository.setGuestMode(true)
+        assertTrue(repository.guestMode.first())
+        repository.setGuestMode(false)
+        assertFalse(repository.guestMode.first())
     }
 }

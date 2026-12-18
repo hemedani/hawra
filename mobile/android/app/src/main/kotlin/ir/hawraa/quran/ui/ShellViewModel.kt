@@ -87,6 +87,13 @@ class ShellViewModel @Inject constructor(
         initialValue = null,
     )
 
+    /** Whether the reader entered without an account; the gate stays open for a guest. */
+    val guestMode: StateFlow<Boolean> = settingsRepository.guestMode.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = false,
+    )
+
     /** The tutorial finished or was skipped: remember it so it never opens again. */
     fun completeOnboarding() {
         viewModelScope.launch { settingsRepository.setOnboardingSeen() }

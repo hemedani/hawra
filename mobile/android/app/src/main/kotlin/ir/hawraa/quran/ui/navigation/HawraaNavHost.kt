@@ -211,10 +211,7 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
             GlossaryScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.USER) {
-            UserScreen(
-                onBack = { navController.popBackStack() },
-                onSignIn = { navController.popBackStack() },
-            )
+            UserScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.DOWNLOADS) {
             DownloadsScreen(onBack = { navController.popBackStack() })

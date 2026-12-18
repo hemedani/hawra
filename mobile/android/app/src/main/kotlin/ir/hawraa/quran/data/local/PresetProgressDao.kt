@@ -53,4 +53,8 @@ interface PresetProgressDao {
 
     @Query("DELETE FROM preset_ayah_progress WHERE presetClientId = :presetClientId")
     suspend fun clearForPreset(presetClientId: String)
+
+    /** Sign-out drops the account's coverage ledger; the server copy returns on sign-in. */
+    @Query("DELETE FROM preset_ayah_progress")
+    suspend fun clearAll()
 }

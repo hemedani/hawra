@@ -99,6 +99,10 @@ interface PresetDao {
     @Query("DELETE FROM presets WHERE clientId = :clientId")
     suspend fun delete(clientId: String)
 
+    /** Sign-out drops the account's library; the server copy returns on the next sign-in. */
+    @Query("DELETE FROM presets")
+    suspend fun clearAll()
+
     /**
      * Whether anything still refers to this preset. Cross-table on purpose: the rule "archive
      * instead of delete when there is history" belongs to the repository that performs the

@@ -166,11 +166,20 @@ data class PresetSessionPullDto(
     val enhancerBoostDb: Double = 0.0,
     val enhancerBassDb: Double = 0.0,
     val enhancerTrebleDb: Double = 0.0,
-    val completed: Boolean = false,
+    /**
+     * Nullable on purpose: rows written before plan 05 shipped have no `completed` key at
+     * all. An explicit `false` is a newer row that ended unfinished; an absent key is a
+     * legacy row whose `status` is the only statement of how it ended.
+     */
+    val completed: Boolean? = null,
     val markedManually: Boolean = false,
     val events: List<PresetEventDto> = emptyList(),
     val preset: PresetRefDto? = null,
-)
+) {
+    /** A legacy `finalized` row predates the flag and was history; explicit `false` is not. */
+    val isHistory: Boolean
+        get() = completed ?: (status == PresetSittingStatus.FINALIZED.wire)
+}
 
 @Serializable
 data class ProgressEntryDto(

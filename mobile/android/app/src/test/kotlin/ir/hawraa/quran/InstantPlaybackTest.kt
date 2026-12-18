@@ -20,6 +20,7 @@ import ir.hawraa.quran.data.download.MediaAutoCache
 import ir.hawraa.quran.data.download.RecitationCatalogueRepository
 import ir.hawraa.quran.data.local.DownloadEntity
 import ir.hawraa.quran.data.local.DownloadState
+import ir.hawraa.quran.data.local.AccountLocalData
 import ir.hawraa.quran.data.local.HawraaDatabase
 import ir.hawraa.quran.data.media.MediaCatalogueClient
 import ir.hawraa.quran.data.media.MediaCatalogueRepository
@@ -111,7 +112,7 @@ class InstantPlaybackTest {
     }
 
     private fun authRepository(): AuthRepository =
-        AuthRepository(FakeAuthApi(), IdentityRepository(dataStore))
+        AuthRepository(FakeAuthApi(), IdentityRepository(dataStore), AccountLocalData(db))
 
     private fun lesanClient(): LesanClient = LesanClient(http, "$serverUrl/lesan")
 
