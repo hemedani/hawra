@@ -83,6 +83,7 @@ fun HawraaShell(
     val player by viewModel.player.collectAsStateWithLifecycle()
     val authState by viewModel.authState.collectAsStateWithLifecycle()
     val onboardingSeen by viewModel.onboardingSeen.collectAsStateWithLifecycle()
+    val guestMode by viewModel.guestMode.collectAsStateWithLifecycle()
     val density = LocalDensity.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
@@ -166,24 +167,18 @@ fun HawraaShell(
                     onLanguage = viewModel::setAppLanguage,
                 )
             }
-        } else when (authState) {
-            AuthState.Restoring -> AmbientCanvas(
+        } else when {
+            authState is AuthState.Restoring -> AmbientCanvas(
                 navTrigger = navTrigger,
                 navShiftX = canvasShiftX,
                 navShiftY = canvasShiftY,
             )
-            AuthState.SignedOut -> {
-                AmbientCanvas(
-                    navTrigger = navTrigger,
-                    navShiftX = canvasShiftX,
-                    navShiftY = canvasShiftY,
-                )
-                AuthScreen()
-            }
-            is AuthState.SignedIn -> {
+            appShellVisible(authState, guestMode) -> {
                 // The support ask is decided once, on the first signed-in composition (plan 24). The
                 // store ignores a repeat call, so navigating back to Home never re-rolls the cadence.
-                LaunchedEffect(Unit) { viewModel.supportToast.evaluate() }
+                if (authState is AuthState.SignedIn) {
+                    LaunchedEffect(Unit) { viewModel.supportToast.evaluate() }
+                }
                 CompositionLocalProvider(
                     LocalBackdrop provides backdrop,
                     LocalShellInsets provides shellInsets,
@@ -273,9 +268,26 @@ fun HawraaShell(
                     }
                 }
             }
+            else -> {
+                AmbientCanvas(
+                    navTrigger = navTrigger,
+                    navShiftX = canvasShiftX,
+                    navShiftY = canvasShiftY,
+                )
+                AuthScreen()
+            }
         }
     }
 }
+
+/**
+ * Whether the gate should open straight into the app for this identity state.
+ *
+ * A signed-in reader always enters; a signed-out reader enters only when they chose guest mode.
+ * `Restoring` never opens it — the canvas alone is shown until the cached session answers.
+ */
+internal fun appShellVisible(authState: AuthState, guestMode: Boolean): Boolean =
+    authState is AuthState.SignedIn || (authState is AuthState.SignedOut && guestMode)
 
 /** The navigable route for a dock peer. The reader is opened at its saved/start page. */
 internal fun DockTab.navigationRoute(): String = when (this) {

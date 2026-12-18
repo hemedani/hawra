@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -119,8 +122,9 @@ class HistoryScreenshotTest {
         ),
     )
 
-    private fun state() = HistoryUiState(
+    private fun state(isSyncing: Boolean = false) = HistoryUiState(
         isLoading = false,
+        isSyncing = isSyncing,
         segments = listOf(
             HistorySegment(ALL_SEGMENT, null, null, 4),
             HistorySegment("tahajjud", "تهجد", PresetMode.AUTOMATIC, 2),
@@ -257,6 +261,46 @@ class HistoryScreenshotTest {
         theme = ThemeMode.LIGHT,
         name = "history-light-ar.png",
     )
+
+    private fun syncingPlate(language: AppLanguage, theme: ThemeMode, name: String) {
+        composeRule.setContent {
+            LocalizedApp(language) {
+                HawraaTheme(themeMode = theme) {
+                    TestShell(selected = "history") {
+                        HistoryContent(state = state(isSyncing = true))
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithTag("history_syncing").assertIsDisplayed()
+        capture(name)
+    }
+
+    @Test
+    fun history_syncing_with_rows_light_fa() =
+        syncingPlate(AppLanguage.PERSIAN, ThemeMode.LIGHT, "history-syncing-light-fa.png")
+
+    @Test
+    fun history_syncing_with_rows_dark_en() =
+        syncingPlate(AppLanguage.ENGLISH, ThemeMode.DARK, "history-syncing-dark-en.png")
+
+    @Test
+    fun history_empty_while_syncing_shows_the_loader_not_the_empty_line() {
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.PERSIAN) {
+                HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                    TestShell(selected = "history") {
+                        HistoryContent(
+                            state = HistoryUiState(isLoading = false, isSyncing = true),
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithTag("history_syncing").assertIsDisplayed()
+        composeRule.onAllNodesWithText("هنوز تاریخچه‌ای ثبت نشده است").assertCountEquals(0)
+        capture("history-syncing-empty-fa.png")
+    }
 
     // ── The session record ────────────────────────────────────────────────────────────────
     //

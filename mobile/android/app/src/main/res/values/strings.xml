@@ -99,6 +99,7 @@
     <string name="back">بازگشت</string>
     <string name="loading">در حال بارگذاری…</string>
     <string name="history_empty">هنوز تاریخچه‌ای ثبت نشده است</string>
+    <string name="history_syncing">در حال همگام‌سازی با سرور…</string>
 
     <!-- History -->
     <string name="history_total_time">زمان خواندن</string>
@@ -368,6 +369,7 @@
     <string name="auth_error_network">سرور در دسترس نیست. اتصال را بررسی کنید.</string>
     <string name="auth_error_generic">مشکلی پیش آمد. دوباره تلاش کنید.</string>
     <string name="auth_offline_note">پس از ورود، برنامه بدون اینترنت هم کار می‌کند.</string>
+    <string name="auth_guest_action">ورود بدون حساب</string>
 
     <!-- Pejvak glass shell, motion, haptics, search & player additions -->
     <string name="settings_appearance">ظاهر و حس</string>
@@ -569,8 +571,7 @@
     <string name="user_section_session">نشست</string>
     <string name="user_sign_out">خروج از حساب</string>
     <string name="user_sign_out_hint">از حساب کاربری خارج می‌شوید.</string>
-    <string name="user_sign_in">ورود به حساب</string>
-    <string name="user_sign_in_hint">برای دیدن حساب خود وارد شوید.</string>
+
     <string name="user_restoring">در حال بازیابی حساب…</string>
 
     <!-- First-launch onboarding (round 25) -->

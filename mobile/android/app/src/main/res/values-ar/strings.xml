@@ -108,6 +108,7 @@
     <string name="back">رجوع</string>
     <string name="loading">يجري التحميل…</string>
     <string name="history_empty">لا يوجد سجل قراءة بعد</string>
+    <string name="history_syncing">جارٍ المزامنة مع الخادم…</string>
 
     <!-- History -->
     <string name="history_total_time">وقت القراءة</string>
@@ -383,6 +384,7 @@
     <string name="auth_error_network">تعذّر الوصول إلى الخادم. تحقّق من الاتصال.</string>
     <string name="auth_error_generic">حدث خطأ ما. أعد المحاولة.</string>
     <string name="auth_offline_note">بعد تسجيل الدخول يعمل التطبيق دون اتصال أيضًا.</string>
+    <string name="auth_guest_action">الدخول بدون حساب</string>
 
     <!-- Pejvak glass shell, motion, haptics, search & player additions -->
     <string name="settings_appearance">المظهر والإحساس</string>
@@ -580,8 +582,7 @@
     <string name="user_section_session">الجلسة</string>
     <string name="user_sign_out">تسجيل الخروج</string>
     <string name="user_sign_out_hint">سيتم تسجيل خروجك على هذا الجهاز.</string>
-    <string name="user_sign_in">تسجيل الدخول</string>
-    <string name="user_sign_in_hint">سجّل الدخول لرؤية حسابك.</string>
+
     <string name="user_restoring">جارٍ استعادة الحساب…</string>
 
     <!-- First-launch onboarding (round 25) -->

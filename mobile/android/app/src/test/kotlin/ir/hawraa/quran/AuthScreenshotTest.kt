@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.ThemeMode
 import ir.hawraa.quran.ui.LocalizedApp
@@ -23,6 +24,7 @@ import ir.hawraa.quran.ui.screens.auth.AuthFormState
 import ir.hawraa.quran.ui.screens.auth.AuthMode
 import ir.hawraa.quran.ui.theme.HawraaTheme
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,6 +79,7 @@ class AuthScreenshotTest {
                             onConfirmPassword = {},
                             onDisplayName = {},
                             onSubmit = {},
+                            onGuest = {},
                         )
                     }
                 }
@@ -107,6 +110,7 @@ class AuthScreenshotTest {
                             onConfirmPassword = {},
                             onDisplayName = {},
                             onSubmit = {},
+                            onGuest = {},
                         )
                     }
                 }
@@ -114,6 +118,7 @@ class AuthScreenshotTest {
         }
 
         composeRule.onNodeWithTag("auth-error").assertIsDisplayed()
+        composeRule.onNodeWithTag("auth-guest").assertIsDisplayed()
         composeRule.onNodeWithText("ایمیل یا گذرواژه نادرست است.").assertIsDisplayed()
         capture("auth_signin_error_fa.png")
     }
@@ -138,6 +143,7 @@ class AuthScreenshotTest {
                             onConfirmPassword = {},
                             onDisplayName = {},
                             onSubmit = {},
+                            onGuest = {},
                         )
                     }
                 }
@@ -177,6 +183,7 @@ class AuthScreenshotTest {
                             onConfirmPassword = {},
                             onDisplayName = {},
                             onSubmit = {},
+                            onGuest = {},
                         )
                     }
                 }
@@ -187,6 +194,27 @@ class AuthScreenshotTest {
         composeRule.onNodeWithTag("auth-submit").assertIsDisplayed()
         composeRule.onNodeWithText("دو گذرواژه یکسان نیستند.").assertIsDisplayed()
         capture("auth_register_mismatch_fa.png")
+    }
+
+    @Test
+    fun the_guest_action_is_tappable() {
+        var clicks = 0
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.SYSTEM) {
+                HawraaTheme(ThemeMode.LIGHT) {
+                    Frame {
+                        AuthContent(
+                            form = AuthFormState(),
+                            onMode = {}, onEmail = {}, onPassword = {},
+                            onConfirmPassword = {}, onDisplayName = {}, onSubmit = {},
+                            onGuest = { clicks++ },
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithTag("auth-guest").performClick()
+        assertEquals(1, clicks)
     }
 
     /** The app frame without the dock: canvas behind, form in front. */

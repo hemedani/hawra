@@ -5,8 +5,12 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hawraa.quran.data.quran.QuranContentRepository
 import ir.hawraa.quran.data.repository.PresetRepository
+import ir.hawraa.quran.data.repository.AuthRepository
 import ir.hawraa.quran.data.repository.PresetSittingRepository
 import ir.hawraa.quran.data.repository.SessionResumer
+import ir.hawraa.quran.data.sync.SyncMonitor
+import ir.hawraa.quran.data.sync.SyncScheduler
+import ir.hawraa.quran.domain.auth.AuthState
 import ir.hawraa.quran.domain.audio.PlaybackConditions
 import ir.hawraa.quran.domain.preset.PresetMode
 import ir.hawraa.quran.domain.preset.PresetSitting
@@ -71,6 +75,7 @@ data class HistoryDay(
 
 data class HistoryUiState(
     val isLoading: Boolean = true,
+    val isSyncing: Boolean = false,
     val segments: List<HistorySegment> = emptyList(),
     val selected: String = ALL_SEGMENT,
     val days: List<HistoryDay> = emptyList(),
@@ -82,6 +87,15 @@ data class HistoryUiState(
     val detail: HistoryRow? = null,
 ) {
     val isEmpty: Boolean get() = !isLoading && days.isEmpty()
+}
+
+/** Guests have no server copy to sync with, so their history never shows a sync loader. */
+internal fun shouldShowHistorySync(isSyncing: Boolean, auth: AuthState): Boolean =
+    isSyncing && auth is AuthState.SignedIn
+
+/** Opening History as a signed-in reader asks for an immediate push-and-pull; guests never do. */
+internal fun maybeRequestHistorySync(auth: AuthRepository, syncScheduler: SyncScheduler) {
+    if (auth.state.value is AuthState.SignedIn) syncScheduler.requestImmediate()
 }
 
 /**
@@ -104,7 +118,16 @@ class HistoryViewModel @Inject constructor(
     private val presetRepository: PresetRepository,
     private val resumer: SessionResumer,
     contentRepository: QuranContentRepository,
+    syncMonitor: SyncMonitor,
+    authRepository: AuthRepository,
+    syncScheduler: SyncScheduler,
 ) : ViewModel() {
+
+    init {
+        // Opening History signed in pulls the server's rows right away; the local list paints
+        // first and the wave strip shows while that request is in flight.
+        maybeRequestHistorySync(authRepository, syncScheduler)
+    }
 
     // The content repository caches its parse, so re-emitting on each collection is cheap.
     private val content = flow { emit(contentRepository.content()) }
@@ -125,7 +148,9 @@ class HistoryViewModel @Inject constructor(
         rows,
         presetRepository.observePresets(),
         controls,
-    ) { all, presets, control ->
+        syncMonitor.isSyncing,
+        authRepository.state,
+    ) { all, presets, control, syncing, auth ->
         // A pattern is offered when it has history. The name and mode come from the newest sitting
         // that used it, so a deleted preset still names its segment; a live preset's current name
         // wins, because a rename should be reflected in the filter.
@@ -159,6 +184,7 @@ class HistoryViewModel @Inject constructor(
         }
         HistoryUiState(
             isLoading = false,
+            isSyncing = shouldShowHistorySync(syncing, auth),
             segments = segments,
             selected = selected,
             days = byDay(visible),

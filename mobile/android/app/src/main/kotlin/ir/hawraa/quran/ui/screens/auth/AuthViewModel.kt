@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hawraa.quran.data.remote.LesanException
 import ir.hawraa.quran.data.repository.AuthRepository
+import ir.hawraa.quran.data.repository.SettingsRepository
 import ir.hawraa.quran.data.sync.SyncScheduler
 import ir.hawraa.quran.domain.auth.AuthRules
 import ir.hawraa.quran.domain.auth.AuthState
@@ -78,6 +79,7 @@ data class AuthFormState(
 class AuthViewModel @Inject constructor(
     private val auth: AuthRepository,
     private val syncScheduler: SyncScheduler,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
 
     val authState: StateFlow<AuthState> = auth.state
@@ -100,6 +102,11 @@ class AuthViewModel @Inject constructor(
     }
 
     fun setDisplayName(value: String) = _form.update { it.copy(displayName = value) }
+
+    /** Opens the app without an account; everything stays local until the first sign-in. */
+    fun enterGuest() {
+        viewModelScope.launch { settings.setGuestMode(true) }
+    }
 
     /**
      * Submits whichever verb is showing.
@@ -141,6 +148,7 @@ class AuthViewModel @Inject constructor(
             if (result.isSuccess) {
                 // A fresh sign-in is the moment the account's presets and history become
                 // reachable: push anything local, then pull the server's library.
+                settings.setGuestMode(false)
                 syncScheduler.requestImmediate()
             }
             _form.update { it.copy(busy = false, error = result.exceptionOrNull()?.let(::errorOf)) }

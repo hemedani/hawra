@@ -2,6 +2,7 @@ package ir.hawraa.quran
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -89,6 +90,57 @@ class AuthGateLaunchTest {
             awaitText("خوش آمدید")
             composeRule.onNodeWithText("خوش آمدید").assertIsDisplayed()
             composeRule.onNodeWithText("ثبت‌نام").assertIsDisplayed()
+        } finally {
+            restoreHandler()
+        }
+        assertTrue("the app threw: ${errors.firstOrNull()}", errors.isEmpty())
+    }
+
+    @Test
+    fun the_guest_action_enters_the_app_without_an_account() {
+        val errors = collectUncaught()
+        try {
+            awaitText("قلم، اعراب و نشانه‌ها")
+            composeRule.onNodeWithTag("onboarding-skip").performClick()
+            awaitText("خوش آمدید")
+            composeRule.onNodeWithTag("auth-guest").performClick()
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText("خوش آمدید").fetchSemanticsNodes().isEmpty()
+            }
+            composeRule.waitForIdle()
+            assertTrue(
+                "the dock must show once the guest enters",
+                composeRule.onAllNodesWithContentDescription("تاریخچه").fetchSemanticsNodes()
+                    .isNotEmpty(),
+            )
+        } finally {
+            restoreHandler()
+        }
+        assertTrue("the app threw: ${errors.firstOrNull()}", errors.isEmpty())
+    }
+
+    @Test
+    fun a_guest_relaunch_stays_in_the_app_without_the_gate() {
+        val errors = collectUncaught()
+        try {
+            awaitText("قلم، اعراب و نشانه‌ها")
+            composeRule.onNodeWithTag("onboarding-skip").performClick()
+            awaitText("خوش آمدید")
+            composeRule.onNodeWithTag("auth-guest").performClick()
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithContentDescription("تاریخچه").fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            composeRule.activityRule.scenario.recreate()
+            composeRule.waitForIdle()
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithContentDescription("تاریخچه").fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            assertTrue(
+                "guest mode must persist across a relaunch",
+                composeRule.onAllNodesWithText("خوش آمدید").fetchSemanticsNodes().isEmpty(),
+            )
         } finally {
             restoreHandler()
         }

@@ -4,11 +4,15 @@ import android.app.Application
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
+import ir.hawraa.quran.data.local.AccountLocalData
+import ir.hawraa.quran.data.local.HawraaDatabase
 import ir.hawraa.quran.data.remote.LesanException
 import ir.hawraa.quran.data.repository.AuthRepository
 import ir.hawraa.quran.data.repository.IdentityRepository
+import ir.hawraa.quran.data.repository.SettingsRepository
 import ir.hawraa.quran.data.sync.SyncScheduler
 import ir.hawraa.quran.domain.auth.AuthState
 import ir.hawraa.quran.ui.screens.auth.AuthError
@@ -20,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -54,7 +59,9 @@ import org.robolectric.annotation.Config
 class AuthViewModelTest {
 
     private lateinit var api: FakeAuthApi
+    private lateinit var db: HawraaDatabase
     private lateinit var repository: AuthRepository
+    private lateinit var settings: SettingsRepository
     private lateinit var viewModel: AuthViewModel
 
     @Before
@@ -67,13 +74,18 @@ class AuthViewModelTest {
             File(context.cacheDir, "authvm-${System.nanoTime()}.preferences_pb")
         }
         api = FakeAuthApi()
-        repository = AuthRepository(api, IdentityRepository(dataStore))
+        db = Room.inMemoryDatabaseBuilder(context, HawraaDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        repository = AuthRepository(api, IdentityRepository(dataStore), AccountLocalData(db))
+        settings = SettingsRepository(dataStore)
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
-        viewModel = AuthViewModel(repository, SyncScheduler(context))
+        viewModel = AuthViewModel(repository, SyncScheduler(context), settings)
     }
 
     @After
     fun tearDown() {
+        db.close()
         Dispatchers.resetMain()
     }
 
@@ -271,6 +283,25 @@ class AuthViewModelTest {
         assertTrue(viewModel.form.value.copy(email = "a@b.co", password = "x").canSubmit)
     }
 
+    @Test
+    fun entering_as_guest_sets_the_guest_flag_without_a_session() = runBlocking {
+        repository.restore()
+        viewModel.enterGuest()
+        awaitGuest(true)
+        assertTrue(viewModel.authState.value is AuthState.SignedOut)
+        assertEquals(0, api.loginCalls + api.registerCalls)
+    }
+
+    @Test
+    fun a_successful_sign_in_clears_guest_mode() = runBlocking {
+        viewModel.enterGuest()
+        awaitGuest(true)
+        api.loginAnswer = Result.success(authSession("t", "u", "a@b.co"))
+        submitValid()
+        settle()
+        awaitGuest(false)
+    }
+
     /**
      * A form filled in correctly, in whichever verb is showing.
      *
@@ -294,6 +325,12 @@ class AuthViewModelTest {
     private suspend fun settle() {
         withTimeout(5_000) {
             while (viewModel.form.value.busy) delay(5)
+        }
+    }
+
+    private suspend fun awaitGuest(expected: Boolean) {
+        withTimeout(5_000) {
+            while (settings.guestMode.first() != expected) delay(5)
         }
     }
 }

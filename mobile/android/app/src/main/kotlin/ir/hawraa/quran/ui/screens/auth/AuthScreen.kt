@@ -107,6 +107,7 @@ fun AuthScreen(viewModel: AuthViewModel = hiltViewModel()) {
         onConfirmPassword = viewModel::setConfirmPassword,
         onDisplayName = viewModel::setDisplayName,
         onSubmit = viewModel::submit,
+        onGuest = viewModel::enterGuest,
     )
 }
 
@@ -142,19 +143,10 @@ internal fun AuthContent(
     onConfirmPassword: (String) -> Unit,
     onDisplayName: (String) -> Unit,
     onSubmit: () -> Unit,
+    onGuest: (() -> Unit)? = null,
 ) {
     val geometry = LocalHawraaGeometry.current
     val glass = LocalGlassColors.current
-    val persian = LocalConfiguration.current.appLocale().language == "fa"
-    val register = form.mode == AuthMode.REGISTER
-
-    // Saved, not remembered: a rotation while typing a password must not silently reveal it.
-    var revealPassword by rememberSaveable { mutableStateOf(false) }
-    var revealConfirm by rememberSaveable { mutableStateOf(false) }
-
-    val passwordFocus = remember { FocusRequester() }
-    val confirmFocus = remember { FocusRequester() }
-    val nameFocus = remember { FocusRequester() }
 
     Box(
         modifier = Modifier
@@ -194,184 +186,16 @@ internal fun AuthContent(
             )
 
             Spacer(Modifier.height(geometry.spacing.xl))
-            GlassSurface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(geometry.radius.card),
-                strong = true,
-                elevation = GlassElevation.Panel,
-            ) {
-                Column(modifier = Modifier.padding(geometry.spacing.xl)) {
-                    Text(
-                        text = stringResource(
-                            if (register) R.string.auth_title_register else R.string.auth_title_signin,
-                        ),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = glass.text,
-                    )
-                    Spacer(Modifier.height(geometry.spacing.xs))
-                    Text(
-                        text = stringResource(
-                            if (register) {
-                                R.string.auth_subtitle_register
-                            } else {
-                                R.string.auth_subtitle_signin
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = glass.textSecondary,
-                    )
-
-                    Spacer(Modifier.height(geometry.spacing.lg))
-                    GlassSegments(
-                        options = AuthMode.entries,
-                        selected = form.mode,
-                        onSelect = onMode,
-                        label = { mode ->
-                            stringResource(
-                                when (mode) {
-                                    AuthMode.SIGN_IN -> R.string.auth_mode_signin
-                                    AuthMode.REGISTER -> R.string.auth_mode_register
-                                },
-                            )
-                        },
-                        testTagOf = { mode ->
-                            when (mode) {
-                                AuthMode.SIGN_IN -> "auth-mode-signin"
-                                AuthMode.REGISTER -> "auth-mode-register"
-                            }
-                        },
-                    )
-
-                    Spacer(Modifier.height(geometry.spacing.lg))
-                    GlassField(
-                        value = form.email,
-                        onValueChange = onEmail,
-                        label = stringResource(R.string.auth_email),
-                        placeholder = stringResource(R.string.auth_email_placeholder),
-                        leading = Icons.Filled.Email,
-                        enabled = !form.busy,
-                        keyboardType = KeyboardType.Email,
-                        // An address is Latin and left-to-right even in a Persian sentence. Left
-                        // alone, the bidi algorithm would type `a@b.com` back to front in an RTL
-                        // paragraph, which looks correct and is not.
-                        textDirection = TextDirection.Ltr,
-                        imeAction = ImeAction.Next,
-                        onImeAction = { if (!form.busy) passwordFocus.requestFocus() },
-                        testTag = "auth-email",
-                    )
-
-                    Spacer(Modifier.height(geometry.spacing.md))
-                    GlassField(
-                        value = form.password,
-                        onValueChange = onPassword,
-                        label = stringResource(R.string.auth_password),
-                        leading = Icons.Filled.Lock,
-                        enabled = !form.busy,
-                        focusRequester = passwordFocus,
-                        visualTransformation = if (revealPassword) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        },
-                        keyboardType = KeyboardType.Password,
-                        textDirection = TextDirection.Ltr,
-                        imeAction = if (register) ImeAction.Next else ImeAction.Done,
-                        onImeAction = {
-                            if (register) {
-                                if (!form.busy) confirmFocus.requestFocus()
-                            } else {
-                                onSubmit()
-                            }
-                        },
-                        trailing = {
-                            PasswordReveal(
-                                revealed = revealPassword,
-                                onToggle = { revealPassword = !revealPassword },
-                                description = stringResource(
-                                    if (revealPassword) {
-                                        R.string.auth_hide_password
-                                    } else {
-                                        R.string.auth_show_password
-                                    },
-                                ),
-                                tint = glass.textTertiary,
-                            )
-                        },
-                        testTag = "auth-password",
-                    )
-
-                    if (register) {
-                        Spacer(Modifier.height(geometry.spacing.md))
-                        GlassField(
-                            value = form.confirmPassword,
-                            onValueChange = onConfirmPassword,
-                            label = stringResource(R.string.auth_password_confirm),
-                            leading = Icons.Filled.Lock,
-                            enabled = !form.busy,
-                            focusRequester = confirmFocus,
-                            visualTransformation = if (revealConfirm) {
-                                VisualTransformation.None
-                            } else {
-                                PasswordVisualTransformation()
-                            },
-                            keyboardType = KeyboardType.Password,
-                            textDirection = TextDirection.Ltr,
-                            imeAction = ImeAction.Next,
-                            onImeAction = { if (!form.busy) nameFocus.requestFocus() },
-                            trailing = {
-                                PasswordReveal(
-                                    revealed = revealConfirm,
-                                    onToggle = { revealConfirm = !revealConfirm },
-                                    description = stringResource(
-                                        if (revealConfirm) {
-                                            R.string.auth_hide_password
-                                        } else {
-                                            R.string.auth_show_password
-                                        },
-                                    ),
-                                    tint = glass.textTertiary,
-                                )
-                            },
-                            testTag = "auth-password-confirm",
-                        )
-
-                        Spacer(Modifier.height(geometry.spacing.md))
-                        GlassField(
-                            value = form.displayName,
-                            onValueChange = onDisplayName,
-                            label = stringResource(R.string.auth_display_name),
-                            placeholder = stringResource(R.string.auth_name_placeholder),
-                            leading = Icons.Filled.Person,
-                            enabled = !form.busy,
-                            focusRequester = nameFocus,
-                            imeAction = ImeAction.Done,
-                            onImeAction = onSubmit,
-                            testTag = "auth-name",
-                        )
-                    }
-
-                    val error = form.error
-                    if (error != null) {
-                        Spacer(Modifier.height(geometry.spacing.md))
-                        AuthErrorLine(text = errorText(error, persian))
-                    }
-
-                    Spacer(Modifier.height(geometry.spacing.xl))
-                    PrimaryAction(
-                        label = stringResource(
-                            if (register) {
-                                R.string.auth_submit_register
-                            } else {
-                                R.string.auth_submit_signin
-                            },
-                        ),
-                        enabled = form.canSubmit,
-                        busy = form.busy,
-                        onClick = onSubmit,
-                    )
-                }
-            }
-
+            AuthFormPane(
+                form = form,
+                onMode = onMode,
+                onEmail = onEmail,
+                onPassword = onPassword,
+                onConfirmPassword = onConfirmPassword,
+                onDisplayName = onDisplayName,
+                onSubmit = onSubmit,
+                onGuest = onGuest,
+            )
             Spacer(Modifier.height(geometry.spacing.lg))
             Text(
                 text = stringResource(R.string.auth_offline_note),
@@ -381,6 +205,256 @@ internal fun AuthContent(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+@Composable
+internal fun AuthFormPane(
+    form: AuthFormState,
+    onMode: (AuthMode) -> Unit,
+    onEmail: (String) -> Unit,
+    onPassword: (String) -> Unit,
+    onConfirmPassword: (String) -> Unit,
+    onDisplayName: (String) -> Unit,
+    onSubmit: () -> Unit,
+    modifier: Modifier = Modifier,
+    onGuest: (() -> Unit)? = null,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val glass = LocalGlassColors.current
+    val persian = LocalConfiguration.current.appLocale().language == "fa"
+    val register = form.mode == AuthMode.REGISTER
+
+    // Saved, not remembered: a rotation while typing a password must not silently reveal it.
+    var revealPassword by rememberSaveable { mutableStateOf(false) }
+    var revealConfirm by rememberSaveable { mutableStateOf(false) }
+
+    val passwordFocus = remember { FocusRequester() }
+    val confirmFocus = remember { FocusRequester() }
+    val nameFocus = remember { FocusRequester() }
+
+    Box(modifier = modifier.fillMaxWidth()) {
+        GlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("auth_form"),
+            shape = RoundedCornerShape(geometry.radius.card),
+            strong = true,
+            elevation = GlassElevation.Panel,
+        ) {
+            Column(modifier = Modifier.padding(geometry.spacing.xl)) {
+                Text(
+                    text = stringResource(
+                        if (register) R.string.auth_title_register else R.string.auth_title_signin,
+                    ),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = glass.text,
+                )
+                Spacer(Modifier.height(geometry.spacing.xs))
+                Text(
+                    text = stringResource(
+                        if (register) {
+                            R.string.auth_subtitle_register
+                        } else {
+                            R.string.auth_subtitle_signin
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = glass.textSecondary,
+                )
+
+                Spacer(Modifier.height(geometry.spacing.lg))
+                GlassSegments(
+                    options = AuthMode.entries,
+                    selected = form.mode,
+                    onSelect = onMode,
+                    label = { mode ->
+                        stringResource(
+                            when (mode) {
+                                AuthMode.SIGN_IN -> R.string.auth_mode_signin
+                                AuthMode.REGISTER -> R.string.auth_mode_register
+                            },
+                        )
+                    },
+                    testTagOf = { mode ->
+                        when (mode) {
+                            AuthMode.SIGN_IN -> "auth-mode-signin"
+                            AuthMode.REGISTER -> "auth-mode-register"
+                        }
+                    },
+                )
+
+                Spacer(Modifier.height(geometry.spacing.lg))
+                GlassField(
+                    value = form.email,
+                    onValueChange = onEmail,
+                    label = stringResource(R.string.auth_email),
+                    placeholder = stringResource(R.string.auth_email_placeholder),
+                    leading = Icons.Filled.Email,
+                    enabled = !form.busy,
+                    keyboardType = KeyboardType.Email,
+                    // An address is Latin and left-to-right even in a Persian sentence. Left
+                    // alone, the bidi algorithm would type `a@b.com` back to front in an RTL
+                    // paragraph, which looks correct and is not.
+                    textDirection = TextDirection.Ltr,
+                    imeAction = ImeAction.Next,
+                    onImeAction = { if (!form.busy) passwordFocus.requestFocus() },
+                    testTag = "auth-email",
+                )
+
+                Spacer(Modifier.height(geometry.spacing.md))
+                GlassField(
+                    value = form.password,
+                    onValueChange = onPassword,
+                    label = stringResource(R.string.auth_password),
+                    leading = Icons.Filled.Lock,
+                    enabled = !form.busy,
+                    focusRequester = passwordFocus,
+                    visualTransformation = if (revealPassword) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    keyboardType = KeyboardType.Password,
+                    textDirection = TextDirection.Ltr,
+                    imeAction = if (register) ImeAction.Next else ImeAction.Done,
+                    onImeAction = {
+                        if (register) {
+                            if (!form.busy) confirmFocus.requestFocus()
+                        } else {
+                            onSubmit()
+                        }
+                    },
+                    trailing = {
+                        PasswordReveal(
+                            revealed = revealPassword,
+                            onToggle = { revealPassword = !revealPassword },
+                            description = stringResource(
+                                if (revealPassword) {
+                                    R.string.auth_hide_password
+                                } else {
+                                    R.string.auth_show_password
+                                },
+                            ),
+                            tint = glass.textTertiary,
+                        )
+                    },
+                    testTag = "auth-password",
+                )
+
+                if (register) {
+                    Spacer(Modifier.height(geometry.spacing.md))
+                    GlassField(
+                        value = form.confirmPassword,
+                        onValueChange = onConfirmPassword,
+                        label = stringResource(R.string.auth_password_confirm),
+                        leading = Icons.Filled.Lock,
+                        enabled = !form.busy,
+                        focusRequester = confirmFocus,
+                        visualTransformation = if (revealConfirm) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        keyboardType = KeyboardType.Password,
+                        textDirection = TextDirection.Ltr,
+                        imeAction = ImeAction.Next,
+                        onImeAction = { if (!form.busy) nameFocus.requestFocus() },
+                        trailing = {
+                            PasswordReveal(
+                                revealed = revealConfirm,
+                                onToggle = { revealConfirm = !revealConfirm },
+                                description = stringResource(
+                                    if (revealConfirm) {
+                                        R.string.auth_hide_password
+                                    } else {
+                                        R.string.auth_show_password
+                                    },
+                                ),
+                                tint = glass.textTertiary,
+                            )
+                        },
+                        testTag = "auth-password-confirm",
+                    )
+
+                    Spacer(Modifier.height(geometry.spacing.md))
+                    GlassField(
+                        value = form.displayName,
+                        onValueChange = onDisplayName,
+                        label = stringResource(R.string.auth_display_name),
+                        placeholder = stringResource(R.string.auth_name_placeholder),
+                        leading = Icons.Filled.Person,
+                        enabled = !form.busy,
+                        focusRequester = nameFocus,
+                        imeAction = ImeAction.Done,
+                        onImeAction = onSubmit,
+                        testTag = "auth-name",
+                    )
+                }
+
+                val error = form.error
+                if (error != null) {
+                    Spacer(Modifier.height(geometry.spacing.md))
+                    AuthErrorLine(text = errorText(error, persian))
+                }
+
+                Spacer(Modifier.height(geometry.spacing.xl))
+                PrimaryAction(
+                    label = stringResource(
+                        if (register) {
+                            R.string.auth_submit_register
+                        } else {
+                            R.string.auth_submit_signin
+                        },
+                    ),
+                    enabled = form.canSubmit,
+                    busy = form.busy,
+                    onClick = onSubmit,
+                )
+
+                if (onGuest != null) {
+                    Spacer(Modifier.height(geometry.spacing.sm))
+                    GuestAction(
+                        label = stringResource(R.string.auth_guest_action),
+                        onClick = onGuest,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The gate's second action: a full-width glass pill under the primary button.
+ *
+ * Deliberately a quieter pane, not a second filled button: it is the way past the account, not
+ * the account itself, so it reads as the same glass language while staying clearly secondary.
+ */
+@Composable
+private fun GuestAction(
+    label: String,
+    onClick: () -> Unit,
+) {
+    val geometry = LocalHawraaGeometry.current
+    val glass = LocalGlassColors.current
+    val shape = RoundedCornerShape(geometry.radius.pill)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(glass.glassFill)
+            .border(BorderStroke(1.dp, glass.glassBorder), shape)
+            .clickable(onClick = onClick)
+            .padding(vertical = geometry.spacing.md)
+            .testTag("auth-guest"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = glass.accent,
+        )
     }
 }
 
