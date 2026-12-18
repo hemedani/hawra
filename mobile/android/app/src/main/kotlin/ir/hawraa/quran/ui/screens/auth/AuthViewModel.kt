@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hawraa.quran.data.remote.LesanException
 import ir.hawraa.quran.data.repository.AuthRepository
+import ir.hawraa.quran.data.sync.SyncScheduler
 import ir.hawraa.quran.domain.auth.AuthRules
 import ir.hawraa.quran.domain.auth.AuthState
 import javax.inject.Inject
@@ -76,6 +77,7 @@ data class AuthFormState(
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val auth: AuthRepository,
+    private val syncScheduler: SyncScheduler,
 ) : ViewModel() {
 
     val authState: StateFlow<AuthState> = auth.state
@@ -136,6 +138,11 @@ class AuthViewModel @Inject constructor(
             // Success needs no navigation: the repository's state flips to SignedIn and the shell
             // replaces this screen. `busy` is still cleared, because a screen that is replaced one
             // frame later must not be left showing a spinner if it is composed again.
+            if (result.isSuccess) {
+                // A fresh sign-in is the moment the account's presets and history become
+                // reachable: push anything local, then pull the server's library.
+                syncScheduler.requestImmediate()
+            }
             _form.update { it.copy(busy = false, error = result.exceptionOrNull()?.let(::errorOf)) }
         }
     }

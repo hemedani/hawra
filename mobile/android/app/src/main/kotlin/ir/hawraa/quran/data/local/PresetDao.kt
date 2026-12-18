@@ -79,8 +79,22 @@ interface PresetDao {
      * Soft delete. A preset with coverage or history is archived rather than removed, so the
      * rows that reference it keep a name to show (backend D13).
      */
-    @Query("UPDATE presets SET isArchived = 1, isDefault = 0, updatedAtMs = :stamp, updatedAt = :now WHERE clientId = :clientId")
+    @Query(
+        """
+        UPDATE presets
+        SET isArchived = 1, isDefault = 0, updatedAtMs = :stamp, syncStatus = 'pending', updatedAt = :now
+        WHERE clientId = :clientId
+        """,
+    )
     suspend fun archive(clientId: String, stamp: Long, now: Long)
+
+    /**
+     * Local-only repair of the "exactly one default" invariant after a pull adopted a default
+     * from the server. It deliberately leaves `updatedAtMs` and `syncStatus` alone: the losing
+     * local default already won or lost its last-write-wins race during the push.
+     */
+    @Query("UPDATE presets SET isDefault = 0, updatedAt = :now WHERE isDefault = 1 AND clientId != :keep")
+    suspend fun demoteDefaultsExcept(keep: String, now: Long)
 
     @Query("DELETE FROM presets WHERE clientId = :clientId")
     suspend fun delete(clientId: String)

@@ -63,8 +63,10 @@ data class PresetDto(
     /** Server-side version; ignored when sending, adopted when receiving. */
     val revision: Int? = null,
     val updatedAtMs: Long = 0L,
-    /** Server id, only ever present in a response. */
+    /** Server id, only ever present in a response (`preset/gets` returns `_id`). */
     val _id: String? = null,
+    /** `syncPresets` echoes the server id under this name instead of `_id`. */
+    val serverId: String? = null,
 )
 
 /** One preset row inside a `syncPresets` request. */
@@ -116,6 +118,58 @@ data class PresetSittingDto(
     val completed: Boolean = false,
     val markedManually: Boolean = false,
     val events: List<PresetEventDto> = emptyList(),
+)
+
+/** The relation object a pulled history row carries (`get.preset: { clientId: 1 }`). */
+@Serializable
+data class PresetRefDto(
+    val clientId: String? = null,
+)
+
+/**
+ * One history row as `presetSession/getMyPresetHistory` returns it.
+ *
+ * Kept separate from [PresetSittingDto] on purpose: every field here is defaulted, so one row
+ * with a shape this build does not recognise cannot fail the decode of a whole page and strand
+ * the reader's history. `presetClientId` arrives nested under `preset`, not at the top level,
+ * because on the server it is a relation rather than a pure field.
+ */
+@Serializable
+data class PresetSessionPullDto(
+    @kotlinx.serialization.SerialName("_id") val serverId: String? = null,
+    val clientId: String? = null,
+    val presetName: String = "",
+    val startedAt: Long = 0L,
+    val endedAt: Long? = null,
+    val activeSec: Int = 0,
+    val fromSurah: Int = 1,
+    val fromAyah: Int = 1,
+    val toSurah: Int = 1,
+    val toAyah: Int = 1,
+    val fromPage: Int? = null,
+    val toPage: Int? = null,
+    val ayahsCompleted: Int = 0,
+    val stepsCompleted: Int = 0,
+    val playCount: Int = 0,
+    val pauseCount: Int = 0,
+    val seekCount: Int = 0,
+    val lastEventAt: Long = 0L,
+    val status: String = "finalized",
+    val reciterKey: String? = null,
+    val reciterName: String? = null,
+    val speed: Float? = null,
+    val mode: String = "automatic",
+    val ambientTone: String = "none",
+    val ambientLevel: Int = 0,
+    val volume: Int = 100,
+    val enhancerEnabled: Boolean = false,
+    val enhancerBoostDb: Double = 0.0,
+    val enhancerBassDb: Double = 0.0,
+    val enhancerTrebleDb: Double = 0.0,
+    val completed: Boolean = false,
+    val markedManually: Boolean = false,
+    val events: List<PresetEventDto> = emptyList(),
+    val preset: PresetRefDto? = null,
 )
 
 @Serializable

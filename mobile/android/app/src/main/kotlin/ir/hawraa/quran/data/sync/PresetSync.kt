@@ -8,38 +8,48 @@ import ir.hawraa.quran.data.local.PresetSessionEntity
 import ir.hawraa.quran.data.local.SyncStatus
 import ir.hawraa.quran.data.preset.PresetCodec
 import ir.hawraa.quran.data.preset.PresetDto
+import ir.hawraa.quran.data.preset.PresetSessionPullDto
 import ir.hawraa.quran.data.preset.PresetSyncResponse
 import ir.hawraa.quran.data.preset.ProgressEntryDto
 import ir.hawraa.quran.data.preset.SyncProgressRequest
 import ir.hawraa.quran.data.preset.SyncProgressResponse
-import ir.hawraa.quran.data.remote.LesanClient
+import ir.hawraa.quran.data.remote.LesanCaller
+import ir.hawraa.quran.data.remote.LesanException
 import ir.hawraa.quran.data.repository.AuthRepository
 import ir.hawraa.quran.domain.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * Pushes presets, sittings and coverage to the backend.
+ * Pushes presets, sittings and coverage to the backend, then pulls the reader's presets and
+ * history back down.
  *
  * Same discipline as [ReadingSessionSync]: local-first, never blocks or fails the UI, every
  * error becomes `failed` rows plus a [Result.failure] the worker turns into a retry.
  *
- * The three streams have different merge rules, and that is the whole point:
+ * The three pushed streams have different merge rules, and that is the whole point:
  *
  *  - **presets** are last-write-wins on `updatedAtMs`. The server answers with the rows it
  *    *kept*, and the client adopts them — including when the client's edit lost. That is what
  *    makes editing the same preset on two devices converge instead of flapping.
  *  - **sittings** are append-only by `clientId`; a re-sent sitting is acknowledged, not merged.
+ *    A history row the reader deleted is a local tombstone pushed as `presetSession/delete`.
  *  - **coverage** is a high-water-mark merge, so a retry is always safe.
+ *
+ * The pull runs **after** the push so a local pending edit wins over the server's older copy
+ * instead of being overwritten by it. Presets merge last-write-wins again (server newer wins,
+ * unknown rows are inserted); history rows are inserted only when the device has never seen that
+ * `clientId` — a local sitting owns its own timeline and is never overwritten by a pulled copy.
  */
 @Singleton
 class PresetSync @Inject constructor(
-    private val client: LesanClient,
+    private val client: LesanCaller,
     private val auth: AuthRepository,
     private val presetDao: PresetDao,
     private val sessionDao: PresetSessionDao,
@@ -48,7 +58,7 @@ class PresetSync @Inject constructor(
 ) {
     private val json = PresetCodec.json
 
-    /** Runs all three streams. Returns how many rows were acknowledged in total. */
+    /** Runs all three push streams and then the two pulls. Returns how many rows were handled. */
     suspend fun syncPending(): Result<Int> {
         val token = auth.token() ?: return Result.failure(IllegalStateException("not signed in"))
         var total = 0
@@ -61,9 +71,21 @@ class PresetSync @Inject constructor(
         if (sittings.isFailure) return Result.failure(sittings.exceptionOrNull()!!)
         total += sittings.getOrThrow()
 
+        val deletes = syncDeletes(token)
+        if (deletes.isFailure) return Result.failure(deletes.exceptionOrNull()!!)
+        total += deletes.getOrThrow()
+
         val coverage = syncCoverage(token)
         if (coverage.isFailure) return Result.failure(coverage.exceptionOrNull()!!)
         total += coverage.getOrThrow()
+
+        val pulledPresets = pullPresets(token)
+        if (pulledPresets.isFailure) return Result.failure(pulledPresets.exceptionOrNull()!!)
+        total += pulledPresets.getOrThrow()
+
+        val pulledHistory = pullHistory(token)
+        if (pulledHistory.isFailure) return Result.failure(pulledHistory.exceptionOrNull()!!)
+        total += pulledHistory.getOrThrow()
 
         return Result.success(total)
     }
@@ -130,7 +152,7 @@ class PresetSync @Inject constructor(
      */
     private fun adopt(dto: PresetDto, row: PresetEntity, now: Long): PresetEntity = PresetEntity(
         clientId = dto.clientId,
-        serverId = dto._id ?: row.serverId,
+        serverId = dto.serverId ?: dto._id ?: row.serverId,
         name = dto.name,
         description = dto.description,
         mode = dto.mode,
@@ -283,6 +305,197 @@ class PresetSync @Inject constructor(
         return null
     }
 
+    // ---- deletes: tombstones -> hard delete on the server ---------------------
+
+    /**
+     * Sends `presetSession/delete` for every local tombstone and drops the row once the server
+     * confirms. A "was not found" refusal counts as confirmation: the row is already gone (for
+     * example it was never uploaded, or another device removed it), which is the desired state.
+     */
+    private suspend fun syncDeletes(token: String): Result<Int> {
+        var acked = 0
+        repeat(MAX_BATCHES) {
+            val batch = sessionDao.pendingDeletes(BATCH_SIZE)
+            if (batch.isEmpty()) return Result.success(acked)
+
+            for (row in batch) {
+                val response = client.callAct(
+                    model = "presetSession",
+                    act = "delete",
+                    set = buildJsonObject { put("clientId", row.clientId) },
+                    token = token,
+                )
+                val error = response.exceptionOrNull()
+                if (error != null) {
+                    val alreadyGone = error is LesanException &&
+                        error.serverMessage?.contains("not found", ignoreCase = true) == true
+                    if (!alreadyGone) return Result.failure(error)
+                }
+                sessionDao.delete(row.clientId)
+                acked += 1
+            }
+        }
+        return Result.success(acked)
+    }
+
+    // ---- presets pull: last-write-wins ----------------------------------------
+
+    /**
+     * Pulls every preset the account owns, archived ones included, and merges them locally.
+     *
+     * A row the device has never seen is inserted as synced. A known row is replaced only when
+     * the server's `updatedAtMs` is strictly newer; a known row with a newer local stamp is
+     * queued as pending so the next push reconciles it. Archived rows are kept as archived —
+     * hidden from every reader-facing query, but present so a delete made here is not undone by
+     * the next pull.
+     */
+    private suspend fun pullPresets(token: String): Result<Int> {
+        var adopted = 0
+        var page = 1
+        while (page <= MAX_PULL_PAGES) {
+            val response = client.callAct(
+                model = "preset",
+                act = "gets",
+                set = buildJsonObject {
+                    put("page", page)
+                    put("limit", PAGE_SIZE)
+                    put("includeArchived", true)
+                },
+                token = token,
+            )
+            if (response.isFailure) {
+                return Result.failure(response.exceptionOrNull() ?: IllegalStateException("preset pull failed"))
+            }
+            val rows = runCatching {
+                json.decodeFromJsonElement(ListSerializer(PresetDto.serializer()), response.getOrThrow())
+            }.getOrElse { return Result.failure(it) }
+
+            for (dto in rows) {
+                val clientId = dto.clientId.takeIf { it.isNotBlank() } ?: continue
+                val stamp = clock.nowMillis()
+                val local = presetDao.byClientId(clientId)
+                if (local == null) {
+                    presetDao.upsert(adopt(dto, freshRow(dto, stamp), stamp))
+                    if (dto.isDefault && !dto.isArchived) presetDao.demoteDefaultsExcept(clientId, stamp)
+                    adopted += 1
+                } else if (dto.updatedAtMs > local.updatedAtMs) {
+                    presetDao.upsert(adopt(dto, local, stamp))
+                    if (dto.isDefault && !dto.isArchived) presetDao.demoteDefaultsExcept(clientId, stamp)
+                    adopted += 1
+                } else if (local.updatedAtMs > dto.updatedAtMs && local.syncStatus == SyncStatus.SYNCED.key) {
+                    presetDao.setSyncStatus(listOf(clientId), SyncStatus.PENDING.key, stamp)
+                }
+            }
+            if (rows.size < PAGE_SIZE) break
+            page += 1
+        }
+        return Result.success(adopted)
+    }
+
+    /** A local shell for a preset that only exists on the server until [adopt] fills it. */
+    private fun freshRow(dto: PresetDto, now: Long): PresetEntity = PresetEntity(
+        clientId = dto.clientId,
+        serverId = dto.serverId ?: dto._id,
+        name = dto.name,
+        description = dto.description,
+        mode = dto.mode,
+        stepsJson = PresetCodec.encodeSteps(PresetCodec.presetOf(dto).steps),
+        reciterKey = dto.reciterKey,
+        autoAdvance = dto.autoAdvance,
+        ayahGapMs = dto.ayahGapMs,
+        isDefault = dto.isDefault,
+        isArchived = dto.isArchived,
+        revision = dto.revision ?: 1,
+        updatedAtMs = dto.updatedAtMs,
+        syncStatus = SyncStatus.SYNCED.key,
+        createdAt = now,
+        updatedAt = now,
+    )
+
+    // ---- history pull: insert-only --------------------------------------------
+
+    /**
+     * Pulls the account's completed sittings, newest first, and inserts the ones this device has
+     * never seen. Existing local rows are never overwritten: the device that recorded a sitting
+     * owns its timeline, and a pushed row is already identical on the server. Abandoned rows are
+     * skipped — the client's own rule is that only a completed sitting is history.
+     */
+    private suspend fun pullHistory(token: String): Result<Int> {
+        var inserted = 0
+        var page = 1
+        while (page <= MAX_PULL_PAGES) {
+            val response = client.callAct(
+                model = "presetSession",
+                act = "getMyPresetHistory",
+                set = buildJsonObject {
+                    put("page", page)
+                    put("limit", PAGE_SIZE)
+                },
+                get = HISTORY_PROJECTION,
+                token = token,
+            )
+            if (response.isFailure) {
+                return Result.failure(response.exceptionOrNull() ?: IllegalStateException("history pull failed"))
+            }
+            val rows = runCatching {
+                json.decodeFromJsonElement(
+                    ListSerializer(PresetSessionPullDto.serializer()),
+                    response.getOrThrow(),
+                )
+            }.getOrElse { return Result.failure(it) }
+
+            for (dto in rows) {
+                val clientId = dto.clientId?.takeIf { it.isNotBlank() } ?: continue
+                val endedAt = dto.endedAt ?: continue
+                if (!dto.completed) continue
+                val now = clock.nowMillis()
+                val entity = PresetSessionEntity(
+                    clientId = clientId,
+                    serverId = dto.serverId,
+                    presetClientId = dto.preset?.clientId,
+                    presetName = dto.presetName,
+                    startedAt = dto.startedAt,
+                    endedAt = endedAt,
+                    activeSec = dto.activeSec,
+                    fromSurah = dto.fromSurah,
+                    fromAyah = dto.fromAyah,
+                    toSurah = dto.toSurah,
+                    toAyah = dto.toAyah,
+                    fromPage = dto.fromPage,
+                    toPage = dto.toPage,
+                    ayahsCompleted = dto.ayahsCompleted,
+                    stepsCompleted = dto.stepsCompleted,
+                    playCount = dto.playCount,
+                    pauseCount = dto.pauseCount,
+                    seekCount = dto.seekCount,
+                    lastEventAt = dto.lastEventAt,
+                    status = dto.status,
+                    reciterKey = dto.reciterKey,
+                    reciterName = dto.reciterName,
+                    speed = dto.speed ?: 1f,
+                    mode = dto.mode,
+                    ambientTone = dto.ambientTone,
+                    ambientLevel = dto.ambientLevel,
+                    volume = dto.volume,
+                    enhancerEnabled = dto.enhancerEnabled,
+                    enhancerBoostDb = dto.enhancerBoostDb,
+                    enhancerBassDb = dto.enhancerBassDb,
+                    enhancerTrebleDb = dto.enhancerTrebleDb,
+                    completed = dto.completed,
+                    markedManually = dto.markedManually,
+                    eventsJson = PresetCodec.encodeEvents(dto.events.mapNotNull(PresetCodec::eventOf)),
+                    syncStatus = SyncStatus.SYNCED.key,
+                    createdAt = now,
+                    updatedAt = now,
+                )
+                if (sessionDao.insertIfAbsent(entity) != -1L) inserted += 1
+            }
+            if (rows.size < PAGE_SIZE) break
+            page += 1
+        }
+        return Result.success(inserted)
+    }
+
     // ---- coverage: high-water marks -------------------------------------------
 
     private suspend fun syncCoverage(token: String): Result<Int> {
@@ -370,5 +583,50 @@ class PresetSync @Inject constructor(
     private companion object {
         const val BATCH_SIZE = 50
         const val MAX_BATCHES = 20
+        const val PAGE_SIZE = 50
+        const val MAX_PULL_PAGES = 40
+
+        /**
+         * The history pull's Mongo projection. `preset` is requested as a nested object because
+         * `presetClientId` is a relation on the server, not a pure field; every other field is
+         * listed explicitly because a non-empty `get` replaces the server's default pure
+         * projection instead of extending it.
+         */
+        val HISTORY_PROJECTION: JsonObject = buildJsonObject {
+            put("_id", 1)
+            put("clientId", 1)
+            put("presetName", 1)
+            put("startedAt", 1)
+            put("endedAt", 1)
+            put("activeSec", 1)
+            put("fromSurah", 1)
+            put("fromAyah", 1)
+            put("toSurah", 1)
+            put("toAyah", 1)
+            put("fromPage", 1)
+            put("toPage", 1)
+            put("ayahsCompleted", 1)
+            put("stepsCompleted", 1)
+            put("playCount", 1)
+            put("pauseCount", 1)
+            put("seekCount", 1)
+            put("lastEventAt", 1)
+            put("status", 1)
+            put("reciterKey", 1)
+            put("reciterName", 1)
+            put("speed", 1)
+            put("mode", 1)
+            put("ambientTone", 1)
+            put("ambientLevel", 1)
+            put("volume", 1)
+            put("enhancerEnabled", 1)
+            put("enhancerBoostDb", 1)
+            put("enhancerBassDb", 1)
+            put("enhancerTrebleDb", 1)
+            put("completed", 1)
+            put("markedManually", 1)
+            put("events", 1)
+            put("preset", buildJsonObject { put("clientId", 1) })
+        }
     }
 }

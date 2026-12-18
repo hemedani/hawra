@@ -113,18 +113,15 @@ class PresetRepository @Inject constructor(
     }
 
     /**
-     * Removes a preset. Archived rather than deleted when it has history or coverage, so the
-     * rows that reference it keep a name to show (backend D13); a preset nothing refers to is
-     * deleted outright, because leaving it would make the archive grow forever.
+     * Removes a preset. Archived rather than deleted in every case: a preset with history keeps
+     * its name for the rows that reference it (backend D13), and even one with nothing referring
+     * to it must stay as an archived tombstone so the next pull from the server does not
+     * resurrect it. `observePresets` hides archived rows, so to the reader it is simply gone.
      */
     suspend fun remove(clientId: String) {
         val now = clock.nowMillis()
-        if (dao.hasHistory(clientId)) {
-            dao.archive(clientId, stamp = now, now = now)
-            syncScheduler.requestImmediate()
-        } else {
-            dao.delete(clientId)
-        }
+        dao.archive(clientId, stamp = now, now = now)
+        syncScheduler.requestImmediate()
     }
 
     private fun toDomain(row: PresetEntity): Preset = Preset(

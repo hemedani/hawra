@@ -212,10 +212,16 @@ class PresetSittingRepository @Inject constructor(
         syncScheduler.requestImmediate()
     }
 
-    /** Removes one history row the reader asked to forget. */
+    /**
+     * Removes one history row the reader asked to forget.
+     *
+     * The row becomes a local **tombstone** rather than vanishing: a pull from the server would
+     * otherwise bring it straight back on the next sync. The sync engine sends
+     * `presetSession/delete` for the tombstone and only then drops the row for good.
+     */
     suspend fun delete(clientId: String) = mutex.withLock {
         if (sitting?.clientId == clientId) sitting = null
-        dao.delete(clientId)
+        dao.markDeleted(clientId, clock.nowMillis())
         syncScheduler.requestImmediate()
     }
 

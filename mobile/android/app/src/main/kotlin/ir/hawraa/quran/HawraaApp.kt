@@ -10,6 +10,7 @@ import ir.hawraa.quran.data.repository.PresetSittingRepository
 import ir.hawraa.quran.data.repository.ReadingSessionRepository
 import ir.hawraa.quran.data.sync.SyncScheduler
 import ir.hawraa.quran.di.ApplicationScope
+import ir.hawraa.quran.domain.auth.AuthState
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -63,6 +64,12 @@ class HawraaApp : Application(), Configuration.Provider {
             // open would have the next listening burst appended to it.
             presetSittingRepository.recoverOrphans()
             syncScheduler.schedulePeriodic()
+            // A signed-in launch catches up immediately: the worker pushes local changes and
+            // pulls the account's presets and history, so another device's edits land now
+            // rather than at the next periodic window.
+            if (authRepository.state.value is AuthState.SignedIn) {
+                syncScheduler.requestImmediate()
+            }
             // The playback index is a snapshot, so it has to be rebuilt after a process start
             // or the reader would stream verses that are sitting on disk.
             downloadManager.refreshIndex()

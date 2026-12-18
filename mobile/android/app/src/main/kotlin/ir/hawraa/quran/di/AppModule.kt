@@ -97,6 +97,10 @@ object AppModule {
     fun provideLesanClient(http: HttpClient): LesanClient =
         LesanClient(http, "${BuildConfig.SERVER_URL}/lesan")
 
+    @Provides
+    @Singleton
+    fun provideLesanCaller(client: LesanClient): ir.hawraa.quran.data.remote.LesanCaller = client
+
     /**
      * The one implementation of [AuthApi]. Explicit rather than `@Binds` because this module is an
      * `object`; the indirection is what lets the auth repository's rules be tested against a fake.

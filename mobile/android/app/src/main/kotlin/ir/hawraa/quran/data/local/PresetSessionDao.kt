@@ -12,6 +12,14 @@ interface PresetSessionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(session: PresetSessionEntity)
 
+    /**
+     * Inserts a row pulled from the server only when the device has never seen that `clientId`.
+     * Returns the row id, or -1 when the row already exists — a local row is never overwritten by
+     * a pulled copy, because the local copy is the one that was pushed and owns the timeline.
+     */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(session: PresetSessionEntity): Long
+
     @Query("SELECT * FROM preset_sessions WHERE clientId = :clientId")
     suspend fun byClientId(clientId: String): PresetSessionEntity?
 
@@ -33,13 +41,19 @@ interface PresetSessionDao {
     @Query(
         """
         SELECT * FROM preset_sessions
-        WHERE endedAt IS NOT NULL AND completed = 1
+        WHERE endedAt IS NOT NULL AND completed = 1 AND syncStatus != 'deleted'
         ORDER BY startedAt DESC
         """,
     )
     fun observeHistory(): Flow<List<PresetSessionEntity>>
 
-    @Query("SELECT * FROM preset_sessions WHERE endedAt IS NOT NULL ORDER BY startedAt DESC LIMIT :limit")
+    @Query(
+        """
+        SELECT * FROM preset_sessions
+        WHERE endedAt IS NOT NULL AND syncStatus != 'deleted'
+        ORDER BY startedAt DESC LIMIT :limit
+        """,
+    )
     suspend fun recent(limit: Int): List<PresetSessionEntity>
 
     /**
@@ -128,6 +142,17 @@ interface PresetSessionDao {
     @Query("DELETE FROM preset_sessions WHERE clientId = :clientId")
     suspend fun delete(clientId: String)
 
+    /**
+     * Turns a history row into a local tombstone: invisible to every reader-facing query, kept
+     * only so the sync engine can send `presetSession/delete` and then drop the row for good.
+     */
+    @Query("UPDATE preset_sessions SET syncStatus = 'deleted', updatedAt = :now WHERE clientId = :clientId")
+    suspend fun markDeleted(clientId: String, now: Long)
+
+    /** Tombstones still waiting for `presetSession/delete`, oldest first. */
+    @Query("SELECT * FROM preset_sessions WHERE syncStatus = 'deleted' ORDER BY updatedAt ASC LIMIT :limit")
+    suspend fun pendingDeletes(limit: Int): List<PresetSessionEntity>
+
     /** Finalized sittings still awaiting upload, oldest first. */
     @Query(
         """
@@ -145,6 +170,6 @@ interface PresetSessionDao {
     @Query("UPDATE preset_sessions SET serverId = :serverId, syncStatus = 'synced', updatedAt = :now WHERE clientId = :clientId")
     suspend fun markSynced(clientId: String, serverId: String?, now: Long)
 
-    @Query("SELECT COUNT(*) FROM preset_sessions WHERE endedAt IS NOT NULL")
+    @Query("SELECT COUNT(*) FROM preset_sessions WHERE endedAt IS NOT NULL AND syncStatus != 'deleted'")
     fun observeCount(): Flow<Int>
 }

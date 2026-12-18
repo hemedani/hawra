@@ -26,6 +26,20 @@ class LesanException(val serverMessage: String?) :
     Exception(serverMessage ?: "the server refused the request")
 
 /**
+ * The single Lesan call a sync engine needs. Extracted as an interface so a test can drive
+ * [ir.hawraa.quran.data.sync.PresetSync] with scripted answers instead of a live server.
+ */
+interface LesanCaller {
+    suspend fun callAct(
+        model: String,
+        act: String,
+        set: JsonObject,
+        get: JsonObject? = null,
+        token: String? = null,
+    ): Result<JsonElement>
+}
+
+/**
  * Thin Ktor wrapper over the Lesan wire format. POSTs { model, act, details }
  * to the server root; the JWT goes in the `token` header (no Bearer prefix).
  *
@@ -35,13 +49,13 @@ class LesanException(val serverMessage: String?) :
 class LesanClient(
     private val http: HttpClient,
     private val baseUrl: String,
-) {
-    suspend fun callAct(
+) : LesanCaller {
+    override suspend fun callAct(
         model: String,
         act: String,
         set: JsonObject,
-        get: JsonObject? = null,
-        token: String? = null,
+        get: JsonObject?,
+        token: String?,
     ): Result<JsonElement> = runCatching {
         val response = http.post(baseUrl) {
             contentType(ContentType.Application.Json)

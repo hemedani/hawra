@@ -5,9 +5,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.testing.WorkManagerTestInitHelper
 import ir.hawraa.quran.data.remote.LesanException
 import ir.hawraa.quran.data.repository.AuthRepository
 import ir.hawraa.quran.data.repository.IdentityRepository
+import ir.hawraa.quran.data.sync.SyncScheduler
 import ir.hawraa.quran.domain.auth.AuthState
 import ir.hawraa.quran.ui.screens.auth.AuthError
 import ir.hawraa.quran.ui.screens.auth.AuthMode
@@ -66,7 +68,8 @@ class AuthViewModelTest {
         }
         api = FakeAuthApi()
         repository = AuthRepository(api, IdentityRepository(dataStore))
-        viewModel = AuthViewModel(repository)
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        viewModel = AuthViewModel(repository, SyncScheduler(context))
     }
 
     @After
