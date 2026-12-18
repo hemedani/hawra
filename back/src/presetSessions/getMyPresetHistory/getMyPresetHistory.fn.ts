@@ -34,6 +34,16 @@ export const getMyPresetHistoryFn: ActFn = async (body) => {
     .aggregation({
       pipeline: [
         { $match: match },
+        // Rows written before `completed` existed have no key at all; an explicit `false` is
+        // kept as false. Legacy `status: "finalized"` rows were the old history, so normalize
+        // just the missing case (BD16). Must run before `$project`, which may not ask for status.
+        {
+          $addFields: {
+            completed: {
+              $ifNull: ["$completed", { $eq: ["$status", "finalized"] }],
+            },
+          },
+        },
         { $sort: { startedAt: -1, _id: -1 } },
         { $skip: calculatedSkip },
         { $limit: limit || 50 },
