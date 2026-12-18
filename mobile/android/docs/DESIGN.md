@@ -790,8 +790,12 @@ geometry cannot disagree.
   first control is a **close** bubble at the *beginning* of the row (physical right in RTL, left in
   LTR) behind a hairline, so the exit is not at the end of a scroll. The trailing **download**
   bubble is gone: downloading is a *page* task that the player sheet owns, and in this row it read
-  as one more thing to do with *this verse*. The preset row scrolls horizontally inside the box and
-  never overflows the page. It appears when something is selected and disappears when cleared; the
+  as one more thing to do with *this verse*. **Round 26:** the box ends in a fixed **`+` bubble**
+  (`selection-new-preset`, behind a hairline and **outside** the horizontal scroll) that opens the
+  preset editor sheet (`PresetEditorSheet`) over the reader. The selection stays put behind the
+  sheet, so the freshly saved preset appears in the box on dismiss. The preset row scrolls
+  horizontally inside the box and never overflows the page. It appears when something is selected
+  and disappears when cleared; the
   reader anchors it above the verse, flips it below when there is no room, and keeps it clear of the
   dock. It replaces the old permanent bottom bar. It is a **`FrostedSurface`** — real blur, the same
   glass as the header and the dock (round 5, D53) — and the reader mounts it in `ScreenFrame`'s
@@ -1238,6 +1242,9 @@ and rotation, and a **prostration verse is never chosen** — the payload record
 ordinal, not its kind, so *every* marked verse is excluded rather than guessing which are obligatory.
 The card is a `book` tile, the title over a hint, the verse on an opaque slip at
 `dailyVerseSizeSp = 23` / `dailyVerseLines = 3`, and a footer of locator plus «باز کردن».
+**Round 26:** tapping the card opens the reader at that verse **already selected** (the reader
+route carries `select=1` alongside the landing verse), which raises the floating preset box above
+it — the daily verse is the one-tap path into reciting, not just into scrolling there.
 
 **The glossary is a row, not a card** (`radius.lg`, `glossary` glyph): it is one destination and says
 so by shape. The page behind it does not exist yet and says so — a button that promises content and
@@ -1280,13 +1287,23 @@ mark, the pattern name, the surah and ayah span, the listened time and the statu
 alone is not a status a reader can quote, so the row says «نشان‌گذاری‌شده» / «کامل».
 
 The **detail sheet** (`GlassSheet`) is a *record*, not a paragraph: icon-labelled `Fact` rows for
-the pattern, its mode, listened time, speed, reciter, ambient bed, volume, enhancer curve and
-status, then one accent **resume** action, a delete bubble and a quiet «از ابتدا» text action. Every
-value is the **snapshot** the row was heard with (D115) — renaming a preset or changing the ambient
-bed never rewrites the past. Resume restores that sound, lands on the **verse** (D117) and **starts
-the pattern** (D121) — playing for an automatic one, a session plus its bar for a manual one — as a
-**new** sitting; the old row is never mutated, which is the same rule that keeps play/pause from
-creating rows.
+the pattern, its mode, **the start page and the end page**, listened time, speed, reciter, ambient
+bed, volume, enhancer curve and status, then one accent **resume** action, a delete bubble and a
+quiet «از ابتدا» text action. Every value is the **snapshot** the row was heard with (D115) —
+renaming a preset or changing the ambient bed never rewrites the past. **Round 26:** the facts
+**scroll** between the header and a **fixed action footer** (resume + delete + «از ابتدا»), so on a
+small screen the resume action is always on screen instead of sitting at the end of a long scroll.
+Resume restores that sound, lands on the **verse** (D117) and **starts the pattern** (D121) —
+playing for an automatic one, a session plus its bar for a manual one — as a **new** sitting; the
+old row is never mutated, which is the same rule that keeps play/pause from creating rows.
+
+**History and presets sync with the account (round 26).** Every push runs first (presets LWW on
+`updatedAtMs`, sittings append-only, coverage high-water, history deletes as tombstones via
+`presetSession/delete`), then the device **pulls** the account's presets (`preset/gets`, archived
+included, LWW merge) and completed history (`presetSession/getMyPresetHistory`, insert-only, with
+the preset relation projected so the resume link survives). Local tombstones hide a deleted row from
+every reader-facing query until the server confirms. A sync is requested at launch when signed in,
+right after sign-in, and after local mutations; the periodic worker is the safety net.
 
 ### 10.4 Settings
 
@@ -1435,14 +1452,37 @@ Coverage lives here, not in History: percentage, bar, and the runs (at most four
 ellipsis). No coverage is a sentence, not a zero. The editor is a name plus an ordered list of
 steps; each step row carries its explicit choices (D37):
 
-- **ayah step** — repeat stepper + reciter chips (per-ayah voices only; a juz-only reciter is
-  never offered for a per-verse step, per D22),
+- **ayah step** — repeat stepper and its own per-ayah reciter chip row (round 27: the list lives
+  inside the step, never at preset level — see below),
 - **translation/tafsir step** — layer chips from the bundled registry + a pinned-audio chip row
   when the server has verified guya for that text,
 - **silence step** — a duration stepper and the **"مکث به اندازهٔ تلاوت آیه"** chip (pause ≈ the
   verse's own tartil, measured at play time).
 
-Save is the one accent action.
+**Round 26 — the editor explains itself, pins Save, and drops the reciter picker.**
+- Two collapsible **`NoteDisclosure`** boxes frame the form: an **about** note above the fields
+  (`editor_about`, what a preset decides) and a **history** note at the bottom
+  (`editor_history_note`) whose text follows the selected mode — an automatic run files a row when
+  one full cycle of steps finishes on a verse, a manual session files one when sealed with «تا اینجا
+  خواندم». Both are collapsed by default and animate open only when motion is enabled.
+- The **preset-level reciter section is removed** — no voice row sits above the steps, and a new
+  preset pins no voice (`reciterKey = null`); an older preset's stored `reciterKey` is round-tripped
+  untouched. An ayah step still chooses its own reciter inside its row (round 27 below).
+- **Save is pinned** as a footer below the scrolling fields (`PresetEditorSheetBody`), with
+  `imePadding` on the sheet container so the keyboard lifts the footer above itself and the focused
+  field scrolls into the remaining space. The pushed page (`PresetEditorContent`) keeps Save at the
+  end of its own scroll.
+- The same sheet is the reader selection box's `+` modal, so the new preset can be created without
+  leaving the verse.
+
+**Round 27 — the reciter list lives in the verse step.** The preset-level voice row stays gone
+(round 26), but tapping **«افزودن آیه» / "Add verse"** adds a verse step whose row lists the
+per-ayah reciters as `GlassChip`s (`editor_reciter_<key>`) — the same pattern as a translation
+step's translation chips — under the small «قاری این گام» / "Reciter for this step" label. A step
+left unpinned follows the reader's current reciter; picking one sets that step's
+`PresetStep.reciterKey`, and the player resolves the cue through `voiceResolver` (`resolvePinnedVoice`)
+so the recipe sounds in the chosen reciter for that step. Only reciters that serve per-ayah
+playback are offered.
 
 **Round 7 — create a new layout from the Quran page.** The reader's layout sheet (header `layout`
 bubble) adds a **"create new layout"** row; it opens a `GlassSheet` hosting the **same editor body**
@@ -1463,12 +1503,11 @@ step is playable. A manual card in the list shows its description in place of th
 **no coverage block**: coverage measures a run that a manual pattern never performs.
 
 **Round 15 — the two modes share the fields above the list, and differ below it (D124).** A **voice**
-row (one-of-N `GlassChip`s, led by «صدای فعلی من» / "My current voice") sits under the mode choice in
-**both** modes: a pattern may pin the reciter it wants, which an automatic run uses for every ayah
-step that does not pin its own, and which a manual session *becomes*, because the reader's play taps
-have no step to inherit a voice from. Below the voice row the form splits:
+row (one-of-N `GlassChip`s, led by «صدای فعلی من» / "My current voice") sat under the mode choice in
+**both** modes (round 26 removed it — see the round-26 note above). Below the voice row the form
+splits:
 
-- **automatic** — the recipe list (repeat steppers, per-step voice and audio, silence, add-ayah),
+- **automatic** — the recipe list (repeat steppers, per-step reciter and audio, silence, add-ayah),
 - **manual** — an **arrangement** list: one row per **pane** (translation/tafsir), each with its
   order arrows (↑ / ↓, text glyphs — the icon set has no plain up/down arrow) and a `Remove`, then
   the layer chips for *which* translation, plus «افزودن ترجمه» / «افزودن تفسیر». There is **no**
