@@ -116,6 +116,13 @@ class PresetSyncPullTest {
         var presetPages: List<JsonArray> = listOf(JsonArray(emptyList()))
         var historyPages: List<JsonArray> = listOf(JsonArray(emptyList()))
         var deleteAnswer: Result<JsonElement> = Result.success(buildJsonObject { put("deleted", true) })
+        var presetSyncAnswer: Result<JsonElement> = Result.success(
+            buildJsonObject {
+                put("synced", 0)
+                put("received", 0)
+                putJsonArray("presets") {}
+            },
+        )
 
         /** Gates the presets pull so a test can sign out while the request is in flight. */
         var presetGate: CompletableDeferred<Unit>? = null
@@ -149,13 +156,7 @@ class PresetSyncPullTest {
                     Result.success(historyPages.getOrElse(page - 1) { JsonArray(emptyList()) })
                 }
                 "presetSession/delete" -> deleteAnswer
-                "preset/syncPresets" -> Result.success(
-                    buildJsonObject {
-                        put("synced", 0)
-                        put("received", 0)
-                        putJsonArray("presets") {}
-                    },
-                )
+                "preset/syncPresets" -> presetSyncAnswer
                 "presetAyahProgress/syncProgress" -> Result.success(
                     buildJsonObject { put("received", 0) },
                 )
@@ -426,6 +427,20 @@ class PresetSyncPullTest {
 
         assertTrue(sync.syncPending().isSuccess)
         assertNull(db.presetSessionDao().byClientId("gone"))
+    }
+
+    @Test
+    fun a_failed_push_does_not_block_the_history_pull() = runTest {
+        db.presetDao().upsert(localPreset("pending-1", "در انتظار", 5_000L, syncStatus = SyncStatus.PENDING.key))
+        val lesan = FakeLesan().apply {
+            presetSyncAnswer = Result.failure(java.io.IOException("offline"))
+            historyPages = listOf(buildJsonArray { add(serverSitting("remote-1")) })
+        }
+        val sync = PresetSync(lesan, signedIn(), db.presetDao(), sessions, db.presetProgressDao(), clock)
+
+        assertTrue("the failed push still asks the worker to retry", sync.syncPending().isFailure)
+        assertEquals(SyncStatus.FAILED.key, db.presetDao().byClientId("pending-1")!!.syncStatus)
+        assertNotNull("history must still arrive when a push stream failed", db.presetSessionDao().byClientId("remote-1"))
     }
 
     @Test

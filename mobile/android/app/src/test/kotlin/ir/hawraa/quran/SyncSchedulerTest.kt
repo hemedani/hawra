@@ -48,15 +48,26 @@ class SyncSchedulerTest {
         .getWorkInfosForUniqueWork(SyncWorker.UNIQUE_IMMEDIATE_WORK_NAME).get()
 
     @Test
-    fun a_guest_does_not_enqueue_sync() {
+    fun a_guest_does_not_enqueue_sync() = runBlocking {
         SyncScheduler(app, SignedInGate { false }).requestImmediate()
         assertTrue(immediateWork().isEmpty())
     }
 
     @Test
-    fun a_signed_in_reader_enqueues_sync() {
+    fun a_signed_in_reader_enqueues_sync() = runBlocking {
         SyncScheduler(app, SignedInGate { true }).requestImmediate()
         assertEquals(1, immediateWork().size)
+    }
+
+    @Test
+    fun a_new_immediate_request_replaces_a_parked_one() = runBlocking {
+        val scheduler = SyncScheduler(app, SignedInGate { true })
+        scheduler.requestImmediate()
+        val first = immediateWork().single().id
+        scheduler.requestImmediate()
+        val active = immediateWork().filter { it.state == WorkInfo.State.ENQUEUED }
+        assertEquals(1, active.size)
+        assertTrue("retry backoff must not park a new immediate request", first != active.single().id)
     }
 
     @Test
