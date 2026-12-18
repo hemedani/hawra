@@ -26,6 +26,10 @@ import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
  * Settings can offer "add" without turning its own page into a second manager. [presetId] is
  * null for a new preset; [onDismiss] is called after a successful save, which returns the reader
  * to the page that opened the sheet.
+ *
+ * Round 26: the sheet is also the reader's "new preset" modal (opened from the selection box's
+ * `+`), so the body pins its **Save** action as a footer — the header stays at the top, the
+ * fields scroll between them, and the keyboard lifts the footer rather than burying it.
  */
 @Composable
 fun PresetEditorSheet(
@@ -49,7 +53,6 @@ fun PresetEditorSheet(
         onName = editor::onName,
         onDescription = editor::onDescription,
         onMode = editor::onMode,
-        onReciter = editor::onReciter,
         onAddStep = editor::addStep,
         onAddLayer = editor::addLayer,
         onMoveLayer = editor::moveLayer,
@@ -74,7 +77,6 @@ internal fun PresetEditorSheetContent(
     onName: (String) -> Unit = {},
     onDescription: (String) -> Unit = {},
     onMode: (PresetMode) -> Unit = {},
-    onReciter: (String?) -> Unit = {},
     onAddStep: (EditorStep) -> Unit = {},
     onAddLayer: (PresetStepKind) -> Unit = {},
     onMoveLayer: (Int, Int) -> Unit = { _, _ -> },
@@ -101,7 +103,6 @@ internal fun PresetEditorSheetContent(
             onName = onName,
             onDescription = onDescription,
             onMode = onMode,
-            onReciter = onReciter,
             onAddStep = onAddStep,
             onAddLayer = onAddLayer,
             onMoveLayer = onMoveLayer,
@@ -119,14 +120,22 @@ internal fun PresetEditorSheetContent(
     }
 }
 
-/** The editor's scrollable content without the dialog window. */
+/**
+ * The editor without the dialog window: a scrolling form between the sheet's header and a
+ * **fixed** Save footer.
+ *
+ * The footer is a sibling of the scroll, not its last child, so Save never scrolls out of reach
+ * on a small screen. `imePadding` lives on the container: when the keyboard opens the sheet's own
+ * window reports the IME inset, the container pads by it, and the scroll area shrinks — the
+ * focused field scrolls into the space above the footer and the footer itself rides above the
+ * keyboard instead of being covered by it.
+ */
 @Composable
 internal fun PresetEditorSheetBody(
     state: PresetEditorUiState,
     onName: (String) -> Unit = {},
     onDescription: (String) -> Unit = {},
     onMode: (PresetMode) -> Unit = {},
-    onReciter: (String?) -> Unit = {},
     onAddStep: (EditorStep) -> Unit = {},
     onAddLayer: (PresetStepKind) -> Unit = {},
     onMoveLayer: (Int, Int) -> Unit = { _, _ -> },
@@ -145,31 +154,38 @@ internal fun PresetEditorSheetBody(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            // A modal sheet opens its own window; padding the scrollable body itself keeps the
-            // selection buttons and Save reachable while the keyboard is open.
-            .imePadding()
-            .padding(bottom = geometry.spacing.xxxl),
+            .imePadding(),
     ) {
-        PresetEditorBody(
-            state = state,
-            onName = onName,
-            onDescription = onDescription,
-            onMode = onMode,
-            onReciter = onReciter,
-            onAddStep = onAddStep,
-            onAddLayer = onAddLayer,
-            onMoveLayer = onMoveLayer,
-            onRemoveStep = onRemoveStep,
-            onChangeRepeat = onChangeRepeat,
-            onChangeKey = onChangeKey,
-            onChangeReciter = onChangeReciter,
-            onChangeAudio = onChangeAudio,
-            onTogglePauseFromVerse = onTogglePauseFromVerse,
-            onChangeGap = onChangeGap,
-            onDownloadPack = onDownloadPack,
-            onRemovePack = onRemovePack,
-            onSave = onSave,
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                // `fill = false`: a short form keeps its natural height; a tall one is capped at
+                // the remaining space and scrolls, so the footer is always on screen.
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = geometry.spacing.md),
+        ) {
+            PresetEditorBody(
+                state = state,
+                onName = onName,
+                onDescription = onDescription,
+                onMode = onMode,
+                onAddStep = onAddStep,
+                onAddLayer = onAddLayer,
+                onMoveLayer = onMoveLayer,
+                onRemoveStep = onRemoveStep,
+                onChangeRepeat = onChangeRepeat,
+                onChangeKey = onChangeKey,
+                onChangeReciter = onChangeReciter,
+                onChangeAudio = onChangeAudio,
+                onTogglePauseFromVerse = onTogglePauseFromVerse,
+                onChangeGap = onChangeGap,
+                onDownloadPack = onDownloadPack,
+                onRemovePack = onRemovePack,
+                onSave = onSave,
+                showSave = false,
+            )
+        }
+        SaveAction(enabled = state.canSave, busy = state.saving, onClick = onSave)
     }
 }

@@ -43,14 +43,6 @@ data class PresetEditorUiState(
     /** Automatic (a recipe) or manual (the reader recites and marks). */
     val mode: PresetMode = PresetMode.AUTOMATIC,
     val steps: List<PresetStep> = emptyList(),
-    /**
-     * The voice this preset pins for itself (round 15, D124); null = the reader's current voice.
-     *
-     * Shared by both modes: an automatic run sounds in it (per-step pins still win), and a manual
-     * session *becomes* it, because a manual pattern plays nothing of its own and the reader's own
-     * play taps must use the voice the pattern names.
-     */
-    val reciterKey: String? = null,
     val isNew: Boolean = true,
     val loading: Boolean = true,
     val saving: Boolean = false,
@@ -59,7 +51,11 @@ data class PresetEditorUiState(
     val translations: List<EditorChoice> = emptyList(),
     /** Tafsirs, same availability rule as [translations]. */
     val tafsirs: List<EditorChoice> = emptyList(),
-    /** Per-ayah reciters an ayah step can pin (plan 03 D37). */
+    /**
+     * Per-ayah reciters an ayah step can pin (plan 03 D37). Offered **inside each ayah step**, the
+     * same way translations are offered inside a translation step — there is no preset-level voice
+     * list any more (round 26). A step left unpinned inherits the run's default voice.
+     */
     val reciters: List<EditorChoice> = emptyList(),
     /** Verified guya editions a spoken step can pin, keyed by the text they narrate. */
     val audioByTextureKey: Map<String, List<EditorChoice>> = emptyMap(),
@@ -154,9 +150,12 @@ enum class EditorStep(val kind: PresetStepKind) {
  * Creates or edits one preset — and, since plan 03 D36, one **page layout**: the same ordered
  * steps arrange the reader's page and drive playback, so the editor is the layout editor.
  *
- * Preset v2 made the voice of every step explicit (D37): an ayah step can pin a reciter, a
- * spoken step can pin a guya edition, and a silence step can size itself to the verse's tartil.
- * Steps that pin nothing keep the old behaviour — the preset's default voice, auto audio, TTS.
+ * Preset v2 made the voice of every step explicit (D37): an ayah step can pin a reciter, a spoken
+ * step can pin a guya edition, and a silence step can size itself to the verse's tartil. Round 26
+ * removed the preset-level voice list — a preset no longer chooses one voice for everything. An
+ * ayah step still picks its own reciter from the list shown in the step row; a step left unpinned
+ * (and any older preset's stored preset-level `reciterKey`) falls back to the reader's current
+ * reciter.
  */
 @HiltViewModel
 class PresetEditorViewModel @Inject constructor(
@@ -179,7 +178,7 @@ class PresetEditorViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             packCatalogue = packs.catalogue()
-            loadContent(recitationRepository, mediaCatalogue)
+            loadContent(mediaCatalogue)
         }
         open(clientId)
     }
@@ -200,7 +199,6 @@ class PresetEditorViewModel @Inject constructor(
                         description = "",
                         mode = PresetMode.AUTOMATIC,
                         steps = emptyList(),
-                        reciterKey = null,
                         isNew = true,
                         loading = false,
                         saving = false,
@@ -222,7 +220,6 @@ class PresetEditorViewModel @Inject constructor(
                         description = preset.description.orEmpty(),
                         mode = preset.mode,
                         steps = preset.steps,
-                        reciterKey = preset.reciterKey,
                         isNew = false,
                         loading = false,
                         saving = false,
@@ -240,10 +237,7 @@ class PresetEditorViewModel @Inject constructor(
      * install/remove, so a freshly downloaded translation becomes selectable without leaving the
      * screen — the merged content is the same source the reader and the rail use.
      */
-    private suspend fun loadContent(
-        recitationRepository: RecitationRepository,
-        mediaCatalogue: MediaCatalogueRepository,
-    ) {
+    private suspend fun loadContent(mediaCatalogue: MediaCatalogueRepository) {
         val content = contentRepository.content()
         val catalog = recitationRepository.catalog()
         val editions = mediaCatalogue.loaded().filter { it.isVerified }
@@ -307,7 +301,7 @@ class PresetEditorViewModel @Inject constructor(
         viewModelScope.launch {
             val result = packs.download(entry)
             _state.update { it.copy(busyPack = null) }
-            if (result.isSuccess) loadContent(recitationRepository, mediaCatalogue)
+            if (result.isSuccess) loadContent(mediaCatalogue)
             else _state.update { it.copy(packFailed = true) }
         }
     }
@@ -318,7 +312,7 @@ class PresetEditorViewModel @Inject constructor(
         viewModelScope.launch {
             packs.remove(key)
             _state.update { it.copy(busyPack = null) }
-            loadContent(recitationRepository, mediaCatalogue)
+            loadContent(mediaCatalogue)
         }
     }
 
@@ -328,16 +322,6 @@ class PresetEditorViewModel @Inject constructor(
     fun onDescription(value: String) = _state.update {
         it.copy(description = value.take(MAX_DESCRIPTION))
     }
-
-    /**
-     * The voice the pattern pins for itself (round 15, D124); null = "whatever I am using".
-     *
-     * Offered in **both** modes. In automatic mode it is the run's default voice — a per-step
-     * `reciterKey` still overrides it, exactly as [PresetStep] documents. In manual mode it is the
-     * only place a voice can come from, because there is no step for the reader's own play taps to
-     * inherit one from.
-     */
-    fun onReciter(key: String?) = _state.update { it.copy(reciterKey = key) }
 
     /**
      * Switches the pattern's mode. The step list is **kept** when moving to manual: the reader may
@@ -401,7 +385,7 @@ class PresetEditorViewModel @Inject constructor(
 
     /** Which reciter performs this ayah step; null restores the run's default voice (D37). */
     fun changeStepReciter(index: Int, key: String?) =
-        updateStep(index) { it.copy(reciterKey = key) }
+        updateStep(index) { it.copy(reciterKey = key?.ifBlank { null }) }
 
     /** Which guya edition narrates this spoken step; null = auto-select, then TTS (D37). */
     fun changeStepAudio(index: Int, key: String?) =
@@ -435,7 +419,9 @@ class PresetEditorViewModel @Inject constructor(
                     steps = current.steps,
                     description = current.description.trim().ifBlank { null },
                     mode = current.mode,
-                    reciterKey = current.reciterKey,
+                    // Round 26: the editor has no preset-level voice; each ayah step may pin its
+                    // own reciter in its step. A new preset therefore pins none at the top level.
+                    reciterKey = null,
                 )
                 _state.update { it.copy(createdClientId = created.clientId) }
             } else {
@@ -450,7 +436,8 @@ class PresetEditorViewModel @Inject constructor(
                             description = current.description.trim().ifBlank { null },
                             mode = current.mode,
                             steps = current.steps,
-                            reciterKey = current.reciterKey,
+                            // An older preset's stored voice is round-tripped untouched.
+                            reciterKey = existing.reciterKey,
                         ),
                     )
                 }

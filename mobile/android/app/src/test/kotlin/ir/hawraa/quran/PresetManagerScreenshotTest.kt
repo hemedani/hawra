@@ -89,12 +89,13 @@ class PresetManagerScreenshotTest {
         isNew = false,
         loading = false,
         steps = listOf(PresetStep.ayah(2), PresetStep.translation("fa.ansarian")),
-        reciters = listOf(
-            EditorChoice("alafasy", "مشاری راشد العفاسی", "Mishary Rashid al-Afasy"),
-        ),
         translations = listOf(
             EditorChoice("fa.ansarian", "ترجمهٔ انصاریان", "Ansarian"),
             EditorChoice("fa.maleki", "ترجمهٔ ملکی", "Maleki"),
+        ),
+        reciters = listOf(
+            EditorChoice("shakernejad", "شاکرنژاد", "Shakernejad"),
+            EditorChoice("parhizgar", "پرهیزگار", "Parhizgar"),
         ),
     )
 
@@ -170,6 +171,9 @@ class PresetManagerScreenshotTest {
     fun preset_sheet_editor_fa() {
         stageEditor(AppLanguage.PERSIAN, ThemeMode.LIGHT, "preset-sheet-editor-fa.png")
         composeRule.onNodeWithTag("editor_name").assertExists()
+        composeRule.onNodeWithTag("editor_about").assertExists()
+        composeRule.onNodeWithTag("editor_history_note").assertExists()
+        composeRule.onNodeWithTag("editor_reciter_shakernejad").assertExists()
         composeRule.onNodeWithTag("editor_save").assertExists()
     }
 

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import ir.hawraa.quran.data.repository.PresetCoverageSummary
 import ir.hawraa.quran.domain.AppLanguage
@@ -29,6 +30,7 @@ import ir.hawraa.quran.ui.theme.HawraaGeometry
 import ir.hawraa.quran.ui.theme.HawraaTheme
 import java.io.File
 import kotlin.math.roundToInt
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -246,17 +248,12 @@ class PresetsScreenshotTest {
         name = if (english) "Tarteel with Parhizgar" else "تلاوت با پرهیزگار",
         description = if (english) "Self-paced, two translations" else "با تأنی، دو ترجمه",
         mode = PresetMode.MANUAL,
-        reciterKey = "parhizgar",
         steps = listOf(
             PresetStep.translation(TranslationKeys.ANSARIAN),
             PresetStep.tafsir("almizan"),
         ),
         isNew = false,
         loading = false,
-        reciters = listOf(
-            EditorChoice("parhizgar", "شهریار پرهیزگار", "Shahriar Parhizgar"),
-            EditorChoice("minshawi", "محمد صدیق منشاوی", "Minshawi"),
-        ),
         translations = listOf(EditorChoice(TranslationKeys.ANSARIAN, "انصاریان", "Ansarian")),
         tafsirs = listOf(EditorChoice("almizan", "المیزان", "al-Mizan")),
     )
@@ -331,7 +328,6 @@ class PresetsScreenshotTest {
     private fun stepsState(name: String) = PresetEditorUiState(
         name = name,
         mode = PresetMode.AUTOMATIC,
-        reciterKey = "shakernejad",
         steps = listOf(
             PresetStep.ayah(repeat = 3, reciterKey = "shakernejad"),
             PresetStep.translation(
@@ -342,11 +338,11 @@ class PresetsScreenshotTest {
         ),
         isNew = false,
         loading = false,
-        reciters = listOf(
-            EditorChoice("shakernejad", "حامد شاکرنژاد", "Hamed Shakernejad"),
-            EditorChoice("parhizgar", "شهریار پرهیزگار", "Shahriar Parhizgar"),
-        ),
         translations = listOf(EditorChoice(TranslationKeys.ANSARIAN, "انصاریان", "Ansarian")),
+        reciters = listOf(
+            EditorChoice("shakernejad", "شاکرنژاد", "Shakernejad"),
+            EditorChoice("parhizgar", "پرهیزگار", "Parhizgar"),
+        ),
         // Without a verified narration the step draws no audio rail, and the plate would be
         // missing the very control the chapter's caption names.
         audioByTextureKey = mapOf(
@@ -417,4 +413,41 @@ class PresetsScreenshotTest {
     @Test
     fun editor_steps_light_ar() =
         editorSteps(AppLanguage.ARABIC, "preset-editor-steps-light-ar.png")
+
+    /**
+     * Round 27: adding a verse step offers the per-ayah reciters **inside the step row**, the same
+     * way a translation step offers its translations — and choosing one reports it for that step.
+     * There is no preset-level voice list any more; the list lives with the step it belongs to.
+     */
+    @Test
+    fun a_verse_step_lists_reciters_and_picking_one_chooses_that_step_voice() {
+        var picked: Pair<Int, String?>? = null
+        val state = PresetEditorUiState(
+            name = "آزمون",
+            steps = listOf(PresetStep.ayah()),
+            loading = false,
+            reciters = listOf(
+                EditorChoice("shakernejad", "شاکرنژاد", "Shakernejad"),
+                EditorChoice("parhizgar", "پرهیزگار", "Parhizgar"),
+            ),
+        )
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.PERSIAN) {
+                HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                    TestShell(selected = "settings") {
+                        PresetEditorContent(
+                            state = state,
+                            onBack = {},
+                            onChangeReciter = { index, key -> picked = index to key },
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithTag("editor_reciter_shakernejad").assertExists()
+        composeRule.onNodeWithTag("editor_reciter_parhizgar").assertExists()
+        composeRule.onNodeWithTag("editor_reciter_parhizgar").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(0 to "parhizgar", picked)
+    }
 }

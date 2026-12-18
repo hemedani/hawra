@@ -51,6 +51,7 @@ import ir.hawraa.quran.ui.components.GlassSegments
 import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.components.LocalShellInsets
+import ir.hawraa.quran.ui.components.NoteDisclosure
 import ir.hawraa.quran.ui.components.ScreenFrame
 import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
@@ -80,7 +81,6 @@ fun PresetEditorScreen(
         onName = viewModel::onName,
         onDescription = viewModel::onDescription,
         onMode = viewModel::onMode,
-        onReciter = viewModel::onReciter,
         onAddStep = viewModel::addStep,
         onAddLayer = viewModel::addLayer,
         onMoveLayer = viewModel::moveLayer,
@@ -106,7 +106,6 @@ internal fun PresetEditorContent(
     onName: (String) -> Unit = {},
     onDescription: (String) -> Unit = {},
     onMode: (PresetMode) -> Unit = {},
-    onReciter: (String?) -> Unit = {},
     onAddStep: (EditorStep) -> Unit = {},
     onAddLayer: (PresetStepKind) -> Unit = {},
     onMoveLayer: (Int, Int) -> Unit = { _, _ -> },
@@ -148,7 +147,6 @@ internal fun PresetEditorContent(
             onName = onName,
             onDescription = onDescription,
             onMode = onMode,
-            onReciter = onReciter,
             onAddStep = onAddStep,
             onAddLayer = onAddLayer,
             onMoveLayer = onMoveLayer,
@@ -181,12 +179,20 @@ internal fun PresetEditorContent(
  * create a new playback preset directly from the Quran page, with every configuration option the
  * dedicated settings page offers). Same state, same callbacks; only the surrounding surface differs.
  *
- * Since round 15 (D124) the two modes share the fields above the list — name, note, mode and
- * **voice** — and differ only below it: an automatic pattern edits a *recipe* (steps with repeats,
- * gaps, silences and per-step voices), a manual one edits an *arrangement* (which translations the
- * page shows, in what order). Neither mode offers the other's controls, because neither would mean
+ * Since round 15 (D124) the two modes share the fields above the list — name, note and mode —
+ * and differ only below it: an automatic pattern edits a *recipe* (steps with repeats, gaps,
+ * silences and per-step audio), a manual one edits an *arrangement* (which translations the page
+ * shows, in what order). Neither mode offers the other's controls, because neither would mean
  * anything there: a silence has no place in a recitation the reader times themselves, and a repeat
  * count has no place in a pane.
+ *
+ * **Round 26:** the form explains itself in two collapsible notes — an "about" note above the
+ * fields and a "history" note at the bottom that changes with the mode — and the preset-level
+ * voice row is gone: a preset no longer picks one voice for everything. An ayah step still picks
+ * its own reciter inside the step row (the same way a translation step picks its translation), and
+ * an unpinned step follows the reader's current reciter (an older preset's stored preset-level
+ * `reciterKey` is kept untouched for round-trip). [showSave] lets a host move the save action out
+ * of the scroll and pin it as a footer (the editor sheet does).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -195,7 +201,6 @@ internal fun PresetEditorBody(
     onName: (String) -> Unit = {},
     onDescription: (String) -> Unit = {},
     onMode: (PresetMode) -> Unit = {},
-    onReciter: (String?) -> Unit = {},
     onAddStep: (EditorStep) -> Unit = {},
     onAddLayer: (PresetStepKind) -> Unit = {},
     onMoveLayer: (Int, Int) -> Unit = { _, _ -> },
@@ -209,6 +214,7 @@ internal fun PresetEditorBody(
     onDownloadPack: (String) -> Unit = {},
     onRemovePack: (String) -> Unit = {},
     onSave: () -> Unit = {},
+    showSave: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val geometry = LocalHawraaGeometry.current
@@ -216,6 +222,13 @@ internal fun PresetEditorBody(
     val persian = LocalConfiguration.current.appLocale().language == "fa"
 
     Column(modifier = modifier) {
+        NoteDisclosure(
+            title = stringResource(R.string.editor_about_title),
+            text = stringResource(R.string.editor_about_body),
+            modifier = Modifier.testTag("editor_about"),
+        )
+
+        Spacer(Modifier.height(geometry.spacing.lg))
         OutlinedTextField(
             value = state.name,
             onValueChange = onName,
@@ -257,30 +270,6 @@ internal fun PresetEditorBody(
             },
             testTagOf = { mode -> "editor_mode_${mode.wire}" },
             modifier = Modifier.testTag("editor_mode"),
-        )
-
-        Spacer(Modifier.height(geometry.spacing.lg))
-        // The voice belongs to the pattern, not to a step (round 15, D124) — which is why it sits
-        // above the list and is offered in both modes. An automatic run uses it for every ayah
-        // step that does not pin its own; a manual session *becomes* it, because the reader's play
-        // taps have no step to inherit a voice from.
-        Text(
-            text = stringResource(R.string.editor_voice),
-            style = MaterialTheme.typography.labelSmall,
-            color = glass.textTertiary,
-        )
-        Spacer(Modifier.height(geometry.spacing.xs))
-        ChoiceChips(
-            choices = listOf(
-                EditorChoice(
-                    key = "",
-                    labelFa = stringResource(R.string.editor_voice_current),
-                    labelEn = stringResource(R.string.editor_voice_current),
-                ),
-            ) + state.reciters,
-            selected = state.reciterKey ?: "",
-            onPick = { key -> onReciter(key.ifBlank { null }) },
-            persian = persian,
         )
 
         Spacer(Modifier.height(geometry.spacing.lg))
@@ -416,7 +405,22 @@ internal fun PresetEditorBody(
                     .testTag("editor_pack_failed"),
             )
         }
-        SaveAction(enabled = state.canSave, busy = state.saving, onClick = onSave)
+        // Round 26: how this preset files a history row, said in the mode the reader is editing.
+        NoteDisclosure(
+            title = stringResource(R.string.editor_history_note_title),
+            text = stringResource(
+                if (state.mode.isManual) {
+                    R.string.editor_history_note_manual
+                } else {
+                    R.string.editor_history_note_auto
+                },
+            ),
+            modifier = Modifier.testTag("editor_history_note"),
+        )
+        if (showSave) {
+            Spacer(Modifier.height(geometry.spacing.xl))
+            SaveAction(enabled = state.canSave, busy = state.saving, onClick = onSave)
+        }
     }
 }
 
@@ -615,7 +619,10 @@ private fun StepRow(
                 )
             }
 
-            // Preset v2 (plan 03 D37): the step's *content* and *voice* are explicit choices.
+            // Preset v2 (plan 03 D37): the step's *content*, *voice* and *audio* are explicit
+            // choices. Round 26 removed the preset-level voice row, not the ayah step's own
+            // reciter list: picking a verse offers the reciters right in its row, exactly as
+            // picking a translation offers its translations.
             when (step.kind) {
                 PresetStepKind.AYAH -> {
                     if (state.reciters.isNotEmpty()) {
@@ -631,6 +638,7 @@ private fun StepRow(
                             selected = step.reciterKey ?: "",
                             onPick = { key -> onChangeReciter(key.ifBlank { null }) },
                             persian = persian,
+                            testTagPrefix = "editor_reciter",
                         )
                     }
                 }
@@ -698,6 +706,7 @@ private fun ChoiceChips(
     persian: Boolean,
     onDownload: ((String) -> Unit)? = null,
     busyKey: String? = null,
+    testTagPrefix: String? = null,
 ) {
     val geometry = LocalHawraaGeometry.current
     FlowRow(
@@ -711,6 +720,11 @@ private fun ChoiceChips(
                     label = name,
                     selected = choice.key == selected,
                     onClick = { onPick(choice.key) },
+                    modifier = if (testTagPrefix != null) {
+                        Modifier.testTag("${testTagPrefix}_${choice.key}")
+                    } else {
+                        Modifier
+                    },
                 )
             } else {
                 val busy = busyKey == choice.key
@@ -785,7 +799,7 @@ private fun StepperGlyph(glyph: String, enabled: Boolean, tint: Color, onClick: 
 }
 
 @Composable
-private fun SaveAction(enabled: Boolean, busy: Boolean, onClick: () -> Unit) {
+internal fun SaveAction(enabled: Boolean, busy: Boolean, onClick: () -> Unit) {
     val geometry = LocalHawraaGeometry.current
     val glass = LocalGlassColors.current
     val shape = RoundedCornerShape(geometry.radius.pill)

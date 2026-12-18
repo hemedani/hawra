@@ -37,6 +37,8 @@ import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Schedule
@@ -337,6 +339,10 @@ val ICON_GLYPHS: Map<String, ImageVector> = mapOf(
     "back" to Icons.AutoMirrored.Rounded.ArrowBack,
     "chevronLeft" to Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
     "chevronRight" to Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+    // Disclosure toggles (round 26): the collapsible editor notes point down when closed and up
+    // when open, the one pair that reads the same in every layout direction.
+    "chevronDown" to Icons.Rounded.KeyboardArrowDown,
+    "chevronUp" to Icons.Rounded.KeyboardArrowUp,
     "close" to Icons.Rounded.Close,
     "more" to Icons.Rounded.MoreVert,
     "search" to Icons.Rounded.Search,

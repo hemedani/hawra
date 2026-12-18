@@ -18,8 +18,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -108,7 +106,8 @@ import ir.hawraa.quran.ui.quran.BoundaryText
 import ir.hawraa.quran.ui.quran.AyahRule
 import ir.hawraa.quran.ui.quran.PageFrame
 import ir.hawraa.quran.ui.quran.VerseDivider
-import ir.hawraa.quran.ui.screens.presets.PresetEditorBody
+import ir.hawraa.quran.ui.screens.presets.PresetEditorSheet
+import ir.hawraa.quran.ui.screens.presets.PresetEditorSheetBody
 import ir.hawraa.quran.ui.screens.presets.PresetEditorViewModel
 import ir.hawraa.quran.ui.quran.MushafBanner
 import ir.hawraa.quran.ui.quran.QuranText
@@ -455,33 +454,23 @@ internal fun ReaderContent(
                                             editorState.createdClientId?.let { onSetLayout(it) }
                                         }
                                     }
-                                    PresetEditorBody(
+                                    PresetEditorSheetBody(
                                         state = editorState,
                                         onName = editor::onName,
                                         onDescription = editor::onDescription,
                                         onMode = editor::onMode,
-                                        onReciter = editor::onReciter,
                                         onAddStep = editor::addStep,
                                         onAddLayer = editor::addLayer,
                                         onMoveLayer = editor::moveLayer,
                                         onRemoveStep = editor::removeStep,
                                         onChangeRepeat = editor::changeRepeat,
                                         onChangeKey = editor::changeStepKey,
-                                        onChangeReciter = editor::changeStepReciter,
                                         onChangeAudio = editor::changeStepAudio,
                                         onTogglePauseFromVerse = editor::togglePauseFromVerse,
                                         onChangeGap = editor::changeGap,
                                         onDownloadPack = editor::downloadPack,
                                         onRemovePack = editor::removePack,
                                         onSave = editor::save,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .verticalScroll(rememberScrollState())
-                                            .padding(
-                                                start = geometry.spacing.lg,
-                                                end = geometry.spacing.lg,
-                                                bottom = geometry.spacing.xxxl,
-                                            ),
                                     )
                                 } else {
                                     Column {
