@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,10 +43,14 @@ import java.util.Locale
  * The record of one sitting, opened from a History row **or from a preset card on Home**.
  *
  * It is a *record*, not a paragraph: icon-labelled [Fact] rows for the pattern, its mode, the
- * listened time, the speed, the reciter, the ambient bed, the volume, the enhancer curve and the
- * status, then one accent **resume** action, a delete bubble and a quiet «از ابتدا» text action.
- * Every value is the **snapshot** the row was heard with (D115) — renaming a preset or changing
- * the ambient bed never rewrites the past.
+ * start and end page, the listened time, the speed, the reciter, the ambient bed, the volume,
+ * the enhancer curve and the status, then one accent **resume** action, a delete bubble and a
+ * quiet «از ابتدا» text action. Every value is the **snapshot** the row was heard with (D115) —
+ * renaming a preset or changing the ambient bed never rewrites the past.
+ *
+ * Round 26: the facts scroll between the header and a **fixed** action footer. On a small screen
+ * the record is taller than the sheet, and the resume action must stay reachable without hunting
+ * for it at the end of the scroll.
  *
  * Shared on purpose: two screens open this sheet, and a resume that restored the sound in one and
  * not the other would be the same defect reported twice.
@@ -69,88 +75,123 @@ internal fun HistoryDetailSheet(
         icon = "history",
     ) {
         Column(
-            // The record body: the facts and the actions, without the sheet's own header. A
-            // capture of the whole sheet is taller than a guide plate can hold, and the header
-            // is the part a plate can spare — its title is the preset name, which the first
-            // fact repeats verbatim. Tagged so a plate can start at the record instead of
-            // guessing a pixel offset into the header.
-            modifier = Modifier.testTag("history_detail_body"),
-            verticalArrangement = Arrangement.spacedBy(geometry.spacing.md),
+            modifier = Modifier
+                .fillMaxWidth()
+                // `fill = false`: a short record keeps its natural height; a tall one is capped
+                // at the sheet's remaining space so the footer stays pinned on screen.
+                .weight(1f, fill = false),
         ) {
-            Fact("presetAuto", stringResource(R.string.history_detail_pattern), row.presetName ?: title)
-            Fact(
-                if (row.mode.isManual) "recite" else "presetAuto",
-                stringResource(R.string.history_detail_mode),
-                stringResource(
-                    if (row.mode.isManual) R.string.preset_mode_manual else R.string.preset_mode_auto,
-                ),
-            )
-            Fact("time", stringResource(R.string.history_detail_listened), durationLabel(row.durationSec, persian))
-            Fact("speed", stringResource(R.string.history_detail_speed), speedLabel(row.speed, persian))
-            row.reciterName?.takeIf { it.isNotBlank() }?.let {
-                Fact("person", stringResource(R.string.history_detail_reciter), it)
-            }
-            row.conditions?.let { conditions ->
-                Fact("music", stringResource(R.string.history_detail_ambience), ambienceLabel(conditions, persian))
-                Fact(
-                    "volume",
-                    stringResource(R.string.history_detail_volume),
-                    if (persian) "${conditions.volume.toPersianDigits()}٪" else "${conditions.volume}%",
-                )
-                Fact("enhancer", stringResource(R.string.history_detail_enhancer), enhancerLabel(conditions, persian))
-            }
-            Fact(
-                "check",
-                stringResource(R.string.history_detail_status),
-                stringResource(
-                    when {
-                        row.marked -> R.string.history_status_marked
-                        row.completed -> R.string.history_status_completed
-                        else -> R.string.history_status_partial
-                    },
-                ),
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+            Column(
+                // The scrolling record body: the facts only, without the sheet's own header or
+                // the pinned actions. Tagged so a plate can start at the record instead of
+                // guessing a pixel offset into the header.
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .testTag("history_detail_body"),
+                verticalArrangement = Arrangement.spacedBy(geometry.spacing.md),
             ) {
-                Box(Modifier.weight(1f)) {
-                    PrimaryButton(
-                        label = stringResource(R.string.history_resume),
-                        onClick = { onResume(false) },
+                Fact("presetAuto", stringResource(R.string.history_detail_pattern), row.presetName ?: title)
+                Fact(
+                    if (row.mode.isManual) "recite" else "presetAuto",
+                    stringResource(R.string.history_detail_mode),
+                    stringResource(
+                        if (row.mode.isManual) R.string.preset_mode_manual else R.string.preset_mode_auto,
+                    ),
+                )
+                row.fromPage?.let { from ->
+                    Fact(
+                        "book",
+                        stringResource(R.string.history_detail_from_page),
+                        digits(from, persian),
+                        modifier = Modifier.testTag("history_detail_from_page"),
                     )
                 }
-                BubbleButton(
-                    icon = ICON_GLYPHS.getValue("delete"),
-                    contentDescription = stringResource(R.string.history_delete),
-                    onClick = onDelete,
+                row.toPage?.let { to ->
+                    Fact(
+                        "book",
+                        stringResource(R.string.history_detail_to_page),
+                        digits(to, persian),
+                        modifier = Modifier.testTag("history_detail_to_page"),
+                    )
+                }
+                Fact("time", stringResource(R.string.history_detail_listened), durationLabel(row.durationSec, persian))
+                Fact("speed", stringResource(R.string.history_detail_speed), speedLabel(row.speed, persian))
+                row.reciterName?.takeIf { it.isNotBlank() }?.let {
+                    Fact("person", stringResource(R.string.history_detail_reciter), it)
+                }
+                row.conditions?.let { conditions ->
+                    Fact("music", stringResource(R.string.history_detail_ambience), ambienceLabel(conditions, persian))
+                    Fact(
+                        "volume",
+                        stringResource(R.string.history_detail_volume),
+                        if (persian) "${conditions.volume.toPersianDigits()}٪" else "${conditions.volume}%",
+                    )
+                    Fact("enhancer", stringResource(R.string.history_detail_enhancer), enhancerLabel(conditions, persian))
+                }
+                Fact(
+                    "check",
+                    stringResource(R.string.history_detail_status),
+                    stringResource(
+                        when {
+                            row.marked -> R.string.history_status_marked
+                            row.completed -> R.string.history_status_completed
+                            else -> R.string.history_status_partial
+                        },
+                    ),
                 )
             }
-            Text(
-                text = stringResource(R.string.history_replay),
-                style = MaterialTheme.typography.labelMedium,
-                color = LocalGlassColors.current.accent,
+
+            // The action footer: pinned below the scroll, never scrolled out of reach.
+            Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(geometry.radius.pill))
-                    .clickable { onResume(true) }
-                    .padding(
-                        horizontal = geometry.spacing.sm,
-                        vertical = geometry.spacing.xs,
-                    ),
-            )
+                    .fillMaxWidth()
+                    .padding(top = geometry.spacing.md)
+                    .testTag("history_detail_footer"),
+                verticalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        PrimaryButton(
+                            label = stringResource(R.string.history_resume),
+                            onClick = { onResume(false) },
+                        )
+                    }
+                    BubbleButton(
+                        icon = ICON_GLYPHS.getValue("delete"),
+                        contentDescription = stringResource(R.string.history_delete),
+                        onClick = onDelete,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.history_replay),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = LocalGlassColors.current.accent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(geometry.radius.pill))
+                        .clickable { onResume(true) }
+                        .padding(
+                            horizontal = geometry.spacing.sm,
+                            vertical = geometry.spacing.xs,
+                        ),
+                )
+            }
         }
     }
 }
 
 /** A labelled fact with a leading mark, so the sheet reads as a record rather than a paragraph. */
 @Composable
-private fun Fact(icon: String, label: String, value: String) {
+private fun Fact(icon: String, label: String, value: String, modifier: Modifier = Modifier) {
     val tokens = LocalHawraaTokens.current
     val geometry = LocalHawraaGeometry.current
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(geometry.spacing.md),
     ) {

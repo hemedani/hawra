@@ -35,6 +35,7 @@ import java.io.File
 import kotlin.math.roundToInt
 import java.time.LocalDate
 import java.time.ZoneId
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -328,8 +329,16 @@ class HistoryScreenshotTest {
         // first fact), which is exactly why this is an existence check on the dialog rather than
         // a text match — the capture is the gate, this only proves the window was composed.
         composeRule.onNode(isDialog()).assertExists()
+        // Round 26: the record names its start and end page, and the resume footer is pinned
+        // below the scrolling facts.
+        composeRule.onNodeWithTag("history_detail_from_page").assertExists()
+        composeRule.onNodeWithTag("history_detail_to_page").assertExists()
+        composeRule.onNodeWithTag("history_detail_footer").assertExists()
         val sheet = composeRule.onNodeWithTag("glass_sheet").fetchSemanticsNode().boundsInRoot
         val body = composeRule.onNodeWithTag("history_detail_body").fetchSemanticsNode().boundsInRoot
+        val footer = composeRule.onNodeWithTag("history_detail_footer").fetchSemanticsNode().boundsInRoot
+        // The facts scroll; the footer is its sibling and sits below them, never inside the scroll.
+        assertTrue("the footer must sit below the scrolling facts", footer.top >= body.bottom - 1f)
         val bitmap = composeRule.onNode(isDialog()).captureToImage().asAndroidBitmap()
         val cropped = cropToRecord(bitmap, body.top, sheet.bottom)
         val dir = File("build/screenshots").apply { mkdirs() }
