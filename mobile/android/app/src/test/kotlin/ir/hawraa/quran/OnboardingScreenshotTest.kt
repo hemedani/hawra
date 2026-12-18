@@ -188,15 +188,15 @@ class OnboardingScreenshotTest {
 
         composeRule.onNodeWithTag("onboarding-next").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("پیش‌تنظیم‌ها و چیدمان").assertIsDisplayed()
+        composeRule.onNodeWithText("الگوها و چیدمان").assertIsDisplayed()
 
         composeRule.onNodeWithTag("onboarding-next").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("صفحه‌ای که با شما همراه است").assertIsDisplayed()
+        composeRule.onNodeWithText("صفحه‌ای که با شما هماهنگ می‌شود").assertIsDisplayed()
 
         composeRule.onNodeWithTag("onboarding-next").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("یافتن هر جای قرآن").assertIsDisplayed()
+        composeRule.onNodeWithText("رسیدن به هر جای قرآن").assertIsDisplayed()
 
         composeRule.onNodeWithTag("onboarding-next").performClick()
         composeRule.waitForIdle()
@@ -242,12 +242,12 @@ class OnboardingScreenshotTest {
             initialPage = 2,
             onDone = { done++ },
         )
-        composeRule.onNodeWithText("صفحه‌ای که با شما همراه است").assertIsDisplayed()
+        composeRule.onNodeWithText("صفحه‌ای که با شما هماهنگ می‌شود").assertIsDisplayed()
         composeRule.onNodeWithTag("onboarding-back").assertIsDisplayed()
 
         composeRule.onNodeWithTag("onboarding-back").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("پیش‌تنظیم‌ها و چیدمان").assertIsDisplayed()
+        composeRule.onNodeWithText("الگوها و چیدمان").assertIsDisplayed()
 
         composeRule.onNodeWithTag("onboarding-back").performClick()
         composeRule.waitForIdle()

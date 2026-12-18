@@ -13,6 +13,7 @@
 <resources>
     <string name="app_name">حوراء</string>
     <string name="action_close">إغلاق</string>
+    <string name="selection_new_preset">نمط جديد</string>
 
     <!-- Navigation / screens -->
     <string name="home_title">الرئيسية</string>
@@ -152,9 +153,7 @@
     <string name="recitation_repeat">تكرار الآية</string>
     <string name="recitation_failed">تعذّر التشغيل — اضغط للتكرار</string>
     <string name="recitation_reciter">القارئ</string>
-    <string
-        name="recitation_credit"
-    >تُبثّ التلاوات من شبكة AlQuran Cloud آيةً بآية</string>
+    <string name="recitation_credit">تُبثّ التلاوات من شبكة AlQuran Cloud آيةً بآية</string>
     <!-- Full-screen player -->
     <string name="player_close">إغلاق المشغّل</string>
     <string name="player_now_playing">قيد التشغيل</string>
@@ -186,7 +185,9 @@
     <string name="tone_hint_wind">ريحٌ ثابتة، لا حدّة فيها.</string>
     <string name="tone_hint_birds">سجعٌ عند الفجر، طيورٌ كثيرة معًا.</string>
     <string name="player_tone_title">الصوت المحيط</string>
-    <string name="player_tone_body">طبقة صوتية متصلة تحت التلاوة؛ لا تتوقف عند الإيقاف المؤقت أو التحميل.</string>
+    <string
+        name="player_tone_body"
+    >طبقة صوتية متصلة تحت التلاوة؛ لا تتوقف عند الإيقاف المؤقت أو التحميل.</string>
     <string name="player_tone_level">المستوى</string>
     <string name="player_tone_credits">التسجيلات: %1$s</string>
     <string name="player_translation_name">اسم الترجمة</string>
@@ -202,7 +203,9 @@
     <string name="player_enhancer_treble">حادّ</string>
     <string name="player_enhancer_reset">إعادة الضبط</string>
     <string name="player_enhancer_hint">متاح على هذا الجهاز.</string>
-    <string name="player_enhancer_unavailable">هذا الجهاز لا يدعم تأثير الصوت؛ يستمر التشغيل دون تغيير.</string>
+    <string
+        name="player_enhancer_unavailable"
+    >هذا الجهاز لا يدعم تأثير الصوت؛ يستمر التشغيل دون تغيير.</string>
     <!-- Presets -->
     <string name="preset_section">نمط التلاوة</string>
     <string name="preset_plain">تلاوة بسيطة</string>
@@ -312,9 +315,7 @@
     <string name="downloads_juz_label">الجزء %1$s</string>
     <string name="downloads_ayah_label">الآية %1$s:%2$s</string>
 
-    <string
-        name="downloads_catalogue_unavailable"
-    >فهرس القرّاء غير متاح. تحقّق من الاتصال.</string>
+    <string name="downloads_catalogue_unavailable">فهرس القرّاء غير متاح. تحقّق من الاتصال.</string>
     <string name="downloads_notice_queued">%1$s ملف في قائمة التنزيل · %2$s محفوظة سابقًا</string>
     <string name="downloads_notice_failed">فشل التنزيل. تحقّق من الاتصال وأعد المحاولة.</string>
     <string name="size_kb">كيلوبايت</string>
@@ -380,7 +381,7 @@
     <string name="auth_error_credentials">البريد الإلكتروني أو كلمة المرور غير صحيحة.</string>
     <string name="auth_error_duplicate">يوجد حساب آخر بهذا البريد الإلكتروني.</string>
     <string name="auth_error_network">تعذّر الوصول إلى الخادم. تحقّق من الاتصال.</string>
-    <string name="auth_error_generic">لم يتم الأمر. أعد المحاولة.</string>
+    <string name="auth_error_generic">حدث خطأ ما. أعد المحاولة.</string>
     <string name="auth_offline_note">بعد تسجيل الدخول يعمل التطبيق دون اتصال أيضًا.</string>
 
     <!-- Pejvak glass shell, motion, haptics, search & player additions -->
@@ -412,7 +413,9 @@
     <string name="reader_move_title">الانتقال إلى</string>
     <string name="reader_move_search_placeholder">مثل ١١٥ أو النجم ١٢</string>
     <string name="reader_move_search_clear">مسح البحث</string>
-    <string name="reader_move_hint">اكتب ما تعرفه: رقم صفحة، أو اسم سورة مع رقم آية، أو رقم جزء وحزب.</string>
+    <string
+        name="reader_move_hint"
+    >اكتب ما تعرفه: رقم صفحة، أو اسم سورة مع رقم آية، أو رقم جزء وحزب.</string>
     <string name="reader_move_example_page">١١٥</string>
     <string name="reader_move_example_verse">النجم ١٢</string>
     <string name="reader_move_example_juz">الجزء ٥</string>
@@ -468,17 +471,30 @@
     <string name="reader_move_page_go">الانتقال إلى صفحة</string>
     <string name="reader_layout_create_new">إنشاء تخطيط جديد</string>
     <string name="audio_not_saved_title">لم يُحفظ الملف الصوتي</string>
-    <string name="audio_not_saved_body">يستمر التشغيل، لكن الملف سيُجلب من جديد في المرة القادمة.</string>
+    <string
+        name="audio_not_saved_body"
+    >يستمر التشغيل، لكن الملف سيُجلب من جديد في المرة القادمة.</string>
 
     <!-- Round 11: manual patterns, the reader's seal, and history context. -->
     <string name="editor_description">وصف (اختياري)</string>
+    <string name="editor_about_title">ما هو النمط؟</string>
+    <string
+        name="editor_about_body"
+    >يحدد النمط كيف تُسمع الآية التي تقرؤها أو تُعرض: ترتيب الخطوات، والتكرار، والترجمات والتفاسير. يمكنك تعديله في أي وقت من الأنماط.</string>
+    <string name="editor_history_note_title">كيف يُحفظ هذا النمط في السجل؟</string>
+    <string
+        name="editor_history_note_auto"
+    >في الوضع التلقائي، يُحفظ سجل عند اكتمال دورة كاملة من خطوات النمط على الآية. التشغيل أو الإيقاف المؤقت أو الانتقال بين الآيات لا ينشئ سجلًا بحد ذاته.</string>
+    <string
+        name="editor_history_note_manual"
+    >في الوضع اليدوي، يُحفظ السجل عند ختم نقطة القراءة بـ«قرأت إلى هنا». وقبل ذلك لا ينشئ التشغيل أو الإيقاف أي سجل.</string>
     <string name="editor_mode">طريقة التلاوة</string>
     <string name="editor_mode_auto">تلقائي</string>
     <string name="editor_mode_manual">يدوي</string>
-    <string name="editor_manual_hint">في الوضع اليدوي لا يُشغَّل شيء تلقائيًا: أنت تتلو، وتُسجّل موضع وصولك بالخط الدليلي وزر «قرأت إلى هنا». اختر تخطيط الصفحة وصوت القارئ من هنا أيضًا.</string>
-    <!-- Round 15: the arrangement and the voice every pattern shares. -->
-    <string name="editor_voice">صوت القارئ</string>
-    <string name="editor_voice_current">صوتي الحالي</string>
+    <string
+        name="editor_manual_hint"
+    >في الوضع اليدوي لا يُشغَّل شيء تلقائيًا: أنت تتلو، وتُسجّل موضع وصولك بالخط الدليلي وزر «قرأت إلى هنا».</string>
+    <!-- Round 15: the arrangement every pattern shares. -->
     <string name="editor_arrangement">تخطيط الصفحة</string>
     <string name="editor_arrangement_empty">لم تُضف ترجمة أو تفسير بعد؛ تعرض الصفحة الآية فقط.</string>
     <string name="editor_layer_up">تحريك لأعلى</string>
@@ -499,6 +515,8 @@
     <string name="history_detail_pattern">النمط</string>
     <string name="history_detail_mode">الطريقة</string>
     <string name="history_detail_range">من آية إلى آية</string>
+    <string name="history_detail_from_page">صفحة البداية</string>
+    <string name="history_detail_to_page">صفحة النهاية</string>
     <string name="history_detail_listened">زمن الاستماع</string>
     <string name="history_detail_speed">السرعة</string>
     <string name="history_detail_reciter">القارئ</string>
@@ -540,7 +558,7 @@
     <string name="selected">مختار</string>
 
     <!-- Plan 24: the periodic support ask below the header, and the persistent Settings donation card. -->
-    <string name="support_message">يبقى هذا التطبيق قائمًا بفضلكم؛ من فضلكم ساعدونا:</string>
+    <string name="support_message">يبقى هذا التطبيق حيًّا بدعمكم؛ كونوا معنا:</string>
     <string name="support_title">ادعم حوراء</string>
     <string name="support_action">ادعمونا</string>
     <string name="support_toast_close">إخفاء رسالة الدعم</string>
@@ -576,9 +594,13 @@
     <string name="onboarding_lang_ar">العربية</string>
     <string name="onboarding_lang_en">English</string>
     <string name="onboarding_script_title">الحرف والإعراب والعلامات</string>
-    <string name="onboarding_script_body">أيامٌ أُنفقت في اختيار خطوطٍ تجمع الوضوح والجمال، ثم في صقل كل حرفٍ وحركةٍ وعلامةٍ حتى تُقرأ الصفحة بيُسرٍ كما تُرى. كلُّ حركةٍ وعلامةٍ في موضعها الدقيق، وللألوان معنى: الحروف والإعراب وعلامات الوقف لكلٍّ منها حبرُه الخاص — والتحكّم الكامل في الخط والحجم والأحبار بين يديك.</string>
+    <string
+        name="onboarding_script_body"
+    >أيامٌ أُنفقت في اختيار خطوطٍ تجمع الوضوح والجمال، ثم في صقل كل حرفٍ وحركةٍ وعلامةٍ حتى تُقرأ الصفحة بيُسرٍ كما تُرى. كلُّ حركةٍ وعلامةٍ في موضعها الدقيق، وللألوان معنى: الحروف والإعراب وعلامات الوقف لكلٍّ منها حبرُه الخاص — والتحكّم الكامل في الخط والحجم والأحبار بين يديك.</string>
     <string name="onboarding_script_bullet_1">ستة خطوط عثمانية للاختيار مع معاينة حيّة</string>
-    <string name="onboarding_script_bullet_2">أحبار منفصلة للحروف والإعراب ومعاني الوقف الأربعة</string>
+    <string
+        name="onboarding_script_bullet_2"
+    >أحبار منفصلة للحروف والإعراب ومعاني الوقف الأربعة</string>
     <string name="onboarding_script_bullet_3">غيّر الحجم والأحبار من «الإعدادات ← القراءة»</string>
     <string name="onboarding_verse_text">وَلَا يَحۡزُنكَ قَوۡلُهُمۡۘ إِنَّ ٱلۡعِزَّةَ لِلَّهِ جَمِيعًاۚ هُوَ ٱلسَّمِيعُ ٱلۡعَلِيمُ</string>
     <string name="onboarding_verse_ref">سورة يونس · الآية %1$s</string>
@@ -588,9 +610,11 @@
     <string name="onboarding_legend_marks">الإعراب</string>
     <string name="onboarding_legend_stop">الوقف</string>
     <string name="onboarding_legend_continue">الوصل</string>
-    <string name="onboarding_legend_open">الجواز</string>
+    <string name="onboarding_legend_open">جائز</string>
     <string name="onboarding_presets_title">الأنماط والترتيب</string>
-    <string name="onboarding_presets_body">أتريد أكثر من ترجمةٍ إلى جانب الآية؟ «النمط» يرتّب ما يظهر على الصفحة وبأي تسلسل. والأهم أن كل شيءٍ في حوراء مسموع: داخل النمط الواحد يمكنك ترتيب الآيات والترجمات كيفما شئت — الآية ثم الترجمة الأولى ثم الثانية — فيتلوها التطبيق بالترتيب نفسه تمامًا.</string>
+    <string
+        name="onboarding_presets_body"
+    >أتريد أكثر من ترجمةٍ إلى جانب الآية؟ «النمط» يرتّب ما يظهر على الصفحة وبأي تسلسل. والأهم أن كل شيءٍ في حوراء مسموع: داخل النمط الواحد يمكنك ترتيب الآيات والترجمات كيفما شئت — الآية ثم الترجمة الأولى ثم الثانية — فيتلوها التطبيق بالترتيب نفسه تمامًا.</string>
     <string name="onboarding_presets_bullet_1">ترجمات وتفاسير متعدّدة في صفحة واحدة</string>
     <string name="onboarding_presets_bullet_2">لكل آيةٍ وكل طبقةٍ زرّ تشغيلٍ خاص</string>
     <string name="onboarding_presets_bullet_3">نمط تلقائي ويدوي؛ اسحب لإعادة الترتيب</string>
@@ -605,8 +629,12 @@
     <string name="onboarding_plate_preset_translation_2">الثناء كله لله ربّ العالمين.</string>
     <string name="onboarding_plate_preset_caption">تُتلى عليك بهذا الترتيب تمامًا</string>
     <string name="onboarding_page_title">صفحةٌ تتكيّف معك</string>
-    <string name="onboarding_page_body">تتشكّل الصفحة وفق النمط المفعّل: كل ترجمةٍ أو تفسيرٍ رتّبته في النمط يظهر في موضعه وبالترتيب نفسه. قُسّمت المسافات والأطر بعنايةٍ لتبقى العين هادئةً وتجري القراءة على نحوٍ سلس — من عنوان السورة المذهّب وحدود الجزء والحزب إلى إطار كل آيةٍ ولوحة كل ترجمة.</string>
-    <string name="onboarding_page_bullet_1">عنوان السورة وحدود الجزء والحزب وإطار الصفحة المزدوج</string>
+    <string
+        name="onboarding_page_body"
+    >تتشكّل الصفحة وفق النمط المفعّل: كل ترجمةٍ أو تفسيرٍ رتّبته في النمط يظهر في موضعه وبالترتيب نفسه. قُسّمت المسافات والأطر بعنايةٍ لتبقى العين هادئةً وتجري القراءة على نحوٍ سلس — من عنوان السورة المذهّب وحدود الجزء والحزب إلى إطار كل آيةٍ ولوحة كل ترجمة.</string>
+    <string
+        name="onboarding_page_bullet_1"
+    >عنوان السورة وحدود الجزء والحزب وإطار الصفحة المزدوج</string>
     <string name="onboarding_page_bullet_2">إطارٌ لكل آيةٍ ولوحةٌ لكل ترجمة، ولكلٍّ زرّ تشغيل</string>
     <string name="onboarding_page_bullet_3">تمريرٌ متصل بلا فواصل من صفحةٍ إلى أخرى</string>
     <string name="onboarding_plate_reader_surah_name">الفاتحة</string>
@@ -614,7 +642,9 @@
     <string name="onboarding_plate_reader_translation">بسم الله الرحمن الرحيم.</string>
     <string name="onboarding_plate_reader_layer">أنصاريان</string>
     <string name="onboarding_move_title">الوصول إلى أي موضع</string>
-    <string name="onboarding_move_body">لا حاجة إلى التنقيب في القوائم للوصول إلى سورةٍ أو صفحةٍ أو آية. «الانتقال السريع» خريطةٌ واحدةٌ للمصحف كلّه: اسحب على نطاقات السور والأجزاء والأحزاب إلى أي موضع، أو اكتب رقم الصفحة أو اسم السورة أو إشارةً مثل «٥٣:١٢» وحتى «الجزء ٥». وإن أحببت، يضع لك تبويبا «السور» و«الصفحات» المقصد نفسه بلمسةٍ واحدة.</string>
+    <string
+        name="onboarding_move_body"
+    >لا حاجة إلى التنقيب في القوائم للوصول إلى سورةٍ أو صفحةٍ أو آية. «الانتقال السريع» خريطةٌ واحدةٌ للمصحف كلّه: اسحب على نطاقات السور والأجزاء والأحزاب إلى أي موضع، أو اكتب رقم الصفحة أو اسم السورة أو إشارةً مثل «٥٣:١٢» وحتى «الجزء ٥». وإن أحببت، يضع لك تبويبا «السور» و«الصفحات» المقصد نفسه بلمسةٍ واحدة.</string>
     <string name="onboarding_move_bullet_1">خريطة للسور والأجزاء والأحزاب مع مسطرة الصفحات</string>
     <string name="onboarding_move_bullet_2">البحث بالاسم أو الرقم أو «السورة:الآية» أو الجزء</string>
     <string name="onboarding_move_bullet_3">تبويبا السور والصفحات للاختيار المباشر</string>
@@ -624,7 +654,9 @@
     <string name="onboarding_plate_move_hizb">الحزب %1$s</string>
     <string name="onboarding_plate_move_surah">الكهف</string>
     <string name="onboarding_history_title">سجلّ تلاوتك</string>
-    <string name="onboarding_history_body">كلما تلوتَ بنمطٍ ما، تُسجَّل جلسةٌ في السجل — سواءٌ سرتَ بالنمط التلقائي أو استمعت يدويًّا. ولأن لكل نمطٍ طريقه وترتيبه، يُظهر السجل كيف تُتمّ القرآن: بأي نمط، من أي آيةٍ إلى أي آية، وكم من الوقت والصفحات. تُحفظ كل جلسةٍ في موضعها لتراجع تفاصيلها لاحقًا أو تكمل من الآية نفسها.</string>
+    <string
+        name="onboarding_history_body"
+    >كلما تلوتَ بنمطٍ ما، تُسجَّل جلسةٌ في السجل — سواءٌ سرتَ بالنمط التلقائي أو استمعت يدويًّا. ولأن لكل نمطٍ طريقه وترتيبه، يُظهر السجل كيف تُتمّ القرآن: بأي نمط، من أي آيةٍ إلى أي آية، وكم من الوقت والصفحات. تُحفظ كل جلسةٍ في موضعها لتراجع تفاصيلها لاحقًا أو تكمل من الآية نفسها.</string>
     <string name="onboarding_history_bullet_1">التلقائي: تشغيلٌ متصل يتقدّم من تلقاء نفسه</string>
     <string name="onboarding_history_bullet_2">اليدوي: تختار الآية وتتحكّم في التشغيل</string>
     <string name="onboarding_history_bullet_3">ملخّص الوقت والصفحات والتتابع في الأعلى</string>
@@ -640,16 +672,26 @@
     <string name="onboarding_plate_history_row">%1$s · الآية %2$s · صفحة %3$s</string>
     <string name="onboarding_plate_history_surah">البقرة</string>
     <string name="onboarding_player_title">المشغّل: مصغّرًا وبملء الشاشة</string>
-    <string name="onboarding_player_body">في كل صفحة مشغّلٌ مصغّر في الشريط السفلي: السورة والآية والقارئ، وإلى جانبه التشغيل والإيقاف وتغيير النمط و«التشغيل حتى». انقر عليه ليتّسع إلى المشغّل الكامل: الآية على سطح القراءة، وشريط موجيّ، وأدوات النقل ومستوى الصوت. وفي وضع السكينة تتراجع الهوامش لتملأ بطاقة الآية الشاشة؛ وتحت التلاوة يمكنك إضافة صوت محيط متواصل بمستواه الخاص، وصقل الصوت برفع الجهارة والجهير والحادّ.</string>
-    <string name="onboarding_player_bullet_1">المشغّل المصغّر في الشريط السفلي: تشغيل وتغيير النمط و«التشغيل حتى» في الصفحة نفسها</string>
-    <string name="onboarding_player_bullet_2">وضع السكينة: تختفي الهوامش وتملأ بطاقة الآية الشاشة</string>
-    <string name="onboarding_player_bullet_3">سبعة أصوات محيطة بمستوى مستقل، مع رفع الجهارة والجهير والحادّ</string>
+    <string
+        name="onboarding_player_body"
+    >في كل صفحة مشغّلٌ مصغّر في الشريط السفلي: السورة والآية والقارئ، وإلى جانبه التشغيل والإيقاف وتغيير النمط و«التشغيل حتى». انقر عليه ليتّسع إلى المشغّل الكامل: الآية على سطح القراءة، وشريط موجيّ، وأدوات النقل ومستوى الصوت. وفي وضع السكينة تتراجع الهوامش لتملأ بطاقة الآية الشاشة؛ وتحت التلاوة يمكنك إضافة صوت محيط متواصل بمستواه الخاص، وصقل الصوت برفع الجهارة والجهير والحادّ.</string>
+    <string
+        name="onboarding_player_bullet_1"
+    >المشغّل المصغّر في الشريط السفلي: تشغيل وتغيير النمط و«التشغيل حتى» في الصفحة نفسها</string>
+    <string
+        name="onboarding_player_bullet_2"
+    >وضع السكينة: تختفي الهوامش وتملأ بطاقة الآية الشاشة</string>
+    <string
+        name="onboarding_player_bullet_3"
+    >سبعة أصوات محيطة بمستوى مستقل، مع رفع الجهارة والجهير والحادّ</string>
     <string name="onboarding_plate_player_surah">الفاتحة</string>
     <string name="onboarding_plate_player_subtitle">الآية %1$s · برهيزگار</string>
     <string name="onboarding_plate_player_download">تنزيل</string>
     <string name="onboarding_plate_player_mini">المشغّل المصغّر في الشريط السفلي</string>
     <string name="onboarding_settings_title">كل شيء في الإعدادات</string>
-    <string name="onboarding_settings_body">من مكانٍ واحدٍ تضبط حوراء كلّها على ذوقك: المظهر فاتحًا أو داكنًا أو حسب النظام؛ لغة التطبيق الموحّدة؛ الخلفية الحيّة خلف الرئيسية؛ خطّ المصحف وحجمه وأحباره؛ صوت القارئ وسرعته وصوت المحيط؛ إدارة الأنماط؛ تنزيل التلاوات للاستماع دون اتصال؛ ودليل التطبيق الكامل بالصور. وحسابك تجده هنا أيضًا.</string>
+    <string
+        name="onboarding_settings_body"
+    >من مكانٍ واحدٍ تضبط حوراء كلّها على ذوقك: المظهر فاتحًا أو داكنًا أو حسب النظام؛ لغة التطبيق الموحّدة؛ الخلفية الحيّة خلف الرئيسية؛ خطّ المصحف وحجمه وأحباره؛ صوت القارئ وسرعته وصوت المحيط؛ إدارة الأنماط؛ تنزيل التلاوات للاستماع دون اتصال؛ ودليل التطبيق الكامل بالصور. وحسابك تجده هنا أيضًا.</string>
     <string name="onboarding_settings_bullet_1">المظهر واللغة والخلفية الحيّة</string>
     <string name="onboarding_settings_bullet_2">القراءة: الخط والحجم وحبرا الحروف والإعراب</string>
     <string name="onboarding_settings_bullet_3">التلاوة والصوت والأنماط والتنزيلات والحساب</string>

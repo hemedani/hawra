@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Hawraa</string>
     <string name="action_close">Close</string>
+    <string name="selection_new_preset">New preset</string>
 
     <string name="home_title">Home</string>
     <string name="home_overline">Your reading space</string>
@@ -172,7 +173,9 @@
     <string name="tone_hint_wind">A steady wind, with no edges to it.</string>
     <string name="tone_hint_birds">A dawn chorus, many birds at once.</string>
     <string name="player_tone_title">Ambient sound</string>
-    <string name="player_tone_body">A continuous bed under the recitation — it keeps playing through pauses and loading.</string>
+    <string
+        name="player_tone_body"
+    >A continuous bed under the recitation — it keeps playing through pauses and loading.</string>
     <string name="player_tone_level">Level</string>
     <string name="player_tone_credits">Recordings: %1$s</string>
     <string name="player_translation_name">Translation name</string>
@@ -188,7 +191,9 @@
     <string name="player_enhancer_treble">Treble</string>
     <string name="player_enhancer_reset">Reset</string>
     <string name="player_enhancer_hint">Available on this device.</string>
-    <string name="player_enhancer_unavailable">This device does not offer the audio effect; playback continues unchanged.</string>
+    <string
+        name="player_enhancer_unavailable"
+    >This device does not offer the audio effect; playback continues unchanged.</string>
     <!-- Presets -->
     <string name="preset_section">Recitation preset</string>
     <string name="preset_plain">Plain recitation</string>
@@ -211,7 +216,8 @@
     <string name="downloads_tab_media">Spoken</string>
     <string name="downloads_media_translation">Spoken translation</string>
     <string name="downloads_media_tafsir">Spoken tafsir</string>
-    <string name="downloads_media_tafsir_hint"
+    <string
+        name="downloads_media_tafsir_hint"
     >No verse-by-verse spoken tafsir is available yet; this section appears once a verified edition is added.</string>
     <string name="downloads_media_empty">No spoken edition is available to download.</string>
     <string name="downloads_media_written">Written texts</string>
@@ -269,7 +275,9 @@
     <!-- Library -->
     <string name="downloads_saved">On this device</string>
     <string name="downloads_empty">Nothing downloaded yet.</string>
-    <string name="downloads_empty_hint">Open Reciters, pick a range, and download it to listen without a connection.</string>
+    <string
+        name="downloads_empty_hint"
+    >Open Reciters, pick a range, and download it to listen without a connection.</string>
     <string name="downloads_empty_cta">Browse reciters</string>
     <string name="downloads_complete">Complete</string>
     <string name="downloads_delete_all">Delete all</string>
@@ -288,7 +296,9 @@
         name="downloads_catalogue_unavailable"
     >The reciter catalogue is unavailable. Check your connection.</string>
     <string name="downloads_notice_queued">%1$s files queued · %2$s were already saved</string>
-    <string name="downloads_notice_failed">The download failed. Check your connection and try again.</string>
+    <string
+        name="downloads_notice_failed"
+    >The download failed. Check your connection and try again.</string>
     <string name="size_kb">KB</string>
     <string name="size_mb">MB</string>
     <string name="size_gb">GB</string>
@@ -384,7 +394,9 @@
     <string name="reader_move_title">Go to</string>
     <string name="reader_move_search_placeholder">e.g. 115 or Najm 12</string>
     <string name="reader_move_search_clear">Clear search</string>
-    <string name="reader_move_hint">Type whatever you know: a page number, a surah name with an ayah, or a juz and hizb number.</string>
+    <string
+        name="reader_move_hint"
+    >Type whatever you know: a page number, a surah name with an ayah, or a juz and hizb number.</string>
     <string name="reader_move_example_page">115</string>
     <string name="reader_move_example_verse">Najm 12</string>
     <string name="reader_move_example_juz">Juz 5</string>
@@ -422,7 +434,9 @@
     <!-- Plan 10: multiple translations, built-in presets, per-translation downloads. -->
     <string name="editor_pack_download">%1$s · download text</string>
     <string name="editor_pack_downloading">%1$s · downloading…</string>
-    <string name="editor_pack_failed">The text could not be fetched. Check your connection and try again.</string>
+    <string
+        name="editor_pack_failed"
+    >The text could not be fetched. Check your connection and try again.</string>
     <string name="downloads_asset_text">Text</string>
     <string name="downloads_asset_audio">Audio</string>
     <string name="downloads_text_bundled">Built in</string>
@@ -440,19 +454,34 @@
     <string name="reader_move_page_go">Jump to page</string>
     <string name="reader_layout_create_new">Create new layout</string>
     <string name="audio_not_saved_title">Audio not saved</string>
-    <string name="audio_not_saved_body">Playback continues, but it will be fetched again next time.</string>
+    <string
+        name="audio_not_saved_body"
+    >Playback continues, but it will be fetched again next time.</string>
 
     <!-- Round 11: manual patterns, the reader's seal, and history context. -->
     <string name="editor_description">Description (optional)</string>
+    <string name="editor_about_title">What is a preset?</string>
+    <string
+        name="editor_about_body"
+    >A preset decides how the verse you are reading is heard or shown: the order of steps, repeats, translations and tafsirs. You can edit it any time from Presets.</string>
+    <string name="editor_history_note_title">How is this preset saved in history?</string>
+    <string
+        name="editor_history_note_auto"
+    >In automatic mode, a history entry is saved when one full cycle of the preset\'s steps finishes on a verse. Playing, pausing or moving between verses never creates a row by itself.</string>
+    <string
+        name="editor_history_note_manual"
+    >In manual mode, a history entry is saved when you seal a point with “Read up to here”. Until then, playing or pausing verses creates no row.</string>
     <string name="editor_mode">Recitation mode</string>
     <string name="editor_mode_auto">Automatic</string>
     <string name="editor_mode_manual">Manual</string>
-    <string name="editor_manual_hint">In manual mode nothing plays by itself: you recite, and record where you reached with the guide line and “Read up to here”. Choose the page arrangement and reciter here too.</string>
-    <!-- Round 15: the arrangement and the voice every pattern shares. -->
-    <string name="editor_voice">Reciter</string>
-    <string name="editor_voice_current">My current voice</string>
+    <string
+        name="editor_manual_hint"
+    >In manual mode nothing plays by itself: you recite, and record where you reached with the guide line and “Read up to here”.</string>
+    <!-- Round 15: the arrangement every pattern shares. -->
     <string name="editor_arrangement">Page arrangement</string>
-    <string name="editor_arrangement_empty">No translation or tafsir yet — the page shows the verse only.</string>
+    <string
+        name="editor_arrangement_empty"
+    >No translation or tafsir yet — the page shows the verse only.</string>
     <string name="editor_layer_up">Move up</string>
     <string name="editor_layer_down">Move down</string>
     <string name="preset_manual_layers">%1$s page layers</string>
@@ -471,6 +500,8 @@
     <string name="history_detail_pattern">Pattern</string>
     <string name="history_detail_mode">Mode</string>
     <string name="history_detail_range">Verse range</string>
+    <string name="history_detail_from_page">Start page</string>
+    <string name="history_detail_to_page">End page</string>
     <string name="history_detail_listened">Listening time</string>
     <string name="history_detail_speed">Speed</string>
     <string name="history_detail_reciter">Reciter</string>
@@ -507,12 +538,16 @@
     <string name="settings_presets_empty">No presets yet.</string>
     <string name="settings_preset_no_description">No description</string>
     <string name="settings_default_translation">Default translation</string>
-    <string name="settings_default_translation_hint">Used when the page preset does not arrange a translation.</string>
+    <string
+        name="settings_default_translation_hint"
+    >Used when the page preset does not arrange a translation.</string>
     <string name="settings_translation_automatic">Automatic</string>
     <string name="selected">Selected</string>
 
     <!-- Plan 24: the periodic support ask below the header, and the persistent Settings donation card. -->
-    <string name="support_message">This app stays alive thanks to you—please help us:</string>
+    <string
+        name="support_message"
+    >This app lives on because of you. Please help keep it going:</string>
     <string name="support_title">Support Hawraa</string>
     <string name="support_action">Support us</string>
     <string name="support_toast_close">Dismiss support message</string>
@@ -548,10 +583,14 @@
     <string name="onboarding_lang_ar">العربية</string>
     <string name="onboarding_lang_en">English</string>
     <string name="onboarding_script_title">Script, diacritics &amp; marks</string>
-    <string name="onboarding_script_body">Days went into choosing faces that are both legible and beautiful, then into refining every letter, vowel mark and symbol until the page reads as effortlessly as it looks. Each mark sits exactly where it belongs, and the colours carry meaning: letters, diacritics and the waqf signs each print in their own deliberate ink — and every one of those choices is yours to tune.</string>
-    <string name="onboarding_script_bullet_1">Six Uthmani faces to choose from, with a live preview</string>
-    <string name="onboarding_script_bullet_2">Separate inks for letters, diacritics and the four waqf meanings</string>
-    <string name="onboarding_script_bullet_3">Adjust size and inks in Settings → Reading</string>
+    <string
+        name="onboarding_script_body"
+    >We spent days choosing typefaces that are both legible and beautiful, then placed every letter, vowel mark and symbol with care, so the page is as easy to read as it is to look at. Colour carries meaning here: letters, diacritics and waqf signs each have their own ink. And the typeface, size and colours are all yours to adjust.</string>
+    <string name="onboarding_script_bullet_1">Six Uthmani typefaces, with a live preview</string>
+    <string
+        name="onboarding_script_bullet_2"
+    >Separate inks for letters, diacritics and the four waqf signs</string>
+    <string name="onboarding_script_bullet_3">Adjust size and colours in Settings → Reading</string>
     <string name="onboarding_verse_text">وَلَا يَحۡزُنكَ قَوۡلُهُمۡۘ إِنَّ ٱلۡعِزَّةَ لِلَّهِ جَمِيعًاۚ هُوَ ٱلسَّمِيعُ ٱلۡعَلِيمُ</string>
     <string name="onboarding_verse_ref">Surah Yunus · Ayah %1$s</string>
     <string name="onboarding_light">Light</string>
@@ -562,10 +601,12 @@
     <string name="onboarding_legend_continue">Continue</string>
     <string name="onboarding_legend_open">Either</string>
     <string name="onboarding_presets_title">Presets &amp; arrangement</string>
-    <string name="onboarding_presets_body">Want more than one translation beside the verse? A preset decides what appears on the page and in which order. Better still, everything in Hawraa is audio-enabled: inside one preset you can arrange verses and translations however you like — the verse, then the first translation, then the second — and the app recites them in exactly that order.</string>
+    <string
+        name="onboarding_presets_body"
+    >Want to see several translations beside the verse? A preset decides what appears on the page and in what order. Better still, everything in Hawraa can be heard: arrange verses and translations however you like within a preset — the verse, then the first translation, then the second — and the app recites them in exactly that order.</string>
     <string name="onboarding_presets_bullet_1">Several translations and tafsirs on one page</string>
-    <string name="onboarding_presets_bullet_2">Every verse and every layer has its own play button</string>
-    <string name="onboarding_presets_bullet_3">Automatic and manual patterns — drag to reorder</string>
+    <string name="onboarding_presets_bullet_2">A play button for every verse and every layer</string>
+    <string name="onboarding_presets_bullet_3">Automatic or manual presets; drag to reorder</string>
     <string name="onboarding_plate_preset_name">Dual translation (Ansarian + Maleki)</string>
     <string name="onboarding_plate_preset_auto">Automatic</string>
     <string name="onboarding_plate_preset_step_verse">Verse</string>
@@ -573,32 +614,52 @@
     <string name="onboarding_plate_preset_layer_1">Ansarian</string>
     <string name="onboarding_plate_preset_layer_2">Maleki</string>
     <string name="onboarding_plate_preset_verse">ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ</string>
-    <string name="onboarding_plate_preset_translation_1">All praise is for Allah, Lord of all the worlds.</string>
-    <string name="onboarding_plate_preset_translation_2">All praise belongs to Allah, Lord of the worlds.</string>
+    <string
+        name="onboarding_plate_preset_translation_1"
+    >All praise is for Allah, Lord of all the worlds.</string>
+    <string
+        name="onboarding_plate_preset_translation_2"
+    >All praise belongs to Allah, Lord of the worlds.</string>
     <string name="onboarding_plate_preset_caption">Recited for you in exactly this order</string>
     <string name="onboarding_page_title">A page that adapts to you</string>
-    <string name="onboarding_page_body">The page reshapes itself around the preset you have active: whatever translations and commentaries your pattern arranges appear on the page, in that order. The segmentation, spacing and frames were tuned with care so your eye stays calm and reading flows — from the surah\'s illuminated heading and the juz and hizb divisions to each verse\'s frame and each translation\'s pane.</string>
-    <string name="onboarding_page_bullet_1">Surah heading, juz and hizb boundaries, double page frame</string>
-    <string name="onboarding_page_bullet_2">A frame per verse and a pane per translation, each with a play seal</string>
-    <string name="onboarding_page_bullet_3">One continuous scroll from page to page</string>
+    <string
+        name="onboarding_page_body"
+    >The page arranges itself around your active preset: whichever translations and commentaries the preset lists appear on the page, in that order. The sections, spacing and frames are tuned to keep your eye at ease and the reading flowing — from the surah’s illuminated heading and the juz and hizb boundaries to each verse’s frame and each translation’s pane.</string>
+    <string
+        name="onboarding_page_bullet_1"
+    >Surah heading, juz and hizb boundaries, and a double page frame</string>
+    <string
+        name="onboarding_page_bullet_2"
+    >A frame for each verse and a pane for each translation, each with its own play button</string>
+    <string name="onboarding_page_bullet_3">One continuous scroll, page after page</string>
     <string name="onboarding_plate_reader_surah_name">الفاتحة</string>
     <string name="onboarding_plate_reader_verse">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</string>
-    <string name="onboarding_plate_reader_translation">In the name of Allah, the Most Compassionate, the Most Merciful.</string>
+    <string
+        name="onboarding_plate_reader_translation"
+    >In the name of Allah, the Most Compassionate, the Most Merciful.</string>
     <string name="onboarding_plate_reader_layer">Ansarian</string>
-    <string name="onboarding_move_title">Finding any place</string>
-    <string name="onboarding_move_body">Getting to a surah, a page or a verse does not mean hunting through lists. Quick Move is one map of the whole book: drag across the surah, juz and hizb bands to any point, or type a page number, a surah name, a reference like «53:12» — even «Juz 5». If you prefer, the Surahs and Pages tabs put the same destination one tap away.</string>
-    <string name="onboarding_move_bullet_1">A map of surahs, juz and hizb with a page ruler</string>
-    <string name="onboarding_move_bullet_2">Search by name, number, «surah:ayah» or juz</string>
-    <string name="onboarding_move_bullet_3">Surahs and Pages tabs for a direct pick</string>
+    <string name="onboarding_move_title">Find any place in the Quran</string>
+    <string
+        name="onboarding_move_body"
+    >Reaching a surah, page or verse shouldn’t mean scrolling through lists. Quick Move is a single map of the whole Quran: drag along the surah, juz and hizb bands to land anywhere, or type a page number, a surah name, a reference like “53:12”, even “Juz 5”. Prefer to browse? The Surahs and Pages tabs take you to the same place in one tap.</string>
+    <string name="onboarding_move_bullet_1">A map of surahs, juz and hizb, with a page ruler</string>
+    <string name="onboarding_move_bullet_2">Search by name, number, “surah:ayah” or juz</string>
+    <string name="onboarding_move_bullet_3">Surahs and Pages tabs for picking directly</string>
     <string name="onboarding_plate_move_hint">e.g. 115 or Kahf 12</string>
     <string name="onboarding_plate_move_page">Page %1$s</string>
     <string name="onboarding_plate_move_juz">Juz %1$s</string>
     <string name="onboarding_plate_move_hizb">Hizb %1$s</string>
     <string name="onboarding_plate_move_surah">Al-Kahf</string>
     <string name="onboarding_history_title">Your recitation history</string>
-    <string name="onboarding_history_body">Every time you recite with a preset, a sitting is recorded in History — whether you follow an automatic pattern or listen manually. Because each pattern can take its own route and order, History shows how you have been completing the Quran: which preset, from which verse to which verse, how long and how many pages. Each sitting is saved right there so you can inspect it later or resume from the very same verse.</string>
-    <string name="onboarding_history_bullet_1">Automatic: continuous playback that advances itself</string>
-    <string name="onboarding_history_bullet_2">Manual: you pick the verse and control playback</string>
+    <string
+        name="onboarding_history_body"
+    >Each time you recite with a preset, a sitting is saved to History — whether you follow an automatic preset or listen manually. Since every preset can have its own route and order, History shows how you’ve been working through the Quran: which preset, from which verse to which, how long, and how many pages. Every sitting stays there, so you can review it later or pick up from the same verse.</string>
+    <string
+        name="onboarding_history_bullet_1"
+    >Automatic: continuous playback that moves on by itself</string>
+    <string
+        name="onboarding_history_bullet_2"
+    >Manual: you choose the verse and control playback</string>
     <string name="onboarding_history_bullet_3">Time, pages and streak summarised at the top</string>
     <string name="onboarding_plate_history_time_value">2 h</string>
     <string name="onboarding_plate_history_pages_value">315</string>
@@ -612,18 +673,30 @@
     <string name="onboarding_plate_history_row">%1$s · Ayah %2$s · Page %3$s</string>
     <string name="onboarding_plate_history_surah">Al-Baqarah</string>
     <string name="onboarding_player_title">The player, small and full-screen</string>
-    <string name="onboarding_player_body">Every page keeps a mini-player in the dock — surah, verse and reciter, with play/pause, preset and play-until beside it. Tap it to open the full player: the sounding verse on a reading surface, a wavy scrubber, transport and volume. Zen mode clears the chrome so the verse fills the screen; underneath, layer a continuous ambient bed at its own level and shape the sound with loudness boost, bass and treble.</string>
-    <string name="onboarding_player_bullet_1">Mini-player in the dock: play, preset and play-until without leaving the page</string>
-    <string name="onboarding_player_bullet_2">Zen mode: one tap clears the chrome and fills the screen with the verse</string>
-    <string name="onboarding_player_bullet_3">Seven ambient beds with their own level, plus loudness boost, bass and treble</string>
+    <string
+        name="onboarding_player_body"
+    >Every page has a mini-player in the dock showing the surah, verse and reciter, with play/pause, preset and play-until beside it. Tap it to open the full player: the verse on a reading surface, a wavy progress bar, playback and volume controls. Zen mode clears the chrome so the verse card fills the screen. Beneath the recitation you can add a continuous ambient sound at its own level, and shape the audio with loudness boost, bass and treble.</string>
+    <string
+        name="onboarding_player_bullet_1"
+    >Mini-player in the dock: play, change preset and play-until without leaving the page</string>
+    <string
+        name="onboarding_player_bullet_2"
+    >Zen mode: the chrome clears and the verse card fills the screen</string>
+    <string
+        name="onboarding_player_bullet_3"
+    >Seven ambient sounds with their own level, plus loudness boost, bass and treble</string>
     <string name="onboarding_plate_player_surah">Al-Fatiha</string>
     <string name="onboarding_plate_player_subtitle">Ayah %1$s · Parhizgar</string>
     <string name="onboarding_plate_player_download">Download</string>
     <string name="onboarding_plate_player_mini">Mini-player, docked above the tabs</string>
     <string name="onboarding_settings_title">Everything in Settings</string>
-    <string name="onboarding_settings_body">One place tunes all of Hawraa to your taste: light, dark or system theme; the app\'s single language; the live background behind Home; the Quran\'s face, size and ink colours; the reciter\'s voice, speed and ambience; managing your presets; downloading recitations for offline listening; and the full pictured app guide. Your account lives here too.</string>
+    <string
+        name="onboarding_settings_body"
+    >One place to tune Hawraa to your taste: light, dark or system theme; the app’s language; the live background on Home; the Quran’s typeface, size and colours; the reciter’s voice, speed and ambient sound; your presets; recitation downloads for offline listening; and the full illustrated app guide. Your account lives here too.</string>
     <string name="onboarding_settings_bullet_1">Appearance, language and live background</string>
     <string name="onboarding_settings_bullet_2">Reading: face, size, letter and diacritic inks</string>
-    <string name="onboarding_settings_bullet_3">Recitation, audio, presets, downloads and account</string>
+    <string
+        name="onboarding_settings_bullet_3"
+    >Recitation, audio, presets, downloads and account</string>
     <string name="onboarding_plate_settings_dark">Dark</string>
 </resources>

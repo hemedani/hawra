@@ -95,7 +95,7 @@ class PersianLaunchTest {
             HistoryContent(state = HistoryUiState(isLoading = false))
         }
         val tree = composeRule.onRoot().printToString()
-        assertTrue(tree.contains("تاریخ"))
+        assertTrue(tree.contains("تاریخچه"))
     }
 
     @Test

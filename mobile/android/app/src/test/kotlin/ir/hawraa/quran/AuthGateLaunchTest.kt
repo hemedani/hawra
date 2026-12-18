@@ -70,7 +70,7 @@ class AuthGateLaunchTest {
             // No dock: there is nowhere to go until the gate is answered.
             assertTrue(
                 "the gate must not show navigation",
-                composeRule.onAllNodesWithText("تاریخ").fetchSemanticsNodes().isEmpty(),
+                composeRule.onAllNodesWithText("تاریخچه").fetchSemanticsNodes().isEmpty(),
             )
         } finally {
             restoreHandler()

@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">حوراء</string>
     <string name="action_close">بستن</string>
+    <string name="selection_new_preset">الگوی تازه</string>
 
     <!-- Navigation / screens -->
     <string name="home_title">خانه</string>
@@ -19,12 +20,12 @@
     <string name="glossary_coming_soon">به‌زودی</string>
     <string name="glossary_coming_soon_hint">واژه‌نامهٔ اصطلاحات قرآنی در حال آماده‌سازی است.</string>
     <string name="reader_title">خواندن</string>
-    <string name="history_title">تاریخ</string>
+    <string name="history_title">تاریخچه</string>
     <string name="history_overline">هر خواندن، ثبت‌شده</string>
     <string name="settings_title">تنظیمات</string>
 
     <!-- Home -->
-    <string name="home_continue_reading">ادامه خواندن</string>
+    <string name="home_continue_reading">ادامهٔ خواندن</string>
     <string name="home_start_reading">شروع خواندن</string>
 
     <!-- Reader -->
@@ -141,7 +142,7 @@
     <string name="recitation_next_ayah">آیۀ بعد</string>
     <string name="recitation_speed">سرعت پخش</string>
     <string name="recitation_repeat">تکرار آیه</string>
-    <string name="recitation_failed">پخش نشد — دوباره بزنید</string>
+    <string name="recitation_failed">پخش نشد — دوباره امتحان کنید</string>
     <string name="recitation_reciter">قاری</string>
     <string name="recitation_credit">تلاوت‌ها از CDN آیه‌به‌آیۀ AlQuran Cloud پخش می‌شوند</string>
     <!-- Full-screen player -->
@@ -167,15 +168,17 @@
     <string name="tone_wind">باد</string>
     <string name="tone_ocean">دریا</string>
     <string name="tone_birds">پرندگان</string>
-    <string name="tone_hint_room">همهمۀ آرام اتاقی خاموش.</string>
-    <string name="tone_hint_rain">باران روی برگ‌ها میبارد.</string>
-    <string name="tone_hint_forest">جنگلی برگریز، با پرنده‌هایی که در آن آواز میخوانند.</string>
-    <string name="tone_hint_river">آبی که تند از روی سنگ‌ها میگذرد.</string>
-    <string name="tone_hint_ocean">موج‌هایی که به ساحل میشکنند و پس میکشند.</string>
-    <string name="tone_hint_wind">بادی پیوسته، بی هیچ تیزی.</string>
-    <string name="tone_hint_birds">سرود سحری، پرنده‌های بسیار با هم.</string>
+    <string name="tone_hint_room">زمزمهٔ آرام یک اتاق ساکت.</string>
+    <string name="tone_hint_rain">باران روی برگ‌ها می‌بارد.</string>
+    <string name="tone_hint_forest">جنگلی برگریز، با پرنده‌هایی که در آن آواز می‌خوانند.</string>
+    <string name="tone_hint_river">آبی که تند از روی سنگ‌ها می‌گذرد.</string>
+    <string name="tone_hint_ocean">موج‌هایی که به ساحل می‌شکنند و پس می‌کشند.</string>
+    <string name="tone_hint_wind">بادی پیوسته و نرم.</string>
+    <string name="tone_hint_birds">سرود سحرگاهی، پرنده‌های بسیار با هم.</string>
     <string name="player_tone_title">صدای محیط</string>
-    <string name="player_tone_body">لایۀ صوتی پیوسته زیر تلاوت؛ هنگام مکث و بارگذاری متوقف نمیشود.</string>
+    <string
+        name="player_tone_body"
+    >لایهٔ صوتی پیوسته زیر تلاوت؛ هنگام مکث و بارگذاری هم قطع نمی‌شود.</string>
     <string name="player_tone_level">سطح</string>
     <string name="player_tone_credits">ضبطها: %1$s</string>
     <string name="player_translation_name">نام ترجمه</string>
@@ -191,7 +194,9 @@
     <string name="player_enhancer_treble">زیر</string>
     <string name="player_enhancer_reset">بازنشانی</string>
     <string name="player_enhancer_hint">روی این دستگاه در دسترس است.</string>
-    <string name="player_enhancer_unavailable">این دستگاه افکت صدا را نمی‌پذیرد؛ پخش بدون تغییر ادامه می‌یابد.</string>
+    <string
+        name="player_enhancer_unavailable"
+    >این دستگاه افکت صدا را نمی‌پذیرد؛ پخش بدون تغییر ادامه می‌یابد.</string>
     <!-- Presets -->
     <string name="preset_section">الگوی تلاوت</string>
     <string name="preset_plain">تلاوت ساده</string>
@@ -214,7 +219,8 @@
     <string name="downloads_tab_media">ترجمه و تفسیر</string>
     <string name="downloads_media_translation">ترجمهٔ گویا</string>
     <string name="downloads_media_tafsir">تفسیر گویا</string>
-    <string name="downloads_media_tafsir_hint"
+    <string
+        name="downloads_media_tafsir_hint"
     >تفسیر گویای آیه‌به‌آیه فعلاً موجود نیست؛ این بخش پس از افزودن نسخهٔ تأییدشده فعال می‌شود.</string>
     <string name="downloads_media_empty">نسخهٔ گویایی برای دانلود نیست.</string>
     <string name="downloads_media_written">متن‌های نوشتاری</string>
@@ -293,7 +299,9 @@
         name="downloads_catalogue_unavailable"
     >فهرست قاریان در دسترس نیست. اتصال را بررسی کنید.</string>
     <string name="downloads_notice_queued">%1$s فایل در صف دانلود · %2$s از قبل ذخیره شده بود</string>
-    <string name="downloads_notice_failed">دانلود ناموفق بود. اتصال را بررسی کنید و دوباره تلاش کنید.</string>
+    <string
+        name="downloads_notice_failed"
+    >دانلود ناموفق بود. اتصال را بررسی کنید و دوباره تلاش کنید.</string>
     <string name="size_kb">کیلوبایت</string>
     <string name="size_mb">مگابایت</string>
     <string name="size_gb">گیگابایت</string>
@@ -358,7 +366,7 @@
     <string name="auth_error_credentials">ایمیل یا گذرواژه نادرست است.</string>
     <string name="auth_error_duplicate">با این ایمیل حساب دیگری وجود دارد.</string>
     <string name="auth_error_network">سرور در دسترس نیست. اتصال را بررسی کنید.</string>
-    <string name="auth_error_generic">انجام نشد. دوباره تلاش کنید.</string>
+    <string name="auth_error_generic">مشکلی پیش آمد. دوباره تلاش کنید.</string>
     <string name="auth_offline_note">پس از ورود، برنامه بدون اینترنت هم کار می‌کند.</string>
 
     <!-- Pejvak glass shell, motion, haptics, search & player additions -->
@@ -390,7 +398,9 @@
     <string name="reader_move_title">رفتن به</string>
     <string name="reader_move_search_placeholder">مثلاً ۱۱۵ یا نجم ۱۲</string>
     <string name="reader_move_search_clear">پاک کردن جست‌وجو</string>
-    <string name="reader_move_hint">هر چه می‌دانی بنویس: شمارۀ صفحه، نام سوره با شمارۀ آیه، یا شمارۀ جزء و حزب.</string>
+    <string
+        name="reader_move_hint"
+    >هر چه می‌دانی بنویس: شمارۀ صفحه، نام سوره با شمارۀ آیه، یا شمارۀ جزء و حزب.</string>
     <string name="reader_move_example_page">۱۱۵</string>
     <string name="reader_move_example_verse">نجم ۱۲</string>
     <string name="reader_move_example_juz">جزء ۵</string>
@@ -428,7 +438,9 @@
     <!-- Plan 10: multiple translations, built-in presets, per-translation downloads. -->
     <string name="editor_pack_download">%1$s · دانلود متن</string>
     <string name="editor_pack_downloading">%1$s · در حال دانلود…</string>
-    <string name="editor_pack_failed">دریافت متن انجام نشد. اتصال را بررسی کنید و دوباره بزنید.</string>
+    <string
+        name="editor_pack_failed"
+    >دریافت متن انجام نشد. اتصال را بررسی کنید و دوباره بزنید.</string>
     <string name="downloads_asset_text">متن</string>
     <string name="downloads_asset_audio">صوت</string>
     <string name="downloads_text_bundled">در برنامه</string>
@@ -450,15 +462,28 @@
 
     <!-- Round 11: manual patterns, the reader's seal, and history context. -->
     <string name="editor_description">توضیح (اختیاری)</string>
+    <string name="editor_about_title">این الگو چیست؟</string>
+    <string
+        name="editor_about_body"
+    >الگو تعیین می‌کند آیه‌ای که می‌خوانید چگونه شنیده یا نمایش داده شود: ترتیب گام‌ها، تعداد تکرار، ترجمه‌ها و تفسیرها. هر زمان می‌توانید آن را از بخش الگوها ویرایش کنید.</string>
+    <string name="editor_history_note_title">این الگو چگونه در تاریخچه ثبت می‌شود؟</string>
+    <string
+        name="editor_history_note_auto"
+    >در شیوهٔ خودکار، وقتی یک دور کامل از گام‌های الگو روی یک آیه اجرا شود، یک نشست در تاریخچه ثبت می‌شود. پخش، توقف یا جابه‌جایی میان آیه‌ها به‌خودی‌خود ردیف تازه‌ای نمی‌سازد.</string>
+    <string
+        name="editor_history_note_manual"
+    >در شیوهٔ دستی، هرگاه با نشانهٔ «تا اینجا خواندم» پایان خواندن را ثبت کنید، یک نشست در تاریخچه ذخیره می‌شود. تا پیش از آن، پخش یا توقف آیه‌ها ردیفی نمی‌سازد.</string>
     <string name="editor_mode">شیوهٔ تلاوت</string>
     <string name="editor_mode_auto">خودکار</string>
     <string name="editor_mode_manual">دستی</string>
-    <string name="editor_manual_hint">در حالت دستی چیزی خودکار پخش نمی‌شود: خودتان تلاوت می‌کنید و با خطِ نشانه و دکمهٔ «تا اینجا خواندم» نقطهٔ پایانی را ثبت می‌کنید. چیدمان صفحه و صدای قاری را هم همین‌جا انتخاب کنید.</string>
-    <!-- Round 15: the arrangement and the voice every pattern shares. -->
-    <string name="editor_voice">صدای قاری</string>
-    <string name="editor_voice_current">صدای فعلی من</string>
+    <string
+        name="editor_manual_hint"
+    >در حالت دستی چیزی خودکار پخش نمی‌شود: خودتان تلاوت می‌کنید و با خطِ نشانه و دکمهٔ «تا اینجا خواندم» نقطهٔ پایانی را ثبت می‌کنید.</string>
+    <!-- Round 15: the arrangement every pattern shares. -->
     <string name="editor_arrangement">چیدمان صفحه</string>
-    <string name="editor_arrangement_empty">هنوز ترجمه یا تفسیری اضافه نشده؛ صفحه فقط آیه را نشان می‌دهد.</string>
+    <string
+        name="editor_arrangement_empty"
+    >هنوز ترجمه یا تفسیری اضافه نشده؛ صفحه فقط آیه را نشان می‌دهد.</string>
     <string name="editor_layer_up">بالا بردن</string>
     <string name="editor_layer_down">پایین آوردن</string>
     <string name="preset_manual_layers">%1$s لایه در صفحه</string>
@@ -477,6 +502,8 @@
     <string name="history_detail_pattern">الگو</string>
     <string name="history_detail_mode">شیوه</string>
     <string name="history_detail_range">از آیه تا آیه</string>
+    <string name="history_detail_from_page">صفحهٔ آغاز</string>
+    <string name="history_detail_to_page">صفحهٔ پایان</string>
     <string name="history_detail_listened">زمان شنیدن</string>
     <string name="history_detail_speed">سرعت</string>
     <string name="history_detail_reciter">قاری</string>
@@ -504,7 +531,7 @@
     <string name="settings_app_guide">راهنمای کامل برنامه</string>
     <string name="settings_app_guide_hint">هر صفحه و هر ابزار، با تصویر</string>
     <string name="settings_appearance_language">ظاهر و زبان</string>
-    <string name="settings_live_background">پس‌زمینه زنده</string>
+    <string name="settings_live_background">پس‌زمینهٔ زنده</string>
     <string name="settings_live_background_hint">دریای آرام پشت صفحهٔ خانه</string>
     <string name="settings_defaults">پیش‌فرض‌ها</string>
     <string name="settings_add_preset">افزودن الگوی تازه</string>
@@ -512,13 +539,15 @@
     <string name="settings_manage_presets_hint">دیدن، ویرایش و پیش‌فرض کردن</string>
     <string name="settings_presets_empty">هنوز الگویی نساخته‌اید.</string>
     <string name="settings_preset_no_description">بدون توضیح</string>
-    <string name="settings_default_translation">ترجمهٔ پیشفرض</string>
-    <string name="settings_default_translation_hint">وقتی الگوی صفحه ترجمهای مشخص نکند، از این ترجمه استفاده میشود.</string>
+    <string name="settings_default_translation">ترجمهٔ پیش‌فرض</string>
+    <string
+        name="settings_default_translation_hint"
+    >وقتی الگوی صفحه ترجمه‌ای مشخص نکند، از این ترجمه استفاده می‌شود.</string>
     <string name="settings_translation_automatic">خودکار</string>
     <string name="selected">انتخاب شده</string>
 
     <!-- Plan 24: the periodic support ask below the header, and the persistent Settings donation card. -->
-    <string name="support_message">این اپ با کمک شما زنده میمونه، کمکمون کنید:</string>
+    <string name="support_message">این برنامه با حمایت شما زنده می‌ماند؛ همراهمان باشید:</string>
     <string name="support_title">حمایت از حوراء</string>
     <string name="support_action">حمایت کنید</string>
     <string name="support_toast_close">بستن پیام حمایت</string>
@@ -554,10 +583,14 @@
     <string name="onboarding_lang_ar">العربية</string>
     <string name="onboarding_lang_en">English</string>
     <string name="onboarding_script_title">قلم، اعراب و نشانه‌ها</string>
-    <string name="onboarding_script_body">روزها صرف انتخاب قلم‌هایی شد که هم خوانا باشند و هم زیبا؛ سپس با وسواس، هر حرف و حرکت و نشانه را چنان نشاندیم که چشم از خواندن خسته نشود. هر حرکت و هر نشانه جای دقیق خود را دارد و رنگ‌ها معنادارند: حروف، اعراب و علائم وقف هر یک با رنگِ جدا و آگاهانه چاپ می‌شوند — و کنترل کاملِ قلم، اندازه و رنگ‌ها در دست شماست.</string>
-    <string name="onboarding_script_bullet_1">شش قلم عثمانی برای انتخاب، با پیش‌نمایش زنده</string>
-    <string name="onboarding_script_bullet_2">رنگِ جدا برای حروف، اعراب و چهار معنای وقف</string>
-    <string name="onboarding_script_bullet_3">اندازه و رنگ‌ها را در «تنظیمات ← خواندن» تغییر دهید</string>
+    <string
+        name="onboarding_script_body"
+    >قلم‌هایی را برگزیدیم که هم خوانا باشند و هم زیبا؛ بعد حرف‌به‌حرف، اعراب و نشانه‌ها را سرِ جای دقیق خودشان نشاندیم تا چشم زود خسته نشود. رنگ‌ها هم بی‌دلیل نیستند: حروف، اعراب و علائم وقف هرکدام رنگ خودشان را دارند. قلم، اندازه و رنگ‌ها را هم هر طور که دوست دارید تنظیم کنید.</string>
+    <string name="onboarding_script_bullet_1">شش قلم عثمانی، با پیش‌نمایش زنده</string>
+    <string name="onboarding_script_bullet_2">رنگ جداگانه برای حروف، اعراب و چهار حالت وقف</string>
+    <string
+        name="onboarding_script_bullet_3"
+    >اندازه و رنگ‌ها را از «تنظیمات ← خواندن» تغییر دهید</string>
     <string name="onboarding_verse_text">وَلَا يَحۡزُنكَ قَوۡلُهُمۡۘ إِنَّ ٱلۡعِزَّةَ لِلَّهِ جَمِيعًاۚ هُوَ ٱلسَّمِيعُ ٱلۡعَلِيمُ</string>
     <string name="onboarding_verse_ref">سورۀ یونس · آیۀ %1$s</string>
     <string name="onboarding_light">روشن</string>
@@ -566,35 +599,51 @@
     <string name="onboarding_legend_marks">اعراب</string>
     <string name="onboarding_legend_stop">وقف</string>
     <string name="onboarding_legend_continue">وصل</string>
-    <string name="onboarding_legend_open">جائز</string>
-    <string name="onboarding_presets_title">پیش‌تنظیم‌ها و چیدمان</string>
-    <string name="onboarding_presets_body">می‌خواهید هم‌زمان چند ترجمه را کنار آیه ببینید؟ «پیش‌تنظیم» به شما می‌گوید چه چیزهایی و به چه ترتیبی روی صفحه بیایند. مهم‌تر اینکه همه‌چیز در حوراء صدادار است: در یک پیش‌تنظیم می‌توانید آیات و ترجمه‌ها را به هر ترتیبی که می‌خواهید بچینید — آیه، سپس ترجمهٔ اول، سپس ترجمهٔ دوم — و برنامه دقیقاً به همان ترتیب برایتان می‌خواند.</string>
-    <string name="onboarding_presets_bullet_1">چند ترجمه و تفسیر هم‌زمان در یک صفحه</string>
-    <string name="onboarding_presets_bullet_2">هر آیه و هر لایه دکمهٔ پخش مستقل دارد</string>
-    <string name="onboarding_presets_bullet_3">الگوی خودکار و دستی؛ ترتیب را با کشیدن جابه‌جا کنید</string>
-    <string name="onboarding_plate_preset_name">دون‌ترجمه (انصاریان + ملکی)</string>
+    <string name="onboarding_legend_open">جایز</string>
+    <string name="onboarding_presets_title">الگوها و چیدمان</string>
+    <string
+        name="onboarding_presets_body"
+    >می‌خواهید چند ترجمه را هم‌زمان کنار آیه ببینید؟ «الگو» تعیین می‌کند چه چیزهایی و به چه ترتیبی روی صفحه بیایند. و نکتهٔ مهم‌تر: در حوراء همه‌چیز صدا دارد. آیه و ترجمه‌ها را به هر ترتیبی که دوست دارید بچینید — اول آیه، بعد ترجمهٔ اول، بعد ترجمهٔ دوم — و برنامه دقیقاً به همان ترتیب برایتان می‌خواند.</string>
+    <string name="onboarding_presets_bullet_1">چند ترجمه و تفسیر، هم‌زمان در یک صفحه</string>
+    <string name="onboarding_presets_bullet_2">هر آیه و هر لایه، دکمهٔ پخش جداگانه دارد</string>
+    <string
+        name="onboarding_presets_bullet_3"
+    >الگوی خودکار یا دستی؛ ترتیب را با کشیدن عوض کنید</string>
+    <string name="onboarding_plate_preset_name">دو ترجمه (انصاریان + ملکی)</string>
     <string name="onboarding_plate_preset_auto">خودکار</string>
     <string name="onboarding_plate_preset_step_verse">آیه</string>
     <string name="onboarding_plate_preset_step_translation">ترجمه</string>
     <string name="onboarding_plate_preset_layer_1">انصاریان</string>
     <string name="onboarding_plate_preset_layer_2">ملکی</string>
     <string name="onboarding_plate_preset_verse">ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ</string>
-    <string name="onboarding_plate_preset_translation_1">سپاس و ستایش مخصوص خداوندِ پروردگارِ جهانیان است.</string>
-    <string name="onboarding_plate_preset_translation_2">همهٔ ستایش‌ها از آنِ خدا، پروردگارِ جهانیان است.</string>
+    <string
+        name="onboarding_plate_preset_translation_1"
+    >سپاس و ستایش مخصوص خداوندِ پروردگارِ جهانیان است.</string>
+    <string
+        name="onboarding_plate_preset_translation_2"
+    >همهٔ ستایش‌ها از آنِ خدا، پروردگارِ جهانیان است.</string>
     <string name="onboarding_plate_preset_caption">به همین ترتیب برایتان خوانده می‌شود</string>
-    <string name="onboarding_page_title">صفحه‌ای که با شما همراه است</string>
-    <string name="onboarding_page_body">چیدمان صفحهٔ قرآن با پیش‌تنظیم فعال شما دگرگون می‌شود: هر ترجمه و تفسیری که در الگو چیده باشید، همان‌جا و به همان ترتیب روی صفحه می‌آید. بخش‌بندی، فاصله‌ها و کادرها با وسواس انتخاب شده‌اند تا چشم شما آرام بماند و خواندن روان پیش برود — از سرلوحهٔ سوره و مرز جزء و حزب تا کادر هر آیه و پنل هر ترجمه.</string>
-    <string name="onboarding_page_bullet_1">سرلوحهٔ سوره، مرز جزء و حزب و کادر دوگانهٔ صفحه</string>
-    <string name="onboarding_page_bullet_2">کادر آیه و پنل ترجمه، هر دو با دکمهٔ پخش</string>
-    <string name="onboarding_page_bullet_3">خواندن پیوسته و بی‌درز از یک صفحه به صفحهٔ بعد</string>
+    <string name="onboarding_page_title">صفحه‌ای که با شما هماهنگ می‌شود</string>
+    <string
+        name="onboarding_page_body"
+    >صفحه خودش را با الگوی فعال شما می‌چیند: هر ترجمه و تفسیری که در الگو آورده باشید، همان‌جا و به همان ترتیب روی صفحه می‌نشیند. بخش‌بندی، فاصله‌ها و کادرها با دقت طراحی شده‌اند تا چشم آسوده بماند و خواندن روان پیش برود — از سرلوحهٔ سوره و مرز جزء و حزب گرفته تا کادر هر آیه و قاب هر ترجمه.</string>
+    <string name="onboarding_page_bullet_1">سرلوحهٔ سوره، مرز جزء و حزب، و کادر دوگانهٔ صفحه</string>
+    <string
+        name="onboarding_page_bullet_2"
+    >کادر برای هر آیه و قاب برای هر ترجمه، هرکدام با دکمهٔ پخش</string>
+    <string name="onboarding_page_bullet_3">خواندنِ پیوسته، بی هیچ درزی میان صفحه‌ها</string>
     <string name="onboarding_plate_reader_surah_name">الفاتحة</string>
     <string name="onboarding_plate_reader_verse">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</string>
-    <string name="onboarding_plate_reader_translation">به نام خدا که رحمتش بی‌اندازه است و مهربانی‌اش همیشگی.</string>
+    <string
+        name="onboarding_plate_reader_translation"
+    >به نام خدا که رحمتش بی‌اندازه است و مهربانی‌اش همیشگی.</string>
     <string name="onboarding_plate_reader_layer">انصاریان</string>
-    <string name="onboarding_move_title">یافتن هر جای قرآن</string>
-    <string name="onboarding_move_body">برای رسیدن به یک سوره، صفحه یا آیه لازم نیست در فهرست‌ها بگردید. «رفتن سریع» نقشه‌ای یکپارچه از تمام قرآن است: نوار سوره‌ها، جزءها و حزب‌ها را می‌کشید تا به هر نقطه برسید، یا شمارهٔ صفحه، نام سوره، نشانی مانند «۵۳:۱۲» و حتی «جزء ۵» را می‌نویسید. اگر ترجیح می‌دهید، زبانه‌های «سوره‌ها» و «صفحه‌ها» همان مقصد را با یک لمس پیش رویتان می‌گذارند.</string>
-    <string name="onboarding_move_bullet_1">نقشهٔ سوره‌ها، جزءها و حزب‌ها با خط‌کش صفحه</string>
-    <string name="onboarding_move_bullet_2">جست‌وجوی نام، شماره، «سوره:آیه» و جزء</string>
+    <string name="onboarding_move_title">رسیدن به هر جای قرآن</string>
+    <string
+        name="onboarding_move_body"
+    >برای رسیدن به یک سوره، صفحه یا آیه لازم نیست در فهرست‌ها دنبال چیزی بگردید. «رفتن سریع» نقشهٔ یکپارچهٔ کل قرآن است: روی نوار سوره‌ها، جزءها و حزب‌ها بکشید تا به هر نقطه برسید، یا شمارهٔ صفحه، نام سوره، نشانی‌ای مثل «۵۳:۱۲» و حتی «جزء ۵» را بنویسید. اگر هم دوست دارید، زبانه‌های «سوره‌ها» و «صفحه‌ها» با یک لمس شما را به همان مقصد می‌رسانند.</string>
+    <string name="onboarding_move_bullet_1">نقشهٔ سوره‌ها، جزءها و حزب‌ها، همراه با خط‌کش صفحه</string>
+    <string name="onboarding_move_bullet_2">جست‌وجو با نام، شماره، «سوره:آیه» یا جزء</string>
     <string name="onboarding_move_bullet_3">زبانهٔ سوره‌ها و صفحه‌ها برای انتخاب مستقیم</string>
     <string name="onboarding_plate_move_hint">مثلاً ۱۱۵ یا نجم ۱۲</string>
     <string name="onboarding_plate_move_page">صفحۀ %1$s</string>
@@ -602,34 +651,50 @@
     <string name="onboarding_plate_move_hizb">حزب %1$s</string>
     <string name="onboarding_plate_move_surah">کهف</string>
     <string name="onboarding_history_title">تاریخچهٔ تلاوت شما</string>
-    <string name="onboarding_history_body">هر بار که با یک پیش‌تنظیم تلاوت می‌کنید، یک نشست در تاریخچه ثبت می‌شود — چه با الگوی خودکار پیش بروید و چه دستی آیات را بشنوید. چون هر الگو می‌تواند راه و ترتیب خودش را داشته باشد، تاریخچه نشان می‌دهد قرآن را چگونه کامل خوانده‌اید: با کدام الگو، از کدام آیه تا کدام آیه، چقدر زمان و چند صفحه. هر نشست همان‌جا ذخیره می‌شود تا بعداً جزئیاتش را ببینید یا از همان آیه ادامه دهید.</string>
-    <string name="onboarding_history_bullet_1">الگوی خودکار: پخش پیوسته و پیشروی از خود</string>
-    <string name="onboarding_history_bullet_2">الگوی دستی: شما آیه را انتخاب و پخش را کنترل می‌کنید</string>
-    <string name="onboarding_history_bullet_3">خلاصهٔ زمان، صفحه‌ها و روزهای پیوسته در بالای تاریخچه</string>
+    <string
+        name="onboarding_history_body"
+    >هر بار که با یک الگو تلاوت می‌کنید، یک نشست در تاریخچه ثبت می‌شود — چه الگوی خودکار را پیش ببرید و چه آیه‌ها را دستی بشنوید. چون هر الگو مسیر و ترتیب خودش را دارد، تاریخچه نشان می‌دهد قرآن را چگونه پیش برده‌اید: با کدام الگو، از کدام آیه تا کدام آیه، در چه مدت و با چند صفحه. هر نشست ذخیره می‌ماند تا بعداً جزئیاتش را ببینید یا از همان آیه ادامه دهید.</string>
+    <string name="onboarding_history_bullet_1">الگوی خودکار: پخش پیوسته که خودش پیش می‌رود</string>
+    <string
+        name="onboarding_history_bullet_2"
+    >الگوی دستی: آیه را شما انتخاب می‌کنید و پخش دست شماست</string>
+    <string
+        name="onboarding_history_bullet_3"
+    >خلاصهٔ زمان، صفحه‌ها و روزهای پیاپی، بالای تاریخچه</string>
     <string name="onboarding_plate_history_time_value">۲ ساعت</string>
     <string name="onboarding_plate_history_pages_value">۳۱۵</string>
     <string name="onboarding_plate_history_streak_value">۶</string>
     <string name="onboarding_plate_history_today">امروز</string>
     <string name="onboarding_plate_history_yesterday">دیروز</string>
-    <string name="onboarding_plate_history_preset_auto">دون‌ترجمه</string>
+    <string name="onboarding_plate_history_preset_auto">دو ترجمه</string>
     <string name="onboarding_plate_history_preset_manual">تک‌خوانی</string>
     <string name="onboarding_plate_history_chip_auto">خودکار</string>
     <string name="onboarding_plate_history_chip_manual">دستی</string>
     <string name="onboarding_plate_history_row">%1$s · آیۀ %2$s · صفحۀ %3$s</string>
     <string name="onboarding_plate_history_surah">بقره</string>
     <string name="onboarding_player_title">پخش‌کننده؛ کوچک و تمام‌صفحه</string>
-    <string name="onboarding_player_body">هر صفحه پخش‌کنندهٔ کوچکی در نوار پایین دارد: سوره، آیه و قاری. با یک لمس به پخش‌کنندهٔ تمام‌صفحه می‌رود: آیه روی سطح خواندن، نوار موجی، کنترل‌های پخش و صدا. حالت آرامش حاشیه‌ها را کنار می‌زند تا کارت آیه سراسر صفحه را پر کند؛ زیر تلاوت هم می‌توانید صدای محیط پیوسته‌ای با تراز مستقل بیندازید و صدا را با تقویت بلندی، باس و زیر پرداخت کنید.</string>
-    <string name="onboarding_player_bullet_1">پخش‌کنندهٔ کوچک در نوار پایین: پخش، تغییر الگو و «پخش تا» در همان صفحه</string>
-    <string name="onboarding_player_bullet_2">حالت آرامش: حاشیه‌ها کنار می‌روند و کارت آیه سراسر صفحه را پر می‌کند</string>
-    <string name="onboarding_player_bullet_3">هفت صدای محیط با تراز مستقل و بهبود صدا: بلندی، باس، زیر</string>
+    <string
+        name="onboarding_player_body"
+    >در هر صفحه، یک پخش‌کنندهٔ کوچک در نوار پایین می‌نشیند و سوره، آیه و قاری را نشان می‌دهد. با یک لمس، پخش‌کنندهٔ تمام‌صفحه باز می‌شود: آیه روی سطح خواندن، نوار موجی، کنترل‌های پخش و صدا. «حالت آرامش» حاشیه‌ها را کنار می‌زند تا کارت آیه تمام صفحه را بگیرد. زیر تلاوت هم می‌توانید صدای محیطی پیوسته با تراز مستقل بیندازید و صدا را با تقویت بلندی، باس و زیر به سلیقهٔ خودتان تنظیم کنید.</string>
+    <string
+        name="onboarding_player_bullet_1"
+    >پخش‌کنندهٔ کوچک در نوار پایین: پخش، تغییر الگو و «پخش تا» بدون ترک صفحه</string>
+    <string
+        name="onboarding_player_bullet_2"
+    >حالت آرامش: حاشیه‌ها کنار می‌روند و کارت آیه تمام صفحه را می‌گیرد</string>
+    <string
+        name="onboarding_player_bullet_3"
+    >هفت صدای محیط با تراز مستقل، به‌اضافهٔ تقویت بلندی، باس و زیر</string>
     <string name="onboarding_plate_player_surah">فاتحه</string>
     <string name="onboarding_plate_player_subtitle">آیۀ %1$s · پرهیزگار</string>
     <string name="onboarding_plate_player_download">دانلود</string>
     <string name="onboarding_plate_player_mini">پخش‌کنندهٔ کوچک، در نوار پایین</string>
     <string name="onboarding_settings_title">همه‌چیز در تنظیمات</string>
-    <string name="onboarding_settings_body">از یک‌جا می‌توانید حوراء را کامل با سلیقهٔ خود هماهنگ کنید: پوستهٔ روشن، تیره یا سیستم؛ زبان یکپارچهٔ برنامه؛ پس‌زمینهٔ زندهٔ صفحهٔ خانه؛ قلم، اندازه و رنگ‌های متن قرآن؛ صدای قاری، سرعت و صدای محیط؛ مدیریت پیش‌تنظیم‌ها؛ دانلود تلاوت‌ها برای شنیدن آفلاین؛ و راهنمای کامل برنامه با تصویر هر صفحه. حسابتان هم در همین بخش در دسترس است.</string>
+    <string
+        name="onboarding_settings_body"
+    >از یک جا می‌توانید حوراء را با سلیقهٔ خودتان هماهنگ کنید: پوستهٔ روشن، تیره یا هماهنگ با دستگاه؛ زبان برنامه؛ پس‌زمینهٔ زندهٔ صفحهٔ خانه؛ قلم، اندازه و رنگ متن قرآن؛ صدای قاری، سرعت و صدای محیط؛ مدیریت الگوها؛ دانلود تلاوت‌ها برای شنیدن بدون اینترنت؛ و راهنمای کامل برنامه با تصویر هر صفحه. حساب کاربری‌تان هم همین‌جاست.</string>
     <string name="onboarding_settings_bullet_1">ظاهر، زبان و پس‌زمینهٔ زنده</string>
     <string name="onboarding_settings_bullet_2">خواندن: قلم، اندازه، رنگ حروف و اعراب</string>
-    <string name="onboarding_settings_bullet_3">تلاوت، صدا، پیش‌تنظیم‌ها، دانلودها و حساب کاربری</string>
+    <string name="onboarding_settings_bullet_3">تلاوت، صدا، الگوها، دانلودها و حساب کاربری</string>
     <string name="onboarding_plate_settings_dark">تیره</string>
 </resources>
