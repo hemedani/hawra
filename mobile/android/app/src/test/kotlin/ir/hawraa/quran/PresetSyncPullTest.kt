@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
+import ir.hawraa.quran.data.local.AccountLocalData
 import ir.hawraa.quran.data.local.HawraaDatabase
 import ir.hawraa.quran.data.local.PresetEntity
 import ir.hawraa.quran.data.local.PresetSessionDao
@@ -21,10 +22,12 @@ import ir.hawraa.quran.data.sync.PresetSync
 import ir.hawraa.quran.data.sync.SyncScheduler
 import ir.hawraa.quran.domain.Clock
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
@@ -87,6 +90,25 @@ class PresetSyncPullTest {
         db.close()
     }
 
+    @Test
+    fun signing_out_mid_pull_does_not_repopulate_the_cleared_account() = runTest {
+        val auth = signedIn()
+        db.presetDao().upsert(localPreset("local-1", "محلی", updatedAtMs = 1_000L))
+        val lesan = FakeLesan().apply {
+            presetPages = listOf(buildJsonArray { add(serverPreset("remote-1", "از سرور", 2_000L)) })
+            presetGate = CompletableDeferred()
+        }
+        val sync = PresetSync(lesan, auth, db.presetDao(), sessions, db.presetProgressDao(), clock)
+        val job = launch { sync.syncPending() }
+        lesan.presetStarted.await()
+        auth.signOut()
+        lesan.presetGate!!.complete(Unit)
+        job.join()
+        assertTrue("an in-flight pull must not restore the library after sign-out", db.presetDao().all().isEmpty())
+        assertTrue(db.presetSessionDao().recent(10).isEmpty())
+        assertTrue(db.presetProgressDao().forPreset("local-1").isEmpty())
+    }
+
     // ---- fake wire -------------------------------------------------------------
 
     private class FakeLesan : LesanCaller {
@@ -94,6 +116,10 @@ class PresetSyncPullTest {
         var presetPages: List<JsonArray> = listOf(JsonArray(emptyList()))
         var historyPages: List<JsonArray> = listOf(JsonArray(emptyList()))
         var deleteAnswer: Result<JsonElement> = Result.success(buildJsonObject { put("deleted", true) })
+
+        /** Gates the presets pull so a test can sign out while the request is in flight. */
+        var presetGate: CompletableDeferred<Unit>? = null
+        val presetStarted = CompletableDeferred<Unit>()
 
         data class Call(
             val model: String,
@@ -113,6 +139,8 @@ class PresetSyncPullTest {
             calls += Call(model, act, set, get, token)
             return when ("$model/$act") {
                 "preset/gets" -> {
+                    presetStarted.complete(Unit)
+                    presetGate?.await()
                     val page = (set["page"] as? JsonPrimitive)?.int ?: 1
                     Result.success(presetPages.getOrElse(page - 1) { JsonArray(emptyList()) })
                 }
@@ -140,7 +168,7 @@ class PresetSyncPullTest {
         val api = FakeAuthApi().apply {
             loginAnswer = Result.success(authSession("token-1", "user-1", "a@b.co"))
         }
-        val auth = AuthRepository(api, IdentityRepository(dataStore))
+        val auth = AuthRepository(api, IdentityRepository(dataStore), AccountLocalData(db))
         auth.signIn("a@b.co", "password123")
         return auth
     }
@@ -179,6 +207,8 @@ class PresetSyncPullTest {
         completed: Boolean = true,
         endedAt: Long? = 1_763_200_100_000L,
         name: String = "روزانه",
+        status: String = if (completed) "finalized" else "abandoned",
+        includeCompleted: Boolean = true,
     ): JsonObject = buildJsonObject {
         put("_id", "srv-$clientId")
         put("clientId", clientId)
@@ -198,7 +228,7 @@ class PresetSyncPullTest {
         put("pauseCount", 2)
         put("seekCount", 1)
         put("lastEventAt", 1_763_200_090_000L)
-        put("status", if (completed) "finalized" else "abandoned")
+        put("status", status)
         put("speed", 1.25)
         put("mode", "automatic")
         put("ambientTone", "rain")
@@ -208,7 +238,7 @@ class PresetSyncPullTest {
         put("enhancerBoostDb", 0.0)
         put("enhancerBassDb", 3.0)
         put("enhancerTrebleDb", 0.0)
-        put("completed", completed)
+        if (includeCompleted) put("completed", completed)
         put("markedManually", false)
         putJsonArray("events") {}
         if (presetClientId != null) {
@@ -342,6 +372,29 @@ class PresetSyncPullTest {
     }
 
     @Test
+    fun history_pull_adopts_legacy_finalized_rows_that_predate_the_completed_flag() = runTest {
+        val lesan = FakeLesan().apply {
+            historyPages = listOf(
+                buildJsonArray {
+                    add(serverSitting("legacy-finalized-1", presetClientId = "p1", includeCompleted = false))
+                    add(serverSitting("legacy-abandoned-1", includeCompleted = false, completed = false))
+                    add(serverSitting("finalized-without-completion", completed = false, status = "finalized"))
+                },
+            )
+        }
+        val sync = PresetSync(lesan, signedIn(), db.presetDao(), sessions, db.presetProgressDao(), clock)
+
+        assertTrue(sync.syncPending().isSuccess)
+
+        val pulled = db.presetSessionDao().byClientId("legacy-finalized-1")!!
+        assertTrue("a legacy finalized row is history", pulled.completed)
+        assertEquals("p1", pulled.presetClientId)
+        assertNull(db.presetSessionDao().byClientId("legacy-abandoned-1"))
+        assertNull("an explicit completed = false stays out of history", db.presetSessionDao().byClientId("finalized-without-completion"))
+        assertEquals(1, repository.observeHistory().first().size)
+    }
+
+    @Test
     fun deleting_a_history_row_hides_it_then_pushes_the_delete_and_drops_the_tombstone() = runTest {
         db.presetSessionDao().upsert(localSitting("gone"))
         repository.delete("gone")
@@ -412,7 +465,7 @@ class PresetSyncPullTest {
     fun without_a_session_nothing_is_called() = runBlocking {
         val lesan = FakeLesan()
         val api = FakeAuthApi()
-        val auth = AuthRepository(api, IdentityRepository(dataStore))
+        val auth = AuthRepository(api, IdentityRepository(dataStore), AccountLocalData(db))
         val sync = PresetSync(lesan, auth, db.presetDao(), sessions, db.presetProgressDao(), clock)
 
         assertTrue(sync.syncPending().isFailure)

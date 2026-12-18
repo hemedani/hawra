@@ -25,6 +25,11 @@ import ir.hawraa.quran.data.local.ReadingSessionDao
 import ir.hawraa.quran.data.download.FileFetcher
 import ir.hawraa.quran.data.download.HttpFileFetcher
 import ir.hawraa.quran.data.remote.AuthApi
+import ir.hawraa.quran.data.repository.AuthRepository
+import ir.hawraa.quran.data.sync.SignedInGate
+import ir.hawraa.quran.data.sync.SyncMonitor
+import ir.hawraa.quran.data.sync.WorkManagerSyncMonitor
+import ir.hawraa.quran.domain.auth.AuthState
 import ir.hawraa.quran.data.remote.LesanAuthApi
 import ir.hawraa.quran.data.remote.LesanClient
 import ir.hawraa.quran.domain.Clock
@@ -108,6 +113,15 @@ object AppModule {
     @Provides
     @Singleton
     fun provideAuthApi(client: LesanClient): AuthApi = LesanAuthApi(client)
+
+    @Provides
+    @Singleton
+    fun provideSignedInGate(auth: AuthRepository): SignedInGate =
+        SignedInGate { auth.state.value is AuthState.SignedIn }
+
+    @Provides
+    @Singleton
+    fun provideSyncMonitor(monitor: WorkManagerSyncMonitor): SyncMonitor = monitor
 
     @Provides
     @Singleton

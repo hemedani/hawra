@@ -142,6 +142,10 @@ interface PresetSessionDao {
     @Query("DELETE FROM preset_sessions WHERE clientId = :clientId")
     suspend fun delete(clientId: String)
 
+    /** Sign-out drops the account's sitting history; the server copy returns on sign-in. */
+    @Query("DELETE FROM preset_sessions")
+    suspend fun clearAll()
+
     /**
      * Turns a history row into a local tombstone: invisible to every reader-facing query, kept
      * only so the sync engine can send `presetSession/delete` and then drop the row for good.
