@@ -57,14 +57,25 @@ class LesanClient(
         get: JsonObject?,
         token: String?,
     ): Result<JsonElement> = runCatching {
-        val response = http.post(baseUrl) {
-            contentType(ContentType.Application.Json)
-            if (token != null) header("token", token)
-            setBody(LesanRequest(model, act, LesanDetails(set, get)))
+        val body = LesanJson.encodeToString(
+            LesanRequest.serializer(),
+            LesanRequest(model, act, LesanDetails(set, get)),
+        )
+        val envelope = try {
+            val response = http.post(baseUrl) {
+                contentType(ContentType.Application.Json)
+                if (token != null) header("token", token)
+                setBody(body)
+            }
+            response.body<LesanResponse>()
+        } catch (e: Exception) {
+            RequestTrace.failedCall(baseUrl, body, e.message)
+            throw e
         }
-        val envelope = response.body<LesanResponse>()
         if (!envelope.success) {
-            throw LesanException(envelope.body.errorMessage())
+            val message = envelope.body.errorMessage()
+            RequestTrace.failedCall(baseUrl, body, message)
+            throw LesanException(message)
         }
         envelope.body ?: JsonNull
     }
