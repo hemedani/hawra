@@ -34,6 +34,7 @@ import ir.hawraa.quran.data.remote.LesanAuthApi
 import ir.hawraa.quran.data.remote.LesanClient
 import ir.hawraa.quran.domain.Clock
 import java.io.File
+import javax.inject.Named
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -73,6 +74,20 @@ object AppModule {
     fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create {
             context.preferencesDataStoreFile("hawraa_settings")
+        }
+
+    /**
+     * The account is deliberately in its own file: `hawraa_settings` is restored by Auto Backup
+     * (the reader's language, theme and layout must survive a reinstall), but a restored token must
+     * not sign anyone back in. Android's backup rules exclude this file; see `backup_rules.xml` and
+     * `data_extraction_rules.xml`. A removed-and-reinstalled app therefore always reaches the gate.
+     */
+    @Provides
+    @Singleton
+    @Named("identity")
+    fun provideIdentityDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create {
+            context.preferencesDataStoreFile("hawraa_identity")
         }
 
     @Provides

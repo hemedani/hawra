@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  API 31+. Both the cloud and the device-to-device copy exclude the account file; excluding only
+  cloud backup would still carry the old token across a local reinstall/transfer.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="files/datastore/hawraa_identity.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="files/datastore/hawraa_identity.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>

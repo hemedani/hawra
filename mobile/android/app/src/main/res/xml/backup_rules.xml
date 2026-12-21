@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  API 30 and below. The account lives in its own DataStore so it can be left out of Auto Backup
+  while the reader's language, theme, font size and layout (hawraa_settings) still survive a
+  reinstall. A removed-and-reinstalled app must meet the gate, not the old account.
+-->
+<full-backup-content>
+    <exclude domain="root" path="files/datastore/hawraa_identity.preferences_pb" />
+</full-backup-content>

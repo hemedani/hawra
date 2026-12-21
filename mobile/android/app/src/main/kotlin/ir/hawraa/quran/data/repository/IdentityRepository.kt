@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import javax.inject.Inject
+import javax.inject.Named
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
 
@@ -29,7 +30,7 @@ import kotlinx.coroutines.flow.first
  */
 @Singleton
 class IdentityRepository @Inject constructor(
-    private val dataStore: DataStore<Preferences>,
+    @Named("identity") private val dataStore: DataStore<Preferences>,
 ) {
     private val tokenKey = stringPreferencesKey("identity_token")
     private val userIdKey = stringPreferencesKey("identity_user_id")
