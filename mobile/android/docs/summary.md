@@ -370,8 +370,14 @@ cd mobile/android
 export JAVA_HOME=/usr/local/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 ./gradlew assembleDebug      # APK: app/build/outputs/apk/debug/app-debug.apk
 ./gradlew installDebug       # install on a connected device (owner tests frequently)
+./build_release.sh           # signed, R8-minified release APK: ./app_release.apk
 ./gradlew test               # JVM unit tests + screenshots
 ```
+
+The release build is the size story: R8 + resource shrinking turn the ~93 MB unminified debug
+APK into a ~14 MB release APK. `androidResources.localeFilters` keeps only `fa`/`en`/`ar` (dropping
+the dozens of library locales), and `build_release.sh` signs the unsigned output with the local
+`~/.android/debug.keystore` so it installs for testing. A Play upload needs a real keystore.
 
 **Screenshots without a device:** `./gradlew testDebugUnitTest` renders every screen on the JVM
 (Robolectric native graphics — real Skia + HarfBuzz + the bundled fonts) into

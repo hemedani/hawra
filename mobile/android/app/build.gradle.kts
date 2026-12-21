@@ -71,9 +71,24 @@ android {
         buildConfig = true
     }
 
+    // The app ships three locales (fa default, en, ar). AndroidX/Compose/Material carry
+    // translations for dozens more, which is pure weight in a single-language-per-install
+    // app; dropping the rest also trims the resource table.
+    androidResources {
+        localeFilters += listOf("fa", "en", "ar")
+    }
+
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "META-INF/DEPENDENCIES",
+                "META-INF/INDEX.LIST",
+                "META-INF/*.kotlin_module",
+                "META-INF/*.version",
+                "kotlin-tooling-metadata.json",
+                "DebugProbesKt.bin",
+            )
         }
     }
 

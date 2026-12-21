@@ -7,6 +7,7 @@ Native **Kotlin + Jetpack Compose**, Android only. No Flutter, no React Native, 
 ```sh
 ./gradlew assembleDebug        # APK at app/build/outputs/apk/debug/app-debug.apk
 ./gradlew installDebug         # install on the connected device (owner tests frequently)
+./build_release.sh             # signed, R8-minified release APK at ./app_release.apk
 ./gradlew test                 # JVM unit tests
 ```
 
