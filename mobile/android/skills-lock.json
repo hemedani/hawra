@@ -1,10 +1,24 @@
 {
   "skills": {
+    "design-taste-frontend": {
+      "commit": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+      "computedHash": "885144af31d84c86a175239f5afed5a1873440fb5238efd2c8ea100b48f9d445",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
     "draw-icons": {
       "commit": "af3e82c4c8b831ca1d3d984ac629a731b6ea3e70",
       "computedHash": "a86dcad4dfdb37e31a2c49af5ac20a83779fcfc9a595a6f18e5e4fee51dab383",
       "skillPath": "skills/draw-icons/SKILL.md",
       "source": "ronykax/skills",
+      "sourceType": "github"
+    },
+    "taste-copywriting": {
+      "commit": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+      "computedHash": "a28154560b68fb4e0c659df38eee0569394133d0bb15ab16b6d527a295ed11b0",
+      "skillPath": "skills/taste-copywriting/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
       "sourceType": "github"
     }
   },
