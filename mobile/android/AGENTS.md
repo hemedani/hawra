@@ -147,8 +147,12 @@ Non-negotiables it encodes:
   comes back: the owner reinstalled, still heard the previous bed, and reported the default as
   unfixed. Any change to `DEFAULT_TONE_ID`/`DEFAULT_TONE_LEVEL` must bump
   `SettingsRepository.AMBIENT_DEFAULTS_VERSION`, and the migration must keep writing **only** when the
-  reader never touched the control (`ambientChosenKey`). Never "fix" this by excluding the DataStore
-  from backup — that would also discard the reader's language, theme and layout.
+  reader never touched the control (`ambientChosenKey`). Never "fix" this by excluding the *settings*
+  DataStore from backup — that would also discard the reader's language, theme and layout. The
+  account is different: `hawraa_identity.preferences_pb` is its own DataStore and **is** excluded from
+  both backup rule sets, so a removed-and-reinstalled app always reaches the gate while settings
+  still come back (plan 28). Release builds also need `networkSecurityConfig` to reach the plain-HTTP
+  backend; debug's blanket cleartext does not ship.
 - **No shipped voice is juz-granular, and Shakernejad is never the juz example** (round 17). He is
   published verse by verse (`shakernejad-murattal-ayah-1014`) and is the default voice, so using him
   as a "juz-only" fixture — as three tests once did — teaches the next reader something false. Test

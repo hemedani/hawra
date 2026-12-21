@@ -103,8 +103,9 @@ one language controls the whole surface. Arabic is a first-class locale with a c
 tests, zero failures/errors/skips, including the gate that pins the *absence* of a letter-weight
 control.
 
-Not yet: a **Persian tafsir** bundle (the editor offers tafsir steps only once a tafsir layer exists)
-and server-side history restore (needs a backend read act). Background playback is done (plan 22):
+Not yet: a **Persian tafsir** bundle (the editor offers tafsir steps only once a tafsir layer exists).
+Server-side history restore is done — `PresetSync.pullHistory` calls `getMyPresetHistory` on every
+immediate sync, including each History open. Background playback is done (plan 22):
 a `mediaPlayback` foreground `MediaSessionService` keeps the auto preset sounding with the screen off
 and supplies lock-screen/headset controls.
 
@@ -410,9 +411,13 @@ Two things about it are load-bearing:
   anything else with `501 {"message":"Invalid request: Expected POST to /lesan, got POST to /"}`.
   That exact mistake shipped in the base URL until 2026-11-15, and because every call is wrapped in
   `runCatching` it failed **silently** — the app looked offline, not misconfigured.
-- **Cleartext HTTP is allowed in debug builds only** (`app/src/debug/AndroidManifest.xml`). Since
-  Android 9 a plain-HTTP request is refused by default, and the exception reads exactly like the
-  server being down.
+- **Cleartext HTTP:** debug has a blanket exemption (`app/src/debug/AndroidManifest.xml`); the
+  release build carries `res/xml/network_security_config.xml` (via `src/release/AndroidManifest.xml`)
+  whitelisting the three backend origins only. Since Android 9 a plain-HTTP request is refused by
+  default, and the exception reads exactly like the server being down — which is why the release APK
+  used to say «سرور در دسترس نیست» against a working VPS. A different release host needs its domain
+  added to that whitelist. The account is likewise in its own `hawraa_identity` DataStore, excluded
+  from backup, so reinstall means a fresh login while settings still return (plan 28).
 
 For a phone on the same Wi-Fi: put the Mac's LAN address in `local.properties` (the backend prints
 it at boot), rebuild, install.
