@@ -509,6 +509,16 @@ See the plan for the ordered, checkable list. Headlines:
    plays it) and recorded as `contentType: "audio/wave"` — see `../AGENTS.md` §5.4 on why the
    container is named rather than assumed.
 
+5. **Malformed request bodies are not diagnosable from the server log** (plan 07, 2026-12-21).
+   Lesan 0.2.4 parses the JSON body in `checkWants.ts:parsBody` before any act/validator runs and
+   exposes no pre-parse hook (`runServer` builds a private handler). Its `Error decoding body:` line
+   therefore carries only the `SyntaxError`. The shipped client serialises every body via
+   kotlinx.serialization, so it cannot emit an unescaped quote, and the VPS occurrence remains
+   unattributed. As the BD4 fallback, debug Android builds now log the exact serialised outgoing
+   body (redacted `token`/`password`/`email`, bounded to 512 chars) on a failed `LesanClient` call
+   under logcat tag `HawraaWire`. Getting model/act/caller into the *server* line needs a framework
+   hook (`runServer` option or exported `serveLesan`/`parsBody`); no backend code was changed.
+
 ## 11. Doc map & precedence
 
 | File | Role |
