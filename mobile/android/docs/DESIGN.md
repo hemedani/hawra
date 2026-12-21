@@ -1939,8 +1939,8 @@ canvas only, `false` → the tour, `true` → the ordinary app), and both **Skip
 primary button write the flag through `ShellViewModel.completeOnboarding()`. There is no dock and no
 `GlassHeader`: the tour sits directly on the ambient canvas.
 
-**The seven pages**, in order, each a `OnboardingPage` (`key`, `title`, `body`, three `bullets`, a
-`plate`) in `OnboardingPages.all`:
+**The seven pages**, in order, each a `OnboardingPage` (`key`, `title`, `body`, a short list of
+`bullets`, a `plate`, and an optional closing `dedication`) in `OnboardingPages.all`:
 
 1. **`script`** — the faces, diacritics and waqf inks, with full control in Settings → Reading.
 2. **`presets`** — several translations on one page, every step audio-enabled, order set by the
@@ -1962,9 +1962,10 @@ language switch never re-identifies a page):
 
 - `OnboardingPlateView(plate, index)` — a `GlassSurface(strong)` card, `radius.card`, at least
   `OnboardingGeometry.plateMinHeight` (232 dp), `testTag("onboarding-plate-<index>")`.
-- Title (`headlineSmall`, Estedad Bold, `text`), body (`bodyMedium`, `textSecondary`), then three
-  bullets with a `DiamondBullet` in `accent` and `bodySmall` copy. Each page scrolls vertically on
-  short screens.
+- Title (`headlineSmall`, Estedad Bold, `text`), body (`bodyMedium`, `textSecondary`), then its
+  bullets with a `DiamondBullet` in `accent` and `bodySmall` copy. The closing page may end with a
+  centred `dedication` beneath the bullets, in `textTertiary` `bodySmall`. Each page scrolls
+  vertically on short screens.
 - **Plates are drawn in Compose**, never shipped as bitmaps — the same rule as the auth medallion
   and the guide's drawn parts. They reuse the real components (`QuranText`, `AyahOrnament`,
   `MushafBanner`, `BoundarySeparator`, `PageFrame`, `ChevronIcon`) and tokens, so a plate cannot

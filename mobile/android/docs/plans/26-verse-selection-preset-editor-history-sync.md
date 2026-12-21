@@ -118,3 +118,13 @@
   sounds in the step's chosen reciter. Tests: `PresetsScreenshotTest` (new
   `a_verse_step_lists_reciters_and_picking_one_chooses_that_step_voice`, reciters in the step
   fixture) and `PresetManagerScreenshotTest` (reciter chip in the sheet body).
+
+- 2026-12-20 — **Onboarding copy rewrite (round 25 follow-up, owner's new Persian text):** replaced
+  the seven pages' titles/bodies/bullets in `values/`, `values-en/`, `values-ar/` with the owner's
+  casual, first-person copy, translated naturally into English and Arabic. Added
+  `onboarding_player_bullet_4` (the player page now has four bullets) and the closing
+  `onboarding_dedication` on the settings page, rendered centred under the bullets (`OnboardingPage`
+  gained an optional `dedication`; `OnboardingScreen` draws it). DESIGN.md §10.13 updated for the
+  variable bullet count and the dedication. `./gradlew testDebugUnitTest` re-rendered the tour
+  screenshots and passed (full suite green); all three locale files stay key-for-key identical
+  (544 keys).

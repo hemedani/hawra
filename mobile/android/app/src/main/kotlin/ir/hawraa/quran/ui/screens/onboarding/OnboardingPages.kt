@@ -35,6 +35,8 @@ internal data class OnboardingPage(
     @StringRes val body: Int,
     @StringRes val bullets: List<Int>,
     val plate: OnboardingPlate,
+    /** A closing dedication, drawn centred under the bullets of the last page. */
+    @StringRes val dedication: Int? = null,
 )
 
 /**
@@ -111,6 +113,7 @@ internal object OnboardingPages {
                 R.string.onboarding_player_bullet_1,
                 R.string.onboarding_player_bullet_2,
                 R.string.onboarding_player_bullet_3,
+                R.string.onboarding_player_bullet_4,
             ),
             plate = OnboardingPlate.PLAYER,
         ),
@@ -124,6 +127,7 @@ internal object OnboardingPages {
                 R.string.onboarding_settings_bullet_3,
             ),
             plate = OnboardingPlate.SETTINGS,
+            dedication = R.string.onboarding_dedication,
         ),
     )
 }

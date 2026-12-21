@@ -597,12 +597,12 @@
     <string name="onboarding_script_title">الحرف والإعراب والعلامات</string>
     <string
         name="onboarding_script_body"
-    >أيامٌ أُنفقت في اختيار خطوطٍ تجمع الوضوح والجمال، ثم في صقل كل حرفٍ وحركةٍ وعلامةٍ حتى تُقرأ الصفحة بيُسرٍ كما تُرى. كلُّ حركةٍ وعلامةٍ في موضعها الدقيق، وللألوان معنى: الحروف والإعراب وعلامات الوقف لكلٍّ منها حبرُه الخاص — والتحكّم الكامل في الخط والحجم والأحبار بين يديك.</string>
-    <string name="onboarding_script_bullet_1">ستة خطوط عثمانية للاختيار مع معاينة حيّة</string>
+    >اخترنا خطوطًا سهلة القراءة وجميلة في الوقت نفسه، ثم عدّلناها حرفًا حرفًا حتى تجلس الحركات والعلامات في مكانها الصحيح تمامًا. وحاولنا أن يكون للون الحروف والحركات والعلامات معنى، لعلّ تلاوة القرآن تصير أسهل ولو قليلًا. وبالطبع يمكنك ضبط كل شيء كما تحب:</string>
+    <string name="onboarding_script_bullet_1">ستة خطوط عثمانية معدّلة، مع معاينة حيّة</string>
     <string
         name="onboarding_script_bullet_2"
-    >أحبار منفصلة للحروف والإعراب ومعاني الوقف الأربعة</string>
-    <string name="onboarding_script_bullet_3">غيّر الحجم والأحبار من «الإعدادات ← القراءة»</string>
+    >لون منفصل وقابل للضبط للحروف والحركات وعلامات الوقف</string>
+    <string name="onboarding_script_bullet_3">عرض صحيح في الوضعين الداكن والفاتح</string>
     <string name="onboarding_verse_text">وَلَا يَحۡزُنكَ قَوۡلُهُمۡۘ إِنَّ ٱلۡعِزَّةَ لِلَّهِ جَمِيعًاۚ هُوَ ٱلسَّمِيعُ ٱلۡعَلِيمُ</string>
     <string name="onboarding_verse_ref">سورة يونس · الآية %1$s</string>
     <string name="onboarding_light">فاتح</string>
@@ -615,7 +615,7 @@
     <string name="onboarding_presets_title">الأنماط والترتيب</string>
     <string
         name="onboarding_presets_body"
-    >أتريد أكثر من ترجمةٍ إلى جانب الآية؟ «النمط» يرتّب ما يظهر على الصفحة وبأي تسلسل. والأهم أن كل شيءٍ في حوراء مسموع: داخل النمط الواحد يمكنك ترتيب الآيات والترجمات كيفما شئت — الآية ثم الترجمة الأولى ثم الثانية — فيتلوها التطبيق بالترتيب نفسه تمامًا.</string>
+    >كنت أحب دائمًا أن أقرأ القرآن بأكثر من ترجمة في الوقت نفسه؛ لذلك، بدلًا من الطرق التقليدية، أضفنا إلى التطبيق فكرة «أنماط التلاوة» بنوعين: تلقائي ويدوي (وأي نص نضيفه إلى التطبيق ستكون تلاوته الصوتية موجودة أيضًا).\nالآن يمكنك أن تجعل للقرآن أي نوع من التشغيل أو الترتيب تحبه؛ مثلًا: تشغيل التلاوة بصوت شاكرنژاد، ثم ترجمة ملكي، ثم ترجمة أنصاريان، ثم تشغيل الآية نفسها بصوت منشاوي، ثم الآية التالية، وهكذا.</string>
     <string name="onboarding_presets_bullet_1">ترجمات وتفاسير متعدّدة في صفحة واحدة</string>
     <string name="onboarding_presets_bullet_2">لكل آيةٍ وكل طبقةٍ زرّ تشغيلٍ خاص</string>
     <string name="onboarding_presets_bullet_3">نمط تلقائي ويدوي؛ اسحب لإعادة الترتيب</string>
@@ -629,10 +629,10 @@
     <string name="onboarding_plate_preset_translation_1">الحمد لله ربّ العالمين.</string>
     <string name="onboarding_plate_preset_translation_2">الثناء كله لله ربّ العالمين.</string>
     <string name="onboarding_plate_preset_caption">تُتلى عليك بهذا الترتيب تمامًا</string>
-    <string name="onboarding_page_title">صفحةٌ تتكيّف معك</string>
+    <string name="onboarding_page_title">صفحة تتكيّف معك</string>
     <string
         name="onboarding_page_body"
-    >تتشكّل الصفحة وفق النمط المفعّل: كل ترجمةٍ أو تفسيرٍ رتّبته في النمط يظهر في موضعه وبالترتيب نفسه. قُسّمت المسافات والأطر بعنايةٍ لتبقى العين هادئةً وتجري القراءة على نحوٍ سلس — من عنوان السورة المذهّب وحدود الجزء والحزب إلى إطار كل آيةٍ ولوحة كل ترجمة.</string>
+    >طريقة ترتيب الآيات والترجمات تتبع النمط الذي تختاره؛ وقد صُممت التقسيمات والمسافات والأطر ومعلومات هوامش المصحف بعناية، لتكون تجربة القراءة سلسة وقريبة من الكمال.\nوالنمط التلقائي يشغّل مشغّل الصوت، أما النمط اليدوي فيضع لك علامة لتعرف كم قرأت.</string>
     <string
         name="onboarding_page_bullet_1"
     >عنوان السورة وحدود الجزء والحزب وإطار الصفحة المزدوج</string>
@@ -642,10 +642,10 @@
     <string name="onboarding_plate_reader_verse">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</string>
     <string name="onboarding_plate_reader_translation">بسم الله الرحمن الرحيم.</string>
     <string name="onboarding_plate_reader_layer">أنصاريان</string>
-    <string name="onboarding_move_title">الوصول إلى أي موضع</string>
+    <string name="onboarding_move_title">التنقّل بين صفحات القرآن وآياته</string>
     <string
         name="onboarding_move_body"
-    >لا حاجة إلى التنقيب في القوائم للوصول إلى سورةٍ أو صفحةٍ أو آية. «الانتقال السريع» خريطةٌ واحدةٌ للمصحف كلّه: اسحب على نطاقات السور والأجزاء والأحزاب إلى أي موضع، أو اكتب رقم الصفحة أو اسم السورة أو إشارةً مثل «٥٣:١٢» وحتى «الجزء ٥». وإن أحببت، يضع لك تبويبا «السور» و«الصفحات» المقصد نفسه بلمسةٍ واحدة.</string>
+    >للوصول إلى جزء أو حزب أو سورة أو صفحة أو آية، لا تحتاج أن تذهب إلى فهرس؛ فقد أعددنا خريطة واحدة للمصحف كله مع بحث ذكي. يكفي أن تتحرك على هذه الخريطة، أو تكتب مثلًا «٥٣:١٢» أو «الجزء ٥» أو «النجم ١٤»، لتصل إلى المكان الذي تتوقعه تمامًا.</string>
     <string name="onboarding_move_bullet_1">خريطة للسور والأجزاء والأحزاب مع مسطرة الصفحات</string>
     <string name="onboarding_move_bullet_2">البحث بالاسم أو الرقم أو «السورة:الآية» أو الجزء</string>
     <string name="onboarding_move_bullet_3">تبويبا السور والصفحات للاختيار المباشر</string>
@@ -654,10 +654,10 @@
     <string name="onboarding_plate_move_juz">الجزء %1$s</string>
     <string name="onboarding_plate_move_hizb">الحزب %1$s</string>
     <string name="onboarding_plate_move_surah">الكهف</string>
-    <string name="onboarding_history_title">سجلّ تلاوتك</string>
+    <string name="onboarding_history_title">سجل التلاوة</string>
     <string
         name="onboarding_history_body"
-    >كلما تلوتَ بنمطٍ ما، تُسجَّل جلسةٌ في السجل — سواءٌ سرتَ بالنمط التلقائي أو استمعت يدويًّا. ولأن لكل نمطٍ طريقه وترتيبه، يُظهر السجل كيف تُتمّ القرآن: بأي نمط، من أي آيةٍ إلى أي آية، وكم من الوقت والصفحات. تُحفظ كل جلسةٍ في موضعها لتراجع تفاصيلها لاحقًا أو تكمل من الآية نفسها.</string>
+    >إذا اكتملت دورة كاملة من نمط تلقائي، أو قرأت يدويًا حتى موضع معين، يُنشأ سجل في صفحة السجل؛ بهذه الطريقة تعرف بدقة في أي يوم، وكم، وكيف كانت قراءتك، ويمكنك بسهولة أن يكون لك أكثر من ختمة للقرآن.\nوإذا سجلت ودخلت التطبيق، تُحفظ هذه الجلسات والأنماط التي صنعتها على الخادم، حتى إذا غيّرت هاتفك أو حدث شيء آخر، لا تقلق على ضياع ما حفظته.</string>
     <string name="onboarding_history_bullet_1">التلقائي: تشغيلٌ متصل يتقدّم من تلقاء نفسه</string>
     <string name="onboarding_history_bullet_2">اليدوي: تختار الآية وتتحكّم في التشغيل</string>
     <string name="onboarding_history_bullet_3">ملخّص الوقت والصفحات والتتابع في الأعلى</string>
@@ -672,27 +672,29 @@
     <string name="onboarding_plate_history_chip_manual">يدوي</string>
     <string name="onboarding_plate_history_row">%1$s · الآية %2$s · صفحة %3$s</string>
     <string name="onboarding_plate_history_surah">البقرة</string>
-    <string name="onboarding_player_title">المشغّل: مصغّرًا وبملء الشاشة</string>
+    <string name="onboarding_player_title">مشغّل الصوت؛ مصغّرًا وبملء الشاشة</string>
     <string
         name="onboarding_player_body"
-    >في كل صفحة مشغّلٌ مصغّر في الشريط السفلي: السورة والآية والقارئ، وإلى جانبه التشغيل والإيقاف وتغيير النمط و«التشغيل حتى». انقر عليه ليتّسع إلى المشغّل الكامل: الآية على سطح القراءة، وشريط موجيّ، وأدوات النقل ومستوى الصوت. وفي وضع السكينة تتراجع الهوامش لتملأ بطاقة الآية الشاشة؛ وتحت التلاوة يمكنك إضافة صوت محيط متواصل بمستواه الخاص، وصقل الصوت برفع الجهارة والجهير والحادّ.</string>
-    <string
-        name="onboarding_player_bullet_1"
-    >المشغّل المصغّر في الشريط السفلي: تشغيل وتغيير النمط و«التشغيل حتى» في الصفحة نفسها</string>
-    <string
-        name="onboarding_player_bullet_2"
-    >وضع السكينة: تختفي الهوامش وتملأ بطاقة الآية الشاشة</string>
+    >عندما يُشغّل نمط تلقائي، يظهر مشغّل صغير أسفل صفحة القرآن، يمكنك به ضبط نوع التشغيل ونطاقه وغير ذلك؛ وإذا نقرت عليه، تنتقل إلى المشغّل بملء الشاشة، حيث تجد خيارات كثيرة:</string>
+    <string name="onboarding_player_bullet_1">صوت محيط، مثل صوت الغابة</string>
+    <string name="onboarding_player_bullet_2">ضبط الصوت وتحسينه باحتراف</string>
     <string
         name="onboarding_player_bullet_3"
-    >سبعة أصوات محيطة بمستوى مستقل، مع رفع الجهارة والجهير والحادّ</string>
+    >عرض الترجمة والآية التي تُتلى في تزامن</string>
+    <string
+        name="onboarding_player_bullet_4"
+    >وضع السكينة، حيث ترى فقط الآية وترجمتها المتزامنة</string>
     <string name="onboarding_plate_player_surah">الفاتحة</string>
     <string name="onboarding_plate_player_subtitle">الآية %1$s · برهيزگار</string>
     <string name="onboarding_plate_player_download">تنزيل</string>
     <string name="onboarding_plate_player_mini">المشغّل المصغّر في الشريط السفلي</string>
-    <string name="onboarding_settings_title">كل شيء في الإعدادات</string>
+    <string name="onboarding_settings_title">الإعدادات</string>
     <string
         name="onboarding_settings_body"
-    >من مكانٍ واحدٍ تضبط حوراء كلّها على ذوقك: المظهر فاتحًا أو داكنًا أو حسب النظام؛ لغة التطبيق الموحّدة؛ الخلفية الحيّة خلف الرئيسية؛ خطّ المصحف وحجمه وأحباره؛ صوت القارئ وسرعته وصوت المحيط؛ إدارة الأنماط؛ تنزيل التلاوات للاستماع دون اتصال؛ ودليل التطبيق الكامل بالصور. وحسابك تجده هنا أيضًا.</string>
+    >إذا أحببت أن ترتب حوراء على ذوقك، فمرّ على صفحة الإعدادات؛ اكتشاف هذه الصفحة متروك لك (أعددنا لك أدلة كثيرة). ولا تنسَ أن تساعدنا ليبقى هذا التطبيق حيًا ويتقدم.</string>
+    <string
+        name="onboarding_dedication"
+    >إهداء بمناسبة خلق الصديقة الطاهرة، سلام الله عليها.\nنرجو منكم الدعاء.</string>
     <string name="onboarding_settings_bullet_1">المظهر واللغة والخلفية الحيّة</string>
     <string name="onboarding_settings_bullet_2">القراءة: الخط والحجم وحبرا الحروف والإعراب</string>
     <string name="onboarding_settings_bullet_3">التلاوة والصوت والأنماط والتنزيلات والحساب</string>

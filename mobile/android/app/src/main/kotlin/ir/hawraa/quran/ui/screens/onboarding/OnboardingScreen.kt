@@ -62,7 +62,7 @@ import kotlinx.coroutines.launch
 /**
  * The first-launch tour (DESIGN.md §10.13): seven pages, one per part of the app — the script, the
  * presets, the reading page, quick move, history, the player and settings — each with a drawn plate
- * above a title, a paragraph and the three points that matter.
+ * above a title, a paragraph and the points that matter; the closing page ends with a dedication.
  *
  * It runs **before the gate**, because it is the one thing a reader should see before being asked
  * for an account: what the app is. `HawraaShell` mounts it once, when `onboarding_seen` is false,
@@ -330,6 +330,18 @@ private fun OnboardingPageView(page: OnboardingPage, index: Int) {
                     )
                 }
             }
+        }
+        page.dedication?.let { dedication ->
+            Spacer(Modifier.height(onboarding.bodyToBullets))
+            Text(
+                text = stringResource(dedication),
+                style = MaterialTheme.typography.bodySmall,
+                color = tokens.textTertiary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .oceanEntrance(3 + page.bullets.size),
+            )
         }
     }
 }

@@ -586,12 +586,12 @@
     <string name="onboarding_script_title">Script, diacritics &amp; marks</string>
     <string
         name="onboarding_script_body"
-    >We spent days choosing typefaces that are both legible and beautiful, then placed every letter, vowel mark and symbol with care, so the page is as easy to read as it is to look at. Colour carries meaning here: letters, diacritics and waqf signs each have their own ink. And the typeface, size and colours are all yours to adjust.</string>
-    <string name="onboarding_script_bullet_1">Six Uthmani typefaces, with a live preview</string>
+    >We picked typefaces that are both easy to read and beautiful, then edited them letter by letter so the diacritics and marks sit exactly where they should. We tried to make the colours of the letters, diacritics and marks meaningful, hoping it makes reciting the Quran even a tiny bit easier. Of course, you can set it all up however you like:</string>
+    <string name="onboarding_script_bullet_1">Six edited Uthmani typefaces, with a live preview</string>
     <string
         name="onboarding_script_bullet_2"
-    >Separate inks for letters, diacritics and the four waqf signs</string>
-    <string name="onboarding_script_bullet_3">Adjust size and colours in Settings → Reading</string>
+    >Separate, adjustable colours for letters, diacritics and waqf marks</string>
+    <string name="onboarding_script_bullet_3">Looks right in both dark and light mode</string>
     <string name="onboarding_verse_text">وَلَا يَحۡزُنكَ قَوۡلُهُمۡۘ إِنَّ ٱلۡعِزَّةَ لِلَّهِ جَمِيعًاۚ هُوَ ٱلسَّمِيعُ ٱلۡعَلِيمُ</string>
     <string name="onboarding_verse_ref">Surah Yunus · Ayah %1$s</string>
     <string name="onboarding_light">Light</string>
@@ -604,7 +604,7 @@
     <string name="onboarding_presets_title">Presets &amp; arrangement</string>
     <string
         name="onboarding_presets_body"
-    >Want to see several translations beside the verse? A preset decides what appears on the page and in what order. Better still, everything in Hawraa can be heard: arrange verses and translations however you like within a preset — the verse, then the first translation, then the second — and the app recites them in exactly that order.</string>
+    >I’ve always loved reading the Quran with several translations at once. So instead of the usual approach, we built something called recitation presets into this app — in two kinds, automatic and manual (and any text we add to the app will always come with audio, too).\nNow you can have any playback or layout you like for the Quran. For example: play the recitation in Shakernejad’s voice, then Maleki’s translation, then Ansarian’s translation, then play the same verse again in Minshawi’s voice, and then the next verse, and so on.</string>
     <string name="onboarding_presets_bullet_1">Several translations and tafsirs on one page</string>
     <string name="onboarding_presets_bullet_2">A play button for every verse and every layer</string>
     <string name="onboarding_presets_bullet_3">Automatic or manual presets; drag to reorder</string>
@@ -625,7 +625,7 @@
     <string name="onboarding_page_title">A page that adapts to you</string>
     <string
         name="onboarding_page_body"
-    >The page arranges itself around your active preset: whichever translations and commentaries the preset lists appear on the page, in that order. The sections, spacing and frames are tuned to keep your eye at ease and the reading flowing — from the surah’s illuminated heading and the juz and hizb boundaries to each verse’s frame and each translation’s pane.</string>
+    >How the verses and translations are laid out follows the preset you pick. The sections, spacing, frames and marginal info of the Quran have been designed with care, so reading feels smooth and as close to flawless as possible.\nAn automatic preset starts the audio player, and a manual preset gives you a marker so you can see how far you’ve read.</string>
     <string
         name="onboarding_page_bullet_1"
     >Surah heading, juz and hizb boundaries, and a double page frame</string>
@@ -639,10 +639,10 @@
         name="onboarding_plate_reader_translation"
     >In the name of Allah, the Most Compassionate, the Most Merciful.</string>
     <string name="onboarding_plate_reader_layer">Ansarian</string>
-    <string name="onboarding_move_title">Find any place in the Quran</string>
+    <string name="onboarding_move_title">Moving between pages and verses</string>
     <string
         name="onboarding_move_body"
-    >Reaching a surah, page or verse shouldn’t mean scrolling through lists. Quick Move is a single map of the whole Quran: drag along the surah, juz and hizb bands to land anywhere, or type a page number, a surah name, a reference like “53:12”, even “Juz 5”. Prefer to browse? The Surahs and Pages tabs take you to the same place in one tap.</string>
+    >To get to a juz, hizb, surah, page or verse, you don’t need to go to a list. We’ve made a single map of the whole Quran, with a smart search too. Just move around the map, or type something like “53:12”, “Juz 5” or “Najm 14”, and you’ll land right where you expect.</string>
     <string name="onboarding_move_bullet_1">A map of surahs, juz and hizb, with a page ruler</string>
     <string name="onboarding_move_bullet_2">Search by name, number, “surah:ayah” or juz</string>
     <string name="onboarding_move_bullet_3">Surahs and Pages tabs for picking directly</string>
@@ -651,10 +651,10 @@
     <string name="onboarding_plate_move_juz">Juz %1$s</string>
     <string name="onboarding_plate_move_hizb">Hizb %1$s</string>
     <string name="onboarding_plate_move_surah">Al-Kahf</string>
-    <string name="onboarding_history_title">Your recitation history</string>
+    <string name="onboarding_history_title">Recitation history</string>
     <string
         name="onboarding_history_body"
-    >Each time you recite with a preset, a sitting is saved to History — whether you follow an automatic preset or listen manually. Since every preset can have its own route and order, History shows how you’ve been working through the Quran: which preset, from which verse to which, how long, and how many pages. Every sitting stays there, so you can review it later or pick up from the same verse.</string>
+    >If a full cycle of an automatic preset plays, or you read manually up to some point, a record is created on the History page. That way you know exactly which day, how much and how you studied, and you can easily have several different full readings of the Quran.\nIf you’ve signed up and signed in, these sittings and the presets you’ve made are saved on the server, so if you change your phone or something else happens, you won’t have to worry about losing what you’ve saved.</string>
     <string
         name="onboarding_history_bullet_1"
     >Automatic: continuous playback that moves on by itself</string>
@@ -673,27 +673,29 @@
     <string name="onboarding_plate_history_chip_manual">Manual</string>
     <string name="onboarding_plate_history_row">%1$s · Ayah %2$s · Page %3$s</string>
     <string name="onboarding_plate_history_surah">Al-Baqarah</string>
-    <string name="onboarding_player_title">The player, small and full-screen</string>
+    <string name="onboarding_player_title">The audio player — small and full-screen</string>
     <string
         name="onboarding_player_body"
-    >Every page has a mini-player in the dock showing the surah, verse and reciter, with play/pause, preset and play-until beside it. Tap it to open the full player: the verse on a reading surface, a wavy progress bar, playback and volume controls. Zen mode clears the chrome so the verse card fills the screen. Beneath the recitation you can add a continuous ambient sound at its own level, and shape the audio with loudness boost, bass and treble.</string>
-    <string
-        name="onboarding_player_bullet_1"
-    >Mini-player in the dock: play, change preset and play-until without leaving the page</string>
-    <string
-        name="onboarding_player_bullet_2"
-    >Zen mode: the chrome clears and the verse card fills the screen</string>
+    >When an automatic preset plays, a small player shows up at the bottom of the Quran page, where you can set the playback type, the playback range and more. But if you tap it, you go to the full-screen player, where you’ve got plenty of options:</string>
+    <string name="onboarding_player_bullet_1">Ambient sound, like the sound of a forest</string>
+    <string name="onboarding_player_bullet_2">Professional sound adjustment and enhancement</string>
     <string
         name="onboarding_player_bullet_3"
-    >Seven ambient sounds with their own level, plus loudness boost, bass and treble</string>
+    >The translation and the verse being played, shown in sync</string>
+    <string
+        name="onboarding_player_bullet_4"
+    >Zen mode, where you only see the verse and its synced translation</string>
     <string name="onboarding_plate_player_surah">Al-Fatiha</string>
     <string name="onboarding_plate_player_subtitle">Ayah %1$s · Parhizgar</string>
     <string name="onboarding_plate_player_download">Download</string>
     <string name="onboarding_plate_player_mini">Mini-player, docked above the tabs</string>
-    <string name="onboarding_settings_title">Everything in Settings</string>
+    <string name="onboarding_settings_title">Settings</string>
     <string
         name="onboarding_settings_body"
-    >One place to tune Hawraa to your taste: light, dark or system theme; the app’s language; the live background on Home; the Quran’s typeface, size and colours; the reciter’s voice, speed and ambient sound; your presets; recitation downloads for offline listening; and the full illustrated app guide. Your account lives here too.</string>
+    >If you’d like to arrange Hawraa to your own taste, be sure to drop by the Settings page — discovering it is up to you (we’ve prepared plenty of guides for you). And don’t forget to help us keep this app alive and moving forward.</string>
+    <string
+        name="onboarding_dedication"
+    >Dedicated to the occasion of the creation of Siddiqa Tahera, peace be upon her.\nPlease remember us in your prayers.</string>
     <string name="onboarding_settings_bullet_1">Appearance, language and live background</string>
     <string name="onboarding_settings_bullet_2">Reading: face, size, letter and diacritic inks</string>
     <string

@@ -192,23 +192,23 @@ class OnboardingScreenshotTest {
 
         composeRule.onNodeWithTag("onboarding-next").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("صفحه‌ای که با شما هماهنگ می‌شود").assertIsDisplayed()
+        composeRule.onNodeWithText("صفحه‌ای که با شما هماهنگ می‌شه").assertIsDisplayed()
 
         composeRule.onNodeWithTag("onboarding-next").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("رسیدن به هر جای قرآن").assertIsDisplayed()
+        composeRule.onNodeWithText("حرکت در بین صفحات و آیات قرآن").assertIsDisplayed()
 
         composeRule.onNodeWithTag("onboarding-next").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("تاریخچهٔ تلاوت شما").assertIsDisplayed()
+        composeRule.onNodeWithText("تاریخچه تلاوت").assertIsDisplayed()
 
         composeRule.onNodeWithTag("onboarding-next").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("پخش‌کننده؛ کوچک و تمام‌صفحه").assertIsDisplayed()
+        composeRule.onNodeWithText("پخش‌کننده صدا؛ کوچک و تمام‌صفحه").assertIsDisplayed()
 
         composeRule.onNodeWithTag("onboarding-next").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("همه‌چیز در تنظیمات").assertIsDisplayed()
+        composeRule.onNodeWithText("تنظیمات").assertIsDisplayed()
         composeRule.onNodeWithText("شروع کنید").assertIsDisplayed()
 
         // Only the last page's button finishes the tour, and it finishes it once.
@@ -242,7 +242,7 @@ class OnboardingScreenshotTest {
             initialPage = 2,
             onDone = { done++ },
         )
-        composeRule.onNodeWithText("صفحه‌ای که با شما هماهنگ می‌شود").assertIsDisplayed()
+        composeRule.onNodeWithText("صفحه‌ای که با شما هماهنگ می‌شه").assertIsDisplayed()
         composeRule.onNodeWithTag("onboarding-back").assertIsDisplayed()
 
         composeRule.onNodeWithTag("onboarding-back").performClick()
