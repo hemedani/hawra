@@ -263,7 +263,7 @@ class ReaderScreenshotTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("selection-actions").assertIsDisplayed()
         composeRule.onNodeWithTag("selection-close").assertIsDisplayed()
-        capture("reader-shell-dark.png")
+        capture("reader-shell-selection-dark.png")
     }
 
     /**
@@ -563,6 +563,20 @@ class ReaderScreenshotTest {
         composeRule.onNodeWithTag("selection-actions").assertIsDisplayed()
         composeRule.onNodeWithTag("selection-preset-builtin.dual").assertIsDisplayed()
         capture("reader-auto-selection.png")
+    }
+
+    /** The same floating preset box on the dark reading surface. */
+    @Test
+    fun reader_opens_with_the_focus_verse_already_selected_dark() {
+        stage(theme = ThemeMode.DARK) {
+            ReaderContent(
+                state = state(ReadingSettings()).copy(focusVerse = 1 to 3, selectVerse = true),
+            )
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("selection-actions").assertIsDisplayed()
+        composeRule.onNodeWithTag("selection-preset-builtin.dual").assertIsDisplayed()
+        capture("reader-auto-selection-dark.png")
     }
 
     /** Round 26: the selection box ends in a fixed `+` that opens the new-preset modal. */
