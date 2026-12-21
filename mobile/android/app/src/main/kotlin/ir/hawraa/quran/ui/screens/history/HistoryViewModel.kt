@@ -20,6 +20,7 @@ import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
@@ -94,8 +95,8 @@ internal fun shouldShowHistorySync(isSyncing: Boolean, auth: AuthState): Boolean
     isSyncing && auth is AuthState.SignedIn
 
 /** Opening History as a signed-in reader asks for an immediate push-and-pull; guests never do. */
-internal suspend fun maybeRequestHistorySync(auth: AuthRepository, syncScheduler: SyncScheduler) {
-    if (auth.state.value is AuthState.SignedIn) syncScheduler.requestImmediate()
+internal suspend fun maybeRequestHistorySync(auth: AuthState, syncScheduler: SyncScheduler) {
+    if (auth is AuthState.SignedIn) syncScheduler.requestImmediate()
 }
 
 /**
@@ -125,8 +126,11 @@ class HistoryViewModel @Inject constructor(
 
     init {
         // Opening History signed in pulls the server's rows right away; the local list paints
-        // first and the wave strip shows while that request is in flight.
-        viewModelScope.launch { maybeRequestHistorySync(authRepository, syncScheduler) }
+        // first and the wave strip shows while that request is in flight. Watching the state
+        // (instead of one snapshot) also covers a reader who signs in while this screen is open.
+        viewModelScope.launch {
+            authRepository.state.collect { auth -> maybeRequestHistorySync(auth, syncScheduler) }
+        }
     }
 
     // The content repository caches its parse, so re-emitting on each collection is cheap.

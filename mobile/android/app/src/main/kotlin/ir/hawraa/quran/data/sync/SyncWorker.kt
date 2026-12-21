@@ -9,7 +9,6 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import ir.hawraa.quran.data.repository.AuthRepository
@@ -20,7 +19,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.first
 
 /**
  * Background sync to the Lesan backend: reading sessions, presets, preset sittings and
@@ -92,24 +90,21 @@ class SyncScheduler @Inject constructor(
     }
 
     /**
-     * Asks for an immediate push, e.g. right after a session is finalized. A request that is
-     * already running covers this call; a queued one that is parked in retry backoff is replaced,
-     * so a reader action never waits out an old failure's backoff.
+     * Asks for an immediate push-and-pull, e.g. every time History is opened or a session ends.
+     *
+     * Always REPLACE. A parked backoff must not make a reader wait, and a work item restored from
+     * a previous install (Android Auto Backup keeps WorkManager's database) can sit in `RUNNING`
+     * even though no worker from that install is alive — skipping it is exactly how a reinstall
+     * ends up with a History page that never pulls the server's rows. Cancelling a live run is
+     * safe: the next run requeues any batch it left in `syncing` before pushing again.
      */
     suspend fun requestImmediate() {
         if (!signedIn.isSignedIn()) return
-        val workManager = WorkManager.getInstance(context)
-        val running = workManager
-            .getWorkInfosForUniqueWorkFlow(SyncWorker.UNIQUE_IMMEDIATE_WORK_NAME)
-            .first()
-            .any { it.state == WorkInfo.State.RUNNING }
-        if (running) return
-
         val request = OneTimeWorkRequestBuilder<SyncWorker>()
             .setConstraints(networkOnly)
             .build()
 
-        workManager.enqueueUniqueWork(
+        WorkManager.getInstance(context).enqueueUniqueWork(
             SyncWorker.UNIQUE_IMMEDIATE_WORK_NAME,
             ExistingWorkPolicy.REPLACE,
             request,

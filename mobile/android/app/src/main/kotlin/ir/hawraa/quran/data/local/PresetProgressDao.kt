@@ -42,6 +42,10 @@ interface PresetProgressDao {
     )
     suspend fun pendingForSync(limit: Int): List<PresetProgressEntity>
 
+    /** Rows stranded in `syncing` by an interrupted sync are eligible again on the next run. */
+    @Query("UPDATE preset_ayah_progress SET syncStatus = 'pending', updatedAt = :now WHERE syncStatus = 'syncing'")
+    suspend fun requeueSyncing(now: Long)
+
     @Query(
         """
         UPDATE preset_ayah_progress

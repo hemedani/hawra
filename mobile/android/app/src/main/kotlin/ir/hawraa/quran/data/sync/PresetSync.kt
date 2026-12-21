@@ -61,6 +61,7 @@ class PresetSync @Inject constructor(
     /** Runs all three push streams and then the two pulls. Returns how many rows were handled. */
     suspend fun syncPending(): Result<Int> {
         val token = auth.token() ?: return Result.failure(IllegalStateException("not signed in"))
+        requeueStranded()
         var total = 0
         var firstFailure: Throwable? = null
 
@@ -80,6 +81,18 @@ class PresetSync @Inject constructor(
         step { pullHistory(token) }
 
         return firstFailure?.let { Result.failure(it) } ?: Result.success(total)
+    }
+
+    /**
+     * A worker killed by the OS, a process death or a replaced work request leaves its batch in
+     * `syncing` — a state [PresetDao.pendingForSync] and friends never select, so those rows would
+     * never reach the server again. Hand them back before doing anything else on every run.
+     */
+    private suspend fun requeueStranded() {
+        val now = clock.nowMillis()
+        presetDao.requeueSyncing(now)
+        sessionDao.requeueSyncing(now)
+        progressDao.requeueSyncing(now)
     }
 
     // ---- presets: last-write-wins --------------------------------------------

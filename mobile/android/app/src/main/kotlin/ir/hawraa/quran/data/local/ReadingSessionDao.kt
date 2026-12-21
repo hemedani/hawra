@@ -26,6 +26,10 @@ interface ReadingSessionDao {
     )
     suspend fun pendingForSync(limit: Int): List<ReadingSessionEntity>
 
+    /** Rows stranded in `syncing` by an interrupted sync are eligible again on the next run. */
+    @Query("UPDATE reading_sessions SET syncStatus = 'pending', updatedAt = :now WHERE syncStatus = 'syncing'")
+    suspend fun requeueSyncing(now: Long)
+
     @Query("UPDATE reading_sessions SET syncStatus = :status, updatedAt = :now WHERE clientId IN (:clientIds)")
     suspend fun setSyncStatus(clientIds: List<String>, status: String, now: Long)
 

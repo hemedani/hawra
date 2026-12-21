@@ -237,7 +237,7 @@ and a reading session is recorded locally → finalized → synced to the backen
       per session with surah name, ayah span in Persian digits, duration and completed/interrupted.
       Persian strings were previously hardcoded in this screen; they now come from resources.
       **Verified:** `history-light.png` / `history-dark.png`.
-- [ ] Pull/restore history from the server (needs a read act on the backend — owner's side).
+- [x] Pull/restore history from the server (`getMyPresetHistory` read act; `PresetSync.pullHistory`).
 - [x] Per-app language switcher UI.
       → `AppLanguage` (system / فارسی / English) persisted in DataStore; `LocalizedApp` wraps the
       Activity in a `ContextThemeWrapper` carrying an override configuration (see D9) and provides

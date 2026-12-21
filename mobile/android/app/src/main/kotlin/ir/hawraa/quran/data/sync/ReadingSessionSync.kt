@@ -44,6 +44,9 @@ class ReadingSessionSync @Inject constructor(
     /** Pushes every queued session. Returns the number of rows acknowledged. */
     suspend fun syncPending(): Result<Int> {
         var total = 0
+        // A batch left in `syncing` by an interrupted run is never selected again unless it is
+        // handed back to the queue first (a replaced work request can do exactly that).
+        dao.requeueSyncing(clock.nowMillis())
 
         repeat(MAX_BATCHES) {
             val batch = dao.pendingForSync(BATCH_SIZE)

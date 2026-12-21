@@ -168,6 +168,13 @@ interface PresetSessionDao {
     )
     suspend fun pendingForSync(limit: Int): List<PresetSessionEntity>
 
+    /**
+     * A sync cut off by a killed process or a replaced work request leaves its batch in `syncing`,
+     * which [pendingForSync] never selects. Hand those rows back to the queue before the next run.
+     */
+    @Query("UPDATE preset_sessions SET syncStatus = 'pending', updatedAt = :now WHERE syncStatus = 'syncing'")
+    suspend fun requeueSyncing(now: Long)
+
     @Query("UPDATE preset_sessions SET syncStatus = :status, updatedAt = :now WHERE clientId IN (:clientIds)")
     suspend fun setSyncStatus(clientIds: List<String>, status: String, now: Long)
 

@@ -109,6 +109,22 @@ class PresetSyncPullTest {
         assertTrue(db.presetProgressDao().forPreset("local-1").isEmpty())
     }
 
+    @Test
+    fun a_sitting_left_syncing_by_a_killed_sync_is_requeued() = runTest {
+        val auth = signedIn()
+        sessions.upsert(localSitting("stranded").copy(syncStatus = SyncStatus.SYNCING.key))
+        val lesan = FakeLesan()
+        val sync = PresetSync(lesan, auth, db.presetDao(), sessions, db.presetProgressDao(), clock)
+
+        assertTrue(sync.syncPending().isSuccess)
+
+        assertEquals(SyncStatus.SYNCED.key, sessions.byClientId("stranded")!!.syncStatus)
+        assertTrue(
+            "a sitting stranded mid-push must be pushed on the next sync",
+            lesan.calls.any { it.model == "presetSession" && it.act == "start" },
+        )
+    }
+
     // ---- fake wire -------------------------------------------------------------
 
     private class FakeLesan : LesanCaller {

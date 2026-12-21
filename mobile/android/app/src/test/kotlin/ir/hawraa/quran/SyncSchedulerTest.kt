@@ -97,7 +97,7 @@ class SyncSchedulerTest {
     fun opening_history_signed_out_does_not_enqueue_sync() = runBlocking {
         val fixture = AuthFixture()
         try {
-            maybeRequestHistorySync(fixture.auth, fixture.scheduler)
+            maybeRequestHistorySync(fixture.auth.state.value, fixture.scheduler)
             assertTrue(immediateWork().isEmpty())
         } finally {
             fixture.close()
@@ -110,7 +110,7 @@ class SyncSchedulerTest {
         try {
             fixture.api.loginAnswer = Result.success(authSession("t", "u", "a@b.co"))
             fixture.auth.signIn("a@b.co", "password123")
-            maybeRequestHistorySync(fixture.auth, fixture.scheduler)
+            maybeRequestHistorySync(fixture.auth.state.value, fixture.scheduler)
             assertEquals(1, immediateWork().size)
         } finally {
             fixture.close()

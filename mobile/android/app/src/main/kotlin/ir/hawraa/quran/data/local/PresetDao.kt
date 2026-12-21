@@ -126,6 +126,10 @@ interface PresetDao {
     )
     suspend fun pendingForSync(limit: Int): List<PresetEntity>
 
+    /** Rows stranded in `syncing` by an interrupted sync are eligible again on the next run. */
+    @Query("UPDATE presets SET syncStatus = 'pending', updatedAt = :now WHERE syncStatus = 'syncing'")
+    suspend fun requeueSyncing(now: Long)
+
     @Query("UPDATE presets SET syncStatus = :status, updatedAt = :now WHERE clientId IN (:clientIds)")
     suspend fun setSyncStatus(clientIds: List<String>, status: String, now: Long)
 
