@@ -3,6 +3,8 @@ package ir.hawraa.quran.ui.screens.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.hawraa.quran.core.AppNoticeKind
+import ir.hawraa.quran.core.AppNotices
 import ir.hawraa.quran.data.remote.LesanException
 import ir.hawraa.quran.data.repository.AuthRepository
 import ir.hawraa.quran.data.repository.SettingsRepository
@@ -80,6 +82,7 @@ class AuthViewModel @Inject constructor(
     private val auth: AuthRepository,
     private val syncScheduler: SyncScheduler,
     private val settings: SettingsRepository,
+    private val notices: AppNotices = AppNotices(),
 ) : ViewModel() {
 
     val authState: StateFlow<AuthState> = auth.state
@@ -151,7 +154,11 @@ class AuthViewModel @Inject constructor(
                 settings.setGuestMode(false)
                 syncScheduler.requestImmediate()
             }
-            _form.update { it.copy(busy = false, error = result.exceptionOrNull()?.let(::errorOf)) }
+            val error = result.exceptionOrNull()?.let(::errorOf)
+            _form.update { it.copy(busy = false, error = error) }
+            // The inline strip explains it in the form; the toast makes the failure visible when a
+            // reader is looking at the rest of the gate rather than at the last field.
+            if (error == AuthError.NETWORK) notices.post(AppNoticeKind.SERVER_UNAVAILABLE)
         }
     }
 }

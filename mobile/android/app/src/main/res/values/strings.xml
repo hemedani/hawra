@@ -367,6 +367,11 @@
     <string name="auth_error_credentials">ایمیل یا گذرواژه نادرست است.</string>
     <string name="auth_error_duplicate">با این ایمیل حساب دیگری وجود دارد.</string>
     <string name="auth_error_network">سرور در دسترس نیست. اتصال را بررسی کنید.</string>
+    <string name="app_notice_session_expired_title">نشست شما منقضی شد</string>
+    <string name="app_notice_session_expired_body">برای دیدن تاریخچهٔ خود، دوباره وارد شوید.</string>
+    <string name="app_notice_server_unavailable_title">سرور در دسترس نیست</string>
+    <string name="app_notice_server_unavailable_body">اتصال را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="app_notice_sign_in_again">ورود دوباره</string>
     <string name="auth_error_generic">مشکلی پیش آمد. دوباره تلاش کنید.</string>
     <string name="auth_offline_note">پس از ورود، برنامه بدون اینترنت هم کار می‌کند.</string>
     <string name="auth_guest_action">ورود بدون حساب</string>

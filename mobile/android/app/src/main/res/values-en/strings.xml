@@ -363,6 +363,11 @@
     <string name="auth_error_credentials">Email or password is incorrect.</string>
     <string name="auth_error_duplicate">An account with this email already exists.</string>
     <string name="auth_error_network">Cannot reach the server. Check your connection.</string>
+    <string name="app_notice_session_expired_title">Your session has expired</string>
+    <string name="app_notice_session_expired_body">Sign in again to see your history.</string>
+    <string name="app_notice_server_unavailable_title">Server unavailable</string>
+    <string name="app_notice_server_unavailable_body">Check your connection and try again.</string>
+    <string name="app_notice_sign_in_again">Sign in again</string>
     <string name="auth_error_generic">Something went wrong. Try again.</string>
     <string name="auth_offline_note">Once you are signed in, the app works offline.</string>
     <string name="auth_guest_action">Enter without login</string>

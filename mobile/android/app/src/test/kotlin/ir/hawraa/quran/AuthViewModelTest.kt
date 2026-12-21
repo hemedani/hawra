@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
+import ir.hawraa.quran.core.AppNoticeKind
+import ir.hawraa.quran.core.AppNotices
 import ir.hawraa.quran.data.local.AccountLocalData
 import ir.hawraa.quran.data.local.HawraaDatabase
 import ir.hawraa.quran.data.remote.LesanException
@@ -23,6 +25,8 @@ import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -62,6 +66,7 @@ class AuthViewModelTest {
     private lateinit var db: HawraaDatabase
     private lateinit var repository: AuthRepository
     private lateinit var settings: SettingsRepository
+    private lateinit var notices: AppNotices
     private lateinit var viewModel: AuthViewModel
 
     @Before
@@ -80,7 +85,8 @@ class AuthViewModelTest {
         repository = AuthRepository(api, IdentityRepository(dataStore), AccountLocalData(db))
         settings = SettingsRepository(dataStore)
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
-        viewModel = AuthViewModel(repository, SyncScheduler(context), settings)
+        notices = AppNotices()
+        viewModel = AuthViewModel(repository, SyncScheduler(context), settings, notices)
     }
 
     @After
@@ -184,6 +190,19 @@ class AuthViewModelTest {
         settle()
 
         assertEquals(AuthError.NETWORK, viewModel.form.value.error)
+    }
+
+    @Test
+    fun an_unreachable_server_also_posts_a_toast() = runBlocking {
+        // UNDISPATCHED subscribes before submit() posts: a SharedFlow does not replay to a late
+        // collector, and an eager dispatcher would otherwise leave this waiting forever.
+        val seen = async(start = CoroutineStart.UNDISPATCHED) { notices.messages.first() }
+        api.loginAnswer = Result.failure(IOException("failed to connect"))
+
+        submitValid()
+        settle()
+
+        assertEquals(AppNoticeKind.SERVER_UNAVAILABLE, seen.await().kind)
     }
 
     @Test

@@ -3,6 +3,7 @@ package ir.hawraa.quran.ui
 import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +34,7 @@ import ir.hawraa.quran.domain.auth.AuthState
 import ir.hawraa.quran.domain.quran.toPersianDigits
 import ir.hawraa.quran.ui.components.AmbientCanvas
 import ir.hawraa.quran.ui.components.AppDock
+import ir.hawraa.quran.ui.components.AppNoticeHost
 import ir.hawraa.quran.ui.components.DockPopoverKind
 import ir.hawraa.quran.ui.components.DockPopoverLayer
 import ir.hawraa.quran.ui.components.DockTab
@@ -277,6 +279,16 @@ fun HawraaShell(
                 AuthScreen()
             }
         }
+
+        // Outside the gate/tour switch on purpose: a token refusal happens while the gate is
+        // drawing, and a server failure while the sign-in form has focus. One host, one place to
+        // look, on every screen.
+        AppNoticeHost(
+            notices = viewModel.appNotices,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding(),
+        )
     }
 }
 

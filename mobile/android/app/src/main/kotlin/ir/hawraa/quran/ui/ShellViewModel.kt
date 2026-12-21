@@ -4,6 +4,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.hawraa.quran.core.AppNotice
+import ir.hawraa.quran.core.AppNotices
 import ir.hawraa.quran.data.repository.AuthRepository
 import ir.hawraa.quran.data.repository.SettingsRepository
 import ir.hawraa.quran.domain.AppLanguage
@@ -14,6 +16,7 @@ import ir.hawraa.quran.ui.recitation.PlayerUi
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
@@ -35,7 +38,11 @@ class ShellViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     /** The periodic support ask (plan 24): the shell evaluates it once and hands it down to every frame. */
     val supportToast: SupportToastStore,
+    notices: AppNotices = AppNotices(),
 ) : ViewModel() {
+
+    /** Account/connection toasts, published from auth and mounted once by the shell. */
+    val appNotices: Flow<AppNotice> = notices.messages
 
     val player: StateFlow<PlayerUi?> = store.state
 

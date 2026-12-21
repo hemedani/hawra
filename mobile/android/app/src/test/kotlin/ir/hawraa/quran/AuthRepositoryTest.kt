@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import ir.hawraa.quran.core.AppNoticeKind
+import ir.hawraa.quran.core.AppNotices
 import ir.hawraa.quran.data.local.AccountLocalData
 import ir.hawraa.quran.data.local.HawraaDatabase
 import ir.hawraa.quran.data.local.PresetEntity
@@ -23,6 +25,8 @@ import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
@@ -31,6 +35,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -115,6 +120,22 @@ class AuthRepositoryTest {
         assertEquals(AuthState.SignedOut, repository.state.value)
         assertNull(identity.token())
         assertNull("a signed-out device must not hand out a token", repository.token())
+    }
+
+    @Test
+    fun a_token_refusal_also_tells_the_reader_why() = runBlocking {
+        val notices = AppNotices()
+        val repos = AuthRepository(api, identity, AccountLocalData(db), notices)
+        identity.storeSession("token-1", "user-1")
+        api.loginAnswer = Result.success(authSession("token-1", "user-1", "syd@example.com"))
+        repos.signIn("syd@example.com", "password123")
+
+        val seen = async(start = CoroutineStart.UNDISPATCHED) { notices.messages.first() }
+        api.meAnswer = Result.failure(LesanException("Invalid or expired token"))
+        repos.restore()
+
+        assertEquals(AppNoticeKind.SESSION_EXPIRED, seen.await().kind)
+        assertNotNull("the notice offers a way back to login", seen.await().action)
     }
 
     @Test

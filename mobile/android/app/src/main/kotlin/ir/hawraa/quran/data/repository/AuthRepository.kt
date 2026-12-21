@@ -1,5 +1,7 @@
 package ir.hawraa.quran.data.repository
 
+import ir.hawraa.quran.core.AppNoticeKind
+import ir.hawraa.quran.core.AppNotices
 import ir.hawraa.quran.data.local.AccountLocalData
 import ir.hawraa.quran.data.remote.AuthApi
 import ir.hawraa.quran.data.remote.AuthCodec
@@ -42,6 +44,7 @@ class AuthRepository @Inject constructor(
     private val api: AuthApi,
     private val identity: IdentityRepository,
     private val localData: AccountLocalData,
+    private val notices: AppNotices = AppNotices(),
 ) {
     private val _state = MutableStateFlow<AuthState>(AuthState.Restoring)
     val state: StateFlow<AuthState> = _state.asStateFlow()
@@ -94,8 +97,10 @@ class AuthRepository @Inject constructor(
                 onFailure = { error ->
                     if (error is LesanException) {
                         // The server answered: the token is dead, the account is gone, or it was
-                        // suspended. All three mean "not signed in".
+                        // suspended. All three mean "not signed in" — and the reader is told why
+                        // instead of finding an empty, silently logged-out app after a reinstall.
                         publishSignedOutLocked(clearData = true)
+                        notices.post(AppNoticeKind.SESSION_EXPIRED, action = ::signOut)
                     } else if (cached == null) {
                         // Unreachable server *and* nothing cached: there is no account to show.
                         // Signing out is the only honest state — but a transport failure is not a

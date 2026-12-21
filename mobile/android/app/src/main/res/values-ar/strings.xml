@@ -382,6 +382,11 @@
     <string name="auth_error_credentials">البريد الإلكتروني أو كلمة المرور غير صحيحة.</string>
     <string name="auth_error_duplicate">يوجد حساب آخر بهذا البريد الإلكتروني.</string>
     <string name="auth_error_network">تعذّر الوصول إلى الخادم. تحقّق من الاتصال.</string>
+    <string name="app_notice_session_expired_title">انتهت جلستك</string>
+    <string name="app_notice_session_expired_body">سجّل الدخول مجددًا لعرض سجلّك.</string>
+    <string name="app_notice_server_unavailable_title">تعذّر الوصول إلى الخادم</string>
+    <string name="app_notice_server_unavailable_body">تحقّق من الاتصال ثم حاول مجددًا.</string>
+    <string name="app_notice_sign_in_again">تسجيل الدخول مجددًا</string>
     <string name="auth_error_generic">حدث خطأ ما. أعد المحاولة.</string>
     <string name="auth_offline_note">بعد تسجيل الدخول يعمل التطبيق دون اتصال أيضًا.</string>
     <string name="auth_guest_action">الدخول بدون حساب</string>
