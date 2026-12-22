@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 #
 # Builds the release APK (R8-minified, resource-shrunk) and leaves a copy at
-# ./app_release.apk, signed with the local debug keystore so it installs for testing.
+# ./app_release.apk, signed with the Hawraa release key.
 #
 #   ./build_release.sh                # build
 #   ./build_release.sh --offline      # any extra argument goes straight to Gradle
 #
-# Four machine-specific things this handles, because each one fails with a message
+# Signing: Gradle reads `keystore.properties` in the repo root (or HAWRAA_KEYSTORE_FILE,
+# HAWRAA_KEYSTORE_PASSWORD, HAWRAA_KEY_ALIAS, HAWRAA_KEY_PASSWORD from the environment).
+# The keystore lives outside the repo and is never committed — see docs/RELEASE.md.
+# A build without credentials is unsigned and this script refuses to hand it over.
+#
+# Three machine-specific things this handles, because each one fails with a message
 # that points somewhere else:
 #
 #   * A JDK. Gradle 9 refuses to start on Java 8, and this machine's default `java`
@@ -15,9 +20,6 @@
 #     an existing JAVA_HOME wins if it qualifies.
 #   * The Android SDK. ANDROID_HOME/ANDROID_SDK_ROOT are found and written to
 #     local.properties so Gradle does not look in the wrong place.
-#   * Signing. `assembleRelease` emits an *unsigned* APK. This signs it with
-#     ~/.android/debug.keystore (the standard android / androiddebugkey pair) so
-#     `adb install` works. A Play Store upload needs a real keystore instead.
 #   * Where the APK landed. The module and file name are stable, so the copy gets
 #     one name in one place instead of being hunted for under build/outputs.
 
@@ -27,7 +29,6 @@ cd "$(dirname "$0")"
 
 DEST=app_release.apk
 MODULE=${MODULE:-app}
-KEYSTORE=${KEYSTORE:-$HOME/.android/debug.keystore}
 
 java_major() {
   "$1" -version 2>&1 | awk -F'"' '/version/ { print $2; exit }' |
@@ -137,20 +138,16 @@ cp -f "$APK" "$DEST"
 
 APKSIGNER=$(pick_apksigner)
 if [ -z "$APKSIGNER" ]; then
-  echo "warning: apksigner not found; the APK is unsigned and will not install." >&2
-elif ! "$APKSIGNER" verify "$DEST" >/dev/null 2>&1; then
-  if [ -f "$KEYSTORE" ]; then
-    echo "Signing with ${KEYSTORE}…"
-    "$APKSIGNER" sign \
-      --ks "$KEYSTORE" \
-      --ks-pass pass:android \
-      --key-pass pass:android \
-      --ks-key-alias androiddebugkey \
-      "$DEST"
-  else
-    echo "warning: no keystore at $KEYSTORE; the APK is unsigned and will not install." >&2
-  fi
+  echo "error: apksigner not found; cannot verify the release signature." >&2
+  exit 1
+fi
+if ! "$APKSIGNER" verify --verbose "$DEST" >/dev/null 2>&1; then
+  echo "error: $DEST is not signed." >&2
+  echo "       Configure signing (keystore.properties or HAWRAA_* env vars) — see docs/RELEASE.md." >&2
+  exit 1
 fi
 
 printf '\nAPK:     %s (%s)\n' "$PWD/$DEST" "$(du -h "$DEST" | cut -f1)"
+printf 'Signer:\n'
+"$APKSIGNER" verify --print-certs "$DEST" | grep -E 'certificate DN|SHA-256 digest' | sed 's/^/  /'
 printf 'Install: adb install -r %s\n' "$PWD/$DEST"

@@ -25,6 +25,25 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+/**
+ * Release signing.
+ *
+ * One keystore for every store (CafeBazaar, Myket, Google Play, …) and every future release:
+ * losing it or changing it means the app can never be updated on any of them. Credentials come
+ * from (in order) environment variables — for CI — or the untracked `keystore.properties` in the
+ * repo root. Both the keystore and that file are gitignored; see docs/RELEASE.md.
+ */
+val signingProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun signingValue(env: String, key: String): String? =
+    System.getenv(env)?.takeIf { it.isNotBlank() } ?: signingProperties.getProperty(key)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingValue("HAWRAA_KEYSTORE_FILE", "storeFile")?.let { file(it) }
+val releaseSigningConfigured = releaseStoreFile != null && releaseStoreFile.exists()
+
 val serverUrl: String = (
     providers.gradleProperty("hawraa.baseUrl").orNull
         ?: localProperties.getProperty("hawraa.baseUrl")
@@ -50,8 +69,26 @@ android {
         buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
     }
 
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = signingValue("HAWRAA_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = signingValue("HAWRAA_KEY_ALIAS", "keyAlias")
+                keyPassword = signingValue("HAWRAA_KEY_PASSWORD", "keyPassword")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // Never fall back to the debug key: a release APK signed with the debug keystore can
+            // not be updated once the real key is used, and stores reject it. Without credentials
+            // the APK stays unsigned and build_release.sh refuses to ship it.
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

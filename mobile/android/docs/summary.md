@@ -1310,3 +1310,16 @@ repositories/services (screens never touch DB/network directly).
 
 Precedence: **code > plan > AGENTS.md > docs.** Where this summary and the code disagree, the code is
 right and this file is a bug — fix the file.
+## Release & store publishing (2026-12-21)
+
+First public release prepared for CafeBazaar (and the same build for Myket / Google Play):
+`versionCode 1`, `versionName 0.1.0`, package `ir.hawraa.quran`. The release is signed with a
+dedicated RSA-4096 keystore at `~/.hawraa/keys/hawraa-release.jks` (alias `hawraa`, SHA-256
+`DB:65:7F:…:D8`); Gradle reads `keystore.properties` (gitignored) or `HAWRAA_*` env vars and
+`build_release.sh` now fails on an unsigned APK instead of falling back to the debug key. The
+release-only `network_security_config.xml` was narrowed to the single production backend host.
+Store listing copy (fa/en, within CafeBazaar's 60/800-char limits), 512 icon, eight 1080×1920
+screenshots with Persian Estedad captions, and the Pishkhan API client live under `store/`.
+Full process and cross-store rules: `docs/RELEASE.md`. The Pishkhan publisher API answered
+`403 Access is Denied` from the preparation network (non-Iranian egress), so app creation must
+run from an Iranian connection or in the Pishkhan panel.

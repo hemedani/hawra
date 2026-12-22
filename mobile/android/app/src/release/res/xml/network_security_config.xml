@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Release may only talk cleartext to the backend origins we actually use. The debug variant keeps
-  android:usesCleartextTraffic="true" (src/debug/AndroidManifest.xml) so a laptop on any Wi-Fi still
-  works; a shipped build gets this narrow whitelist instead of a blanket exemption.
+  Release may only talk cleartext to the production backend origin. The debug variant keeps
+  android:usesCleartextTraffic="true" (src/debug/AndroidManifest.xml) so a laptop on any Wi-Fi
+  still works; a shipped build gets this single-host whitelist instead of a blanket exemption,
+  and never the development addresses (emulator loopback, LAN).
+
+  Hardening note: move the backend behind a domain + HTTPS (see docs/RELEASE.md) and this file
+  can be deleted entirely.
 -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">46.245.98.207</domain>
-        <domain includeSubdomains="false">10.0.2.2</domain>
-        <domain includeSubdomains="false">192.168.200.10</domain>
     </domain-config>
 </network-security-config>

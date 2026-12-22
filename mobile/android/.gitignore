@@ -1,0 +1,22 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+local.properties
+
+# Signing material — NEVER commit (see docs/RELEASE.md)
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Release artifacts
+*.apk
+*.aab
+*.idsig
+
+# OS / IDE
+.DS_Store
+.idea/
+*.iml

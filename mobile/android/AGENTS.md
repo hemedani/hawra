@@ -7,9 +7,15 @@ Native **Kotlin + Jetpack Compose**, Android only. No Flutter, no React Native, 
 ```sh
 ./gradlew assembleDebug        # APK at app/build/outputs/apk/debug/app-debug.apk
 ./gradlew installDebug         # install on the connected device (owner tests frequently)
-./build_release.sh             # signed, R8-minified release APK at ./app_release.apk
+./build_release.sh             # signed with the release key, R8-minified → ./app_release.apk
 ./gradlew test                 # JVM unit tests
 ```
+
+- **Releasing / store publishing:** read [`docs/RELEASE.md`](docs/RELEASE.md) first. The release
+  keystore lives at `~/.hawraa/keys/hawraa-release.jks` (never in the repo); credentials come from
+  `keystore.properties` (gitignored) or `HAWRAA_*` env vars. `build_release.sh` refuses an
+  unsigned APK. Store assets and listing copy are under `store/` (`make_store_assets.py`,
+  `publish_cafebazaar.py`).
 
 - JDK: `/usr/local/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home` (set `JAVA_HOME` if the default java is 1.8).
 - SDK: `~/Library/Android/sdk` (via `local.properties`, gitignored). Installed manually via the `redirector.gvt1.com` CDN (platforms android-36 & android-37.0, build-tools 36.0.0, platform-tools) because `dl.google.com` is blocked. `android.builder.sdkDownload=false` is set so a missing component fails fast instead of a doomed auto-download. If you add a platform by hand, it needs a `package.xml` or AGP/sdkmanager won't see it.
