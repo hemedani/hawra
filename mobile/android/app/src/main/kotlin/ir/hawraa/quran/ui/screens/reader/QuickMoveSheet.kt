@@ -135,47 +135,69 @@ fun QuickMoveSheet(
     onDismiss: () -> Unit,
     onGo: (surah: Int, ayah: Int) -> Unit,
 ) {
-    val state = rememberQuickMoveState(atlas, surah, ayah)
     GlassSheet(
         onDismiss = onDismiss,
         title = stringResource(R.string.reader_move_title),
         icon = "quickMove",
     ) {
-        val tab = remember { mutableStateOf(MoveTab.MAP) }
-        val geometry = LocalHawraaGeometry.current
-        // The keyboard lifts the whole sheet body — including the fixed action footer — the same
-        // way the preset editor's sheet does, so the Go button is never buried on a small screen.
-        Column(modifier = Modifier.fillMaxWidth().imePadding()) {
-            GlassSegments(
-                options = MoveTab.entries,
-                selected = tab.value,
-                onSelect = { tab.value = it },
-                label = { stringResource(it.labelRes) },
-                modifier = Modifier.padding(bottom = geometry.spacing.md),
+        QuickMoveSheetContent(
+            atlas = atlas,
+            surah = surah,
+            ayah = ayah,
+            persian = persian,
+            onGo = onGo,
+        )
+    }
+}
+
+/**
+ * The sheet's body without the sheet: the three tabs (map · surahs · pages) and whichever
+ * panel is selected. Shared by [QuickMoveSheet] and the screenshot harness so a capture of the
+ * modal is the real sheet, not a look-alike.
+ */
+@Composable
+internal fun QuickMoveSheetContent(
+    atlas: MushafAtlas,
+    surah: Int,
+    ayah: Int,
+    persian: Boolean,
+    onGo: (surah: Int, ayah: Int) -> Unit,
+) {
+    val state = rememberQuickMoveState(atlas, surah, ayah)
+    val tab = remember { mutableStateOf(MoveTab.MAP) }
+    val geometry = LocalHawraaGeometry.current
+    // The keyboard lifts the whole sheet body — including the fixed action footer — the same
+    // way the preset editor's sheet does, so the Go button is never buried on a small screen.
+    Column(modifier = Modifier.fillMaxWidth().imePadding()) {
+        GlassSegments(
+            options = MoveTab.entries,
+            selected = tab.value,
+            onSelect = { tab.value = it },
+            label = { stringResource(it.labelRes) },
+            modifier = Modifier.padding(bottom = geometry.spacing.md),
+        )
+        when (tab.value) {
+            MoveTab.MAP -> QuickMoveBody(
+                state = state,
+                atlas = atlas,
+                persian = persian,
+                onGo = { onGo(state.surah, state.ayah) },
             )
-            when (tab.value) {
-                MoveTab.MAP -> QuickMoveBody(
-                    state = state,
-                    atlas = atlas,
-                    persian = persian,
-                    onGo = { onGo(state.surah, state.ayah) },
-                )
-                MoveTab.SURAHS -> SurahJumpPanel(
-                    atlas = atlas,
-                    persian = persian,
-                    currentSurah = state.surah,
-                    onGoToSurah = { surah -> onGo(surah, 1) },
-                )
-                MoveTab.PAGES -> PageJumpPanel(
-                    atlas = atlas,
-                    persian = persian,
-                    currentPage = state.page + 1,
-                    onGoToPage = { page ->
-                        val stop = atlas.stop(atlas.indexOfPage(page))
-                        onGo(stop.surah, stop.ayah)
-                    },
-                )
-            }
+            MoveTab.SURAHS -> SurahJumpPanel(
+                atlas = atlas,
+                persian = persian,
+                currentSurah = state.surah,
+                onGoToSurah = { surah -> onGo(surah, 1) },
+            )
+            MoveTab.PAGES -> PageJumpPanel(
+                atlas = atlas,
+                persian = persian,
+                currentPage = state.page + 1,
+                onGoToPage = { page ->
+                    val stop = atlas.stop(atlas.indexOfPage(page))
+                    onGo(stop.surah, stop.ayah)
+                },
+            )
         }
     }
 }

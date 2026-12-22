@@ -184,50 +184,86 @@ fun GlassSheet(
             LocalMotionPreference provides sheetMotion,
             LocalHapticsEnabled provides sheetHaptics,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .border(BorderStroke(geo.glass.borderWidth, tokens.glassBorder), shape)
-                    // A sheet lives in its own window, so a screenshot of the window is mostly
-                    // scrim. This tag is the sheet's own rect, which is what a capture has to
-                    // trim to in order to photograph the sheet rather than the void around it.
-                    .testTag("glass_sheet")
-                    .graphicsLayer {
-                        // Fish glide: the content rises out of the water with a slow
-                        // lateral weave; on exit it reverses back under the surface.
-                        val p = swell.value
-                        val rest = 1f - p
-                        translationY = geo.sheet.enterRise.toPx() * rest
-                        translationX = geo.sheet.enterSway.toPx() * sin(p * PI.toFloat() * 1.55f) * rest
-                        val s = 1f - geo.sheet.enterScale * rest
-                        scaleX = s
-                        scaleY = s
-                        alpha = 0.42f + 0.58f * p
-                    }
-                    .padding(top = geo.spacing.md, bottom = geo.spacing.lg)
-                    .padding(horizontal = geo.spacing.xxl),
+            GlassSheetSurface(
+                title = title,
+                subtitle = subtitle,
+                icon = icon,
+                progress = swell.value,
+                onClose = { requestDismiss() },
+                transform = Modifier.graphicsLayer {
+                    // Fish glide: the content rises out of the water with a slow
+                    // lateral weave; on exit it reverses back under the surface.
+                    val p = swell.value
+                    val rest = 1f - p
+                    translationY = geo.sheet.enterRise.toPx() * rest
+                    translationX = geo.sheet.enterSway.toPx() * sin(p * PI.toFloat() * 1.55f) * rest
+                    val s = 1f - geo.sheet.enterScale * rest
+                    scaleX = s
+                    scaleY = s
+                    alpha = 0.42f + 0.58f * p
+                },
             ) {
-                Box(Modifier.fillMaxWidth().padding(bottom = geo.spacing.md), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier
-                            .size(width = geo.sheet.handleWidth, height = geo.sheet.handleHeight)
-                            .clip(RoundedCornerShape(geo.radius.pill))
-                            .background(tokens.glassBorder),
-                    )
-                }
-                if (title != null) {
-                    SheetHeader(
-                        title = title,
-                        subtitle = subtitle,
-                        icon = icon ?: "info",
-                        progress = swell.value,
-                        onClose = { requestDismiss() },
-                    )
-                }
                 content()
             }
         }
+    }
+}
+
+/**
+ * The sheet's own surface — the xl-rounded canvas panel, its glass stroke, drag handle and
+ * optional header — without the modal window around it.
+ *
+ * [GlassSheet] wraps this in Material3's `ModalBottomSheet`; screenshot tests compose it
+ * directly over a staged scrim and backdrop so the sheet can be photographed with the screen it
+ * actually covers (a dialog window never appears in `captureToImage()`, AD25).
+ */
+@Composable
+internal fun GlassSheetSurface(
+    title: String?,
+    subtitle: String? = null,
+    icon: String? = null,
+    progress: Float = 1f,
+    onClose: () -> Unit = {},
+    transform: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val tokens = LocalHawraaTokens.current
+    val geo = LocalHawraaGeometry.current
+    val shape = RoundedCornerShape(geo.radius.xl)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            // The panel is opaque: `ModalBottomSheet` paints `canvasBase` behind the content,
+            // and the surface paints it itself so a sheet composed outside the dialog is whole.
+            .background(tokens.canvasBase)
+            .border(BorderStroke(geo.glass.borderWidth, tokens.glassBorder), shape)
+            // A sheet lives in its own window, so a screenshot of the window is mostly
+            // scrim. This tag is the sheet's own rect, which is what a capture has to
+            // trim to in order to photograph the sheet rather than the void around it.
+            .testTag("glass_sheet")
+            .then(transform)
+            .padding(top = geo.spacing.md, bottom = geo.spacing.lg)
+            .padding(horizontal = geo.spacing.xxl),
+    ) {
+        Box(Modifier.fillMaxWidth().padding(bottom = geo.spacing.md), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(width = geo.sheet.handleWidth, height = geo.sheet.handleHeight)
+                    .clip(RoundedCornerShape(geo.radius.pill))
+                    .background(tokens.glassBorder),
+            )
+        }
+        if (title != null) {
+            SheetHeader(
+                title = title,
+                subtitle = subtitle,
+                icon = icon ?: "info",
+                progress = progress,
+                onClose = onClose,
+            )
+        }
+        content()
     }
 }
 
