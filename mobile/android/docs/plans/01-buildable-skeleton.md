@@ -1333,3 +1333,12 @@ no hardcoded direction; pure logic in `domain/`; single-owner repositories. Full
   an RTL `TopStart` placement put each sized fish at the right edge and the left-based translation then
   pushed most offscreen (caught by the new `LiveSeaScreenshotTest`). See
   `docs/plans/23-live-home-background.md` for the full record. `assembleDebug` + full suite green.
+
+- **2026-12-21 — new adaptive app icon from the Gemini artwork.** Replaced the green/Rub-el-Hizb
+  launcher icon with the supplied luminous ribbon-X artwork (`ignoreAssets/geminiAppIcon.jpeg`).
+  Composed in PhotoCraft (CLI engine): scaled the artwork to 72% on a 1024 square so the whole mark
+  fits the adaptive 66dp safe circle, feathered the bleed edge into a flat `#0C1324` field, and
+  exported the 108dp foreground in all five density buckets plus a luminance-keyed white monochrome
+  layer for Android 13 themed icons. `ic_launcher.xml` now points `monochrome` at
+  `ic_launcher_monochrome`; `ic_launcher_background` is `#0C1324`; the old vector is removed. Source
+  art and a 512 store copy live in `ignoreAssets/app-icon/` (gitignored). `assembleDebug` green.

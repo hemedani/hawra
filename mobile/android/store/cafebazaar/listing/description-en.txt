@@ -1,0 +1,16 @@
+Hawraa is a complete Quran reader for reading, listening and tracking your daily recitation.
+
+Features:
+- Full Quran (604 pages, 114 surahs), Uthmani script
+- Persian translations (Ansarian, Maleki), more to download
+- Six Quran typefaces with live preview; adjustable size and colours
+- Verse-by-verse recitation with 30+ reciters, spoken translations
+- Custom recitation patterns: verses, translations and pauses
+- Offline recitation downloads (page, surah, juz or verse)
+- Background playback with lock-screen controls
+- Reading history: time, pages, streaks
+- Guide to the Quran's signs and symbols
+- Light/dark themes; Persian, English and Arabic
+- Works without an account; sign in to sync patterns and history
+
+Quran text and settings stay on your device; recitation playback needs internet.

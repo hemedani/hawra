@@ -541,8 +541,9 @@ mobile/android/
         │       ├── font/estedad_*.ttf      # Persian UI/content face (plan 03 D33)
         │       ├── xml/locales_config.xml  # fa, en
         │       ├── drawable/ayah_marker.xml            # Rub el Hizb by Delapouite (CC BY 3.0)
-        │       ├── drawable/ic_launcher_foreground.xml  # Rub el Hizb ۞
-        │       └── mipmap-anydpi-v26/ic_launcher.xml
+        │       ├── drawable-*dpi/ic_launcher_foreground.png   # Hawraa ribbon mark (108dp layer)
+        │       ├── drawable-*dpi/ic_launcher_monochrome.png   # themed-icon silhouette
+        │       └── mipmap-anydpi-v26/ic_launcher.xml           # adaptive icon, bg #0C1324
         └── test/kotlin/ir/hawraa/quran/
             ├── CoreLogicTest.kt                    # ThemeMode + SyncStatus round-trip
             ├── QuranDomainTest.kt                  # Persian digits + basmala rule

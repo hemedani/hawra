@@ -1,0 +1,59 @@
+{
+  "package_name": "ir.hawraa.quran",
+  "version_code": 1,
+  "version_name": "0.1.0",
+  "apk": "app_release.apk",
+  "app_name_fa": "حوراء",
+  "app_name_en": "Hawraa",
+  "short_description_fa": "قرآن کریم با ترجمه، تلاوت آیه‌به‌آیه و دانلود آفلاین",
+  "short_description_en": "The Holy Quran: Persian translations, verse-by-verse recitation, offline audio.",
+  "description_fa": "حوراء مصحف کامل قرآن کریم است؛ برای خواندن، شنیدن و پیگیری روزانه. متن قرآن با خط عثمانی یکپارچه نمایش داده می‌شود و ترجمهٔ فارسی هر آیه زیر آن می‌آید.\n\nویژگی‌ها:\n– متن کامل قرآن (۶۰۴ صفحه، ۱۱۴ سوره) با خط عثمانی\n– ترجمهٔ انصاریان و ملکی، و دریافت فولادوند و خرمشاهی\n– شش قلم قرآنی با پیش‌نمایش زنده و تنظیم اندازه و رنگ حروف\n– تلاوت آیه‌به‌آیه با بیش از ۳۰ قاری و ترجمهٔ گویا\n– الگوهای تلاوت دلخواه: چیدن آیه، ترجمه و مکث کنار هم\n– دانلود تلاوت برای گوش دادن آفلاین (صفحه، سوره، جزء یا آیه)\n– پخش در پس‌زمینه با کنترل روی صفحهٔ قفل\n– تاریخچهٔ مطالعه: زمان خواندن، صفحه‌ها و روزهای پیاپی\n– راهنمای علائم و نشانه‌های قرآن\n– پوستهٔ روشن و تیره؛ رابط فارسی، انگلیسی و عربی\n– استفاده بدون حساب کاربری؛ با ورود، داده‌ها همگام می‌شوند\n\nمتن و تنظیمات روی دستگاه می‌مانند؛ پخش تلاوت به اینترنت نیاز دارد.",
+  "description_en": "Hawraa is a complete Quran reader for reading, listening and tracking your daily recitation.\n\nFeatures:\n- Full Quran (604 pages, 114 surahs), Uthmani script\n- Persian translations (Ansarian, Maleki), more to download\n- Six Quran typefaces with live preview; adjustable size and colours\n- Verse-by-verse recitation with 30+ reciters, spoken translations\n- Custom recitation patterns: verses, translations and pauses\n- Offline recitation downloads (page, surah, juz or verse)\n- Background playback with lock-screen controls\n- Reading history: time, pages, streaks\n- Guide to the Quran's signs and symbols\n- Light/dark themes; Persian, English and Arabic\n- Works without an account; sign in to sync patterns and history\n\nQuran text and settings stay on your device; recitation playback needs internet.",
+  "changelog_fa": "نسخهٔ ۰.۱.۰ — نخستین انتشار حوراء: مصحف کامل قرآن کریم با خط عثمانی و ترجمهٔ فارسی، تلاوت آیه‌به‌آیه با بیش از ۳۰ قاری، دانلود تلاوت برای گوش دادن آفلاین، الگوهای تلاوت دلخواه، راهنمای علائم قرآن و تاریخچهٔ مطالعه.",
+  "changelog_en": "Version 0.1.0 — first release of Hawraa: the complete Quran in Uthmani script with Persian translations, verse-by-verse recitation with 30+ reciters, offline recitation downloads, custom recitation patterns, a guide to the Quran's signs and symbols, and reading history.",
+  "developer_note": "برای بررسی: در صفحهٔ ورود، گزینهٔ «ورود بدون حساب» امکان استفاده از برنامه را بدون ثبت‌نام فراهم می‌کند. متن قرآن، ترجمه‌ها و قلم‌ها به‌صورت آفلاین در برنامه هستند؛ تلاوت آیه‌به‌آیه از اینترنت پخش می‌شود و برای بخش‌های مختلف امکان دانلود آفلاین وجود دارد. برنامه فقط از دسترسی اینترنت، وضعیت شبکه و پخش در پس‌زمینه استفاده می‌کند.",
+  "category": "RELIGION",
+  "price_irr": 0,
+  "contains_ads": false,
+  "in_app_purchases": false,
+  "content_rating": "3+ / عمومی",
+  "support": {
+    "email": "hemedani@gmail.com",
+    "website": "https://lamahat.ir",
+    "support_url": "https://lamahat.ir/support",
+    "phone": null
+  },
+  "developer_title_fa": "لمحات",
+  "developer_title_en": "Lamahat",
+  "privacy_policy_url": null,
+  "icon": "icon-512.png",
+  "screenshots": [
+    "screenshots/01-home.png",
+    "screenshots/02-reader.png",
+    "screenshots/03-recitation.png",
+    "screenshots/04-guide.png",
+    "screenshots/05-settings.png",
+    "screenshots/06-fonts.png",
+    "screenshots/07-downloads.png",
+    "screenshots/08-history.png"
+  ],
+  "permissions": [
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.WAKE_LOCK",
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+    "android.permission.POST_NOTIFICATIONS"
+  ],
+  "min_sdk": 29,
+  "target_sdk": 36,
+  "languages": [
+    "fa",
+    "en",
+    "ar"
+  ],
+  "notes": [
+    "support.email is the git author address — change it in the Pishkhan panel if you want a different public contact.",
+    "privacy_policy_url: add one before submitting to Google Play; CafeBazaar asks for it too when an app has accounts."
+  ]
+}

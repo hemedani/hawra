@@ -1,0 +1,1 @@
+Version 0.1.0 — first release of Hawraa: the complete Quran in Uthmani script with Persian translations, verse-by-verse recitation with 30+ reciters, offline recitation downloads, custom recitation patterns, a guide to the Quran's signs and symbols, and reading history.
