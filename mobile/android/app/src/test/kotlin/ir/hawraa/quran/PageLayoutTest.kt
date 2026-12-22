@@ -85,10 +85,10 @@ class PageLayoutTest {
     }
 
     @Test
-    fun the_dual_builtin_projects_verse_plus_both_translations() {
-        // Plan 10: with Maleki bundled, the dual preset arranges verse → Ansarian → Maleki.
+    fun the_automatic_builtin_projects_verse_plus_both_translations() {
+        // Plan 10: with Maleki bundled, the automatic preset arranges verse → Ansarian → Maleki.
         val withMaleki = registry + ContentLayer("fa.maleki", LayerKind.TRANSLATION, "ترجمهٔ خواندنی ملکی", "Maleki", "fa")
-        val layers = PageLayout.fromPreset(BuiltInPresets.dual, withMaleki)
+        val layers = PageLayout.fromPreset(BuiltInPresets.automatic, withMaleki)
         assertEquals(
             listOf(PageLayerKind.VERSE, PageLayerKind.TRANSLATION, PageLayerKind.TRANSLATION),
             layers.map { it.kind },
@@ -97,37 +97,25 @@ class PageLayoutTest {
     }
 
     @Test
-    fun the_dual_builtin_drops_maleki_until_its_text_is_bundled() {
+    fun the_automatic_builtin_drops_maleki_until_its_text_is_bundled() {
         // Before the owner drops the Maleki text, the registry lacks it — the pane is dropped, never
         // shown empty, and the verse + Ansarian still render (plan 10 MD1).
-        val layers = PageLayout.fromPreset(BuiltInPresets.dual, registry)
+        val layers = PageLayout.fromPreset(BuiltInPresets.automatic, registry)
         assertEquals(listOf("fa.ansarian"), layers.drop(1).map { it.key })
     }
 
-    @Test
-    fun the_single_builtin_projects_verse_plus_ansarian() {
-        val layers = PageLayout.fromPreset(BuiltInPresets.single, registry)
-        assertEquals(
-            listOf(PageLayerKind.VERSE, PageLayerKind.TRANSLATION),
-            layers.map { it.kind },
-        )
-        assertEquals("fa.ansarian", layers[1].key)
-    }
-
     /**
-     * Round 16: the shipped **manual** preset and the shipped automatic one must put the *same* page
-     * in front of the reader. The only difference is behaviour (D124), and a projection that
-     * disagreed would be a silent bug — the reader would see one page while the recipe described
-     * another.
+     * The shipped **manual** preset arranges the same two translations in its own order — Maleki,
+     * then Ansarian — while the automatic one leads with Ansarian.
      */
     @Test
-    fun the_manual_builtin_projects_the_same_page_as_the_automatic_one() {
+    fun the_manual_builtin_projects_maleki_then_ansarian() {
         val withMaleki = registry + ContentLayer("fa.maleki", LayerKind.TRANSLATION, "ترجمهٔ خواندنی ملکی", "Maleki", "fa")
-        val automatic = PageLayout.fromPreset(BuiltInPresets.dual, withMaleki)
+        val automatic = PageLayout.fromPreset(BuiltInPresets.automatic, withMaleki)
         val manual = PageLayout.fromPreset(BuiltInPresets.manual, withMaleki)
         assertEquals(automatic.map { it.kind }, manual.map { it.kind })
-        assertEquals(automatic.map { it.key }, manual.map { it.key })
-        assertEquals(listOf("fa.ansarian", "fa.maleki"), manual.drop(1).map { it.key })
+        assertEquals(listOf("fa.ansarian", "fa.maleki"), automatic.drop(1).map { it.key })
+        assertEquals(listOf("fa.maleki", "fa.ansarian"), manual.drop(1).map { it.key })
     }
 
     @Test

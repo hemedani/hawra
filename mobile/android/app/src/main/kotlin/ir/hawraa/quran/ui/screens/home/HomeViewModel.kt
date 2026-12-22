@@ -110,6 +110,12 @@ class HomeViewModel @Inject constructor(
     /** The open sheet is UI state, not database state. */
     private val detail = MutableStateFlow<HistoryRow?>(null)
 
+    init {
+        // Seed the two shipped presets as soon as the app's first screen opens, so a fresh
+        // install shows them on Home without having to visit the reader or the presets page first.
+        viewModelScope.launch { presetRepository.ensureBuiltins() }
+    }
+
     val state: StateFlow<HomeUiState> = combine(
         presetRepository.observePresets(),
         sittings.observeHistory(),

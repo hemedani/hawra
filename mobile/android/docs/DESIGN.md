@@ -226,7 +226,7 @@ them**.
 | `page` | `#F3EEE0` | `#101720` | the reading pane — the most opaque surface; light is **straw/parchment** off-white, not pure white (round 7) |
 | `pageVariant` | `#EDE5D2` | `#16222C` | inset rows inside the pane (round 3: parchment-family, not cool grey) |
 | `letter` | `#16202A` | `#EDE9E0` | Quranic letters (default ink) |
-| `diacritic` | `#8A6A28` | `#D9BB78` | the marks (default ink) |
+| `diacritic` | `#7B2233` | `#E09AAB` | the marks (default ink: crimson / burgundy) |
 | `translation` | `#41505A` | `#A8B4BE` | translation line |
 | `hairline` | `#41505A` 18 % | `#B4C4CB` 20 % | fine rules (boundary wings) |
 | `frameEdge` | `#41505A` 30 % | `#B4C4CB` 30 % | the deliberate edge of the verse frame and the layers frame (round 3 D66; round 8 D72) |
@@ -264,7 +264,7 @@ deliberately marked keeps its gold while the recitation walks past it.
 ### 3.8 Ink presets (user choice)
 
 The reader may override `letter` and `diacritic` from Settings (`LetterInk`: ink / green / navy;
-`DiacriticInk`: gold / green / grey / burgundy). Those presets are **reader preference, not theme**:
+`DiacriticInk`: gold / green / grey / burgundy, with **burgundy (crimson) the default**). Those presets are **reader preference, not theme**:
 they are exempt from the accent rules, must keep their own contrast against `page`, and every preset
 has a light and a dark variant (`ui/theme/Color.kt`). Do not add a preset with only one theme.
 
@@ -601,13 +601,12 @@ depends on blur.
   the preset card, the history segment rail, the history row and the detail sheet. Two patterns the
   reader distinguishes by *what they do* must be distinguishable *without reading*, so the mode is a
   mark and never a text badge. Construction rules live in `ICONS.md`.
-- **The shipped list is three patterns, and it is the same story in both modes** (round 16, D125):
-  **ترتیل شاکرنژاد (انصاریان + ملکی)** — automatic, the default and the default layout; **خواندن با
-  شاکرنژاد (انصاریان + ملکی)** — the same voice and the same two panes, recited by the reader; and
-  **تک‌ترجمه (انصاریان)**. The two Shakernejad rows are deliberately near-twins: read side by side,
-  their marks (`presetAuto` / `recite`) are the *only* difference, which is exactly the sentence D124
-  makes — same components, different behaviour. A fourth row would have to earn its place; the list
-  is a statement about how this app is meant to be used, not a settings inventory.
+- **The shipped list is two patterns** (narrowed from round 16's three): **خودکار** — automatic,
+  the default and the default layout, Shakernejad then Ansarian then Maleki; and **دستی** — the same
+  Shakernejad voice, the page arranged Maleki then Ansarian, recited by the reader with nothing
+  played by itself. The two rows share the voice and the two translations, and their marks
+  (`presetAuto` / `recite`) say which one plays. A fresh install seeds nothing else; the list is a
+  statement about how this app is meant to be used, not a settings inventory.
 
 ---
 

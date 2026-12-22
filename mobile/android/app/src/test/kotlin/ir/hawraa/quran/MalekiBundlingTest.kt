@@ -51,7 +51,7 @@ class MalekiBundlingTest {
 
     @Test
     fun the_dual_builtin_projects_verse_and_both_translations() {
-        val layers = PageLayout.fromPreset(BuiltInPresets.dual, content.layers)
+        val layers = PageLayout.fromPreset(BuiltInPresets.automatic, content.layers)
         assertEquals(
             listOf(PageLayerKind.VERSE, PageLayerKind.TRANSLATION, PageLayerKind.TRANSLATION),
             layers.map { it.kind },

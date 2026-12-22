@@ -66,10 +66,10 @@ class HomeScreenshotTest {
         )
     }
 
-    /** Three patterns, two of them with two readings and one just started. */
+    /** Two patterns, one with two readings and one just started. */
     private fun sectionsWithHistory(): List<PresetSection> = listOf(
         PresetSection(
-            preset = BuiltInPresets.dual,
+            preset = BuiltInPresets.automatic,
             readings = listOf(
                 RecentReading("a", verse(2), 2_000L, row = null),
                 RecentReading("b", verse(41), 1_000L, row = null),
@@ -79,15 +79,11 @@ class HomeScreenshotTest {
             preset = BuiltInPresets.manual,
             readings = listOf(RecentReading("c", verse(120), 900L, row = null)),
         ),
-        PresetSection(
-            preset = BuiltInPresets.single,
-            readings = listOf(RecentReading("d", verse(300), 800L, row = null)),
-        ),
     )
 
     /** A fresh install: every pattern shows the basmala. */
     private fun sectionsFirstRun(): List<PresetSection> =
-        listOf(BuiltInPresets.dual, BuiltInPresets.manual, BuiltInPresets.single).map { preset ->
+        listOf(BuiltInPresets.automatic, BuiltInPresets.manual).map { preset ->
             PresetSection(
                 preset = preset,
                 readings = listOf(

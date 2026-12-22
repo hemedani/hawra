@@ -227,7 +227,7 @@ class SettingsRepository @Inject constructor(
      * The preset currently arranging the reader's page (plan 03 D36).
      *
      * Three states, distinguished by the stored value (plan 10 MD3):
-     *  - **absent** (never chose) → [BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID], the dual layout, so a
+     *  - **absent** (never chose) → [BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID], the automatic layout, so a
      *    fresh reader sees both translations;
      *  - the [BuiltInPresets.PLAIN_LAYOUT] sentinel → `null`, the bare verse + first-translation
      *    arrangement the layout sheet's "Default" row selects;

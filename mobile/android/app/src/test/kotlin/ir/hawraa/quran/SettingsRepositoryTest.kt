@@ -68,8 +68,8 @@ class SettingsRepositoryTest {
         repository.setLayoutPreset(null)
         assertNull(repository.layoutPresetId.first())
         // Chose a specific preset → that id.
-        repository.setLayoutPreset(BuiltInPresets.SINGLE_CLIENT_ID)
-        assertEquals(BuiltInPresets.SINGLE_CLIENT_ID, repository.layoutPresetId.first())
+        repository.setLayoutPreset(BuiltInPresets.MANUAL_CLIENT_ID)
+        assertEquals(BuiltInPresets.MANUAL_CLIENT_ID, repository.layoutPresetId.first())
     }
 
     /**
@@ -95,6 +95,11 @@ class SettingsRepositoryTest {
         // 5. The mushaf face is واضح, and it is the first entry so the gallery offers it first.
         assertEquals(QuranFace.VAZEH, repository.readingSettings.first().quranFace)
         assertEquals(QuranFace.VAZEH, QuranFace.entries.first())
+        // 6. Diacritics are crimson (burgundy) by default.
+        assertEquals(
+            ir.hawraa.quran.domain.settings.DiacriticInk.BURGUNDY,
+            repository.readingSettings.first().diacriticInk,
+        )
     }
 
     /**

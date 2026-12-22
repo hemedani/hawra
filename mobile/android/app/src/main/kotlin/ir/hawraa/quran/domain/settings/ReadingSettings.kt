@@ -10,7 +10,7 @@ data class ReadingSettings(
     /** Retired in the redesign: the preset's arrangement now decides which layers print. */
     val showTranslation: Boolean = true,
     val letterInk: LetterInk = LetterInk.INK,
-    val diacriticInk: DiacriticInk = DiacriticInk.GOLD,
+    val diacriticInk: DiacriticInk = DiacriticInk.BURGUNDY,
     /** The mushaf typeface. Every face ships as three derived ink layers — see `ui/quran/QuranFont.kt`. */
     val quranFace: QuranFace = QuranFace.DEFAULT,
     /** Which bundled translation the plain (unarranged) page prints; null = the first bundled one. */
@@ -45,6 +45,6 @@ enum class DiacriticInk(val key: String) {
     ;
 
     companion object {
-        fun fromKey(key: String?): DiacriticInk = entries.firstOrNull { it.key == key } ?: GOLD
+        fun fromKey(key: String?): DiacriticInk = entries.firstOrNull { it.key == key } ?: BURGUNDY
     }
 }

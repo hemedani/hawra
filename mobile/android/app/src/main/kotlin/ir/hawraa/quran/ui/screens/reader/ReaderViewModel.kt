@@ -483,7 +483,7 @@ class ReaderViewModel @Inject constructor(
 
     init {
         // Seed the built-in presets before anything reads the list (plan 10 MD2). The layout flow
-        // defaults to the dual, so a fresh reader opens on both translations as soon as the row lands.
+        // defaults to the automatic layout, so a fresh reader opens on both translations as soon as the row lands.
         viewModelScope.launch { presetRepository.ensureBuiltins() }
         viewModelScope.launch {
             try {

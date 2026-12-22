@@ -46,7 +46,7 @@ class PresetRepository @Inject constructor(
 
     /**
      * Seeds the two built-in presets (plan 10 MD2) — **only when the reader has no live presets at
-     * all**, so a fresh install opens on the dual layout while a reader who has curated (or deleted)
+     * all**, so a fresh install opens on the automatic layout while a reader who has curated (or deleted)
      * their list is never overwritten or resurrected under.
      *
      * Idempotent and cheap: the guard is one count, and a second call after seeding is a no-op. The

@@ -372,7 +372,7 @@ class ReaderScreenshotTest {
     @Test
     fun reader_dual_builtin_shows_both_translations() {
         val layers = ir.hawraa.quran.domain.preset.PageLayout.fromPreset(
-            ir.hawraa.quran.domain.preset.BuiltInPresets.dual,
+            ir.hawraa.quran.domain.preset.BuiltInPresets.automatic,
             content.layers,
         )
         stage(theme = ThemeMode.LIGHT) {
@@ -380,7 +380,7 @@ class ReaderScreenshotTest {
                 state = state(ReadingSettings()).copy(
                     layoutLayers = layers,
                     layoutPresetId = ir.hawraa.quran.domain.preset.BuiltInPresets.DUAL_CLIENT_ID,
-                    layoutPresetName = ir.hawraa.quran.domain.preset.BuiltInPresets.dual.name,
+                    layoutPresetName = ir.hawraa.quran.domain.preset.BuiltInPresets.automatic.name,
                 ),
             )
         }
@@ -895,7 +895,7 @@ class ReaderScreenshotTest {
     @Test
     fun reader_dual_builtin_shows_both_translations_dark() {
         val layers = ir.hawraa.quran.domain.preset.PageLayout.fromPreset(
-            ir.hawraa.quran.domain.preset.BuiltInPresets.dual,
+            ir.hawraa.quran.domain.preset.BuiltInPresets.automatic,
             content.layers,
         )
         stage(theme = ThemeMode.DARK) {
@@ -903,7 +903,7 @@ class ReaderScreenshotTest {
                 state = state(ReadingSettings()).copy(
                     layoutLayers = layers,
                     layoutPresetId = ir.hawraa.quran.domain.preset.BuiltInPresets.DUAL_CLIENT_ID,
-                    layoutPresetName = ir.hawraa.quran.domain.preset.BuiltInPresets.dual.name,
+                    layoutPresetName = ir.hawraa.quran.domain.preset.BuiltInPresets.automatic.name,
                 ),
             )
         }
