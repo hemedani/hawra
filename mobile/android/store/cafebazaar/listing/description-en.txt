@@ -1,16 +1,24 @@
-Hawraa is a complete Quran reader for reading, listening and tracking your daily recitation.
-
-Features:
-- Full Quran (604 pages, 114 surahs), Uthmani script
-- Persian translations (Ansarian, Maleki), more to download
-- Six Quran typefaces with live preview; adjustable size and colours
-- Verse-by-verse recitation with 30+ reciters, spoken translations
-- Custom recitation patterns: verses, translations and pauses
-- Offline recitation downloads (page, surah, juz or verse)
-- Background playback with lock-screen controls
-- Reading history: time, pages, streaks
-- Guide to the Quran's signs and symbols
-- Light/dark themes; Persian, English and Arabic
-- Works without an account; sign in to sync patterns and history
-
-Quran text and settings stay on your device; recitation playback needs internet.
+Hawraa: hear and read the Quran your way 🌿
+I've always loved reading the Quran with a few translations side by side, and choosing the order I hear everything in. I also wanted the text to look right: a beautiful font, with every mark sitting exactly where it should, without bumping into the others. That's how Hawraa was born, a complete Quran to read, listen to and spend time with every day.
+🎧 Build your own recitation
+Start with a verse in Shakernejad's voice, follow it with Maleki's translation, then Ansarian's, then hear the same verse again from Minshawi before moving on. Or mix it up however you like!
+31 reciters, plus spoken translations
+Let it play on its own, or switch to manual mode and take your time with each verse
+Download recitations and listen offline
+Keep listening in the background, add forest sounds, or unwind in calm mode
+📖 Easy on the eyes
+Six Quran fonts, with separate colours for letters, diacritics and pause marks
+Persian translations on screen, with more translations and an Arabic tafsir to download
+Spoken translations in Persian, English and Turkish
+Light and dark themes, in Persian, Arabic or English
+🧭 Jump anywhere in seconds
+Just type “نجم ۱۴”, “53:12” or “جزء ۵”, or glide across one map of all the surahs, juz and hizb.
+🗓 See how far you've come
+Your history shows when, how much and how you read, so it's easy to keep track of your khatm. You don't need an account, but if you sign in, your history and recitation patterns are saved to the server too, so a new phone won't mean starting over.
+💚 Free and open source
+Hawraa is free, with no ads. The code is open to everyone, so take a look, report a bug, share an idea or help build it:
+https://github.com/hemedani/hawra
+🎁 A gift for Hawraa
+Keeping Hawraa alive and making it better costs money. If you've grown fond of it, you can chip in any amount you like:
+https://lamahat.ir/support
+It's completely optional, and every feature is yours either way. Telling a friend or keeping us in your prayers is a lovely gift too. 🤲

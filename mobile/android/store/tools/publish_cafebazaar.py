@@ -228,23 +228,23 @@ def build_create_parts(listing: dict) -> list:
         if not f.exists():
             sys.exit(f"error: missing asset: {f}")
 
+    # Required by POST /v1/apps/ (confirmed from its validation errors):
+    #   apk, category_id, name_fa, description_fa, short_description_fa, email, icon, screenshots
     fields = [
-        ("package_name", listing["package_name"]),
         ("name_fa", listing["app_name_fa"]),
         ("name_en", listing["app_name_en"]),
         ("short_description_fa", listing["short_description_fa"]),
         ("short_description_en", listing["short_description_en"]),
         ("description_fa", listing["description_fa"]),
         ("description_en", listing["description_en"]),
-        ("category", listing["category"]),
-        ("price", str(listing.get("price_irr", 0))),
+        ("category_id", str(listing["category_id"])),
         ("issue_api_agent", "true"),
     ]
     support = listing.get("support") or {}
     if support.get("email"):
         fields.append(("email", support["email"]))
     if support.get("website"):
-        fields.append(("homepage", support["website"]))
+        fields.append(("website", support["website"]))
     parts = fields + [
         ("apk", apk, "application/vnd.android.package-archive"),
         ("icon", icon, "image/png"),
@@ -266,8 +266,6 @@ def cmd_create_app(args) -> int:
             print(f"  {p[0]:24s} {preview}")
     if not args.confirm:
         print("\nDry run. Re-run with --confirm to actually create the app and submit its first release.")
-        print("(The exact field names of POST /apps/ are not published yet; if the server answers 400,")
-        print(" check the message and adjust build_create_parts() in this script.)")
         return 0
 
     status, body = _request("POST", "/apps/", publisher_token(), multipart=parts, timeout=900)
