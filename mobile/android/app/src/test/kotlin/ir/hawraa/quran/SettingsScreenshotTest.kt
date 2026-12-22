@@ -5,11 +5,15 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import ir.hawraa.quran.data.quran.QuranContentRepository
 import ir.hawraa.quran.domain.AppLanguage
@@ -280,6 +284,33 @@ class SettingsScreenshotTest {
         )
         composeRule.onNodeWithTag("settings-face-gallery").performScrollTo()
         capture("settings-font-gallery-fa.png")
+    }
+
+    /**
+     * The store's font slide: the dark reading box with the six-face gallery under it. Scrolled
+     * to the gallery so the live preview (the reading box) and all six faces share one frame.
+     */
+    @Test
+    fun settings_dark_reading_box_fa() {
+        stage(
+            language = AppLanguage.PERSIAN,
+            theme = ThemeMode.DARK,
+            name = "settings-dark-reading-box-fa.png",
+            reading = ReadingSettings(
+                fontSizeSp = 36,
+                letterInk = LetterInk.GREEN,
+                diacriticInk = DiacriticInk.BURGUNDY,
+            ),
+            recitation = RecitationSettings(reciterKey = "alafasy"),
+        )
+        composeRule.onNodeWithTag("settings-reading-preview").assertExists()
+        composeRule.onNodeWithTag("settings-face-gallery").performScrollTo()
+        // `performScrollTo` only brings the gallery's top edge into view; pull the page up so
+        // the live reading box and all six faces sit clear of the dock in one frame.
+        composeRule.onAllNodes(hasScrollAction()).onFirst().performTouchInput {
+            swipeUp(startY = centerY + 200f, endY = centerY - 500f, durationMillis = 300)
+        }
+        capture("settings-dark-reading-box-fa.png")
     }
 
     /**

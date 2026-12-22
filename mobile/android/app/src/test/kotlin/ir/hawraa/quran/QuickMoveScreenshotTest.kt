@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -22,9 +24,14 @@ import androidx.test.core.app.ApplicationProvider
 import ir.hawraa.quran.data.quran.QuranContentRepository
 import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.ThemeMode
+import ir.hawraa.quran.domain.settings.ReadingSettings
 import ir.hawraa.quran.ui.LocalizedApp
+import ir.hawraa.quran.ui.components.GlassSheetSurface
 import ir.hawraa.quran.ui.screens.reader.MushafAtlas
 import ir.hawraa.quran.ui.screens.reader.QuickMoveBody
+import ir.hawraa.quran.ui.screens.reader.QuickMoveSheetContent
+import ir.hawraa.quran.ui.screens.reader.ReaderContent
+import ir.hawraa.quran.ui.screens.reader.ReaderUiState
 import ir.hawraa.quran.ui.screens.reader.rememberQuickMoveState
 import ir.hawraa.quran.ui.theme.HawraaTheme
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
@@ -127,6 +134,70 @@ class QuickMoveScreenshotTest {
     @Test
     fun quick_move_atlas_fa() {
         stage(AppLanguage.PERSIAN, ThemeMode.LIGHT, surah = 18, ayah = 10, name = "quick-move-fa.png")
+    }
+
+    /**
+     * The sheet as the reader sees it: a modal over the mushaf, scrim dimming the page behind,
+     * the sheet floating on the sheet's own surface (handle, title, close bubble, hairline) with
+     * the three tabs — map, surahs, pages — above the atlas. The modal window itself cannot be
+     * captured (AD25), so [GlassSheetSurface] and [QuickMoveSheetContent] are the real pieces
+     * composed over the real reader at al-Kahf 10.
+     */
+    @Test
+    fun quick_move_modal_fa() {
+        val book = atlas()
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.PERSIAN) {
+                HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                    val tokens = LocalHawraaTokens.current
+                    val geometry = LocalHawraaGeometry.current
+                    Box(Modifier.fillMaxSize()) {
+                        TestShell(selected = "reader") {
+                            ReaderContent(
+                                state = ReaderUiState(
+                                    isLoading = false,
+                                    pages = content.pages,
+                                    surahs = content.surahs,
+                                    basmalaUthmani = content.basmalaUthmani,
+                                    settings = ReadingSettings(),
+                                    focusVerse = 18 to 10,
+                                ),
+                            )
+                        }
+                        Box(Modifier.matchParentSize().background(tokens.scrim))
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .padding(
+                                    start = geometry.spacing.sm,
+                                    end = geometry.spacing.sm,
+                                    bottom = geometry.spacing.sm,
+                                ),
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            GlassSheetSurface(
+                                title = stringResource(R.string.reader_move_title),
+                                icon = "quickMove",
+                                progress = 1f,
+                                onClose = {},
+                            ) {
+                                QuickMoveSheetContent(
+                                    atlas = book,
+                                    surah = 18,
+                                    ayah = 10,
+                                    persian = true,
+                                    onGo = { _, _ -> },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("glass_sheet").assertExists()
+        composeRule.onNodeWithTag("quick-move-atlas").assertExists()
+        capture("quick-move-modal-fa.png")
     }
 
     /** English, dark: al-Baqarah 255 — the widest surah band, so the map's scale is visible. */

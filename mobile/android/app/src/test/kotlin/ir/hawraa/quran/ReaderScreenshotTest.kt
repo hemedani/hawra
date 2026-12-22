@@ -995,15 +995,22 @@ class ReaderScreenshotTest {
         capture("reader-live-seal.png")
     }
 
+    /**
+     * The recitation store slide: a sounding verse on the dark surface with the floating preset
+     * window open over it, so the reader sees both the live seal and the patterns one tap away.
+     */
     @Test
     fun reader_live_seal_verse_dark() {
         val element = ir.hawraa.quran.domain.quran.VerseElement.verse(1, 3)
         stage(theme = ThemeMode.DARK) {
             ReaderContent(
-                state = playingState(element),
+                state = playingState(element).copy(focusVerse = 1 to 3, selectVerse = true),
                 progressFraction = { 0.42f },
             )
         }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("selection-actions").assertIsDisplayed()
+        composeRule.onNodeWithTag("selection-preset-builtin.dual").assertIsDisplayed()
         capture("reader-live-seal-dark.png")
     }
 

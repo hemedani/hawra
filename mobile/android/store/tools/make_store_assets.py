@@ -41,28 +41,31 @@ GOLD = (226, 190, 124)
 SLIDES = [
     ("01-home", "home-dark-fa.png",
      "قرآن کریم؛ نفیس و حرفه‌ای",
-     "خانهٔ خواندن شما: ادامهٔ مطالعه، آیهٔ روز و واژه‌نامه"),
+     "صفحه‌ی خانه: خلاصه‌ی تاریخچه برای ادامه مطالعه، آیه‌ی روز و واژه‌نامه"),
     ("02-reader", "reader-dual-dark.png",
-     "مصحف کامل، با ترجمه کنار هر آیه",
-     "خط عثمانی با ترجمهٔ انصاریان و ملکی؛ یکپارچه و بی‌وقفه"),
+     "مصحف کامل، با چندین ترجمه‌ی همزمان",
+     "خط عثمانی با اعراب و علائم دقیق و ترجمهٔ همزمان انصاریان و ملکی؛ یکپارچه و منظم"),
     ("03-recitation", "reader-live-seal-dark.png",
-     "هر آیه را بشنوید و همراه شوید",
-     "تلاوت آیه‌به‌آیه با ۳۱ قاری و ترجمهٔ گویا"),
+     "حرفه‌ای و مدیریت شده گوش کنید",
+     "تلاوت آیه به آیه با ۳۱ قاری و ترجمه‌های گویا"),
     ("04-guide", "guide-symbols-fa.png",
      "علائم و نشانه‌های قرآن را بشناسید",
      "راهنمای رنگ‌ها، اعراب و علامت‌های وقف، همراه با نمونه‌های واقعی"),
     ("05-settings", "settings-dark-fa.png",
-     "خواندن را به سلیقهٔ خود تنظیم کنید",
-     "قلم، اندازه، رنگ حروف و اعراب، پوسته و زبان"),
-    ("06-fonts", "settings-font-gallery-fa.png",
+     "نرم‌افزار را به سلیقهٔ خود تنظیم کنید",
+     "قلم، اندازه، رنگ حروف و اعراب، پوسته و زبان، قاری و ترجمه‌ی گویا"),
+    ("06-fonts", "settings-dark-reading-box-fa.png",
      "شش قلم قرآن، هر کدام با پیش‌نمایش زنده",
-     "واضح، واضح ۲، شهرزاد، نسخ، لطیف و هرمتان"),
+     "واضح، واضح ۲، شهرزاد، نسخ، لطیف و هرمتان ویرایش شده با علائم و نشانه‌های رنگی و زیبا"),
     ("07-downloads", "downloads-voices-light-fa.png",
-     "تلاوت را برای آفلاین دانلود کنید",
-     "صفحه، سوره، جزء یا آیه؛ با مدیریت کامل حجم و قاری‌ها"),
+     "اصوات را برای قرائت آفلاین دانلود و مدیریت کنید",
+     "صفحه، سوره، جزء آیه، ترجمه یا تفسیر؛ با مدیریت کامل و آیه به آیه قابل دانلود است"),
     ("08-history", "history-dark-fa.png",
-     "هر خواندن، ثبت‌شده",
-     "زمان مطالعه، صفحه‌ها و روزهای پیاپی"),
+     "تاریخچه‌ی قرائت و مطالعه",
+     "هر بار مطالعه یا قرائت قرآن با الگوی شخصی‌سازی شده و اطلاعات دقیق ثبت می‌شه"),
+    ("09-quick-move", "quick-move-modal-fa.png",
+     "پیمایش سریع و روان",
+     "هر جای قرآن را با نقشه و سوره و صفحه به سرعت پیدا کنید"),
 ]
 
 
@@ -154,8 +157,13 @@ def compose_slide(name: str, raw_name: str, title: str, subtitle: str) -> Image.
 
     out = OUT / "screenshots" / f"{name}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
-    bg.convert("RGB").save(out, optimize=True)
-    return bg.convert("RGB")
+    rgb = bg.convert("RGB")
+    # CafeBazaar rejects any screenshot larger than 1 MB. A dithered 256-colour palette
+    # keeps the Persian type crisp while cutting a slide from ~1 MB to ~300 KB.
+    rgb.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(out, optimize=True)
+    if out.stat().st_size > 1024 * 1024:
+        raise SystemExit(f"error: {out.name} is over 1 MB; CafeBazaar will reject it")
+    return rgb
 
 
 def make_icon() -> None:
