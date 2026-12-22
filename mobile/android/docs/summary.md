@@ -1324,3 +1324,58 @@ screenshots with Persian Estedad captions, and the Pishkhan API client live unde
 Full process and cross-store rules: `docs/RELEASE.md`. The Pishkhan publisher API answered
 `403 Access is Denied` from the preparation network (non-Iranian egress), so app creation must
 run from an Iranian connection or in the Pishkhan panel.
+
+### Submitted to CafeBazaar (2026-12-22)
+
+A freshly issued publisher token worked: `POST /v1/apps/` answered `201` and created
+`ir.hawraa.quran` with **v0.2.0 (versionCode 2)** — narrowed built-in presets, crimson default
+diacritics, the quickMove compass redesign and the new launcher icon — submitted for review
+with `auto_publish: true` (public page goes live on approval; it 404s while in review). The
+call also issued the app token, saved to `~/.hawraa/cafebazaar-app.token`, used by
+`publish_cafebazaar.py status/release` for later versions. Confirmed API schema: required
+multipart fields are `apk`, `category_id` (مذهبی = 42), `name_fa`, `description_fa`,
+`short_description_fa`, `email`, `icon`, `screenshots`; every screenshot must be ≤ 1 MB, so
+`make_store_assets.py` now writes dithered 256-colour PNGs (140–300 KB) and screenshots were
+re-captured from the 0.2.0 build before composing. First-release `changelog_fa` is null — the
+create endpoint takes no changelog; later releases set it via `commit`.
+
+### Listing copy refresh (2026-12-22, evening)
+
+Owner-supplied copy replaced the store texts: names «قرآن حوراء» / «Hawraa Quran», new
+short/full descriptions in both languages (`store/cafebazaar/listing/`). CafeBazaar caps the
+Persian full description at 800 characters, so `description-fa.txt` is a 794-char cut of the
+owner's 1,746-char text (verbatim in `description-fa-full.txt`, for stores without the cap);
+the English text (2,021 chars) is kept as written. Current per-slide screenshot captions and
+file paths are listed in `store/cafebazaar/listing/screenshot-captions.md`. Applying the new
+copy on CafeBazaar needs a panel edit (`PUT /api/apps/{package}/basic-info/`), which needs a
+fresh Pishkhan login — the panel session token had expired by the evening.
+
+### Store screenshot set v2 (2026-12-22, night)
+
+Owner-supplied nine-slide captions replaced the store screenshot set (`SLIDES` in
+`store/tools/make_store_assets.py`, now 01-home … 09-quick-move; `09-quick-move.png` added to
+`listing.json`). Three raw captures were added/updated:
+
+- `reader-live-seal-dark.png` (`ReaderScreenshotTest.reader_live_seal_verse_dark`) now shows the
+  sounding verse's live seal with the floating preset window open over it.
+- `settings-dark-reading-box-fa.png` (`SettingsScreenshotTest.settings_dark_reading_box_fa`):
+  dark settings scrolled to the live reading box and the six-face gallery.
+- `quick-move-modal-fa.png` (`QuickMoveScreenshotTest.quick_move_modal_fa`): the quick-move sheet
+  as a modal over the reader — scrim + real `GlassSheetSurface` + `QuickMoveSheetContent` tabs +
+  atlas. `GlassSheetSurface` and `QuickMoveSheetContent` were extracted from `GlassSheet` /
+  `QuickMoveSheet` so the modal capture is the real surface (a `ModalBottomSheet` window is not
+  visible to `captureToImage()`).
+
+All slides are 1080×1920, ≤ 1 MB (112–300 KB), and the caption table lives in
+`store/cafebazaar/listing/screenshot-captions.md`.
+
+### Applied on CafeBazaar (2026-12-22, night)
+
+Panel login (`POST /api/sessions/` + SMS code) succeeded. `PUT /api/apps/ir.hawraa.quran/basic-info/`
+now carries the owner's copy: names «قرآن حوراء» / «Hawraa Quran», short descriptions 50 / 78
+chars, Persian description 780 visible chars (794 with line breaks), English 1,998 visible chars
+(2,021 with line breaks). Descriptions must be sent as HTML `<p>` paragraphs — the panel's editor
+is contenteditable and the server flattens raw newlines to spaces. The nine new screenshots
+(upload → `PUT /apps/ir.hawraa.quran/screenshots/` with `type: "new"`) replaced the old eight;
+the app remains «در صف انتظار» (in review queue). Panel API details are in `docs/RELEASE.md`
+§5.4.

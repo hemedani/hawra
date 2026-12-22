@@ -165,26 +165,46 @@ python3 store/tools/publish_cafebazaar.py release --auto-publish --rollout 100
 ```
 
 `create-app` sends the listing metadata from `store/cafebazaar/listing/listing.json` together
-with `app_release.apk`, `icon-512.png` and the eight screenshots as multipart form data. The
-exact field names of `POST /v1/apps/` are not yet published in the public Pishkhan API docs; if
-the server answers `400`, the message names the field to fix in `build_create_parts()`.
+with `app_release.apk`, `icon-512.png` and the eight screenshots as multipart form data.
+`POST /v1/apps/` requires exactly `apk`, `category_id`, `name_fa`, `description_fa`,
+`short_description_fa`, `email`, `icon`, `screenshots` — a `400` names anything missing.
+`category_id` comes from the panel's `GET /api/categories/`: **مذهبی / religious = 42**
+(`listing.json` → `category_id`). Optional fields sent: `name_en`, `short_description_en`,
+`description_en`, `website`, `issue_api_agent=true`. On success the server answers `201` with
+`review_state: "in_review"`, `auto_publish: true`, the public `app_url` and the issued
+`api_agent.token` (saved to `~/.hawraa/cafebazaar-app.token`).
+
+**Size limit:** every screenshot and the icon must be **≤ 1 MB** — a larger file fails with
+`400 bad_screenshot` «Image file too large (Maximum 1MB)». `make_store_assets.py` saves the
+slides as dithered 256-colour PNGs (~140–300 KB) and refuses to finish if one exceeds 1 MB.
+
+**Known gap:** the first release's `changelog_fa` is `null` — `POST /v1/apps/` takes no
+changelog, and `changelog_fa/en` is only accepted at `POST /apps/releases/commit/`. Release
+notes from the next release onward are set by `commit` (see `release-notes-*.txt`).
+
+**Status (2026-12-22):** app `ir.hawraa.quran` created with **v0.2.0 / versionCode 2**;
+release committed, `release_publish_state: "waiting"`, `review_state: "in_review"`,
+`auto_publish: true`. Public page https://cafebazaar.ir/app/ir.hawraa.quran/ stays `404` until
+review passes (up to 5 working days; Thu/Fri are holidays), then goes live automatically.
+The app token from that call is in `~/.hawraa/cafebazaar-app.token`.
 
 If the API is unreachable from the current network (it answered `403 Access is Denied` from a
-non-Iranian egress during preparation), either run the same command from an Iranian connection,
-or do the first creation in the panel (§5.4) and use the app token afterwards for releases.
+non-Iranian egress during preparation; it worked again on 2026-12-22 with a freshly issued
+publisher token), either run the same command from an Iranian connection, or do the first
+creation in the panel (§5.4) and use the app token afterwards for releases.
 
 ### 5.4 Or create the app in the panel
 
 1. Pishkhan → «برنامه‌ها» → «برنامه جدید» (New app), category **مذهبی / Religion**.
 2. Upload `app_release.apk` (or the AAB if you build one).
 3. Basic information — paste from `store/cafebazaar/listing/`:
-   - نام فارسی: `حوراء` · نام انگلیسی: `Hawraa`
+   - نام فارسی: `قرآن حوراء` · نام انگلیسی: `Hawraa Quran`
    - توضیح کوتاه فارسی (≤۶۰): `short-description-fa.txt`
    - توضیح کوتاه انگلیسی: `short-description-en.txt`
-   - توضیحات فارسی (≤۸۰۰): `description-fa.txt`
+   - توضیحات فارسی (≤۸۰۰): `description-fa.txt` (780 visible characters, 794 with line breaks)
    - توضیحات انگلیسی: `description-en.txt`
    - دسته‌بندی: مذهبی (Religion) · قیمت: رایگان · بدون تبلیغات · بدون خرید درون‌برنامه‌ای
-4. تصاویر: آیکون `icon-512.png` (۵۱۲×۵۱۲) و هشت اسکرین‌شات `screenshots/01…08.png` (۱۰۸۰×۱۹۲۰،
+4. تصاویر: آیکون `icon-512.png` (۵۱۲×۵۱۲) و نه اسکرین‌شات `screenshots/01…09.png` (۱۰۸۰×۱۹۲۰،
    ۹:۱۶) به همین ترتیب.
 5. اطلاعات پشتیبانی: ایمیل، وب‌سایت `https://lamahat.ir`، پشتیبانی `https://lamahat.ir/support`.
 6. رهانش: فایل APK، توضیحات نسخه (`release-notes-fa.txt` / `release-notes-en.txt`) و یادداشت
@@ -193,6 +213,24 @@ or do the first creation in the panel (§5.4) and use the app token afterwards f
 7. «ارسال درخواست بررسی» (or via API `commit`). Review takes up to 5 working days
    (Thu/Fri are holidays). With `auto_publish=true` the app goes live on approval; otherwise
    press «انتشار رهانش» in the panel afterwards.
+
+**Editing an existing app's listing (panel API, needs a panel session — the v1 Pishkhan API
+cannot edit a listing):**
+
+- Login: `POST https://pishkhan.cafebazaar.ir/api/sessions/?lang=fa` with
+  `{"email","password"}` and header `login-source: PISHKHAN` → `sms_code_required: true` and a
+  5-minute temp `access_token`; the SMS code is verified at
+  `POST /api/sessions/sms/verify/?lang=fa` with `Authorization: Bearer <temp>` and `{"code"}`.
+  The returned `access_token` is the panel session (~24 h).
+- Basic info: `PUT /api/apps/{package}/basic-info/?lang=fa` with
+  `{category, name_fa, name_en, description_fa, description_en, short_description_fa,
+  short_description_en}`. **Descriptions are HTML** (`<p>…</p>` per line) — the panel is a
+  contenteditable editor; plain `\n` is collapsed to spaces by the server. Send paragraphs.
+- Screenshots: `GET /api/apps/{package}/screenshots/` → `POST …/upload-screenshot/` (multipart
+  `file`, returns `{id}` UUID) → `PUT …/screenshots/` with `{"screenshots":[{"id","type":"new"}…]}`
+  in display order. The list is capped at **12** items, so to replace a full set send the new
+  list only (old items are dropped); if you must keep some old items include them as
+  `{"id","type":"old"}` and stay within 12.
 
 ### 5.5 Listing rules that shaped the copy
 
@@ -214,7 +252,10 @@ python3 store/tools/make_store_assets.py
 - `screenshots/NN-*.png`: 1080×1920 (9:16). The raw captures in `app/build/screenshots/` are
   1233×2673 (≈9:19.5) and are rejected by 9:16-only uploads; each slide places the unmodified
   screen on the app's night canvas with a Persian headline/subline set in Estedad (the app's
-  own face, rendered with Raqm shaping).
+  own face, rendered with Raqm shaping). Saved as dithered 256-colour PNGs to stay under
+  CafeBazaar's **1 MB per screenshot** limit (~140–300 KB each).
+- Re-run the screenshot tests (`./gradlew testDebugUnitTest --tests "*ScreenshotTest"`) before
+  `make_store_assets.py` after any UI change, so the slides show the build being shipped.
 
 ---
 
@@ -259,7 +300,7 @@ Store-specific:
 keystore.properties                      # repo copy, gitignored
 build_release.sh                         # build + sign + verify → app_release.apk
 store/cafebazaar/icon-512.png            # store icon
-store/cafebazaar/screenshots/01..08.png  # 1080×1920 store screenshots
+store/cafebazaar/screenshots/01..09.png  # 1080×1920 store screenshots
 store/cafebazaar/listing/                # descriptions, release notes, developer note, listing.json
 store/tools/make_store_assets.py         # regenerate icon + screenshots
 store/tools/publish_cafebazaar.py        # Pishkhan API client (status / create-app / release)
