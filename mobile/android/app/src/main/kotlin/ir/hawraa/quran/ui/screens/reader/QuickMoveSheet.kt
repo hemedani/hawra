@@ -20,14 +20,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -140,35 +143,39 @@ fun QuickMoveSheet(
     ) {
         val tab = remember { mutableStateOf(MoveTab.MAP) }
         val geometry = LocalHawraaGeometry.current
-        GlassSegments(
-            options = MoveTab.entries,
-            selected = tab.value,
-            onSelect = { tab.value = it },
-            label = { stringResource(it.labelRes) },
-            modifier = Modifier.padding(bottom = geometry.spacing.md),
-        )
-        when (tab.value) {
-            MoveTab.MAP -> QuickMoveBody(
-                state = state,
-                atlas = atlas,
-                persian = persian,
-                onGo = { onGo(state.surah, state.ayah) },
+        // The keyboard lifts the whole sheet body — including the fixed action footer — the same
+        // way the preset editor's sheet does, so the Go button is never buried on a small screen.
+        Column(modifier = Modifier.fillMaxWidth().imePadding()) {
+            GlassSegments(
+                options = MoveTab.entries,
+                selected = tab.value,
+                onSelect = { tab.value = it },
+                label = { stringResource(it.labelRes) },
+                modifier = Modifier.padding(bottom = geometry.spacing.md),
             )
-            MoveTab.SURAHS -> SurahJumpPanel(
-                atlas = atlas,
-                persian = persian,
-                currentSurah = state.surah,
-                onGoToSurah = { surah -> onGo(surah, 1) },
-            )
-            MoveTab.PAGES -> PageJumpPanel(
-                atlas = atlas,
-                persian = persian,
-                currentPage = state.page + 1,
-                onGoToPage = { page ->
-                    val stop = atlas.stop(atlas.indexOfPage(page))
-                    onGo(stop.surah, stop.ayah)
-                },
-            )
+            when (tab.value) {
+                MoveTab.MAP -> QuickMoveBody(
+                    state = state,
+                    atlas = atlas,
+                    persian = persian,
+                    onGo = { onGo(state.surah, state.ayah) },
+                )
+                MoveTab.SURAHS -> SurahJumpPanel(
+                    atlas = atlas,
+                    persian = persian,
+                    currentSurah = state.surah,
+                    onGoToSurah = { surah -> onGo(surah, 1) },
+                )
+                MoveTab.PAGES -> PageJumpPanel(
+                    atlas = atlas,
+                    persian = persian,
+                    currentPage = state.page + 1,
+                    onGoToPage = { page ->
+                        val stop = atlas.stop(atlas.indexOfPage(page))
+                        onGo(stop.surah, stop.ayah)
+                    },
+                )
+            }
         }
     }
 }
@@ -296,118 +303,146 @@ internal fun QuickMoveBody(
     val geo = LocalHawraaGeometry.current
     val digits: (Int) -> String = { if (persian) it.toPersianDigits() else it.toString() }
 
-    Column(modifier) {
-        Spacer(Modifier.height(geo.spacing.xs))
-
-        // ---- the command line ----
-        MoveSearchField(
-            query = state.query,
-            onQuery = state::type,
-            onGo = onGo,
-        )
-
-        // ---- what it meant, in one line: the rule, stated live ----
-        Spacer(Modifier.height(geo.spacing.sm))
-        MoveNote(state = state, atlas = atlas, persian = persian)
-
-        // ---- the readings of an ambiguous number ----
-        if (state.options.size > 1) {
-            Spacer(Modifier.height(geo.spacing.sm))
-            MoveOptions(
-                options = state.options,
-                selected = state.target,
-                atlas = atlas,
-                persian = persian,
-                onPick = state::pick,
-            )
-        }
-
-        Spacer(Modifier.height(geo.spacing.lg))
-
-        // ---- the map: surah · juz · hizb, and a ruler of pages ----
-        AtlasRibbon(
-            atlas = atlas,
-            pageIndex = state.page,
-            label = stringResource(R.string.marker_page, digits(atlas.stop(state.page).page)),
-            onScrub = state::scrubPage,
-        )
-
-        Spacer(Modifier.height(geo.spacing.lg))
-
-        // ---- the same gesture, one level finer: the ayah inside this surah ----
-        if (state.ayahCount > 1) {
-            Text(
-                text = stringResource(
-                    R.string.reader_move_ayah_of,
-                    digits(state.ayah),
-                    digits(state.ayahCount),
-                ),
-                style = MaterialTheme.typography.labelSmall.copy(fontFamily = Estedad),
-                color = tokens.textSecondary,
-            )
+    Column(modifier.fillMaxWidth()) {
+        // The fields, map and readouts scroll between the tabs and the action footer. `fill =
+        // false` keeps a short body at its natural height while a tall one (or one squeezed by
+        // the keyboard) is capped at the remaining space and scrolls, so the footer never leaves
+        // the screen — the same contract as the preset editor sheet.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+        ) {
             Spacer(Modifier.height(geo.spacing.xs))
-            AyahRibbon(
-                ayahCount = state.ayahCount,
-                ayah = state.ayah,
-                onScrub = state::scrubAyah,
+
+            // ---- the command line ----
+            MoveSearchField(
+                query = state.query,
+                onQuery = state::type,
+                onGo = onGo,
             )
+
+            // ---- what it meant, in one line: the rule, stated live ----
+            Spacer(Modifier.height(geo.spacing.sm))
+            MoveNote(state = state, atlas = atlas, persian = persian)
+
+            // ---- the readings of an ambiguous number ----
+            if (state.options.size > 1) {
+                Spacer(Modifier.height(geo.spacing.sm))
+                MoveOptions(
+                    options = state.options,
+                    selected = state.target,
+                    atlas = atlas,
+                    persian = persian,
+                    onPick = state::pick,
+                )
+            }
+
+            Spacer(Modifier.height(geo.spacing.lg))
+
+            // ---- the map: surah · juz · hizb, and a ruler of pages ----
+            AtlasRibbon(
+                atlas = atlas,
+                pageIndex = state.page,
+                label = stringResource(R.string.marker_page, digits(atlas.stop(state.page).page)),
+                onScrub = state::scrubPage,
+            )
+
+            Spacer(Modifier.height(geo.spacing.lg))
+
+            // ---- the same gesture, one level finer: the ayah inside this surah ----
+            if (state.ayahCount > 1) {
+                Text(
+                    text = stringResource(
+                        R.string.reader_move_ayah_of,
+                        digits(state.ayah),
+                        digits(state.ayahCount),
+                    ),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = Estedad),
+                    color = tokens.textSecondary,
+                )
+                Spacer(Modifier.height(geo.spacing.xs))
+                AyahRibbon(
+                    ayahCount = state.ayahCount,
+                    ayah = state.ayah,
+                    onScrub = state::scrubAyah,
+                )
+                Spacer(Modifier.height(geo.spacing.lg))
+            }
+
+            // ---- the four coordinates, read off the same place ----
+            Row(
+                modifier = Modifier.fillMaxWidth().testTag("quick-move-readout"),
+                horizontalArrangement = Arrangement.spacedBy(geo.atlas.readoutGap),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Coordinate(
+                    label = stringResource(R.string.reader_move_surah),
+                    value = atlas.book.nameOf(state.surah, persian),
+                    modifier = Modifier.weight(1f),
+                )
+                Coordinate(
+                    label = stringResource(R.string.reader_move_juz),
+                    value = digits(atlas.stop(state.page).juz),
+                )
+                Coordinate(
+                    label = stringResource(R.string.reader_move_hizb),
+                    value = digits(atlas.stop(state.page).hizb),
+                )
+                Coordinate(
+                    label = stringResource(R.string.reader_move_page),
+                    value = digits(atlas.stop(state.page).page),
+                )
+            }
+
             Spacer(Modifier.height(geo.spacing.lg))
         }
 
-        // ---- the four coordinates, read off the same place ----
-        Row(
-            modifier = Modifier.fillMaxWidth().testTag("quick-move-readout"),
-            horizontalArrangement = Arrangement.spacedBy(geo.atlas.readoutGap),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Coordinate(
-                label = stringResource(R.string.reader_move_surah),
-                value = atlas.book.nameOf(state.surah, persian),
-                modifier = Modifier.weight(1f),
-            )
-            Coordinate(
-                label = stringResource(R.string.reader_move_juz),
-                value = digits(atlas.stop(state.page).juz),
-            )
-            Coordinate(
-                label = stringResource(R.string.reader_move_hizb),
-                value = digits(atlas.stop(state.page).hizb),
-            )
-            Coordinate(
-                label = stringResource(R.string.reader_move_page),
-                value = digits(atlas.stop(state.page).page),
-            )
-        }
-
-        Spacer(Modifier.height(geo.spacing.lg))
-
-        // ---- the one action, and it says where it goes ----
+        // ---- the one action, pinned above the keyboard and it says where it goes ----
         //
         // A query the sheet could not read dims it rather than letting it through: the button's
         // own label is a page number, and a page number that answers a question nobody could
         // answer is worse than a button that visibly has nothing to do.
         val blocked = state.resolution.problem != null
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(geo.atlas.goHeight)
-                .clip(RoundedCornerShape(geo.radius.pill))
-                .background(if (blocked) tokens.glassFill else tokens.accent)
-                .clickable(enabled = !blocked, onClick = onGo)
-                .testTag("quick-move-go"),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(
-                    R.string.reader_move_go,
-                    digits(atlas.stop(state.page).page),
-                ),
-                style = MaterialTheme.typography.labelLarge.copy(fontFamily = Estedad),
-                color = if (blocked) tokens.textTertiary else tokens.onAccent,
-            )
-        }
+        MoveGoAction(
+            blocked = blocked,
+            label = stringResource(
+                R.string.reader_move_go,
+                digits(atlas.stop(state.page).page),
+            ),
+            onClick = onGo,
+        )
         Spacer(Modifier.height(geo.spacing.sm))
+    }
+}
+
+/** The destination-naming action, pinned as the sheet's footer so the keyboard cannot bury it. */
+@Composable
+private fun MoveGoAction(
+    blocked: Boolean,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalHawraaTokens.current
+    val geo = LocalHawraaGeometry.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(geo.atlas.goHeight)
+            .clip(RoundedCornerShape(geo.radius.pill))
+            .background(if (blocked) tokens.glassFill else tokens.accent)
+            .clickable(enabled = !blocked, onClick = onClick)
+            .testTag("quick-move-go"),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(fontFamily = Estedad),
+            color = if (blocked) tokens.textTertiary else tokens.onAccent,
+        )
     }
 }
 

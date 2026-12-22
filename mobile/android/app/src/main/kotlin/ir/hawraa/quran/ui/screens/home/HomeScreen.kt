@@ -106,7 +106,6 @@ fun HomeScreen(
     onOpenSelectedVerse: (page: Int, surah: Int, ayah: Int) -> Unit = { _, _, _ -> },
     onGuide: () -> Unit,
     onGlossary: () -> Unit,
-    onSettings: () -> Unit,
     onUser: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -130,7 +129,6 @@ fun HomeScreen(
         onOpenVerse = { page, surah, ayah -> onOpenVerse(page, surah, ayah, null) },
         onGuide = onGuide,
         onGlossary = onGlossary,
-        onSettings = onSettings,
         onUser = onUser,
     )
 
@@ -153,7 +151,6 @@ internal fun HomeContent(
     onOpenVerse: (page: Int, surah: Int, ayah: Int) -> Unit = { _, _, _ -> },
     onGuide: () -> Unit = {},
     onGlossary: () -> Unit = {},
-    onSettings: () -> Unit = {},
     onUser: () -> Unit = {},
 ) {
     val geometry = LocalHawraaGeometry.current
@@ -186,11 +183,6 @@ internal fun HomeContent(
                             icon = ICON_GLYPHS.getValue("person"),
                             contentDescription = stringResource(R.string.home_user),
                             onClick = onUser,
-                        )
-                        BubbleButton(
-                            icon = ICON_GLYPHS.getValue("settings"),
-                            contentDescription = stringResource(R.string.settings_title),
-                            onClick = onSettings,
                         )
                     },
                 )

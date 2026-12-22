@@ -62,7 +62,6 @@ class PersianLaunchTest {
                 state = HomeUiState(isLoading = false, liveBackgroundEnabled = false),
                 onGuide = {},
                 onGlossary = {},
-                onSettings = {},
             )
         }
         val tree = composeRule.onRoot().printToString()

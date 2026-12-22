@@ -136,7 +136,6 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                 },
                 onGuide = { navController.navigate(Routes.GUIDE) },
                 onGlossary = { navController.navigate(Routes.GLOSSARY) },
-                onSettings = { navController.navigate(Routes.SETTINGS) },
                 onUser = { navController.navigate(Routes.USER) },
             )
         }

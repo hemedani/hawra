@@ -85,14 +85,16 @@ import ir.hawraa.quran.ui.theme.LocalHawraaTokens
  * layout direction. The catalog is pinned by IconCatalogTest.
  */
 /**
- * The quick-move mark (round 5, D54): **the atlas**, in miniature.
+ * The quick-move mark: **a compass**, in the app's line family.
  *
- * Three rules crossed by one needle with a knot on it — the surah, juz and hizb bands of the
- * mushaf, and a place marked on them. It is the sheet itself reduced to 24 dp, which is the only
- * kind of icon that needs no legend: press it, and the thing you saw is the thing you get.
+ * The sheet is the atlas of the mushaf — the reader points at a place and goes there — so its
+ * header mark is the one universal glyph for "find a place and head to it": a thin compass ring
+ * with a two-tone needle resting inside it. One half of the needle is filled, which gives the
+ * small size a clear direction at 13 dp without turning into a generic sparkle.
  *
- * Drawn rather than borrowed, because no icon set carries "a map of this book", and `Tune`-style
- * stock glyphs (three rules with a knob on each) say "settings", not "go somewhere".
+ * Drawn rather than borrowed, because the stock `explore`/`my_location` glyphs are filled discs
+ * that read as heavy in the outline header bubbles, and the old three-band ruler looked like
+ * sliders (settings) rather than navigation.
  */
 private val QuickMoveMark: ImageVector = ImageVector.Builder(
     name = "quickMove",
@@ -102,26 +104,35 @@ private val QuickMoveMark: ImageVector = ImageVector.Builder(
     viewportHeight = 24f,
 ).apply {
     val ink = SolidColor(Color.Black)
-    // The rules stop short of the needle's ends so the needle reads as crossing them, not as a
-    // grid line that happens to be vertical.
-    path(stroke = ink, strokeLineWidth = 1.7f, strokeLineCap = StrokeCap.Round) {
-        moveTo(4.6f, 7.2f)
-        horizontalLineTo(19.4f)
-        moveTo(4.6f, 12f)
-        horizontalLineTo(19.4f)
-        moveTo(4.6f, 16.8f)
-        horizontalLineTo(19.4f)
+    // The compass ring: one continuous true circle inside the 4.2–19.8 live area.
+    path(
+        stroke = ink,
+        strokeLineWidth = 1.7f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ) {
+        moveTo(12f, 4.2f)
+        arcTo(7.8f, 7.8f, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = 12f, y1 = 19.8f)
+        arcTo(7.8f, 7.8f, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = 12f, y1 = 4.2f)
+        close()
     }
-    path(stroke = ink, strokeLineWidth = 1.7f, strokeLineCap = StrokeCap.Round) {
-        moveTo(15f, 4.2f)
-        verticalLineTo(19.8f)
+    // The needle, pointing north-east: the filled half leads, the outlined half trails.
+    path(fill = ink) {
+        moveTo(16.2f, 7.8f)
+        lineTo(13.3f, 13.3f)
+        lineTo(7.8f, 16.2f)
+        close()
     }
-    // The knot sits on the needle where it crosses the middle band: the place, marked.
-    path(stroke = ink, strokeLineWidth = 1.6f, strokeLineJoin = StrokeJoin.Round) {
-        moveTo(15f, 8.9f)
-        lineTo(18.1f, 12f)
-        lineTo(15f, 15.1f)
-        lineTo(11.9f, 12f)
+    path(
+        stroke = ink,
+        strokeLineWidth = 1.7f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ) {
+        moveTo(16.2f, 7.8f)
+        lineTo(13.3f, 13.3f)
+        lineTo(7.8f, 16.2f)
+        lineTo(10.7f, 10.7f)
         close()
     }
 }.build()

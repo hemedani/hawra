@@ -591,10 +591,11 @@ depends on blur.
 - **`translationName` is a drawn glyph in the chrome catalog** (round 9, D84): an open book over a
   nameplate, marking the layer name above a player translation. It is the second drawn chrome glyph,
   after `quickMove`, and its construction rules live in `ICONS.md` at the module root.
-- **`quickMove` is a drawn glyph in the chrome catalog** (round 5, D54): three horizontal
-  rules crossed by a needle with a diamond knot at its crossing — a map with a pin, not a compass and
-  not an arrow (both read as "navigate away"). It is built as an `ImageVector` in `Icon.kt` beside the
-  imports, because the core set has no glyph for "go to a place in this book".
+- **`quickMove` is a drawn glyph in the chrome catalog** (round 5, D54; redrawn): a thin compass
+  ring with a two-tone needle resting inside it, pointing north-east — the universal "find a place
+  and go there" mark, in the app's 1.7-stroke outline family. The old three-band ruler read as
+  sliders (settings) rather than navigation. It is built as an `ImageVector` in `Icon.kt` beside the
+  imports, because the core set has no outline glyph for it.
 - **A preset's mode is told by its mark** (round 11, D118): `presetAuto` (the drawn preset mark, a
   recipe on a line) for an automatic pattern, and **`recite`** — a check landing on a filled **khatam
   seal** — for a manual one. The pair appears everywhere a pattern is named: the selection box pill,
@@ -1166,14 +1167,15 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
 streak) and the single "continue reading" hero are gone: a reader arriving at Home wants the verse
 they left, not a report about themselves.
 
-**The header carries the whole screen's four actions (round 24, superseding D139/D140).**
-`GlassHeader` — title, overline, and four `BubbleButton`s in reading order: **quick move**
+**The header carries the screen's three actions (round 24, superseding D139/D140).**
+`GlassHeader` — title, overline, and three `BubbleButton`s in reading order: **quick move**
 (`reader_move_action`, opens the atlas sheet — §10.9), **help** (`home_guide`, the Guide), **user**
-(`home_user`, the user page — §10.12), **settings** (`settings_title`). The guide no longer sits on
-the body's trailing edge (D140 retired): one row of bubbles is where a reader looks for a page
-action, and splitting the same kind of control between header and body made two columns of one.
-All four are outline bubbles of equal size; none is filled, because no one of them outranks the
-others. The mark stays in the body — a header names a destination, not the logo.
+(`home_user`, the user page — §10.12). Settings lives on the dock tab and is deliberately not
+duplicated here. The guide no longer sits on the body's trailing edge (D140 retired): one row of
+bubbles is where a reader looks for a page action, and splitting the same kind of control between
+header and body made two columns of one. All three are outline bubbles of equal size; none is
+filled, because no one of them outranks the others. The mark stays in the body — a header names a
+destination, not the logo.
 
 **The mark** is `HomeLogo`, top to bottom:
 
@@ -1314,7 +1316,7 @@ a sync.
 
 ### 10.4 Settings
 
-Push-capable peer (dock tab **and** Home's settings action), so it shows a **back bubble**.
+Push-capable peer (dock tab), so it shows a **back bubble**.
 
 **Every section is icon-led.** A `SettingsSection` is a `GlassSurface` card (`radius.card`, inner
 padding 16) whose title sits beside an accent-soft tile (`tiles.sm`) holding one glyph from

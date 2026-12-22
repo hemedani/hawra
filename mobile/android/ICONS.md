@@ -58,6 +58,11 @@ the dock/preset chips. One drawing serves all those sizes: the 24-unit canvas ke
   that appears both in a list (13 dp, beside `presetAuto`) and as the primary action of a control
   (18 dp, white on glass). It keeps its filled knot at both sizes; do not swap in a stock check for
   the tab, or the tab stops naming the pattern it belongs to.
+- **`quickMove` is a compass (redrawn).** A true circle centred on (12, 12) at r 7.8, with a
+  two-tone needle diamond pointing north-east: one half filled, one half outlined. It replaces the
+  three-band ruler + knot, which at 13 dp read as sliders (settings) rather than navigation. Keep
+  the ring a true `arcTo` circle, not a `quadTo`, and keep the needle inside the ring with clear air
+  between its tips and the stroke.
 - Pejvak's wave chips are Canvas art in the picker, not icons; they are not part of this catalog.
 
 ## Neighbors
