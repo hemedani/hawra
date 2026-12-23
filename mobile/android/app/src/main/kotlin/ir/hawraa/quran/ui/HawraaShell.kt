@@ -176,11 +176,11 @@ fun HawraaShell(
                 navShiftY = canvasShiftY,
             )
             appShellVisible(authState, guestMode) -> {
-                // The support ask is decided once, on the first signed-in composition (plan 24). The
-                // store ignores a repeat call, so navigating back to Home never re-rolls the cadence.
-                if (authState is AuthState.SignedIn) {
-                    LaunchedEffect(Unit) { viewModel.supportToast.evaluate() }
-                }
+                // The support ask is decided once per process for every reader who enters the
+                // shell — signed-in or guest alike (plan 24). The store ignores a repeat call, so
+                // navigating back to Home never re-rolls the cadence; dismissing hides it for the
+                // running process and the persisted three-day stamp decides when it returns.
+                LaunchedEffect(Unit) { viewModel.supportToast.evaluate() }
                 CompositionLocalProvider(
                     LocalBackdrop provides backdrop,
                     LocalShellInsets provides shellInsets,

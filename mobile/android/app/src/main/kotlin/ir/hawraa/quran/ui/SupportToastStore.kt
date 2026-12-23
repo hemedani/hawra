@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
  * The cadence is a single persisted stamp (D1): [evaluate] shows the ask when it has never been shown or
  * the last appearance is older than [INTERVAL], and stamps *now* at that moment. Dismissing only hides it
  * for the running process, so the ask returns on a clean three-day rhythm whether or not the reader closes
- * it.
+ * it. The shell evaluates it for **every** reader who enters the app — signed-in and guest alike — so a
+ * guest install is asked on the same cadence.
  */
 @Singleton
 class SupportToastStore @Inject constructor(
@@ -35,7 +36,7 @@ class SupportToastStore @Inject constructor(
     /** Whether the support banner is on screen. Every [ir.hawraa.quran.ui.components.ScreenFrame] shares this one flow. */
     val visible: StateFlow<Boolean> = _visible.asStateFlow()
 
-    /** Guard so a launch decides once, even if the signed-in branch recomposes across navigation. */
+    /** Guard so a launch decides once, even if the shell branch recomposes across navigation. */
     private var evaluated = false
 
     /**

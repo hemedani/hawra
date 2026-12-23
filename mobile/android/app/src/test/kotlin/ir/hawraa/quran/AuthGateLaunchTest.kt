@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -113,6 +114,39 @@ class AuthGateLaunchTest {
                 composeRule.onAllNodesWithContentDescription("تاریخچه").fetchSemanticsNodes()
                     .isNotEmpty(),
             )
+        } finally {
+            restoreHandler()
+        }
+        assertTrue("the app threw: ${errors.firstOrNull()}", errors.isEmpty())
+    }
+
+    @Test
+    fun a_guest_entering_the_app_sees_the_support_ask_under_the_header() {
+        val errors = collectUncaught()
+        try {
+            awaitText("قلم، اعراب و نشانه‌ها")
+            composeRule.onNodeWithTag("onboarding-skip").performClick()
+            awaitText("خوش آمدید")
+            composeRule.onNodeWithTag("auth-guest").performClick()
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithContentDescription("تاریخچه").fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            // The ask is evaluated for guests too (plan 24): after its 600 ms beat the banner
+            // slides out under the header with its close bubble.
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithContentDescription("بستن پیام حمایت")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithContentDescription("بستن پیام حمایت").assertIsDisplayed()
+            // Dismissing hides it for the running process; the persisted stamp carries the
+            // three-day cadence (pinned in SupportToastStoreTest).
+            composeRule.onNodeWithContentDescription("بستن پیام حمایت").performClick()
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithContentDescription("بستن پیام حمایت")
+                    .fetchSemanticsNodes().isEmpty()
+            }
         } finally {
             restoreHandler()
         }

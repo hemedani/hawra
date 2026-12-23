@@ -218,9 +218,9 @@ fun SupportToastBanner(
 }
 
 /**
- * Where the shell hands the periodic support ask down to every [ScreenFrame]. `null` outside the signed-in
- * shell (auth screen, tests, previews) — the host then draws nothing. Provided once, so the cadence lives
- * in one [SupportToastStore] and the animation runs once per process rather than once per screen (D2).
+ * Where the shell hands the periodic support ask down to every [ScreenFrame]. `null` outside the app shell
+ * (auth screen, tests, previews) — the host then draws nothing. Provided once, so the cadence lives in one
+ * [SupportToastStore] and the animation runs once per process rather than once per screen (D2).
  */
 val LocalSupportToast = staticCompositionLocalOf<SupportToastStore?> { null }
 

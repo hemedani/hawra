@@ -124,3 +124,15 @@ built and verified); leaving a debug-only nag window in the shipped code would b
 the cadence is now one constant again. To trigger it while developing, clear app data (no stamp → shows on
 the next signed-in launch).
 
+## D13 — The ask is evaluated for guests too (owner follow-up, 2026-12-23)
+
+The owner reported that a **guest** install never saw the ask: `HawraaShell` called
+`supportToast.evaluate()` only inside `if (authState is AuthState.SignedIn)`, so a signed-out reader in
+guest mode entered the shell but the cadence was never evaluated. The guard is gone — the shell branch
+(`appShellVisible`, signed-in **or** guest) now always runs `LaunchedEffect(Unit) { evaluate() }`, and the
+store's once-per-process `evaluated` flag still makes navigation a no-op. D1's single stamp is unchanged:
+it is written when the ask *appears*, dismissing hides it for the process, and the next launch three days
+after that appearance shows it again. Pinned by `SupportToastStoreTest` (cadence with a fake clock and a
+temp DataStore) and `AuthGateLaunchTest.a_guest_entering_the_app_sees_the_support_ask_under_the_header`
+(real activity, skip the tour, enter as guest, see and dismiss the banner).
+

@@ -85,6 +85,9 @@ close bubble = dismiss only.
       spacing.md`), corners still tucked; re-verified in the capture.
 - [x] T14 — owner follow-up: **revert the debug cadence** — D7's `BuildConfig.DEBUG` 5-minute override and
       `DEV_INTERVAL_MILLIS` removed; three days again in every build (D12).
+- [x] T15 — owner follow-up: **evaluate for guests too** — `HawraaShell` no longer gates `evaluate()`
+      behind `AuthState.SignedIn`; the shell branch evaluates for signed-in and guest readers alike
+      (D13). New `SupportToastStoreTest` (cadence) + guest launch assertion in `AuthGateLaunchTest`.
 
 ## 5. Progress log
 
@@ -128,3 +131,9 @@ close bubble = dismiss only.
 - 2026-12-14 — Owner follow-up (D12): removed the debug 5-minute cadence (D7) — `BuildConfig.DEBUG` branch,
   `DEV_INTERVAL_MILLIS` and `intervalMillis()` deleted, `evaluate()` uses `INTERVAL_MILLIS` (three days)
   directly. Gate: `assembleDebug testDebugUnitTest --no-build-cache` → **BUILD SUCCESSFUL**, zero warnings.
+- 2026-12-23 — Owner follow-up (D13): guests now see the ask. `HawraaShell` evaluates `supportToast` on the
+  shell branch unconditionally (the `AuthState.SignedIn` guard was the bug); the three-day stamp cadence is
+  unchanged. Added `SupportToastStoreTest` (3 tests: first-launch stamp, dismiss + repeat evaluate no-op,
+  stays away at 2 days and returns at 3 days) and a real-activity guest assertion in `AuthGateLaunchTest`.
+  Also in this change: tapping a page boundary in the reader opens quick-move on its `PAGES` tab
+  (`BoundarySeparator(onClick)`; `ReaderPageBoundaryTest`).
