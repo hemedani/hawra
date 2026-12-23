@@ -3,6 +3,7 @@ package ir.hawraa.quran.ui.components
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
@@ -33,7 +34,6 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Forward30
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
@@ -420,7 +420,7 @@ val ICON_GLYPHS: Map<String, ImageVector> = mapOf(
     "info" to Icons.Rounded.Info,
     // Home's guide bubble uses a question mark, and its last row opens the glossary
     // with a translation mark: two destinations that had no glyph of their own.
-    "help" to Icons.Rounded.HelpOutline,
+    "help" to Icons.AutoMirrored.Rounded.HelpOutline,
     "glossary" to Icons.Rounded.Translate,
     "warning" to Icons.Rounded.WarningAmber,
     "error" to Icons.Rounded.ErrorOutline,
