@@ -1285,10 +1285,12 @@ everywhere else. Scripture is never painted on glass: every verse sits on an opa
 ### 10.3 History
 
 Top-level peer, **no back bubble**. `GlassHeader` (title + overline, plus the trailing **person**
-bubble opening the user page — the same action Home's header carries, §10.2/§10.12). Summary card
-(time / pages / streak) in `tnum`, then **the pattern rail** (round 11, D116), then day sections
-(Today / Yesterday / date) with one glass row per session. Rows use an inset hairline that starts
-at the text, not at the pane edge.
+bubble opening the user page — the same action Home's header carries, §10.2/§10.12 — and an
+**insights** bubble that opens the Voyage, §10.3.1). Summary card (time / pages / streak) in
+`tnum`, then **the pattern rail** (round 11, D116), then day sections (Today / Yesterday / date)
+with one glass row per session. Rows use an inset hairline that starts at the text, not at the
+pane edge. The summary card is itself a door to the Voyage: tapping it and tapping the insights
+bubble both navigate to `Routes.HISTORY_STATS`.
 
 **The rail is a choice, not a filter** — it is segmented by **recitation pattern**, and it uses
 `GlassSegments`' selected treatment (filled accent) rather than a chip's quiet outline. Segments are
@@ -1335,6 +1337,54 @@ hairline wave (`SyncWaveIndicator`, `history_syncing`) sits above the summary; a
 that is still syncing shows that strip in the empty state instead of «هنوز تاریخچه‌ای ثبت نشده
 است». A guest (or signed-out device) has no server copy, so it **never** shows sync UI or enqueues
 a sync.
+
+### 10.3.1 The Voyage (سیاحت‌نامه)
+
+A **pushed page** inside History (`Routes.HISTORY_STATS = "history/stats"`), opened from the
+header's **insights** bubble or by tapping the summary card. It carries a back bubble and the
+title «سیاحت‌نامه» / "The Voyage" / «سجلّ الرحلة». `HistoryStatsViewModel` reads **one** stream —
+pattern sittings, the same rows the History list draws — and runs the pure
+`domain/activity/ReadingVoyage.kt` (`ReadingVoyageCalculator.of(sittings, today, zone)`) over it,
+so the page can never disagree with the list, and "today" comes from the injected `Clock` so the
+twelve-week window is reproducible. **Nothing is stored**: the voyage is derived on every
+emission. It is computed from **history sittings only** (completed patterns), not the browsing
+ledger, and the footnote (`stats_scope_note`) says so.
+
+The page is five hand-drawn instruments, each answering a different question about the same
+sittings, plus a hero card and an empty state. Each instrument is one `Canvas` that reads only
+theme tokens and `StatsGeometry` (`LocalHawraaGeometry.current.stats`), so it re-themes and
+re-localises like every other surface; no chart uses a colour literal or a dp literal.
+
+| Plate | Instrument | Question it answers |
+|---|---|---|
+| Hero (`stats_hero`) | Total-time numeral + `CoverageRing` + three fact tiles | How much, how many days, what streak, best day |
+| «نبض روزها» (`stats_tide`) | `TideChart`: 12-week swell, one crest per day, sqrt-scaled, gold `mark` bead on days with a sealed manual sitting | **When** — and scrub/tap (or drag) selects a day whose readout (`stats_tide_readout`, merged semantics) names the date, time, sessions and seal |
+| «حلقهٔ مصحف» (`stats_ring`) | `MushafRing`: 114 surah rays **true-scale by ayah count**, session arcs outside from first to last verse, 30 juz ticks inside, gold dot on surahs with a manual sitting | **Where** in the mushaf — plus surahs/juz/pages covered and the five longest surahs |
+| «ساعت تلاوت» (`stats_clock`) | `ClockRose`: 24 hour petals (0 at top, clockwise), glowing peak tip, four hour labels drawn with `TextMeasurer` | **At what hour** — peak range and share, then four day-part bars (night/morning/afternoon/evening) |
+| «رشتهٔ نشست‌ها» (`stats_strand`) | `PearlStrand`: one pearl per sitting (newest at the start edge, RTL-mirrored), diameter by sqrt duration, gold for manual, thin ring on the longest | **How long** each sitting was — longest, typical (median), total verses, uninterrupted share |
+| «رودها» (`stats_rivers`) | `RiverBands`: stacked streamgraph of the top five patterns + «سایر», wavy boundaries, aurora ramp per pattern key | **With which pattern** — share legend, then favourite reciter, average speed, ambience share |
+
+Rules that keep the charts honest and consistent with the rest of the app:
+
+- **`mark` gold means "the reader put this here"** — sealed manual sittings, manual days on the
+  tide, manual surah dots on the ring, manual pearls, manual session arcs. `accent` (white) is
+  the reader's time / the selected day / the current focus. Pattern bands use the aurora ramps via
+  `paletteIndexFor(key)` for content identity, never for state.
+- **Coverage is a union, never a sum** (`mergeIntervals`): re-reading a page does not cover it
+  twice. Time per surah is apportioned by verse count across a cross-surah sitting.
+- **Touch maths mirrors in RTL**: `tideIndexAt` flips the fraction so the oldest day sits at the
+  physical right in Persian/Arabic; `PearlStrand` and `RiverBands` mirror the same way.
+- **Every chart has a content description** (`stats_*_a11y`); the tide's readout is the
+  accessible copy of the selected day, and the hint says "drag across the chart".
+- The **empty state** (`stats_empty`) is a single glass card with the `insights` glyph, title and
+  one sentence; the page never shows empty charts.
+- Strings live in `res/values*/strings.xml` key-for-key (`history_stats_*`, `stats_*`). Persian
+  and Arabic use their own digits and percent sign.
+- **Tests:** `ReadingVoyageTest` (12 pure cases: window, streaks, hours, surah split, coverage
+  union, patterns, strand cap, durations, sound stats, manual/uninterrupted), `HistoryStatsTest`
+  (both doors, empty state, all six plates scroll, tide tap selects a day, `tideIndexAt` LTR/RTL)
+  and `HistoryStatsScreenshotTest` (top plate in fa/en/ar light + fa/en dark, each instrument in
+  fa light + en dark, and the empty card).
 
 ### 10.4 Settings
 
