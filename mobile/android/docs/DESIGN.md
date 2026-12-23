@@ -693,7 +693,9 @@ to `app/src/main/kotlin/ir/hawraa/quran/`.
   `[leading bubble] [overline + title + optional subtitle] [weight] [ActionCluster]`. Owns the
   status-bar inset. A trailing search bubble morphs the capsule into an inline search field; query
   and results stay in the view model. `userTitle = true` enables per-text RTL detection
-  (`isRtlText`) and the Estedad face for Persian titles.
+  (`isRtlText`) and the Estedad face for Persian titles. `onTitleClick` (optional) makes the title
+  block itself a tap target (`testTag("header-title")`) with a `Select` haptic; the reader uses it
+  so tapping the surah name opens quick move on the `SURAHS` tab.
 - **ScreenFrame** (`ui/components/ScreenFrame.kt`): composes a screen's header + optional sub-header
   outside the body's `backdropSource(zIndex = 1f)` and reports the combined top inset.
 - **Back bubble policy.** `History` is a top-level peer and shows **no** back bubble. `Settings` is
@@ -757,7 +759,10 @@ geometry cannot disagree.
   `AyahNumbering` table. It opens the **floating popover** (`DockPopover.kt`), not a modal sheet or
   a stock dropdown. A plain queue is trimmed to the boundary and keeps its place; a preset hands the
   boundary to `PresetPlayer`, which ends before the first later-verse cue. A whole-juz file disables
-  the action (there is no verse boundary inside a single juz track).
+  the action (there is no verse boundary inside a single juz track). The chosen division is carried
+  in `PlayerUi.playUntilScope` / `NowPlayingUi.playUntilScope`, so the active chip is selected in
+  both the popover and the player's chips; it is cleared when the run stops, ends or a new run
+  starts.
 - **Change preset** opens the same popover listing `تلاوت ساده` and every saved preset; the running
   one is selected. **Close** stops the sound (and closes the preset sitting) before hiding the row —
   it is not the full-screen sheet's collapse, which keeps playing.
@@ -980,7 +985,10 @@ geometry cannot disagree.
   Both draw the `WaveSlider` track; the level row is a 0…100 percentage (volume, ambient bed), the
   gain row a signed dB band for the enhancer. Values read out on the header row. A level row whose
   header opens a picker (the ambient bed) makes the whole header the target and ends in a chevron —
-  a clickable word alone is a 20 dp strip nobody finds.
+  a clickable word alone is a 20 dp strip nobody finds. The wave's gesture is deliberate: a tap
+  places the value at the touched point, a horizontal drag tracks the finger (consuming the moves),
+  and a vertical swipe is left to the scrolling body; the gesture compares against its own last
+  emitted value, so a drag can return to the value it started from even before recomposition lands.
 - **AmbientToneSheet** (`ui/screens/player/AmbientToneSheet.kt`): the seven-bed picker, a glass sheet
   whose rows carry a per-tone drawn crest, the tone's own name + hint, and an accent check on the one
   sounding; the level slider and the recording credits share the sheet. The inline player row names
@@ -1116,8 +1124,10 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
   columns. `LazyColumn` items: `MarkerItem` / `MushafBanner` / `BasmalaItem` / `VerseItem`; top
   content padding is the measured header inset, bottom is `LocalShellInsets.bottom`.
 - The header carries back (push), a **dynamic** page · juz · hizb overline from the first visible
-  verse, and **two actions**: the `quickMove` bubble (round 5 D54, opens the atlas — §10.9) and the
-  `layout` bubble (round 2 D42). Settings live on the dock, downloads on the Downloads screen, and
+  verse, and **two actions**: the `quickMove` bubble (round 5 D54, opens the atlas on its `MAP` tab —
+  §10.9) and the `layout` bubble (round 2 D42). The **surah name itself is a tap target**: tapping
+  the title opens the same quick-move sheet straight on the `SURAHS` tab, because the name is what
+  the reader wants to change. Settings live on the dock, downloads on the Downloads screen, and
   the player opens from the dock row — the mushaf header draws none of them. Both actions are
   outline bubbles of equal size; neither is filled, because no single action on the reader outranks
   the others.
@@ -1566,9 +1576,11 @@ surface appearing over it.
   with its layer's name and drawn mark in the accent), the wave scrubber with its clocks, status line,
   transport, then the sound controls: the volume `WaveSlider` and an ambient-bed row that names the
   sounding bed and opens the seven-tone picker. The action chips are speed alone, then enhancer +
-   download; presets and "پخش تا" follow. There is **no reciter list and no repeat-verse chip** here —
-   those controls were meaningless in the player (plan 15 D80). "پخش تا" is absent on a juz track,
-   which has no verse to stop at. The `zen` mark in the frame's bar opens zen mode, which leaves only
+  download; presets and "پخش تا" follow. There is **no reciter list and no repeat-verse chip** here —
+  those controls were meaningless in the player (plan 15 D80). "پخش تا" is absent on a juz track,
+  which has no verse to stop at; on a verse run its chips mark the active division (`playUntilScope`),
+  as does the dock's chooser. The enhancer chip probes the device (`probeEnhancer`) before its sheet
+  opens so availability is a fact, not a guess. The `zen` mark in the frame's bar opens zen mode, which leaves only
    that frame, the progress bar and the collapse chevron in the same bar that returns here
    (plan 16 D87, plan 18 D93).
 - **One contextual note lives in the frame:** when the sounding verse is the last one its page carries,
@@ -1649,7 +1661,9 @@ filled with the accent. Tapping a surah jumps to its **opening** — `ReaderItem
 puts ayah 1 on the surah's banner, not on a verse buried behind it. Both grids are shortcuts for a
 reader who already knows the name or number; the map remains the way to *find* an unknown place.
 The Home header opens the same sheet (with Home's current verse as its starting position), so
-there is one atlas in the app, not a second picker.
+there is one atlas in the app, not a second picker. The sheet opens on `MAP` from the quick-move
+bubble (reader and Home); tapping the surah name in the reader header passes `initialTab = SURAHS`
+so the surah navigator is already in front of the reader.
 
 ```
 ┌───────────────────────────────────────────┐
