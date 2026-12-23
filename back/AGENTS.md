@@ -201,7 +201,11 @@ export const addSetup = () =>
   half. Both are declared in the same `object({ set, get })` validator.
 - `preAct` is the auth chain. `setTokens` verifies the JWT into `context.user`; `setUser` loads the
   real user row (rejects `status: "deleted"`, defaults `role`/`status`). Acts that are public
-  (`register`, `login`) omit both.
+  (`register`, `login`) omit both. **Catalogue reads are also public** (plan 08): `reciter/gets`,
+  `reciter/get`, `recitationEdition/gets`, `recitationEdition/get`,
+  `recitationEdition/getDownloadManifest`, `mediaEdition/gets` and
+  `mediaEdition/getDownloadManifest` omit `preAct` so guests can resolve audio, manifests and
+  fallback origins without an account. User-owned acts keep `[setTokens, setUser]`.
 - An act with a side effect on another model still registers under **its own** schema; it imports
   the other model from `mod.ts` directly.
 

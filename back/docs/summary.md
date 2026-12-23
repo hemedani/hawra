@@ -338,22 +338,22 @@ silently — noted in `AGENTS.md` §4.9 and §5.5.
 
 ### Catalogue
 
-**Every catalogue read needs a token.** This row used to say `none` for all of them; it was wrong, and
-the code is authoritative: each act's `preAct` is `[setTokens, setUser]`. That is not a privacy
-decision — the audio catalogue is public information — it is simply what the acts declare, and the
-app is gated on an account before any of them are called anyway (`AuthRepository.token()`). The one
-genuinely public read is `audioFile/getAudioMirrorStatus`, which is a question about the server.
+**Every catalogue read is public (no `preAct`).** The catalogue is read-only reference data — reciter
+names, edition keys, URL/mirror/fallback templates — with no user rows and no sacred text, and a
+guest must be able to resolve audio without an account (plan 08). Signed-in clients still send their
+`token` header; acts without `preAct` simply ignore it. `audioFile/getAudioMirrorStatus` is public
+for the same reason: it is a question about the server. User-owned acts (`presets/*`,
+`presetSessions/*`, `presetProgress/*`, `sessions/*`, `user/me`) remain token-gated.
 
 | model / act | Auth | Purpose | Returns |
 |---|---|---|---|
-| `reciter/gets` | token | All active reciters with `editions[]` embedded, sorted by `sortOrder` | array |
-| `reciter/get` | token | One reciter by `_id` or `key` | reciter + editions |
-| `recitationEdition/gets` | token | Editions, filterable by `reciterKey` / `granularity` / `availability` | array |
-| `recitationEdition/get` | token | One edition by `_id` or `key` | edition |
-| `recitationEdition/getDownloadManifest` | token | Expand an edition over a scope into a flat file list | `{ edition, scope, ayahCount, fileCount, from, to, files[] }` |
-| `mediaEdition/gets` | token | Verse-tied non-tilāwa media (guya), filterable by `contentType` / `granularity` / `availability` / `textKey` | array |
-| `mediaEdition/get` | token | One media edition by `_id` or `key` | edition |
-| `mediaEdition/getDownloadManifest` | token | Same expansion as recitation, through the same `buildManifest` + mirror | `{ edition, scope, ayahCount, fileCount, files[] }` |
+| `reciter/gets` | none | All active reciters with `editions[]` embedded, sorted by `sortOrder` | array |
+| `reciter/get` | none | One reciter by `_id` or `key` | reciter + editions |
+| `recitationEdition/gets` | none | Editions, filterable by `reciterKey` / `granularity` / `availability` | array |
+| `recitationEdition/get` | none | One edition by `_id` or `key` | edition |
+| `recitationEdition/getDownloadManifest` | none | Expand an edition over a scope into a flat file list | `{ edition, scope, ayahCount, fileCount, from, to, files[] }` |
+| `mediaEdition/gets` | none | Verse-tied non-tilāwa media (guya), filterable by `contentType` / `granularity` / `availability` / `textKey` | array |
+| `mediaEdition/getDownloadManifest` | none | Same expansion as recitation, through the same `buildManifest` + mirror | `{ edition, scope, ayahCount, fileCount, files[] }` |
 
 `getDownloadManifest` scope: `{ scope: "ayah", surah, ayah }` (one file), `{ scope: "surah", surah }`,
 `{ scope: "juz", juz }`, `{ scope: "range", fromSurah, fromAyah, toSurah, toAyah }`.
