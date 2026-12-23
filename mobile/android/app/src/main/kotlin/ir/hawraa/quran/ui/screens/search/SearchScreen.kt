@@ -61,6 +61,20 @@ fun SearchScreen(
     var optionsOpen by remember { mutableStateOf(false) }
     var builderOpen by remember { mutableStateOf(false) }
     var saveOpen by remember { mutableStateOf(false) }
+    var helpOpen by remember { mutableStateOf(false) }
+
+    // Examples are query-language expressions, so they are applied in a mode that parses them as
+    // one: Phrase and Regex treat the whole field as a single phrase/pattern, so those two switch
+    // to Advanced; Simple and Advanced already share the parser and stay as they are.
+    val applyExample: (String) -> Unit = { query ->
+        haptics.trigger(HapticIntent.Select)
+        val mode = if (state.mode == SearchMode.PHRASE || state.mode == SearchMode.REGEX) {
+            SearchMode.ADVANCED
+        } else {
+            null
+        }
+        viewModel.applyQuery(query, mode = mode)
+    }
 
     SearchContent(
         state = state,
@@ -78,10 +92,8 @@ fun SearchScreen(
         onOpenOptions = { optionsOpen = true },
         onOpenBuilder = { builderOpen = true },
         onOpenSave = { saveOpen = true },
-        onApply = { query ->
-            haptics.trigger(HapticIntent.Select)
-            viewModel.applyQuery(query)
-        },
+        onOpenHelp = { helpOpen = true },
+        onApply = applyExample,
         onApplySaved = { saved ->
             haptics.trigger(HapticIntent.Select)
             viewModel.applySaved(saved)
@@ -128,6 +140,15 @@ fun SearchScreen(
             },
         )
     }
+    if (helpOpen) {
+        SearchHelpSheet(
+            onDismiss = { helpOpen = false },
+            onApplyExample = { query ->
+                helpOpen = false
+                applyExample(query)
+            },
+        )
+    }
 }
 
 @Composable
@@ -147,6 +168,7 @@ internal fun SearchContent(
     onOpenOptions: () -> Unit = {},
     onOpenBuilder: () -> Unit = {},
     onOpenSave: () -> Unit = {},
+    onOpenHelp: () -> Unit = {},
     onApply: (String) -> Unit = {},
     onApplySaved: (SavedSearch) -> Unit = {},
     onRemoveRecent: (String) -> Unit = {},
@@ -182,6 +204,11 @@ internal fun SearchContent(
                             onClick = onOpenSave,
                         )
                     }
+                    BubbleButton(
+                        icon = ICON_GLYPHS.getValue("help"),
+                        contentDescription = stringResource(R.string.search_help),
+                        onClick = onOpenHelp,
+                    )
                 },
             )
         },

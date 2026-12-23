@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import ir.hawraa.quran.data.search.RecentSearch
 import ir.hawraa.quran.data.search.SavedSearch
@@ -25,6 +26,7 @@ import ir.hawraa.quran.ui.screens.home.HomeUiState
 import ir.hawraa.quran.ui.screens.reader.ReaderContent
 import ir.hawraa.quran.ui.screens.reader.ReaderUiState
 import ir.hawraa.quran.ui.screens.search.SearchContent
+import ir.hawraa.quran.ui.screens.search.SearchHelpSheet
 import ir.hawraa.quran.ui.screens.search.SearchStatus
 import ir.hawraa.quran.ui.screens.search.SearchUiState
 import ir.hawraa.quran.ui.theme.HawraaTheme
@@ -134,7 +136,7 @@ class SearchScreenTest {
         composeRule.onNodeWithText("الرحيم").performClick()
         assertEquals("الرحيم", applied)
 
-        composeRule.onNodeWithText("رحیم در بقره").performClick()
+        composeRule.onNodeWithText("رحیم در بقره").performScrollTo().performClick()
         assertEquals(saved, appliedSaved)
     }
 
@@ -194,6 +196,51 @@ class SearchScreenTest {
         composeRule.onNodeWithText("نتیجه‌ای یافت نشد").assertIsDisplayed()
         composeRule.onNodeWithText(found.suggestions.first()).performClick()
         assertEquals(found.suggestions.first(), applied)
+    }
+
+    @Test
+    fun the_search_header_help_bubble_opens_help() {
+        var opened = 0
+        stage {
+            SearchContent(
+                state = SearchUiState(),
+                autoFocus = false,
+                onOpenHelp = { opened++ },
+            )
+        }
+        composeRule.onNodeWithContentDescription("راهنمای جست‌وجو").performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun the_help_sheet_shows_its_sections_and_runs_an_example() {
+        var applied: String? = null
+        var dismissed = 0
+        composeRule.setContent {
+            LocalizedApp(AppLanguage.PERSIAN) {
+                HawraaTheme(themeMode = ThemeMode.LIGHT) {
+                    TestShell(selected = "home") {
+                        SearchHelpSheet(
+                            onDismiss = { dismissed++ },
+                            onApplyExample = { applied = it },
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("search_help_sheet").assertExists()
+        composeRule.onNodeWithText("چهار حالت جست‌وجو").assertExists()
+        composeRule.onNodeWithText("زبان پرس‌وجو").assertExists()
+        composeRule.onNodeWithText("خواندن نتیجه‌ها").assertExists()
+
+        composeRule.onNodeWithTag("search_help_example_0").performScrollTo().performClick()
+        assertEquals("2:255", applied)
+
+        composeRule.onNodeWithText("فهمیدم").performScrollTo().performClick()
+        assertEquals(1, dismissed)
     }
 
     @Test

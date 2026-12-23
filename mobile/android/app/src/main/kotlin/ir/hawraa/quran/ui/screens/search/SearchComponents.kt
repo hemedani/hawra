@@ -854,7 +854,13 @@ internal fun SearchInitialContent(
             title = stringResource(R.string.search_examples),
             hint = stringResource(R.string.search_examples_hint),
         )
-        ChipFlow(labels = SearchExamples.QUERIES.take(search.maxExamples), onPick = onApply)
+        ChipFlow(labels = SearchExamples.SIMPLE.take(search.maxExamples), onPick = onApply)
+
+        SearchSectionHeader(
+            title = stringResource(R.string.search_examples_advanced),
+            hint = stringResource(R.string.search_examples_advanced_hint),
+        )
+        ChipFlow(labels = SearchExamples.ADVANCED.take(search.maxExamples), onPick = onApply)
 
         if (state.recent.isNotEmpty()) {
             SearchSectionHeader(
@@ -1012,16 +1018,29 @@ private fun SavedRow(
 
 /**
  * Query-syntax examples. These are technical tokens, not UI copy — the same in every language —
- * and each one exercises a different engine capability.
+ * and each one exercises a different engine capability. Every entry is pinned by
+ * `SearchExamplesTest` to parse and return hits on the real corpus.
  */
 internal object SearchExamples {
-    val QUERIES: List<String> = listOf(
+    /** Everyday queries: a verse address, a word, a phrase, a prefix, a fuzzy word and a regex. */
+    val SIMPLE: List<String> = listOf(
         "2:255",
         "الرحمن",
         "\"الحمد لله رب العالمين\"",
-        "surah:2 إبراهيم",
+        "رحم*",
         "الرحيم~1",
         "/رحيم|غفور/",
-        "الله NEAR/2 الرحيم",
     )
+
+    /** The query language at work: proximity, fields, ranges, boolean logic and grouping. */
+    val ADVANCED: List<String> = listOf(
+        "الله NEAR/2 الرحيم",
+        "surah:2 إبراهيم",
+        "surah:2-5 AND إبراهيم",
+        "جنة AND NOT نار",
+        "(الله OR الرحمن) AND surah:1",
+        "surah:البقرة AND ayah:255",
+    )
+
+    val QUERIES: List<String> = SIMPLE + ADVANCED
 }
