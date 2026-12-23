@@ -895,7 +895,10 @@ geometry cannot disagree.
   `LayoutDirection.Rtl` in every locale: the label's words are Persian and its arrow points the way
   the reader reads, so following the locale would flip the ends and point the arrow backwards. Juz and
   hizb boundaries are one separator reading end ⟨←⟩ start. Ornament hues only: `hairline`, `mark`,
-  `translation` — never the accent.
+  `translation` — never the accent. The **page** boundary is the one tap target: it is a
+  `Role.Button` (`Select` haptic, labelled with the pages tab) that opens quick-move on its `PAGES`
+  tab, because the label is the page the reader is about to cross; juz/hizb/rub' boundaries stay
+  ornament with no click action.
 - **ReaderPlayControl** (`ui/quran/ReaderPlay.kt`): the page's per-element **play seal** (round 8,
   D68) — a soft `accentSoft` disc, a 1 dp `accent` rim and one rounded right-pointing triangle,
   drawn on the page's own hand, never a Material glyph. This is the one control the
@@ -1281,10 +1284,11 @@ everywhere else. Scripture is never painted on glass: every verse sits on an opa
 
 ### 10.3 History
 
-Top-level peer, **no back bubble**. `GlassHeader` (title + overline). Summary card (time / pages /
-streak) in `tnum`, then **the pattern rail** (round 11, D116), then day sections (Today / Yesterday /
-date) with one glass row per session. Rows use an inset hairline that starts at the text, not at the
-pane edge.
+Top-level peer, **no back bubble**. `GlassHeader` (title + overline, plus the trailing **person**
+bubble opening the user page — the same action Home's header carries, §10.2/§10.12). Summary card
+(time / pages / streak) in `tnum`, then **the pattern rail** (round 11, D116), then day sections
+(Today / Yesterday / date) with one glass row per session. Rows use an inset hairline that starts
+at the text, not at the pane edge.
 
 **The rail is a choice, not a filter** — it is segmented by **recitation pattern**, and it uses
 `GlassSegments`' selected treatment (filled accent) rather than a chip's quiet outline. Segments are
@@ -1334,7 +1338,9 @@ a sync.
 
 ### 10.4 Settings
 
-Push-capable peer (dock tab), so it shows a **back bubble**.
+Push-capable peer (dock tab), so it shows a **back bubble** — and, at the other end of the header,
+the trailing **person** bubble that opens the user page (§10.12), the same action Home and History
+carry.
 
 **Every section is icon-led.** A `SettingsSection` is a `GlassSurface` card (`radius.card`, inner
 padding 16) whose title sits beside an accent-soft tile (`tiles.sm`) holding one glyph from
@@ -1366,7 +1372,9 @@ tour before the diacritics. Tuning ink comes after both. Then, in order:
   and which voice?" — and merging them removed a card whose only content was a single chip row.
   The card is omitted entirely when neither catalogue has loaded.
 - **الگوهای تلاوت / Recitation presets** (`preset`) — the **recent presets container** (round 20, **D131**). Three rows,
-  newest first by `updatedAtMs` with the default as tie-break (`RECENT_PRESET_COUNT`), each showing
+  in the shared preset order (owner request, 2026-12-23 — see §10.6): the reader's own presets first,
+  then the shipped built-ins (خودکار, دستی), default before newer edit inside each group, capped at
+  `RECENT_PRESET_COUNT`, each showing
   the mode mark (`presetAuto` for automatic, `recite` for manual), the name, the default badge and
   the preset's own description — or «بدون توضیح / No description» when it has none, because an
   empty second line reads as a rendering bug. Below the rows: an **add** action that opens the
@@ -1475,6 +1483,14 @@ the list, and the sheet no longer has to morph between two very different bodies
 A preset is a recitation **and** a page layout (plan 03 D36): the reader picks the active one from a
 glass sheet on the header's `layout` bubble, and its ordered steps arrange the verse block. The
 recipe is a line with arrows (`آیه ← ترجمه ← تفسیر`); order is the feature.
+
+**Every preset list shows the reader's own presets first, then the shipped built-ins (owner request,
+2026-12-23).** The rule lives once in `PresetOrder.userFirst` and is applied at `PresetRepository`
+(over `observePresets()` / `presets()`), so the presets page, Home's pattern cards, Settings' recent
+rows and every picker met while reading — the selection action box, the layout sheet, the player's
+preset chips and the dock's chooser — share one order and cannot drift apart. User-created presets
+come first; the built-ins (`خودکار`, `دستی`) follow. Inside each group the default preset leads,
+then the most recently updated; a built-in edited most recently still sorts after every user preset.
 Coverage lives here, not in History: percentage, bar, and the runs (at most four, then an
 ellipsis). No coverage is a sentence, not a zero. The editor is a name plus an ordered list of
 steps; each step row carries its explicit choices (D37):
@@ -1926,7 +1942,7 @@ look. Body cards use the shell's ordinary glass, exactly like History and Settin
 
 ### 10.12 User page — the account (`ui/screens/user/`)
 
-A pushed page from the **person bubble in Home's header** (§10.2), with a back bubble and an
+A pushed page from the **person bubble in the Home, History and Settings headers** (§10.2/§10.3/§10.4), with a back bubble and an
 ordinary `GlassHeader` (`user_title` / `user_overline`). It is the one place that answers "who is
 signed in, and what does this device know about me", and the one place a session can end.
 
