@@ -1103,7 +1103,7 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
 ┌─────────────────────────────────────────┐  AmbientCanvas (behind the page)
 │  ╭───────────────────────────────────╮  │
 │  ╭───────────────────────────────────╮  │
-│  │ ←   بقره ◆ صفحه ۲·جزء ۱·حزب ۱  ⊞ ▦ │  │  floating capsule; quick-move + layout (D42, D54)
+│  │ ←   بقره ◆ صفحه ۲·جزء ۱·حزب ۱  ⌕ ⊞ ▦ │  │  floating capsule; search + quick-move + layout (plan 29, D42, D54)
 │  ╰───────────────────────────────────╯  │
 │ ┌───────────────────────────────────────┐│  opaque page, edge-to-edge (D35)
 │ ┆ ─── ◆ ⟨صفحۀ ۱ ← صفحۀ ۲ · جزء ۱⟩ ◆ ─── ┆│  │  boundary rule, drawn arrow (D52)
@@ -1132,14 +1132,15 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
   columns. `LazyColumn` items: `MarkerItem` / `MushafBanner` / `BasmalaItem` / `VerseItem`; top
   content padding is the measured header inset, bottom is `LocalShellInsets.bottom`.
 - The header carries back (push), a **dynamic** page · juz · hizb overline from the first visible
-  verse, and **two actions**: the `quickMove` bubble (round 5 D54, opens the atlas on its `MAP` tab —
-  §10.9) and the `layout` bubble (round 2 D42). The **surah name itself is a tap target**: tapping
+  verse, and **three actions**: the `search` bubble (plan 29, opens the offline search screen —
+  §10.14), the `quickMove` bubble (round 5 D54, opens the atlas on its `MAP` tab — §10.9) and the
+  `layout` bubble (round 2 D42). The **surah name itself is a tap target**: tapping
   the title opens the same quick-move sheet straight on the `SURAHS` tab, because the name is what
   the reader wants to change. **A page boundary is a tap target too**: tapping the cartouche rule
   that names the page being entered opens quick-move straight on the `PAGES` tab (juz/hizb/rub'
   boundaries stay ornament). Settings live on the dock, downloads on the Downloads screen, and
-  the player opens from the dock row — the mushaf header draws none of them. Both actions are
-  outline bubbles of equal size; neither is filled, because no single action on the reader outranks
+  the player opens from the dock row — the mushaf header draws none of them. All three actions are
+  outline bubbles of equal size; none is filled, because no single action on the reader outranks
   the others.
 - **The header names the verse under the reader, not the page's first verse (round 24).** Title,
   juz and hizb come from the first visible `VerseItem` (the overline's page from the first visible
@@ -1188,13 +1189,14 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
 streak) and the single "continue reading" hero are gone: a reader arriving at Home wants the verse
 they left, not a report about themselves.
 
-**The header carries the screen's three actions (round 24, superseding D139/D140).**
-`GlassHeader` — title, overline, and three `BubbleButton`s in reading order: **quick move**
-(`reader_move_action`, opens the atlas sheet — §10.9), **help** (`home_guide`, the Guide), **user**
-(`home_user`, the user page — §10.12). Settings lives on the dock tab and is deliberately not
+**The header carries the screen's four actions (round 24, superseding D139/D140; search added by
+plan 29).** `GlassHeader` — title, overline, and four `BubbleButton`s in reading order: **search**
+(`search_action`, opens the offline search screen — §10.14), **quick move** (`reader_move_action`,
+opens the atlas sheet — §10.9), **help** (`home_guide`, the Guide), **user** (`home_user`, the user
+page — §10.12). Settings lives on the dock tab and is deliberately not
 duplicated here. The guide no longer sits on the body's trailing edge (D140 retired): one row of
 bubbles is where a reader looks for a page action, and splitting the same kind of control between
-header and body made two columns of one. All three are outline bubbles of equal size; none is
+header and body made two columns of one. All four are outline bubbles of equal size; none is
 filled, because no one of them outranks the others. The mark stays in the body — a header names a
 destination, not the logo.
 
@@ -2114,6 +2116,71 @@ Copy lives in `strings.xml` in all three locales (`values/`, `values-en/`, `valu
 key-for-key identical, prefixed `onboarding_`); geometry lives in `OnboardingGeometry` (Tokens.kt) —
 no literal sizes or colours in the tour's composables.
 
+### 10.14 Search — the offline concordance (`ui/screens/search/`, plan 29)
+
+**Search is a pushed screen (`Routes.SEARCH`) with a back bubble, reached from the search bubble in
+the Home header and in the reader header (§10.1, §10.2).** It is a research surface over the
+bundled mushaf and any installed content packs, not a decorated text box: the reader arrives from
+the mushaf, finds a verse, and returns to it in the reader at the right ayah. It uses the same
+`ScreenFrame` + `GlassHeader` shell as every other pushed screen, the same `GlassSurface` field and
+chips, and the same opaque `quran.page` surface for scripture.
+
+```
+┌─────────────────────────────────────────┐
+│  ⌕  جست‌وجو در قرآن          ⟲  ♡      │  GlassHeader: title, overline, back, save (query non-blank)
+│  ╭─────────────────────────────────╮    │
+│  │ ⌕  …الرحيم                ✕  ▶  │    │  SearchQueryField (GlassSurface pill, fieldHeight)
+│  ╰─────────────────────────────────╯    │
+│  [ ساده | عبارت | پیشرفته | الگو ]      │  GlassSegments — one mode per screen, hint below
+│  ( تنظیم‌ها ) ( دامنۀ جست‌وجو ) ( … )   │  SearchOptionChips — profile · scope · sort · fuzzy · builder
+│  ╭─────────────────────────────────╮    │
+│  │ ۴۵ آیه · ۱۷ سوره · ۹۱ بار …      │    │  SearchSummaryCard + SurahDistribution (114 true-scale bars)
+│  │ ▁▂▁▁▃▁▁▁▁▂▁▁…                   │    │
+│  ╰─────────────────────────────────╯    │
+│  ╭─────────────────────────────────╮    │
+│  │ بقره · آیۀ ۱۷ · صفحه ۳   ۳ بار  │    │  SearchResultCard: identity row + MatchKindBadge
+│  │ ─────── ﴿ …﴾ ───────           │    │  QuranText(highlights = …) on quran.page (opaque)
+│  │   متن ترجمه با هایلایت          │    │  TranslationMatchBlock (only when translation scope)
+│  │                     رفتن به آیه ›│    │
+│  ╰─────────────────────────────────╯    │
+└─────────────────────────────────────────┘
+```
+
+- **One accent means "the current thing".** The selected mode segment, the active chips and the
+  submit bubble are the accent; gold `mark` is never interactive and never used here. A match is a
+  **wash painted behind the ink** (`quran.accentSoft`, `search.highlightAlpha`), never a changed
+  glyph: `QuranText(highlights = List<CharSpan>)` draws one rounded wash per line segment from the
+  original-offset spans the engine returns, so scripture is highlighted without being re-shaped or
+  re-ordered. Translation matches use `AnnotatedString` `SpanStyle(background = accentSoft)` in
+  `HighlightedText`. A `MatchKindBadge` (`badgeRadius`, `badgeAlpha`) names the kind of match
+  (exact phrase, exact word, prefix, fuzzy, regex, reference …); the badge is a caption, not a
+  verdict.
+- **Four modes, one field.** `GlassSegments` switches `SIMPLE / PHRASE / ADVANCED / REGEX`; the hint
+  under the segments says what the mode expects. The option chips open the **options sheet**
+  (`SearchOptionsSheet`): normalization profile (Strict / Diacritic-insensitive / Orthographic /
+  Extended) with a one-line explanation, scope (Quran text, surah names, installed translation
+  layers — a scope may never be emptied), result ordering (relevance, Quran order, frequency) and
+  fuzzy matching with its distance hint. In `ADVANCED` a builder chip opens the **query builder**
+  (`QueryBuilderSheet`): clauses with connector chips (AND / OR / NOT), a value field and optional
+  field filters (`surah:`, `juz:`, `page:`, `hizb:`), plus a live LTR preview of the generated
+  query. The save bubble opens `SaveSearchSheet` to name the current query; recent and saved
+  queries appear on the initial state (`SearchInitialContent`) with per-row remove and a clear-all
+  action.
+- **Every state is a designed state.** `IDLE` shows the intro card, example chips, recent and saved
+  queries; `SEARCHING` shows a status row and `SkeletonRows` (never a blank flash); `RESULTS` shows
+  the summary card (totals, occurrences, elapsed ms, surah distribution) and the hit cards; an
+  empty result shows `EmptyState` with suggestion chips; a typed engine error shows
+  `SearchErrorNotice` with the localized message and the offending position; a cancelled search
+  shows an `InlineNotice`. Debounce is the ViewModel's, never the field's.
+- **A hit opens the reader at its verse.** Tapping a card records the query in recent history and
+  navigates to `Routes.reader(pageIndex, surah, ayah)`; the reader scrolls to the ayah and the
+  reader's own back stack returns to the search results. Search never modifies the mushaf, never
+  paginates, and never runs on the main thread.
+- **Tokens:** `HawraaGeometry.search` (`SearchGeometry`) owns every size on this screen —
+  `fieldHeight`, `verseSizeSp`, `verseMaxLines`, `translationSizeSp`, `distributionHeight`,
+  `resultGap`, `badgeRadius`, `highlightAlpha`, `builderFieldHeight`, `maxSuggestions`. Copy lives
+  in `strings.xml` (`search_*`) in all three locales, key-for-key; digits follow the UI locale.
+
 ---
 
 ## 11. Accessibility & the contrast contract
@@ -2285,6 +2352,8 @@ gold on dark). No screen may branch on the theme to pick a colour — ask the to
 **Don't**
 
 - Don't put glass behind Quran text; don't lower the reading pane's opacity "for the effect".
+- Don't highlight a search match by editing the Quran string — `QuranText(highlights = …)` paints a
+  wash behind the ink; the text passed to the shaper is always the unmodified Uthmani verse.
 - Don't add hard drop shadows to content cards — depth is blur + fill + hairline + rim.
 - Don't hard-code a colour literal; a raw corner/gap/clearance is a bug to fix.
 - Don't reintroduce a raised centre dock action, per-tab labels, or a full-width bottom bar.

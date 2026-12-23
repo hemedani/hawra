@@ -35,9 +35,14 @@ app/src/main/kotlin/ir/hawraa/quran/
 │   │                       #   + LesanException, AuthApi/LesanAuthApi (register, login, me)
 │   ├── repository/         # single-owner repositories; screens never touch DB/network directly
 │   │                       #   IdentityRepository (persisted session), AuthRepository (the gate)
+│   ├── search/             # SearchRepository (owns the cached SearchIndex, rebuilds when content
+│   │                       #   packs change), SearchHistoryStore (DataStore: recent + saved queries)
 │   └── sync/               # WorkManager SyncWorker + sync engine (pending→syncing→synced|failed)
 ├── domain/                 # plain Kotlin models + pure logic (session tracking, recitation queue,
 │                           #   download scopes, presets — no Android imports)
+│   └── search/             # the pure search engine (no Android imports): ArabicNormalizer, SearchTokenizer,
+│                           #   SearchParser/SearchAst, QuranReferenceParser, FuzzyMatcher, RegexMatcher (RE2/J),
+│                           #   SearchIndex, SearchEngine, SearchModels — see DESIGN.md §10.14 + plan 29
 ├── di/                     # Hilt modules
 └── ui/
     ├── theme/              # ALL design tokens: Color.kt, GlassColors, QuranColors, Geometry, Theme, Type
@@ -47,9 +52,11 @@ app/src/main/kotlin/ir/hawraa/quran/
     ├── quran/              # mushaf rendering: QuranText, AyahOrnament, MahiMark, MushafBanner, QuranFont,
     │                       #   MushafMarkers, Ornament, PageFrame, ReaderPlay (play seal; live wavy rim while sounding)
     └── screens/            # one package per screen (auth/, home/, reader/, history/, settings/,
-                            #   guide/, downloads/, presets/, user/, onboarding/); presets/ holds the list page + PresetEditorSheet;
+                            #   guide/, downloads/, presets/, user/, onboarding/, search/); presets/ holds the list page + PresetEditorSheet;
                             #   reader/ holds MushafAtlas + QuickMoveSheet; onboarding/ holds the first-launch
-                            #   tour + its Compose-drawn plates (OnboardingPlates.kt — no bitmaps)
+                            #   tour + its Compose-drawn plates (OnboardingPlates.kt — no bitmaps);
+                            #   search/ holds SearchScreen, SearchViewModel, SearchComponents, SearchSheets
+                            #   (options + query builder + save), all over domain/search + SearchRepository
 ```
 
 ## Design system — read `docs/DESIGN.md` before any UI work
@@ -96,8 +103,10 @@ Non-negotiables it encodes:
   (`PageFrame`). Every motif lives in `ui/quran/Ornament.kt`.
 - **The reader is full-bleed** (plan 03 D35): the opaque page fills the screen and the mushaf
   scrolls **under** the floating frosted header; the rimmed floating pane is retired for the reader.
-- **The reader header carries two actions: `quickMove` and `layout`** (round 5 D54, round 2 D42) —
-  no settings, player or download bubbles there. `quickMove` opens the **atlas** (`QuickMoveSheet`
+- **The reader header carries three actions: `search`, `quickMove` and `layout`** (plan 29, round 5 D54, round 2 D42) —
+  no settings, player or download bubbles there. `search` opens the offline search screen
+  (`Routes.SEARCH`, DESIGN.md §10.14); the same bubble leads the Home header's four actions.
+  `quickMove` opens the **atlas** (`QuickMoveSheet`
   over `MushafAtlas`): a command line over the whole book as three true-scale bands
   (surahs / juz / hizb), a page ruler with a diamond-pinned needle, a scoped ayah ribbon and four
   live coordinates. It is a map, not a picker — never rebuild it as a wheel, a grid or a set of
