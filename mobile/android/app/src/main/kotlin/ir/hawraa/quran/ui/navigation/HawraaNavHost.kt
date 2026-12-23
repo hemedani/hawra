@@ -32,6 +32,7 @@ import ir.hawraa.quran.ui.screens.history.HistoryStatsScreen
 import ir.hawraa.quran.ui.screens.home.HomeScreen
 import ir.hawraa.quran.ui.screens.presets.PresetsScreen
 import ir.hawraa.quran.ui.screens.reader.ReaderScreen
+import ir.hawraa.quran.ui.screens.search.SearchScreen
 import ir.hawraa.quran.ui.screens.settings.SettingsScreen
 import ir.hawraa.quran.ui.screens.user.UserScreen
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
@@ -90,6 +91,9 @@ object Routes {
     /** Offline audio: catalogue, scope picker and the download queue. */
     const val DOWNLOADS = "downloads"
 
+    /** Offline Quran search (plan 29): text, translations, surah names, advanced queries. */
+    const val SEARCH = "search"
+
     /** All presets: coverage, default, edit and delete, with create/edit in one sheet. */
     const val PRESETS = "presets"
 
@@ -141,6 +145,7 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                 onGuide = { navController.navigate(Routes.GUIDE) },
                 onGlossary = { navController.navigate(Routes.GLOSSARY) },
                 onUser = { navController.navigate(Routes.USER) },
+                onSearch = { navController.navigate(Routes.SEARCH) },
             )
         }
         composable(
@@ -169,7 +174,20 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
             ),
         ) {
             ReaderScreen(
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onSearch = { navController.navigate(Routes.SEARCH) },
+            )
+        }
+        composable(Routes.SEARCH) {
+            SearchScreen(
+                onBack = { navController.popBackStack() },
+                onOpenVerse = { page, surah, ayah ->
+                    // Search never renders its own mushaf: a result opens the reader on its page at
+                    // the verse, with the same route every other door into the reader uses.
+                    navController.navigate(Routes.reader(page, surah, ayah)) {
+                        launchSingleTop = true
+                    }
+                },
             )
         }
         composable(Routes.HISTORY) {

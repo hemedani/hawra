@@ -107,6 +107,7 @@ fun HomeScreen(
     onGuide: () -> Unit,
     onGlossary: () -> Unit,
     onUser: () -> Unit = {},
+    onSearch: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -130,6 +131,7 @@ fun HomeScreen(
         onGuide = onGuide,
         onGlossary = onGlossary,
         onUser = onUser,
+        onSearch = onSearch,
     )
 
     state.detail?.let { row ->
@@ -152,6 +154,7 @@ internal fun HomeContent(
     onGuide: () -> Unit = {},
     onGlossary: () -> Unit = {},
     onUser: () -> Unit = {},
+    onSearch: () -> Unit = {},
 ) {
     val geometry = LocalHawraaGeometry.current
     val shellInsets = LocalShellInsets.current
@@ -169,6 +172,13 @@ internal fun HomeContent(
                     overline = stringResource(R.string.home_overline),
                     userTitle = true,
                     actions = {
+                        // Search opens the dedicated search screen (plan 29) — the same door the
+                        // reader's header carries, so it is reachable from both reading surfaces.
+                        BubbleButton(
+                            icon = ICON_GLYPHS.getValue("search"),
+                            contentDescription = stringResource(R.string.search_action),
+                            onClick = onSearch,
+                        )
                         BubbleButton(
                             icon = ICON_GLYPHS.getValue("quickMove"),
                             contentDescription = stringResource(R.string.reader_move_action),

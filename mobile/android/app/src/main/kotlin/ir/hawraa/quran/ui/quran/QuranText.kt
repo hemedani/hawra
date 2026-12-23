@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
@@ -29,6 +31,7 @@ import ir.hawraa.quran.domain.quran.SilentLetters
 import ir.hawraa.quran.domain.quran.WaqfHint
 import ir.hawraa.quran.domain.quran.WaqfSigns
 import ir.hawraa.quran.domain.quran.WaqfWord
+import ir.hawraa.quran.domain.search.CharSpan
 import ir.hawraa.quran.domain.settings.QuranFace
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalQuranColors
@@ -50,6 +53,13 @@ private const val WAQF_CLIP_PAD = 0.3f
  * is recited.
  */
 private const val SILENT_CLIP_PAD = 0.06f
+
+/**
+ * How far a search highlight's rounded wash extends past a matched span, as a fraction of the font
+ * size. A match may end on a base letter while its vowel mark sits just outside the advance; a
+ * tenth of an em keeps the whole matched word under the wash without reaching the next word.
+ */
+private const val HIGHLIGHT_PAD = 0.10f
 
 /**
  * Renders the mushaf text with **independently colorable letters, diacritics and waqf signs**
@@ -94,6 +104,13 @@ fun QuranText(
     maxLines: Int = Int.MAX_VALUE,
     /** Silent letters are found from the text; this only switches the muting off. */
     muteSilentLetters: Boolean = true,
+    /**
+     * Search matches to mark, as half-open ranges in the **original** [text] (plan 29). Painted as
+     * a rounded wash behind the ink, per line, so a wrapped match is marked on every line it
+     * occupies. Never changes the text, its shaping or its order.
+     */
+    highlights: List<CharSpan> = emptyList(),
+    highlightColor: Color = LocalQuranColors.current.accentSoft,
     face: QuranFace = LocalQuranFace.current,
     waqfStop: Color = LocalQuranColors.current.waqfStop,
     waqfContinue: Color = LocalQuranColors.current.waqfContinue,
@@ -150,6 +167,7 @@ fun QuranText(
     }
     val wordPad = with(density) { fontSize.toPx() * WAQF_CLIP_PAD }
     val silentPad = with(density) { fontSize.toPx() * SILENT_CLIP_PAD }
+    val highlightPad = with(density) { fontSize.toPx() * HIGHLIGHT_PAD }
     val waqfGap = with(density) { fontSize.toPx() * layers.waqfGapEm }
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -177,6 +195,9 @@ fun QuranText(
         }
         val silentClips = remember(letters, silentRanges, silentPad, verticalBleed) {
             silentClips(letters, silentRanges, silentPad, verticalBleed.toFloat())
+        }
+        val highlightRegions = remember(letters, highlights, highlightPad, verticalBleed) {
+            highlightRegions(letters, highlights, highlightPad, verticalBleed.toFloat())
         }
         val marks = remember(text, markStyle, widthPx, maxLines) {
             measurer.measure(
@@ -225,6 +246,10 @@ fun QuranText(
             // Every clip is built in the layout's own coordinates; translating once here keeps
             // the marks, letters and waqf passes in the same space as their clip paths.
             translate(origin.x, origin.y) {
+                // Search highlights sit behind every ink layer: they mark the word, never hide it.
+                if (highlightRegions != null) {
+                    drawPath(highlightRegions, highlightColor)
+                }
                 drawText(textLayoutResult = marks)
                 val clips = silentClips
                 if (clips == null) {
@@ -257,6 +282,55 @@ fun QuranText(
             }
         }
     }
+}
+
+/**
+ * The rounded wash behind every search match in [ranges], in the layout's own coordinates.
+ *
+ * Built from caret positions rather than bounding boxes for the same reason [silentClips] is: a
+ * match may begin or end on a zero-advance mark, where a glyph box collapses, while the two caret
+ * edges of a span are always well defined. A span that wraps is split per line so each line gets
+ * its own wash instead of one rectangle stretching across the whole paragraph.
+ */
+private fun highlightRegions(
+    layout: TextLayoutResult,
+    ranges: List<CharSpan>,
+    pad: Float,
+    bleed: Float,
+): Path? {
+    if (ranges.isEmpty()) return null
+    val length = layout.layoutInput.text.length
+    if (length == 0) return null
+    val path = Path()
+    var added = false
+    for (range in ranges) {
+        if (range.isEmpty) continue
+        val start = range.start.coerceIn(0, length - 1)
+        val end = range.end.coerceIn(start + 1, length)
+        val firstLine = layout.getLineForOffset(start)
+        val lastLine = layout.getLineForOffset(end - 1)
+        for (line in firstLine..lastLine) {
+            val lineStart = layout.getLineStart(line)
+            val lineEnd = layout.getLineEnd(line, visibleEnd = false)
+            val segStart = maxOf(start, lineStart)
+            val segEnd = minOf(end, lineEnd)
+            if (segEnd <= segStart) continue
+            val from = layout.getHorizontalPosition(segStart, usePrimaryDirection = false)
+            val to = layout.getHorizontalPosition(segEnd, usePrimaryDirection = false)
+            val left = min(from, to)
+            val right = max(from, to)
+            if (right - left <= 0f) continue
+            val box = Rect(
+                left = left - pad,
+                top = layout.getLineTop(line) - bleed,
+                right = right + pad,
+                bottom = layout.getLineBottom(line) + bleed,
+            )
+            path.addRoundRect(RoundRect(box, CornerRadius(pad, pad)))
+            added = true
+        }
+    }
+    return if (added) path else null
 }
 
 /** Complementary regions of one layout: ink to keep in the letter colour, ink to mute. */

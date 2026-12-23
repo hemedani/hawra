@@ -145,6 +145,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ReaderScreen(
     onBack: () -> Unit,
+    onSearch: () -> Unit = {},
     viewModel: ReaderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -182,6 +183,7 @@ fun ReaderScreen(
         ReaderContent(
             state = state,
             onBack = onBack,
+            onSearch = onSearch,
             onPageVisible = viewModel::onPageVisible,
             onReadingActivity = viewModel::onReadingActivity,
             onPlayPause = viewModel::onPlayPause,
@@ -213,6 +215,7 @@ fun ReaderScreen(
 internal fun ReaderContent(
     state: ReaderUiState,
     onBack: () -> Unit = {},
+    onSearch: () -> Unit = {},
     onPageVisible: (Int) -> Unit = {},
     onReadingActivity: (Int) -> Unit = {},
     onPlayPause: (Pair<Int, Int>?, Int) -> Unit = { _, _ -> },
@@ -406,6 +409,13 @@ internal fun ReaderContent(
                     // somewhere* that is not scrolling, and it belongs on the mushaf's own header
                     // rather than the dock, because it is a reader's action, not a tab.
                     actions = {
+                        // Search (plan 29) sits beside the atlas and the layout picker: the mushaf's
+                        // header is the reading surface's own toolbar, and searching is a reader's act.
+                        BubbleButton(
+                            icon = ICON_GLYPHS.getValue("search"),
+                            contentDescription = stringResource(R.string.search_action),
+                            onClick = onSearch,
+                        )
                         BubbleButton(
                             icon = ICON_GLYPHS.getValue("quickMove"),
                             contentDescription = stringResource(R.string.reader_move_action),

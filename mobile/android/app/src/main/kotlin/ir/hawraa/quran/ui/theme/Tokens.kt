@@ -834,6 +834,51 @@ data class StatsGeometry(
     val factTile: Dp = 30.dp,
 )
 
+/**
+ * The search screen (plan 29, DESIGN.md §10.14).
+ *
+ * Every measurement the screen needs beyond the shared scale: the input field, the match cards,
+ * the distribution strip and the builder/save sheets. Kept here so the screen composes no literal
+ * dp/sp of its own.
+ */
+@Immutable
+data class SearchGeometry(
+    /** The query field's touch height and inner air. */
+    val fieldHeight: Dp = 52.dp,
+    val fieldPadding: Dp = 14.dp,
+    /** The Uthmani quotation inside a result card: a quotation, not the reader page. */
+    val verseSizeSp: Float = 21f,
+    val verseMaxLines: Int = 4,
+    /** A translation match under the verse. */
+    val translationSizeSp: Float = 14f,
+    val translationMaxLines: Int = 3,
+    /** The distribution strip: 114 narrow bars, scaled to the busiest surah. */
+    val distributionHeight: Dp = 36.dp,
+    val distributionBarMin: Dp = 1.dp,
+    val distributionBarGap: Dp = 1.dp,
+    /** Gap between result cards. */
+    val resultGap: Dp = 12.dp,
+    /** Corner radius of the small match-kind badge. */
+    val badgeRadius: Dp = 8.dp,
+    val badgePaddingH: Dp = 8.dp,
+    val badgePaddingV: Dp = 3.dp,
+    /** Highlight alpha over chrome (the mushaf uses its own accentSoft token). */
+    val highlightAlpha: Float = 0.22f,
+    /** Tint behind a match-kind badge. */
+    val badgeAlpha: Float = 0.14f,
+    /** Width of a modal sheet's field / the builder's compact controls. */
+    val sheetFieldHeight: Dp = 48.dp,
+    val builderFieldHeight: Dp = 44.dp,
+    /** Maximum height of the query builder's clause list before it scrolls. */
+    val builderListMax: Dp = 240.dp,
+    /** The example/history/saved row's trailing glyph. */
+    val rowGlyph: Dp = 16.dp,
+    /** How many suggestion chips are offered at most. */
+    val maxSuggestions: Int = 8,
+    /** How many examples are offered on the initial screen. */
+    val maxExamples: Int = 6,
+)
+
 @Immutable
 data class HawraaGeometry(
     val radius: Radius = Radius(),
@@ -861,6 +906,7 @@ data class HawraaGeometry(
     val guide: GuideGeometry = GuideGeometry(),
     val onboarding: OnboardingGeometry = OnboardingGeometry(),
     val stats: StatsGeometry = StatsGeometry(),
+    val search: SearchGeometry = SearchGeometry(),
     val liveSea: LiveSeaGeometry = LiveSeaGeometry(),
     val navMotion: NavMotionGeometry = NavMotionGeometry(),
     val waveSweep: WaveSweepGeometry = WaveSweepGeometry(),
