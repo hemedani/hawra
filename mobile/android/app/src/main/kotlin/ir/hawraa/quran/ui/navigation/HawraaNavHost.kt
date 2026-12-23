@@ -177,6 +177,7 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                         launchSingleTop = true
                     }
                 },
+                onUser = { navController.navigate(Routes.USER) },
             )
         }
         composable(Routes.SETTINGS) {
@@ -189,6 +190,7 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                 // app work" is a settings-page question, and burying it one tap deeper would make
                 // the row a signpost to a signpost.
                 onAppGuide = { navController.navigate(Routes.guide(GuideTopic.APP.key)) },
+                onUser = { navController.navigate(Routes.USER) },
             )
         }
         composable(Routes.PRESETS) {

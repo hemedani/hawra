@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hawraa.quran.R
 import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.ThemeMode
+import ir.hawraa.quran.domain.preset.PresetOrder
 import ir.hawraa.quran.domain.quran.ContentLayer
 import ir.hawraa.quran.domain.quran.toArabicDigits
 import ir.hawraa.quran.domain.quran.toPersianDigits
@@ -98,6 +99,7 @@ fun SettingsScreen(
     onPresets: () -> Unit = {},
     onGuide: () -> Unit = {},
     onAppGuide: () -> Unit = {},
+    onUser: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     presetsViewModel: PresetsViewModel = hiltViewModel(),
 ) {
@@ -140,6 +142,7 @@ fun SettingsScreen(
         onAddPreset = { editorOpen = true },
         onGuide = onGuide,
         onAppGuide = onAppGuide,
+        onUser = onUser,
     )
 
     if (editorOpen) {
@@ -174,18 +177,19 @@ internal fun SettingsContent(
     onAddPreset: () -> Unit = {},
     onGuide: () -> Unit = {},
     onAppGuide: () -> Unit = {},
+    onUser: () -> Unit = {},
 ) {
     val geometry = LocalHawraaGeometry.current
     val tokens = LocalHawraaTokens.current
     val shellInsets = LocalShellInsets.current
     val languageTag = LocalConfiguration.current.appLocale().language
     val persian = languageTag == "fa"
+    // The same order as every other preset list: the reader's own presets first, then the shipped
+    // built-ins (خودکار, دستی) — capped to the recent slice this section shows.
     val recentPresets = remember(presets) {
-        presets
-            .sortedWith(
-                compareByDescending<PresetRow> { it.preset.updatedAtMs }
-                    .thenByDescending { it.preset.isDefault },
-            )
+        val byId = presets.associateBy { it.preset.clientId }
+        PresetOrder.userFirst(presets.map { it.preset })
+            .mapNotNull { byId[it.clientId] }
             .take(RECENT_PRESET_COUNT)
     }
 
@@ -201,6 +205,13 @@ internal fun SettingsContent(
                         contentDescription = stringResource(R.string.back),
                         onClick = onBack,
                         size = geometry.controls.md,
+                    )
+                },
+                actions = {
+                    BubbleButton(
+                        icon = ICON_GLYPHS.getValue("person"),
+                        contentDescription = stringResource(R.string.home_user),
+                        onClick = onUser,
                     )
                 },
             )

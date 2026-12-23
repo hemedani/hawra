@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hawraa.quran.R
 import ir.hawraa.quran.domain.quran.toPersianDigits
 import ir.hawraa.quran.ui.appLocale
+import ir.hawraa.quran.ui.components.BubbleButton
 import ir.hawraa.quran.ui.components.GlassHeader
 import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
@@ -61,6 +62,7 @@ import java.util.Date
 fun HistoryScreen(
     onOpenReader: (page: Int, surah: Int, ayah: Int, presetClientId: String?) -> Unit =
         { _, _, _, _ -> },
+    onUser: () -> Unit = {},
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -69,6 +71,7 @@ fun HistoryScreen(
         state = state,
         onSelect = viewModel::select,
         onOpenRow = viewModel::openDetail,
+        onUser = onUser,
     )
 
     state.detail?.let { row ->
@@ -87,6 +90,7 @@ internal fun HistoryContent(
     state: HistoryUiState,
     onSelect: (String) -> Unit = {},
     onOpenRow: (HistoryRow) -> Unit = {},
+    onUser: () -> Unit = {},
 ) {
     val geometry = LocalHawraaGeometry.current
     val shellInsets = LocalShellInsets.current
@@ -99,6 +103,13 @@ internal fun HistoryContent(
                 title = stringResource(R.string.history_title),
                 overline = stringResource(R.string.history_overline),
                 userTitle = true,
+                actions = {
+                    BubbleButton(
+                        icon = ICON_GLYPHS.getValue("person"),
+                        contentDescription = stringResource(R.string.home_user),
+                        onClick = onUser,
+                    )
+                },
             )
         },
     ) { topInset ->
