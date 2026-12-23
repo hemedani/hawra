@@ -226,27 +226,23 @@ class SettingsRepository @Inject constructor(
     /**
      * The preset currently arranging the reader's page (plan 03 D36).
      *
-     * Three states, distinguished by the stored value (plan 10 MD3):
-     *  - **absent** (never chose) → [BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID], the automatic layout, so a
-     *    fresh reader sees both translations;
-     *  - the [BuiltInPresets.PLAIN_LAYOUT] sentinel → `null`, the bare verse + first-translation
-     *    arrangement the layout sheet's "Default" row selects;
-     *  - any other value → that preset's id.
+     * - **absent** (never chose) → [BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID], the automatic layout, so a
+     *   fresh reader sees both translations;
+     * - the retired plain-layout sentinel `"default"` (from older builds) → the same default;
+     * - any other value → that preset's id.
      *
      * A preset id whose row no longer exists (deleted under an active layout) degrades to the default
      * arrangement at read time in the reader, never to a crash.
      */
-    val layoutPresetId: Flow<String?> = dataStore.data.map { prefs ->
-        when (val raw = prefs[layoutPresetKey]) {
-            null -> BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID
-            BuiltInPresets.PLAIN_LAYOUT -> null
-            else -> raw.ifBlank { null }
-        }
+    val layoutPresetId: Flow<String> = dataStore.data.map { prefs ->
+        prefs[layoutPresetKey]
+            ?.takeUnless { it.isBlank() || it == LEGACY_PLAIN_LAYOUT }
+            ?: BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID
     }
 
-    suspend fun setLayoutPreset(clientId: String?) {
+    suspend fun setLayoutPreset(clientId: String) {
         dataStore.edit { prefs ->
-            prefs[layoutPresetKey] = clientId?.takeIf { it.isNotBlank() } ?: BuiltInPresets.PLAIN_LAYOUT
+            prefs[layoutPresetKey] = clientId.ifBlank { BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID }
         }
     }
 
@@ -348,5 +344,8 @@ class SettingsRepository @Inject constructor(
          * a device that never chose one — see [applyAmbientDefaultsMigration].
          */
         const val AMBIENT_DEFAULTS_VERSION = 2
+
+        /** The retired plain-layout sentinel from older builds; resolves back to the default layout. */
+        const val LEGACY_PLAIN_LAYOUT = "default"
     }
 }

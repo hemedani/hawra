@@ -391,7 +391,6 @@
     <string name="reader_layout_action">Page layout</string>
     <string name="reader_layout_title">Page layout</string>
     <string name="reader_layout_subtitle">One preset arranges both the page and playback.</string>
-    <string name="reader_layout_default">Default layout</string>
     <string name="reader_play_layer">Play %1$s</string>
     <string name="reader_pause_layer">Pause %1$s</string>
     <string name="reader_pause_ayah">Pause ayah %1$s</string>

@@ -603,11 +603,13 @@ depends on blur.
   reader distinguishes by *what they do* must be distinguishable *without reading*, so the mode is a
   mark and never a text badge. Construction rules live in `ICONS.md`.
 - **The shipped list is two patterns** (narrowed from round 16's three): **خودکار** — automatic,
-  the default and the default layout, Shakernejad then Ansarian then Maleki; and **دستی** — the same
-  Shakernejad voice, the page arranged Maleki then Ansarian, recited by the reader with nothing
-  played by itself. The two rows share the voice and the two translations, and their marks
-  (`presetAuto` / `recite`) say which one plays. A fresh install seeds nothing else; the list is a
-  statement about how this app is meant to be used, not a settings inventory.
+  the default and the default layout, Shakernejad then Maleki then Ansarian; and **دستی** — the same
+  Shakernejad voice, the flow Shakernejad then Ansarian then Maleki (the page arranged Ansarian then
+  Maleki), recited by the reader with nothing played by itself. The two rows share the voice and
+  the two translations, and their marks (`presetAuto` / `recite`) say which one plays. A fresh
+  install seeds nothing else; the list is a statement about how this app is meant to be used, not a
+  settings inventory. The layout sheet and the selection box list only these saved presets: there
+  is no bare «چیدمان پیش‌فرض» / "Default layout" row or pill (removed round 27).
 
 ---
 
@@ -777,18 +779,17 @@ geometry cannot disagree.
   translations/tafsirs, and the box is a **preset chooser** — each saved preset is a labelled pill
   with a play triangle, and tapping one starts *that preset's recipe* from the selected verse
   **and switches the page layout to it**, so the reading surface and the sound agree (round 8
-  follow-up, superseding D32's ad-hoc "play selection"). A **default** pill leads the row (round 8
-  second pass), mirroring the layout sheet: it restores the bare default arrangement and plays the
-  built-in default recipe. **Round 11 (D118):** a pill's mark is its pattern's **mode** — `presetAuto`
-  for an automatic recipe, `recite` for a manual one — and the two are offered together, because the
-  reader is choosing *how* to recite, not browsing a settings list. Tapping a **manual** pill does
-  not start a run: it opens a manual session (see `ReadUpToBar` below) and applies **its
-  arrangement** as the page layout — round 15, D124: a manual pattern arranges panes exactly like an
-  automatic one, and only its *behaviour* differs. A manual pattern that arranges nothing sets no
-  layout, so it cannot blank the page. **Round 14 (D123):** the box asks exactly one question,
-  so it **closes on the answer** — any pill, including the default one, dismisses it — and its
-  first control is a **close** bubble at the *beginning* of the row (physical right in RTL, left in
-  LTR) behind a hairline, so the exit is not at the end of a scroll. The trailing **download**
+  follow-up, superseding D32's ad-hoc "play selection"). The pills are the saved presets only —
+  the old leading **Default layout** pill was removed in round 27. **Round 11 (D118):** a pill's
+  mark is its pattern's **mode** — `presetAuto` for an automatic recipe, `recite` for a manual one
+  — and the two are offered together, because the reader is choosing *how* to recite, not browsing
+  a settings list. Tapping a **manual** pill does not start a run: it opens a manual session (see
+  `ReadUpToBar` below) and applies **its arrangement** as the page layout — round 15, D124: a
+  manual pattern arranges panes exactly like an automatic one, and only its *behaviour* differs. A
+  manual pattern that arranges nothing sets no layout, so it cannot blank the page. **Round 14
+  (D123):** the box asks exactly one question, so it **closes on the answer** — any pill dismisses
+  it — and its first control is a **close** bubble at the *beginning* of the row (physical right in
+  RTL, left in LTR) behind a hairline, so the exit is not at the end of a scroll. The trailing **download**
   bubble is gone: downloading is a *page* task that the player sheet owns, and in this row it read
   as one more thing to do with *this verse*. **Round 26:** the box ends in a fixed **`+` bubble**
   (`selection-new-preset`, behind a hairline and **outside** the horizontal scroll) that opens the
@@ -1494,7 +1495,8 @@ so the recipe sounds in the chosen reciter for that step. Only reciters that ser
 playback are offered.
 
 **Round 7 — create a new layout from the Quran page.** The reader's layout sheet (header `layout`
-bubble) adds a **"create new layout"** row; it opens a `GlassSheet` hosting the **same editor body**
+bubble) lists the saved presets that arrange the page (no bare "Default layout" row since round 27)
+and adds a **"create new layout"** row; it opens a `GlassSheet` hosting the **same editor body**
 (`PresetEditorBody`, extracted from `PresetEditorScreen`, backed by `PresetEditorViewModel`) —
 **every** configuration option the preset manager offers (name, ordered add/remove steps, repeat,
 per-step reciter, translation/tafsir key + inline pack download, pinned audio, silence +

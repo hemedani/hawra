@@ -89,7 +89,6 @@ import ir.hawraa.quran.domain.preset.PageLayer
 import ir.hawraa.quran.domain.preset.PageLayerKind
 import ir.hawraa.quran.domain.quran.VerseSelection
 import ir.hawraa.quran.domain.quran.toPersianDigits
-import ir.hawraa.quran.domain.preset.BuiltInPresets
 import ir.hawraa.quran.domain.settings.ReadingSettings
 import ir.hawraa.quran.ui.appLocale
 import ir.hawraa.quran.ui.components.AudioNoticeHost
@@ -226,7 +225,7 @@ internal fun ReaderContent(
     /** Ends a manual session. The bar's close button is the only affordance that does. */
     onCloseManualPreset: () -> Unit = {},
     progressFraction: () -> Float = { -1f },
-    onSetLayout: (String?) -> Unit = {},
+    onSetLayout: (String) -> Unit = {},
 ) {
     val themeQuran = LocalQuranColors.current
     val dark = LocalHawraaDarkTheme.current
@@ -489,14 +488,6 @@ internal fun ReaderContent(
                                     )
                                 } else {
                                     Column {
-                                        LayoutRow(
-                                            label = stringResource(R.string.reader_layout_default),
-                                            selected = state.layoutPresetId == null,
-                                            onClick = {
-                                                onSetLayout(null)
-                                                layoutSheetOpen = false
-                                            },
-                                        )
                                         // A pattern arranges the page if it has panes to show — an
                                         // automatic one through its recipe, a manual one through
                                         // its arrangement (round 15, D124). A manual pattern that
@@ -606,9 +597,7 @@ internal fun ReaderContent(
                             // and playing it means **choosing a preset**. The presets are the
                             // actions — tapping one starts that recipe from the selected verse, and
                             // switches the page layout to that preset so the reading surface and the
-                            // sound agree. The bare **default** (round 8, second pass) is offered
-                            // first, mirroring the layout sheet: it restores the default arrangement
-                            // and plays the built-in default recipe.
+                            // sound agree.
                             //
                             // Round 14: choosing a preset **dismisses the box**. The reader has
                             // answered the only question it asks, and a row left open over the page
@@ -617,48 +606,30 @@ internal fun ReaderContent(
                             // task the player owns, and it read as one more thing to do with *this
                             // verse*.
                             val dismiss = { selection = selection.clear() }
-                            val presets = buildList {
-                                add(
-                                    SelectionPreset(
-                                        key = BuiltInPresets.PLAIN_LAYOUT,
-                                        label = stringResource(R.string.reader_layout_default),
-                                        onClick = {
-                                            onSetLayout(null)
-                                            onPlayPreset(
-                                                BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID,
+                            val presets = state.recitation.presets.map { preset ->
+                                SelectionPreset(
+                                    key = preset.clientId,
+                                    label = preset.nameFa.ifBlank { preset.clientId },
+                                    mode = preset.mode,
+                                    onClick = {
+                                        if (preset.mode.isManual) {
+                                            // A manual pattern is a session, not a recipe: it
+                                            // does not become the page layout (it has no
+                                            // layers), and nothing starts playing (D112).
+                                            onStartManualPreset(
+                                                preset.clientId,
                                                 active.surah to active.ayah,
                                             )
-                                            dismiss()
-                                        },
-                                    ),
+                                        } else {
+                                            onSetLayout(preset.clientId)
+                                            onPlayPreset(
+                                                preset.clientId,
+                                                active.surah to active.ayah,
+                                            )
+                                        }
+                                        dismiss()
+                                    },
                                 )
-                                state.recitation.presets.forEach { preset ->
-                                    add(
-                                        SelectionPreset(
-                                            key = preset.clientId,
-                                            label = preset.nameFa.ifBlank { preset.clientId },
-                                            mode = preset.mode,
-                                            onClick = {
-                                                if (preset.mode.isManual) {
-                                                    // A manual pattern is a session, not a recipe: it
-                                                    // does not become the page layout (it has no
-                                                    // layers), and nothing starts playing (D112).
-                                                    onStartManualPreset(
-                                                        preset.clientId,
-                                                        active.surah to active.ayah,
-                                                    )
-                                                } else {
-                                                    onSetLayout(preset.clientId)
-                                                    onPlayPreset(
-                                                        preset.clientId,
-                                                        active.surah to active.ayah,
-                                                    )
-                                                }
-                                                dismiss()
-                                            },
-                                        ),
-                                    )
-                                }
                             }
 
                             SelectionActionBox(

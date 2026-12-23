@@ -1100,26 +1100,22 @@ class ReaderScreenshotTest {
     }
 
     /**
-     * Round 8 second pass: the box carries the **default** entry too (mirroring the layout sheet).
-     * It restores the bare default arrangement and plays the built-in default recipe from the verse.
+     * The selection box offers the saved presets only — no separate "Default layout" pill.
      */
     @Test
-    fun the_default_preset_pill_restores_the_default_layout_and_plays_the_default_recipe() {
-        var played: Pair<String, Pair<Int, Int>>? = null
+    fun the_box_offers_no_default_layout_pill() {
         var layout: String? = "unset"
         stage(theme = ThemeMode.LIGHT) {
             ReaderContent(
                 state = state(ReadingSettings()),
-                onPlayPreset = { clientId, from -> played = clientId to from },
                 onSetLayout = { layout = it },
             )
         }
         composeRule.onNodeWithTag("verse-1:3").performClick()
-        composeRule.onNodeWithTag("selection-preset-default").performClick()
         composeRule.waitForIdle()
 
-        org.junit.Assert.assertNull(layout)
-        org.junit.Assert.assertEquals("builtin.dual" to (1 to 3), played)
+        composeRule.onNodeWithTag("selection-preset-default").assertDoesNotExist()
+        org.junit.Assert.assertEquals("unset", layout)
     }
 
     /**

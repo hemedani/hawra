@@ -410,7 +410,6 @@
     <string name="reader_layout_action">تخطيط الصفحة</string>
     <string name="reader_layout_title">تخطيط الصفحة</string>
     <string name="reader_layout_subtitle">نمط واحد يرتّب الصفحة والتشغيل معًا.</string>
-    <string name="reader_layout_default">التخطيط الافتراضي</string>
     <string name="reader_play_layer">تشغيل %1$s</string>
     <string name="reader_pause_layer">إيقاف %1$s</string>
     <string name="reader_pause_ayah">إيقاف الآية %1$s</string>

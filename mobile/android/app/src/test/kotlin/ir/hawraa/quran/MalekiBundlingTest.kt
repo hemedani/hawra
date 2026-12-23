@@ -56,7 +56,7 @@ class MalekiBundlingTest {
             listOf(PageLayerKind.VERSE, PageLayerKind.TRANSLATION, PageLayerKind.TRANSLATION),
             layers.map { it.kind },
         )
-        assertEquals(listOf(TranslationKeys.ANSARIAN, TranslationKeys.MALEKI), layers.drop(1).map { it.key })
+        assertEquals(listOf(TranslationKeys.MALEKI, TranslationKeys.ANSARIAN), layers.drop(1).map { it.key })
     }
 
     @Test

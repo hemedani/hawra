@@ -85,15 +85,15 @@ class PageLayoutTest {
     }
 
     @Test
-    fun the_automatic_builtin_projects_verse_plus_both_translations() {
-        // Plan 10: with Maleki bundled, the automatic preset arranges verse → Ansarian → Maleki.
+    fun the_automatic_builtin_projects_verse_then_maleki_then_ansarian() {
+        // With Maleki bundled, the automatic preset arranges verse → Maleki → Ansarian.
         val withMaleki = registry + ContentLayer("fa.maleki", LayerKind.TRANSLATION, "ترجمهٔ خواندنی ملکی", "Maleki", "fa")
         val layers = PageLayout.fromPreset(BuiltInPresets.automatic, withMaleki)
         assertEquals(
             listOf(PageLayerKind.VERSE, PageLayerKind.TRANSLATION, PageLayerKind.TRANSLATION),
             layers.map { it.kind },
         )
-        assertEquals(listOf("fa.ansarian", "fa.maleki"), layers.drop(1).map { it.key })
+        assertEquals(listOf("fa.maleki", "fa.ansarian"), layers.drop(1).map { it.key })
     }
 
     @Test
@@ -105,17 +105,17 @@ class PageLayoutTest {
     }
 
     /**
-     * The shipped **manual** preset arranges the same two translations in its own order — Maleki,
-     * then Ansarian — while the automatic one leads with Ansarian.
+     * The shipped **manual** preset arranges the same two translations in its own order — Ansarian,
+     * then Maleki — while the automatic one leads with Maleki.
      */
     @Test
-    fun the_manual_builtin_projects_maleki_then_ansarian() {
+    fun the_manual_builtin_projects_ansarian_then_maleki() {
         val withMaleki = registry + ContentLayer("fa.maleki", LayerKind.TRANSLATION, "ترجمهٔ خواندنی ملکی", "Maleki", "fa")
         val automatic = PageLayout.fromPreset(BuiltInPresets.automatic, withMaleki)
         val manual = PageLayout.fromPreset(BuiltInPresets.manual, withMaleki)
         assertEquals(automatic.map { it.kind }, manual.map { it.kind })
-        assertEquals(listOf("fa.ansarian", "fa.maleki"), automatic.drop(1).map { it.key })
-        assertEquals(listOf("fa.maleki", "fa.ansarian"), manual.drop(1).map { it.key })
+        assertEquals(listOf("fa.maleki", "fa.ansarian"), automatic.drop(1).map { it.key })
+        assertEquals(listOf("fa.ansarian", "fa.maleki"), manual.drop(1).map { it.key })
     }
 
     @Test

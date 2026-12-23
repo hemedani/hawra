@@ -395,7 +395,6 @@
     <string name="reader_layout_action">چیدمان صفحه</string>
     <string name="reader_layout_title">چیدمان صفحه</string>
     <string name="reader_layout_subtitle">یک الگو، هم صفحه را می‌چیند هم پخش را.</string>
-    <string name="reader_layout_default">چیدمان پیش‌فرض</string>
     <string name="reader_play_layer">پخش %1$s</string>
     <string name="reader_pause_layer">توقف %1$s</string>
     <string name="reader_pause_ayah">توقف آیه %1$s</string>

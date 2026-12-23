@@ -8,14 +8,16 @@ import ir.hawraa.quran.domain.quran.TranslationKeys
  * A preset is a **page layout** (plan 03 D36), a **voice** and — for automatic mode — a play recipe,
  * so the shipped set is the whole "how the Quran sounds on this app" story, in Persian:
  *
- *  - [automatic] — automatic: Shakernejad recites, then Ansarian, then Maleki; the page shows both
+ *  - [automatic] — automatic: Shakernejad recites, then Maleki, then Ansarian; the page shows both
  *    translations in that order. This is [DEFAULT_LAYOUT_CLIENT_ID], so a fresh reader opens on it.
- *  - [manual] — manual: the same Shakernejad voice, but the page arranges Maleki then Ansarian and
- *    nothing plays by itself; the reader recites and marks how far they got (D111/D124).
+ *  - [manual] — manual: the same Shakernejad voice, with the full flow Shakernejad recitation,
+ *    Ansarian then Maleki; the page arranges Ansarian then Maleki and nothing plays by itself —
+ *    the reader recites and marks how far they got (D111/D124).
  *
  * Both modes carry the same components on purpose (D124): the automatic preset's `steps` are its
- * recipe *and* its arrangement, the manual preset's `steps` are its arrangement alone. The manual
- * preset pins Shakernejad through its `reciterKey`, which becomes the reader's standing voice when
+ * recipe *and* its arrangement, the manual preset's `steps` carry its voice step and arrangement
+ * (the arrangement is the text steps alone; nothing plays them in manual mode). The manual preset
+ * also pins Shakernejad through its `reciterKey`, which becomes the reader's standing voice when
  * the session opens.
  *
  * They are **ordinary presets** with fixed [Preset.clientId]s. The fixed id buys two things and
@@ -42,38 +44,38 @@ object BuiltInPresets {
      */
     const val DEFAULT_RECITER_KEY = "shakernejad"
 
-    /** The name the reader's layout sheet shows for the *bare* arrangement (verse + first layer). */
-    const val PLAIN_LAYOUT = "default"
-
-    /** The default: Shakernejad recites, then Ansarian and Maleki; the page carries both. */
+    /** The default: Shakernejad recites, then Maleki and Ansarian; the page carries both. */
     val automatic: Preset
         get() = Preset(
             clientId = DUAL_CLIENT_ID,
             name = "خودکار",
-            description = "ترتیل شاکرنژاد، سپس ترجمهٔ انصاریان و ملکی.",
+            description = "ترتیل شاکرنژاد، سپس ترجمهٔ ملکی، سپس ترجمهٔ انصاریان.",
             mode = PresetMode.AUTOMATIC,
             steps = listOf(
                 PresetStep.ayah(reciterKey = DEFAULT_RECITER_KEY),
-                PresetStep.translation(TranslationKeys.ANSARIAN),
                 PresetStep.translation(TranslationKeys.MALEKI),
+                PresetStep.translation(TranslationKeys.ANSARIAN),
             ),
             reciterKey = DEFAULT_RECITER_KEY,
             isDefault = true,
         )
 
     /**
-     * The same voice, recited by the reader. Its steps arrange the page (Maleki, then Ansarian) and
-     * are never played (D124) — the app only supplies the reference voice and the position to mark.
+     * The same voice, recited by the reader. Its steps carry the full flow — Shakernejad
+     * recitation, then Ansarian, then Maleki — while its arrangement (the text steps) is what
+     * the page shows. Nothing plays the steps in manual mode (D124) — the app only supplies the
+     * reference voice and the position to mark.
      */
     val manual: Preset
         get() = Preset(
             clientId = MANUAL_CLIENT_ID,
             name = "دستی",
-            description = "خودت می‌خوانی؛ ترتیل شاکرنژاد، ترجمهٔ ملکی و انصاریان.",
+            description = "خودت می‌خوانی؛ ترتیل شاکرنژاد، سپس ترجمهٔ انصاریان، سپس ترجمهٔ ملکی.",
             mode = PresetMode.MANUAL,
             steps = listOf(
-                PresetStep.translation(TranslationKeys.MALEKI),
+                PresetStep.ayah(reciterKey = DEFAULT_RECITER_KEY),
                 PresetStep.translation(TranslationKeys.ANSARIAN),
+                PresetStep.translation(TranslationKeys.MALEKI),
             ),
             reciterKey = DEFAULT_RECITER_KEY,
             isDefault = false,

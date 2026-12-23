@@ -119,7 +119,7 @@ retired:
 
 - [x] **E1** `PageLayout` pure projection: preset steps → ordered display layers (dedupe, silence
     skipped) + audio-capability flags per layer (guya verified? reciter per-ayah?).
-- [x] **E2** Reader: layout sheet (presets + Default), DataStore persistence, `ReaderUiState`
+- [x] **E2** Reader: layout sheet (presets; the Default row was later removed in round 27), DataStore persistence, `ReaderUiState`
     wiring; `VerseBlock` renders the projected layers in order.
 - [x] **E3** Vertical rail (D40): rotated label + kind/audio icons, geometry token in
     `ReaderGeometry`.

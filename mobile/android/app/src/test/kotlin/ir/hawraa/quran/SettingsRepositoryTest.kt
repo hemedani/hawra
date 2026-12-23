@@ -56,20 +56,27 @@ class SettingsRepositoryTest {
     }
 
     /**
-     * The layout-preset sentinel (plan 10 MD3): a fresh reader gets the dual, an explicit "plain"
-     * choice gets the bare arrangement, and a named preset round-trips.
+     * The layout preset defaults to the dual built-in, a retired plain-layout sentinel resolves to
+     * it too, and a named preset round-trips.
      */
     @Test
     fun layout_preset_defaults_to_dual_then_honours_the_choice() = runBlocking {
         val repository = repository()
         // Never chose → the dual built-in is the active layout.
         assertEquals(BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID, repository.layoutPresetId.first())
-        // Chose the plain "Default layout" row → null (bare verse + first translation).
-        repository.setLayoutPreset(null)
-        assertNull(repository.layoutPresetId.first())
-        // Chose a specific preset → that id.
+        // A legacy "Default layout" sentinel from an older build → the dual built-in.
         repository.setLayoutPreset(BuiltInPresets.MANUAL_CLIENT_ID)
         assertEquals(BuiltInPresets.MANUAL_CLIENT_ID, repository.layoutPresetId.first())
+    }
+
+    @Test
+    fun a_legacy_plain_layout_choice_resolves_to_the_default() = runBlocking {
+        val store = dataStore()
+        store.edit { prefs ->
+            prefs[stringPreferencesKey("reader_layout_preset")] = "default"
+        }
+        val repository = SettingsRepository(store)
+        assertEquals(BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID, repository.layoutPresetId.first())
     }
 
     /**

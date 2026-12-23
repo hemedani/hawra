@@ -704,8 +704,8 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    /** Chooses the preset arranging the page (plan 03 D36); null restores the default. */
-    fun setLayoutPreset(clientId: String?) {
+    /** Chooses the preset arranging the page (plan 03 D36). */
+    fun setLayoutPreset(clientId: String) {
         viewModelScope.launch { settingsRepository.setLayoutPreset(clientId) }
     }
 

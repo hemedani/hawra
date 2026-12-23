@@ -4,6 +4,10 @@
 > = Hamed Shakernejad; default Persian translation = Ansarian; theme = dark; font = واضح (Vazeh), shown
 > **first** in the Settings face section. And ship at least two Persian presets: an **automatic** and a
 > **manual**, both `Shakernejad → Ansarian → Maleki`.
+>
+> **Updated 2026-12-23:** the shipped flows are now **automatic** `Shakernejad → Maleki → Ansarian`
+> and **manual** `Shakernejad → Ansarian → Maleki`; both presets still pin Shakernejad and seed on a
+> fresh install, with the automatic one active by default.
 
 **Sector:** `mobile/android/` · **Contract:** `docs/DESIGN.md` · **Predecessors:** Plan 03 (faces),
 Plan 10/round 16 (built-in presets + the owner-default test)
@@ -18,7 +22,7 @@ Plan 10/round 16 (built-in presets + the owner-default test)
 | Ambient = forest («جنگل») @ 25 | `DEFAULT_TONE_ID` / `DEFAULT_TONE_LEVEL` | forest / 25 | already ✓ |
 | Recitation = Shakernejad | `BuiltInPresets.DEFAULT_RECITER_KEY` + catalogue `defaultReciter`; install pins **no** reciter so the catalogue answers | shakernejad | already ✓ |
 | Persian default translation = Ansarian | `ReadingSettings.defaultTranslationKey = null` → first bundled = Ansarian; default layout = dual (Ansarian + Maleki) | Ansarian | already ✓ |
-| Presets: auto + manual, Shakernejad → Ansarian → Maleki | `BuiltInPresets.dual` (AUTOMATIC, default) and `.manual` (MANUAL) | both exist | already ✓ |
+| Presets: auto + manual (Shakernejad → Maleki → Ansarian; Shakernejad → Ansarian → Maleki) | `BuiltInPresets.dual` (AUTOMATIC, default) and `.manual` (MANUAL) | both exist | flows aligned |
 | **Font = Vazeh, listed first** | `QuranFace.DEFAULT` + `QuranFace.entries` order | **Scheherazade, listed last** | **changed** |
 
 ## 2. The change
