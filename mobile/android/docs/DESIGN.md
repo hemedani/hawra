@@ -1076,6 +1076,11 @@ the dock.
 - **A persistent twin lives at the end of Settings.** `SupportCard` reuses this same link and adds a
   filled `PrimaryButton`, so a reader who dismissed or never saw the periodic ask still has a standing
   path to support the app. The ask is transient and time-gated; the card is durable (§10).
+- **Every reader in the shell is asked — guests included.** `HawraaShell` evaluates the cadence on the
+  shell branch (signed-in *or* guest), not only for a signed-in session, so a guest install sees the ask
+  on its first launch and on the same three-day rhythm. The stamp is written when the ask *appears*:
+  dismissing hides it for the running process, and the next launch at least three days after that
+  appearance shows it again.
 - **Motion:** a pure vertical slide (no height-expand) that travels down out from behind the clip line on
   a gentle spring (`dampingRatio 0.82 / stiffness 260`) with a short `QUICK` fade to soften the leading
   edge; the exit springs back up under the header (`dampingRatio 1.0 / stiffness 320`) with an `EXIT`
@@ -1127,7 +1132,9 @@ They mount chrome through `ScreenFrame` + `GlassHeader`. The UI is fa-RTL by def
   verse, and **two actions**: the `quickMove` bubble (round 5 D54, opens the atlas on its `MAP` tab —
   §10.9) and the `layout` bubble (round 2 D42). The **surah name itself is a tap target**: tapping
   the title opens the same quick-move sheet straight on the `SURAHS` tab, because the name is what
-  the reader wants to change. Settings live on the dock, downloads on the Downloads screen, and
+  the reader wants to change. **A page boundary is a tap target too**: tapping the cartouche rule
+  that names the page being entered opens quick-move straight on the `PAGES` tab (juz/hizb/rub'
+  boundaries stay ornament). Settings live on the dock, downloads on the Downloads screen, and
   the player opens from the dock row — the mushaf header draws none of them. Both actions are
   outline bubbles of equal size; neither is filled, because no single action on the reader outranks
   the others.
