@@ -196,6 +196,8 @@ dependencies {
     implementation(libs.ktor.client.logging)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+    // Linear-time regex for search (plan 29): no backtracking, so ReDoS cannot freeze the app.
+    implementation(libs.re2j)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
