@@ -333,6 +333,7 @@ private fun ir.hawraa.quran.ui.recitation.NowPlaying.toUi(): NowPlayingUi {
             juzNumber = juz,
             presets = presets.map { PresetChoice(it.clientId, it.nameFa) },
             activePresetId = activePresetId,
+            playUntilScope = playUntilScope,
         )
     }
     val base = stringResource(
@@ -352,5 +353,6 @@ private fun ir.hawraa.quran.ui.recitation.NowPlaying.toUi(): NowPlayingUi {
         waiting = busy,
         presets = presets.map { PresetChoice(it.clientId, it.nameFa) },
         activePresetId = activePresetId,
+        playUntilScope = playUntilScope,
     )
 }

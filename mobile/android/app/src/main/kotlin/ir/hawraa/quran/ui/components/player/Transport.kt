@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -98,6 +99,7 @@ fun TransportControls(
             onClick = onPrevious,
             size = transport.secondarySize,
             mirrorInRtl = true,
+            modifier = Modifier.testTag("player-prev"),
         )
         if (onRewind != null) {
             BubbleButton(
@@ -132,7 +134,11 @@ fun TransportControls(
             label = "transportPlayLoader",
         ) { isLoading ->
             if (isLoading) {
-                SpinnerRing(onClick = onToggle, size = transport.playSize)
+                SpinnerRing(
+                    onClick = onToggle,
+                    size = transport.playSize,
+                    modifier = Modifier.testTag("player-toggle"),
+                )
             } else {
                 BubbleButton(
                     icon = ICON_GLYPHS.getValue(if (isPlaying) "pause" else "play"),
@@ -142,6 +148,7 @@ fun TransportControls(
                     onClick = onToggle,
                     size = transport.playSize,
                     filled = true,
+                    modifier = Modifier.testTag("player-toggle"),
                 )
             }
         }
@@ -159,6 +166,7 @@ fun TransportControls(
             onClick = onNext,
             size = transport.secondarySize,
             mirrorInRtl = true,
+            modifier = Modifier.testTag("player-next"),
         )
     }
 }

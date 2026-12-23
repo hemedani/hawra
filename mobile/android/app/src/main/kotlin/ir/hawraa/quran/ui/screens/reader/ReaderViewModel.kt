@@ -121,6 +121,8 @@ data class RecitationUiState(
      */
     val playingJuz: Int? = null,
     val hasQueue: Boolean = false,
+    /** The division the current run will stop at ("play until"), or null for an open run. */
+    val stopScope: PlayUntilScope? = null,
     /** Presets the reader can start from the sheet. Empty until the list loads. */
     val presets: List<PresetOption> = emptyList(),
     /** Set while a preset is running; null in plain recitation. */
@@ -854,7 +856,11 @@ class ReaderViewModel @Inject constructor(
             ?.verses?.firstOrNull()
             ?: _state.value.pages.firstOrNull()?.verses?.firstOrNull()
         val targetSurah = focused?.first ?: visibleFirst?.surah
-        if (playback.hasQueue && (
+        // The plain queue only resumes when the engine is actually holding it: after a preset
+        // run the engine's last cue is still armed, and treating it as the plain queue made the
+        // play button replay a preset cue instead of starting the reader's own recitation.
+        val plainQueueLive = queue.isNotEmpty() && playback.queueSize == queue.size
+        if (plainQueueLive && (
                 (!queueIsExact && queueSurah == targetSurah) ||
                     (queueIsExact && focused == null)
                 )
@@ -877,7 +883,11 @@ class ReaderViewModel @Inject constructor(
             return
         }
         val playback = engine.state.value
-        RecitationQueue.next(queue, playback.index)?.let { engine.seekToIndex(it) }
+        // Moving between verses keeps the transport state: next/previous while paused must not
+        // start the sound, and while playing must not stop it.
+        RecitationQueue.next(queue, playback.index)?.let {
+            engine.seekToIndex(it, play = playback.sounding)
+        }
     }
 
     fun onPreviousAyah() {
@@ -887,19 +897,27 @@ class ReaderViewModel @Inject constructor(
             return
         }
         val playback = engine.state.value
-        RecitationQueue.previous(queue, playback.index)?.let { engine.seekToIndex(it) }
+        RecitationQueue.previous(queue, playback.index)?.let {
+            engine.seekToIndex(it, play = playback.sounding)
+        }
     }
 
     /** One tap cycles the presets; the choice is remembered for the next session. */
     fun onCycleSpeed() {
-        val next = engine.state.value.speed.next()
+        // Read the standing speed from the UI state, not the engine: during a preset run the
+        // engine carries the cue's own speed, so cycling from it jumped between recipe speeds
+        // and the chip never reflected the reader's choice.
+        val next = _state.value.recitation.speed.next()
         engine.setSpeed(next)
+        presetPlayer.updateSpeed(next)
+        _state.update { it.copy(recitation = it.recitation.copy(speed = next)) }
         viewModelScope.launch { settingsRepository.setPlaybackSpeed(next) }
     }
 
     fun onToggleRepeat() {
-        val repeat = !engine.state.value.repeatAyah
+        val repeat = !_state.value.recitation.repeatAyah
         engine.setRepeatAyah(repeat)
+        _state.update { it.copy(recitation = it.recitation.copy(repeatAyah = repeat)) }
         viewModelScope.launch { settingsRepository.setRepeatAyah(repeat) }
     }
 
@@ -943,6 +961,9 @@ class ReaderViewModel @Inject constructor(
             activePreset = null
             activeSequence = null
             adHocRun = false
+            queue = emptyList()
+            queueSurah = null
+            queueIsExact = false
             _state.update {
                 it.copy(
                     recitation = it.recitation.copy(
@@ -953,7 +974,10 @@ class ReaderViewModel @Inject constructor(
                         playingJuz = null,
                         isPlaying = false,
                         buffering = false,
+                        failed = false,
                         hasQueue = false,
+                        stopScope = null,
+                        activeTextKey = null,
                         missingTextKeys = emptySet(),
                         reciterNameFa = reciter?.nameFa.orEmpty(),
                         reciterNameEn = reciter?.nameEn.orEmpty(),
@@ -975,6 +999,7 @@ class ReaderViewModel @Inject constructor(
             queue = emptyList()
             queueSurah = null
             queueIsExact = false
+            _state.update { it.copy(recitation = it.recitation.copy(stopScope = null)) }
         }
         // The bed is its own track, so only an actual stop ends it. A pause, a verse
         // change or a TTS step clears the engine without reaching this call.
@@ -1006,14 +1031,18 @@ class ReaderViewModel @Inject constructor(
                 ?: return@launch
             if (activePreset != null) {
                 presetPlayer.setStopAt(boundary.global)
+                _state.update { it.copy(recitation = it.recitation.copy(stopScope = scope)) }
                 return@launch
             }
             val boundaryIndex = queue.indexOfFirst {
                 it.surah == boundary.surah && it.ayah == boundary.ayah
             }
             val playback = engine.state.value
-            if (boundaryIndex <= playback.index) return@launch
+            if (boundaryIndex < 0 || boundaryIndex < playback.index) return@launch
             val trimmed = queue.subList(0, boundaryIndex + 1).toList()
+            _state.update { it.copy(recitation = it.recitation.copy(stopScope = scope)) }
+            // The queue already ends on the boundary verse: the stop is set, nothing to re-arm.
+            if (trimmed.size == queue.size) return@launch
             val position = engine.currentPositionMs()
             val playing = playback.sounding
             queue = trimmed
@@ -1074,7 +1103,16 @@ class ReaderViewModel @Inject constructor(
      * back in charge. The sheet's scrubber reads the same position source either way.
      */
     fun seekTo(positionMs: Long) {
-        if (activePreset != null) return
+        if (activePreset != null) {
+            // A preset interleaves recitation, speech and gaps, so the scrubber belongs to the
+            // sounding audio cue only: seek inside it while it is the thing playing, and leave a
+            // spoken cue or a gap alone rather than pretending to move it.
+            val preset = presetPlayer.state.value
+            if (preset.audioPrepared && !preset.speakingTts && !preset.waiting) {
+                engine.seekToPosition(positionMs)
+            }
+            return
+        }
         engine.seekToPosition(positionMs)
     }
 
@@ -1099,7 +1137,12 @@ class ReaderViewModel @Inject constructor(
      * on, so the two can never disagree about what "this page" means for this voice.
      */
     fun downloadCurrentPage() {
-        val page = pageByNumber[lastVisiblePage]
+        // The player's "download this page" means the page of the verse it is showing — the
+        // playing verse when there is one — not whichever page the reader last scrolled to.
+        val playingPage = _state.value.recitation.playingVerse
+            ?.let { (surah, ayah) -> verseItemFor(surah, ayah)?.page }
+        val target = playingPage ?: lastVisiblePage.takeIf { it > 0 }
+        val page = target?.let { pageByNumber[it] ?: _state.value.pages.firstOrNull { p -> p.page == it } }
             ?: _state.value.pages.firstOrNull { it.page == lastVisiblePage }
             ?: _state.value.pages.firstOrNull()
             ?: return
@@ -1230,6 +1273,7 @@ class ReaderViewModel @Inject constructor(
                         "queue=${tracks.size} start=$start local=${tracks.count { it.url.startsWith("file://") }}",
                 )
                 armingPending = false
+                _state.update { it.copy(recitation = it.recitation.copy(stopScope = null)) }
                 engine.setQueue(tracks, start, play)
                 prefetchAhead(start)
             } finally {
@@ -1276,6 +1320,7 @@ class ReaderViewModel @Inject constructor(
                     playingElement = claimed?.let { VerseElement.verse(it.first, it.second) }
                         ?: state.recitation.playingElement,
                     playingJuz = juz ?: state.recitation.playingJuz,
+                    stopScope = if (claimed != null) null else state.recitation.stopScope,
                 ),
             )
         }
@@ -1644,6 +1689,11 @@ class ReaderViewModel @Inject constructor(
             listener = presetListener,
             voiceResolver = ::resolvePinnedVoice,
         )
+        // `load()` cleared the engine, so the plain queue that was in it is gone: forgetting it
+        // here keeps a later play tap from believing that queue is still live.
+        queue = emptyList()
+        queueSurah = null
+        queueIsExact = false
         transport.start()
         presetPlayer.play()
         recordPresetEvent(PresetEventKind.PLAY, sequence.cueAt(startIndex))
@@ -1654,6 +1704,10 @@ class ReaderViewModel @Inject constructor(
                     missingTextKeys = sequence.missingTextKeys,
                     activePresetName = full.name,
                     manualPresetActive = false,
+                    // A preset's cues are verses; a juz claimed by an earlier plain run must not
+                    // keep publishing "juz N" over the preset's verse.
+                    playingJuz = null,
+                    stopScope = null,
                     // The dock and sheet name the voice that is actually sounding, which is
                     // the preset's, not necessarily the reader's standing selection.
                     reciterNameFa = voice?.nameFa.orEmpty(),
@@ -1898,10 +1952,16 @@ class ReaderViewModel @Inject constructor(
         speakArmPending = false
         speakArmTts = false
         if (activePreset == null) return
+        // Keep the verse that was sounding so the player stays on it, paused and in plain mode,
+        // instead of vanishing or keeping the preset's "playing" state after its audio is gone.
+        val lastCue = presetPlayer.state.value.currentAyah
         presetPlayer.stop()
         activePreset = null
         activeSequence = null
         lastEnsuredMediaToken = null
+        queue = emptyList()
+        queueSurah = null
+        queueIsExact = false
         val wasAdHocRun = adHocRun
         adHocRun = false
         // A close deferred to the caller keeps its name: the caller is about to replace this row
@@ -1913,6 +1973,14 @@ class ReaderViewModel @Inject constructor(
                     activePresetName = null,
                     activeStep = null,
                     playingElement = null,
+                    playingVerse = lastCue ?: it.recitation.playingVerse,
+                    playingJuz = null,
+                    isPlaying = false,
+                    buffering = false,
+                    failed = false,
+                    hasQueue = false,
+                    stopScope = null,
+                    activeTextKey = null,
                     missingTextKeys = emptySet(),
                     // Back to the reader's standing voice now that the preset's is no longer sounding.
                     reciterNameFa = reciter?.nameFa.orEmpty(),
@@ -1991,12 +2059,25 @@ class ReaderViewModel @Inject constructor(
                     }
                 }
             }
+            // The engine still holds the last cue (it just reached its end). The plain queue is
+            // not what is armed there, so drop it; a later play starts a fresh plain run.
+            queue = emptyList()
+            queueSurah = null
+            queueIsExact = false
             _state.update {
                 it.copy(
                     recitation = it.recitation.copy(
                         activePresetName = null,
                         activeStep = null,
                         playingElement = null,
+                        playingJuz = null,
+                        isPlaying = false,
+                        buffering = false,
+                        failed = false,
+                        hasQueue = false,
+                        stopScope = null,
+                        activeTextKey = null,
+                        missingTextKeys = emptySet(),
                         reciterNameFa = reciter?.nameFa.orEmpty(),
                         reciterNameEn = reciter?.nameEn.orEmpty(),
                     ),
@@ -2044,6 +2125,7 @@ class ReaderViewModel @Inject constructor(
                     // cue but nothing sounding; claiming it would put a pause seal on a silent verse.
                     playingVerse = if (playback.isPlaying || playback.audioPrepared) playback.currentAyah else null,
                     playingElement = if (playback.isPlaying || playback.audioPrepared) element else null,
+                    playingJuz = null,
                     hasQueue = playback.size > 0,
                     activeStep = playback.cue?.kind,
                     activeTextKey = (playback.cue as? PresetCue.Speak)?.textKey,
@@ -2105,6 +2187,8 @@ class ReaderViewModel @Inject constructor(
                     speed = playback.speed,
                     repeatAyah = playback.repeatAyah,
                     hasQueue = playback.hasQueue,
+                    // A finished run is no longer "playing until" anything.
+                    stopScope = if (playback.ended) null else it.recitation.stopScope,
                     // A juz track has no verse position, so it publishes the juz and leaves the
                     // verse empty rather than pointing the highlight at the juz's first ayah.
                     playingVerse = verse?.takeIf { track -> track.servesOneVerse }
@@ -2249,7 +2333,11 @@ class ReaderViewModel @Inject constructor(
                             ?: false,
                     )
                 },
-                downloadablePage = lastVisiblePage.takeIf { it > 0 } ?: featured?.page,
+                // The page the player's download chip offers: the page of the verse it is showing,
+                // falling back to the reader's page when the sounding track has no verse (a juz).
+                downloadablePage = verse?.let { verseItemFor(it.first, it.second)?.page }
+                    ?: lastVisiblePage.takeIf { it > 0 }
+                    ?: featured?.page,
                 fontSizeSp = state.settings.fontSizeSp,
                 origin = recitation.origin,
                 volume = state.audio.volume,
@@ -2258,6 +2346,7 @@ class ReaderViewModel @Inject constructor(
                 enhancer = state.audio.enhancer,
                 enhancerAvailable = state.enhancerAvailable,
                 enhancerReason = state.enhancerReason,
+                playUntilScope = recitation.stopScope,
             ),
         )
     }

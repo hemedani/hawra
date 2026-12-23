@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hawraa.quran.R
 import ir.hawraa.quran.core.HapticIntent
 import ir.hawraa.quran.core.rememberHaptics
+import ir.hawraa.quran.domain.quran.PlayUntilScope
 import ir.hawraa.quran.ui.components.player.WavyProgress
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
@@ -97,6 +98,8 @@ data class NowPlayingUi(
     val presets: List<PresetChoice> = emptyList(),
     /** The running preset's id, so the switcher marks it; null in plain recitation. */
     val activePresetId: String? = null,
+    /** The division the current run will stop at, so the chooser can mark it. */
+    val playUntilScope: PlayUntilScope? = null,
 )
 
 /**
@@ -232,11 +235,13 @@ fun AppDock(
                             MiniPlayerRow(
                                 nowPlaying = playing,
                                 miniProgress = miniProgress,
-                                onPlayPause = onPlayPause,
-                                onExpand = onExpand,
-                                onClose = onClose,
-                                onPlayUntilClick = onOpenPlayUntil,
-                                onPresetClick = onOpenPreset,
+                                // The row is kept composed while it collapses out of the dock;
+                                // a press on that ghost must not act on a player that is gone.
+                                onPlayPause = { if (nowPlaying != null) onPlayPause() },
+                                onExpand = { if (nowPlaying != null) onExpand() },
+                                onClose = { if (nowPlaying != null) onClose() },
+                                onPlayUntilClick = { if (nowPlaying != null) onOpenPlayUntil() },
+                                onPresetClick = { if (nowPlaying != null) onOpenPreset() },
                                 modifier = Modifier.height(dock.playerHeight),
                             )
                             HairlineWave(

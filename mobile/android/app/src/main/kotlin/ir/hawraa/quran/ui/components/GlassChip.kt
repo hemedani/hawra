@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,24 +47,22 @@ fun GlassChip(
     val glass = LocalGlassColors.current
     val geometry = LocalHawraaGeometry.current
     val shape = RoundedCornerShape(geometry.radius.pill)
+    val isSelected = selected
 
     Row(
         modifier = modifier
             .clip(shape)
-            .background(if (selected) glass.accentSoft else glass.glassFill)
+            .background(if (isSelected) glass.accentSoft else glass.glassFill)
             .border(
-                BorderStroke(1.dp, if (selected) glass.accent else glass.glassBorder),
+                BorderStroke(1.dp, if (isSelected) glass.accent else glass.glassBorder),
                 shape,
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp)
-            .then(
-                if (description != null) {
-                    Modifier.semantics { contentDescription = description }
-                } else {
-                    Modifier
-                },
-            ),
+            .semantics {
+                this.selected = isSelected
+                if (description != null) contentDescription = description
+            }
+            .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
     ) {

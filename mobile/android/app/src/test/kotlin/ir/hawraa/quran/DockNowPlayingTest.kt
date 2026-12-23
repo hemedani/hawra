@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
@@ -63,6 +64,7 @@ class DockNowPlayingTest {
         number = "۵",
         isPlaying = true,
         waiting = false,
+        juzNumber = 5,
     )
 
     private fun presetNowPlaying() = juzNowPlaying().copy(
@@ -133,7 +135,7 @@ class DockNowPlayingTest {
     fun play_until_opens_the_division_chooser() {
         composeRule.setContent {
             HawraaTheme(themeMode = ThemeMode.DARK) {
-                TestShell(selected = "reader", nowPlaying = juzNowPlaying()) {
+                TestShell(selected = "reader", nowPlaying = verseNowPlaying()) {
                     // The dock is the subject; the screen behind it is empty on purpose.
                 }
             }
@@ -252,5 +254,121 @@ class DockNowPlayingTest {
 
         composeRule.onNodeWithTag("dock-popover-scrim").performClick()
         assertTrue(dismissed)
+    }
+
+    /** A verse-level run, so the play-until control is live. */
+    private fun verseNowPlaying() = juzNowPlaying().copy(juzNumber = null)
+
+    private fun dockWith(
+        nowPlaying: NowPlayingUi?,
+        onPlayPause: () -> Unit = {},
+        onExpand: () -> Unit = {},
+        onClose: () -> Unit = {},
+        onOpenPlayUntil: () -> Unit = {},
+        onOpenPreset: () -> Unit = {},
+    ) {
+        composeRule.setContent {
+            HawraaTheme(themeMode = ThemeMode.DARK) {
+                Box(Modifier.fillMaxSize()) {
+                    AppDock(
+                        selectedRoute = "reader",
+                        onSelect = {},
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        nowPlaying = nowPlaying,
+                        onPlayPause = onPlayPause,
+                        onExpand = onExpand,
+                        onClose = onClose,
+                        onOpenPlayUntil = onOpenPlayUntil,
+                        onOpenPreset = onOpenPreset,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun every_mini_player_button_reports_its_own_action() {
+        var play = 0
+        var expand = 0
+        var close = 0
+        var until = 0
+        var preset = 0
+        dockWith(
+            nowPlaying = verseNowPlaying(),
+            onPlayPause = { play++ },
+            onExpand = { expand++ },
+            onClose = { close++ },
+            onOpenPlayUntil = { until++ },
+            onOpenPreset = { preset++ },
+        )
+
+        composeRule.onNodeWithTag("dock-play").performClick()
+        composeRule.onNodeWithTag("dock-until").performClick()
+        composeRule.onNodeWithTag("dock-preset").performClick()
+        composeRule.onNodeWithTag("dock-close").performClick()
+        composeRule.onNodeWithTag("dock-player").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals("play/pause", 1, play)
+        assertEquals("play until", 1, until)
+        assertEquals("preset", 1, preset)
+        assertEquals("close", 1, close)
+        assertEquals("expand", 1, expand)
+    }
+
+    @Test
+    fun juz_run_disables_play_until_and_does_not_open_the_chooser() {
+        var until = 0
+        dockWith(nowPlaying = juzNowPlaying(), onOpenPlayUntil = { until++ })
+
+        composeRule.onNodeWithTag("dock-until").assertIsNotEnabled()
+        composeRule.onNodeWithTag("dock-until").performClick()
+        composeRule.waitForIdle()
+        assertEquals(0, until)
+    }
+
+    @Test
+    fun the_chooser_marks_the_active_division() {
+        composeRule.setContent {
+            HawraaTheme(themeMode = ThemeMode.DARK) {
+                DockPopoverLayer(
+                    kind = DockPopoverKind.UNTIL,
+                    nowPlaying = verseNowPlaying().copy(playUntilScope = PlayUntilScope.PAGE),
+                    bottomInset = 0.dp,
+                    onDismiss = {},
+                    onPlayUntil = {},
+                    onPlayPreset = {},
+                    onExitPreset = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("dock-until-page").assertIsSelected()
+        composeRule.onNodeWithTag("dock-until-surah").assertIsNotSelected()
+    }
+
+    @Test
+    fun the_preset_chooser_marks_the_running_preset_and_plain_leaves_it() {
+        var exited = 0
+        composeRule.setContent {
+            HawraaTheme(themeMode = ThemeMode.DARK) {
+                DockPopoverLayer(
+                    kind = DockPopoverKind.PRESET,
+                    nowPlaying = presetNowPlaying(),
+                    bottomInset = 0.dp,
+                    onDismiss = {},
+                    onPlayUntil = {},
+                    onPlayPreset = {},
+                    onExitPreset = { exited++ },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("dock-preset-p1").assertIsSelected()
+        composeRule.onNodeWithTag("dock-preset-p2").assertIsNotSelected()
+        composeRule.onNodeWithTag("dock-preset-plain").assertIsNotSelected()
+
+        composeRule.onNodeWithTag("dock-preset-plain").performClick()
+        assertEquals(1, exited)
     }
 }

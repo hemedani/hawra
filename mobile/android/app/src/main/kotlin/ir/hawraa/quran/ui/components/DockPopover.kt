@@ -203,7 +203,7 @@ private fun DockPopoverCard(
                     PlayUntilScope.entries.forEach { scope ->
                         GlassChip(
                             label = stringResource(scope.labelRes()),
-                            selected = false,
+                            selected = nowPlaying?.playUntilScope == scope,
                             onClick = { onPlayUntil(scope) },
                             modifier = Modifier.testTag("dock-until-${scope.name.lowercase()}"),
                         )

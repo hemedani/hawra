@@ -50,8 +50,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -148,9 +146,9 @@ fun PlayerContent(
     val originNote = ui.origin?.takeIf { it.isFallback }
         ?.let { stringResource(it.labelRes(), reciter) }
 
-    // The pull has to end even when the finger leaves without a fling. Watching the pointer
-    // stream in the initial pass — before any child can consume it — gives a slow lift a home
-    // without stealing the scroll, the scrubber or a button press.
+    // The pull ends when the gesture that made it ends: the nested-scroll fling dispatch for the
+    // scrolling body, and the header's drag-stop for a juz track. A pointer-lift watcher used to
+    // sit here, but it fired on every lift anywhere in the player and raced those two paths.
     val pullDown by rememberUpdatedState(onPullDown)
     val pullEnd by rememberUpdatedState(onPullEnd)
     val pulled by rememberUpdatedState(isPulled)
@@ -202,16 +200,6 @@ fun PlayerContent(
             .background(glass.canvas)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.changes.isNotEmpty() && event.changes.none { it.pressed }) {
-                            if (pulled()) pullEnd(0f)
-                        }
-                    }
-                }
-            }
             .testTag("player"),
     ) {
         // The chrome and the card grow share ONE 420 ms swell (plan 19 D105): the card's slot opens
@@ -365,7 +353,12 @@ fun PlayerContent(
                         ui = ui,
                         store = store,
                         persian = persian,
-                        onEnhance = { showEnhancer = true },
+                        onEnhance = {
+                            // Ask the device whether the tone curve can attach before the sheet
+                            // draws its switch; the availability is a fact only the probe knows.
+                            store.probeEnhancer()
+                            showEnhancer = true
+                        },
                     )
                 }
             }
@@ -780,18 +773,25 @@ private fun PlayerOptions(
         // "Plain" is only meaningful when there is a preset to leave; an empty preset list would
         // leave one chip that does nothing, which the player must never show.
         if (ui.presets.isNotEmpty()) {
+            val activePresetId = ui.activePresetId
             SectionLabel(stringResource(R.string.preset_section))
             PlayerChipRow {
                 GlassChip(
                     label = stringResource(R.string.preset_plain),
-                    selected = ui.presetNameFa == null,
+                    selected = activePresetId == null && ui.presetNameFa == null,
                     onClick = store::exitPreset,
                     modifier = Modifier.testTag("player-preset-plain"),
                 )
                 ui.presets.forEach { preset ->
                     GlassChip(
                         label = preset.nameFa,
-                        selected = ui.presetNameFa == preset.nameFa,
+                        // The id is authoritative when published; the name is the fallback for
+                        // snapshots that carry only the readable label.
+                        selected = if (activePresetId != null) {
+                            activePresetId == preset.clientId
+                        } else {
+                            ui.presetNameFa == preset.nameFa
+                        },
                         onClick = { store.playPreset(preset.clientId) },
                         modifier = Modifier.testTag("player-preset-${preset.clientId}"),
                     )
@@ -807,7 +807,7 @@ private fun PlayerOptions(
                 PlayUntilScope.entries.forEach { scope ->
                     GlassChip(
                         label = playUntilLabel(scope),
-                        selected = false,
+                        selected = ui.playUntilScope == scope,
                         onClick = { store.playUntil(scope) },
                         modifier = Modifier.testTag("player-until-${scope.name.lowercase()}"),
                     )

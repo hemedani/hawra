@@ -65,6 +65,8 @@ data class NowPlaying(
     val presets: List<PlayerPreset> = emptyList(),
     /** The running preset's id, so the switcher can mark it; null in plain recitation. */
     val activePresetId: String? = null,
+    /** The division the current run is set to stop at, or null for an open run. */
+    val playUntilScope: PlayUntilScope? = null,
 )
 
 /** A reciter the full-screen player can switch to: identity plus both scripts. */
@@ -164,6 +166,8 @@ data class PlayerUi(
     /** Whether this device will let the tone curve attach, and why not when it won't. */
     val enhancerAvailable: Boolean = false,
     val enhancerReason: String? = null,
+    /** The division this run is set to stop at, or null for an open run. */
+    val playUntilScope: PlayUntilScope? = null,
 ) {
     /** The numeral on the identity tile: the juz's for a juz file, else the surah's. */
     val identityNumber: Int get() = juzNumber ?: surahNumber
@@ -195,6 +199,7 @@ data class PlayerUi(
         origin = origin,
         presets = presets,
         activePresetId = activePresetId,
+        playUntilScope = playUntilScope,
     )
 }
 

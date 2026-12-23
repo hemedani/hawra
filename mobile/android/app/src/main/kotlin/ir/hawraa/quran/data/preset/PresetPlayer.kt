@@ -277,6 +277,20 @@ class PresetPlayer @Inject constructor(
         stopAtGlobal = globalAyah
     }
 
+    /**
+     * Updates the reader's standing speed while a run is loaded.
+     *
+     * The speed chip is the reader's own choice, not a recipe step: the current audio cue follows
+     * it immediately, and leaving the run hands this speed back instead of the one the run
+     * started with. A cue that pins its own speed still plays at the recipe's speed.
+     */
+    fun updateSpeed(speed: PlaybackSpeed) {
+        restoreSpeed = speed
+        if (job?.isActive == true && audioStartedFor == _state.value.index) {
+            engine.setSpeed(speed)
+        }
+    }
+
     // ---- the run ----------------------------------------------------------------
 
     private fun seek(target: Int) {

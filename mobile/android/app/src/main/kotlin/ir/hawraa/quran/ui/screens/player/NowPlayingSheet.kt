@@ -613,6 +613,7 @@ private fun NowPlaying.toMiniUi(): NowPlayingUi {
             juzNumber = juz,
             presets = presets.map { PresetChoice(it.clientId, it.nameFa) },
             activePresetId = activePresetId,
+            playUntilScope = playUntilScope,
         )
     }
     val base = stringResource(
@@ -629,5 +630,6 @@ private fun NowPlaying.toMiniUi(): NowPlayingUi {
         waiting = busy,
         presets = presets.map { PresetChoice(it.clientId, it.nameFa) },
         activePresetId = activePresetId,
+        playUntilScope = playUntilScope,
     )
 }
