@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ir.hawraa.quran.ui.theme.LocalGlassColors
@@ -78,6 +80,7 @@ fun <T> GlassSegments(
                     .clip(shape)
                     .background(fill)
                     .clickable { onSelect(option) }
+                    .semantics { this.selected = isSelected }
                     .padding(vertical = geometry.spacing.md)
                     .then(
                         if (testTagOf != null) Modifier.testTag(testTagOf(option)) else Modifier,

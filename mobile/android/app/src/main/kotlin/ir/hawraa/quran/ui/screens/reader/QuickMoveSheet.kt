@@ -134,6 +134,7 @@ fun QuickMoveSheet(
     persian: Boolean,
     onDismiss: () -> Unit,
     onGo: (surah: Int, ayah: Int) -> Unit,
+    initialTab: MoveTab = MoveTab.MAP,
 ) {
     GlassSheet(
         onDismiss = onDismiss,
@@ -146,6 +147,7 @@ fun QuickMoveSheet(
             ayah = ayah,
             persian = persian,
             onGo = onGo,
+            initialTab = initialTab,
         )
     }
 }
@@ -162,9 +164,10 @@ internal fun QuickMoveSheetContent(
     ayah: Int,
     persian: Boolean,
     onGo: (surah: Int, ayah: Int) -> Unit,
+    initialTab: MoveTab = MoveTab.MAP,
 ) {
     val state = rememberQuickMoveState(atlas, surah, ayah)
-    val tab = remember { mutableStateOf(MoveTab.MAP) }
+    val tab = remember(initialTab) { mutableStateOf(initialTab) }
     val geometry = LocalHawraaGeometry.current
     // The keyboard lifts the whole sheet body — including the fixed action footer — the same
     // way the preset editor's sheet does, so the Go button is never buried on a small screen.
@@ -175,6 +178,7 @@ internal fun QuickMoveSheetContent(
             onSelect = { tab.value = it },
             label = { stringResource(it.labelRes) },
             modifier = Modifier.padding(bottom = geometry.spacing.md),
+            testTagOf = { "move-tab-${it.name.lowercase()}" },
         )
         when (tab.value) {
             MoveTab.MAP -> QuickMoveBody(
@@ -1103,7 +1107,12 @@ fun SurahJumpPanel(
     }
     val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = startIndex)
 
-    Column(modifier = Modifier.fillMaxWidth().padding(top = geometry.spacing.sm)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = geometry.spacing.sm)
+            .testTag("quick-move-surahs-panel"),
+    ) {
         Text(
             text = stringResource(
                 R.string.reader_move_surah_of,
@@ -1225,7 +1234,12 @@ fun PageJumpPanel(
 
     fun setPage(value: Int) { page = value.coerceIn(1, pageCount) }
 
-    Column(modifier = Modifier.fillMaxWidth().padding(top = geometry.spacing.sm)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = geometry.spacing.sm)
+            .testTag("quick-move-pages-panel"),
+    ) {
         Text(
             text = stringResource(R.string.reader_move_page_of, digits(page), digits(pageCount)),
             style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Estedad),

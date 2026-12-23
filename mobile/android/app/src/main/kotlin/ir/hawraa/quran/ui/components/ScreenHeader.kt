@@ -7,6 +7,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,13 +34,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,6 +86,8 @@ fun GlassHeader(
     userTitle: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
     search: HeaderSearch? = null,
+    /** When set, the title block itself is a tap target (e.g. the reader's surah name → quick move). */
+    onTitleClick: (() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val tokens = LocalHawraaTokens.current
@@ -163,7 +169,23 @@ fun GlassHeader(
                         if (leading != null) {
                             leading()
                         }
-                        Column(Modifier.weight(1f)) {
+                        Column(
+                            modifier = if (onTitleClick != null) {
+                                Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(geo.radius.md))
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = title,
+                                    ) {
+                                        haptics.trigger(HapticIntent.Select)
+                                        onTitleClick()
+                                    }
+                                    .testTag("header-title")
+                            } else {
+                                Modifier.weight(1f)
+                            },
+                        ) {
                             if (overline != null) {
                                 CompositionLocalProvider(
                                     LocalLayoutDirection provides

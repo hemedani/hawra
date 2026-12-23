@@ -279,6 +279,9 @@ internal fun ReaderContent(
     var newPresetOpen by remember { mutableStateOf(false) }
     // The atlas (round 5, D54): one thumb on a map of the whole book.
     var moveSheetOpen by remember { mutableStateOf(false) }
+    // Which tab the sheet opens on: the quick-move bubble opens the map; tapping the surah name
+    // in the header opens straight on the surahs list.
+    var moveTab by remember { mutableStateOf(MoveTab.MAP) }
 
     // The seal's confirmation (D113): a stamp lands, then the seal returns to "mark" — the flash is
     // driven by the view model's mark counter so a recomposition cannot replay an old one.
@@ -379,6 +382,14 @@ internal fun ReaderContent(
                         )
                     },
                     userTitle = true,
+                    // Tapping the surah name is the same door as the quick-move bubble, opened
+                    // on the surahs tab: the name is what the reader wants to change.
+                    onTitleClick = currentSurah?.let {
+                        {
+                            moveTab = MoveTab.SURAHS
+                            moveSheetOpen = true
+                        }
+                    },
                     leading = {
                         BubbleButton(
                             icon = ICON_GLYPHS.getValue("back"),
@@ -398,7 +409,10 @@ internal fun ReaderContent(
                         BubbleButton(
                             icon = ICON_GLYPHS.getValue("quickMove"),
                             contentDescription = stringResource(R.string.reader_move_action),
-                            onClick = { moveSheetOpen = true },
+                            onClick = {
+                                moveTab = MoveTab.MAP
+                                moveSheetOpen = true
+                            },
                         )
                         BubbleButton(
                             icon = ICON_GLYPHS.getValue("layout"),
@@ -545,6 +559,7 @@ internal fun ReaderContent(
                             surah = visibleVerse?.surah ?: 1,
                             ayah = visibleVerse?.ayah ?: 1,
                             persian = persian,
+                            initialTab = moveTab,
                             onDismiss = { moveSheetOpen = false },
                             onGo = { surah, ayah ->
                                 moveSheetOpen = false
