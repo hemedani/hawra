@@ -2,7 +2,7 @@ package ir.hawraa.quran.data.media
 
 import ir.hawraa.quran.data.download.DownloadCodec
 import ir.hawraa.quran.data.download.ManifestDto
-import ir.hawraa.quran.data.remote.LesanClient
+import ir.hawraa.quran.data.remote.LesanCaller
 import ir.hawraa.quran.data.repository.AuthRepository
 import ir.hawraa.quran.di.ServerUrl
 import ir.hawraa.quran.domain.download.DownloadManifest
@@ -22,16 +22,21 @@ import kotlinx.serialization.json.put
  * verified changes without a release. The app keeps no URL logic of its own — it asks, then plays
  * what it is told. Stateless: whatever is remembered (which files are on disk) belongs to the
  * download layer, not here.
+ *
+ * **Reads are public reference data.** A guest has no token and must still hear narrated
+ * translations (and their fallback origins), so the token is sent only when signed in; the server
+ * treats these catalogue reads as public (backend plan 08). Signed-in devices keep sending their
+ * token, which is harmless on a public act.
  */
 @Singleton
 class MediaCatalogueClient @Inject constructor(
-    private val client: LesanClient,
+    private val client: LesanCaller,
     private val auth: AuthRepository,
     @ServerUrl private val serverUrl: String,
 ) {
     suspend fun editions(contentType: MediaContentType? = null): Result<List<MediaEdition>> {
+        // Optional credential: the catalogue is public, so a guest (no token) is not refused here.
         val token = auth.token()
-            ?: return Result.failure(IllegalStateException("not signed in"))
 
         val set = buildJsonObject {
             if (contentType != null) put("contentType", contentType.wire)
@@ -78,8 +83,8 @@ class MediaCatalogueClient @Inject constructor(
      * manifest carries the media key as the "reciter" key in the download table (plan 08 AD32).
      */
     suspend fun manifest(media: MediaEdition, scope: DownloadScope): Result<DownloadManifest> {
+        // Optional credential: a guest can download a verified edition's manifest too.
         val token = auth.token()
-            ?: return Result.failure(IllegalStateException("not signed in"))
 
         val set = buildJsonObject {
             put("editionKey", media.key)

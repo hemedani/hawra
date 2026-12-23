@@ -1,6 +1,6 @@
 package ir.hawraa.quran.data.download
 
-import ir.hawraa.quran.data.remote.LesanClient
+import ir.hawraa.quran.data.remote.LesanCaller
 import ir.hawraa.quran.data.repository.AuthRepository
 import ir.hawraa.quran.domain.download.DownloadManifest
 import ir.hawraa.quran.domain.download.DownloadScope
@@ -21,10 +21,14 @@ import kotlinx.serialization.json.putJsonObject
  * [DownloadManager]. Keeping the two apart means a manifest can be re-fetched at any time
  * without touching the download queue, which is what makes "retry the failed files" a simple
  * operation rather than a state migration.
+ *
+ * **Reads are public reference data.** A guest has no account but must still stream/download
+ * recitations and reach their fallback origins, so the token is sent only when signed in; the
+ * server treats these catalogue reads as public (backend plan 08).
  */
 @Singleton
 class DownloadCatalogueClient @Inject constructor(
-    private val client: LesanClient,
+    private val client: LesanCaller,
     private val auth: AuthRepository,
     @ServerUrl private val serverUrl: String,
 ) {
@@ -42,8 +46,8 @@ class DownloadCatalogueClient @Inject constructor(
      * `editions` explicitly is what puts them in the response.
      */
     suspend fun reciters(): Result<List<ReciterInfo>> {
+        // Optional credential: the catalogue is public, so a guest (no token) is not refused here.
         val token = auth.token()
-            ?: return Result.failure(IllegalStateException("not signed in"))
         val get = buildJsonObject {
             put("key", 1)
             put("nameFa", 1)
@@ -95,8 +99,8 @@ class DownloadCatalogueClient @Inject constructor(
         reciterKey: String,
         scope: DownloadScope,
     ): Result<DownloadManifest> {
+        // Optional credential: a guest can fetch the manifest and its fallback origins too.
         val token = auth.token()
-            ?: return Result.failure(IllegalStateException("not signed in"))
 
         val set = buildJsonObject {
             put("editionKey", editionKey)
