@@ -90,3 +90,29 @@ names, ranges, lists), `/regex/`. Parser returns typed errors with character pos
   bundled, so no heuristic will be presented as fact; `domain/search` leaves room for a future
   data-backed analyser), research export (text/JSON/CSV), concordance / word-statistics views,
   search-within-results, comparison view, surah-grouped sort.
+- 2026-12-23 (follow-up) — Release-build polish, new intro copy, more examples and the in-screen manual:
+  - `ui/components/Icon.kt`: the `help` glyph now maps to `Icons.AutoMirrored.Rounded.HelpOutline`
+    — the only Kotlin warning in the release build (`HelpOutline` was deprecated). The
+    `Unable to strip … libandroidx.graphics.path.so, libdatastore_shared_counter.so` lines are
+    informational (no NDK strip tool / no symbols to strip); nothing to change.
+  - Intro copy: fa `search_empty_title` → «دنبال چی میگردید؟», `search_empty_body` → «آیه، واژه،
+    عبارت، شماره آیه یا هر الگوی جستجوی پیشرفته‌ای رو میتونید آفلاین و سریع همینجا جستجو کنید»;
+    en/ar equivalents updated to match.
+  - Examples: `SearchExamples.SIMPLE` (6 everyday queries) + `SearchExamples.ADVANCED` (6:
+    `الله NEAR/2 الرحيم`, `surah:2 إبراهيم`, `surah:2-5 AND إبراهيم`, `جنة AND NOT نار`,
+    `(الله OR الرحمن) AND surah:1`, `surah:البقرة AND ayah:255`), rendered as two chip groups on
+    the initial state («نمونه‌ها» / «نمونه‌های پیشرفته»). New `SearchExamplesTest` (5) pins that every
+    chip and every help example parses and returns hits on the real corpus, that the help sheet
+    lists every chip, and a dozen verified totals.
+  - Help: new `ui/screens/search/SearchHelpSheet.kt` (`SearchHelpSheet` + `SearchHelpContent`),
+    opened from a `help` bubble in the search header (after the contextual save bubble); 76
+    `search_help*` keys in fa/en/ar. Sections: intro, four modes, query-language reference (11
+    token rows), options & normalization profiles, match-kind badge table (11) + notes on summary,
+    opening a hit, empty state and history, the visual builder, limits, and 13 tappable examples
+    plus a «فهمیدم» button. Example rows run through `applyExample` in `SearchScreen`, which
+    switches `PHRASE`/`REGEX` to `ADVANCED` so an example always parses as written.
+  - Tests: `SearchScreenTest` +2 (header help bubble opens; help sheet shows its sections, applies
+    an example and dismisses) → 11; `SearchScreenshotTest` +4 captures (`search-help-light-fa`,
+    `search-help-dark-en`, `search-help-options-light-fa`, `search-help-examples-light-fa`) → 12.
+  - Docs: `docs/DESIGN.md` §10.14 (help bubble in the header sketch, intro copy + two example
+    groups + `applyExample` mode rule, «The manual is one tap away»).

@@ -2127,7 +2127,7 @@ chips, and the same opaque `quran.page` surface for scripture.
 
 ```
 ┌─────────────────────────────────────────┐
-│  ⌕  جست‌وجو در قرآن          ⟲  ♡      │  GlassHeader: title, overline, back, save (query non-blank)
+│  ⌕  جست‌وجو در قرآن        ⟲  ♡  ?     │  GlassHeader: title, overline, back, save (query non-blank), help
 │  ╭─────────────────────────────────╮    │
 │  │ ⌕  …الرحيم                ✕  ▶  │    │  SearchQueryField (GlassSurface pill, fieldHeight)
 │  ╰─────────────────────────────────╯    │
@@ -2166,16 +2166,32 @@ chips, and the same opaque `quran.page` surface for scripture.
   query. The save bubble opens `SaveSearchSheet` to name the current query; recent and saved
   queries appear on the initial state (`SearchInitialContent`) with per-row remove and a clear-all
   action.
-- **Every state is a designed state.** `IDLE` shows the intro card, example chips, recent and saved
-  queries; `SEARCHING` shows a status row and `SkeletonRows` (never a blank flash); `RESULTS` shows
-  the summary card (totals, occurrences, elapsed ms, surah distribution) and the hit cards; an
-  empty result shows `EmptyState` with suggestion chips; a typed engine error shows
-  `SearchErrorNotice` with the localized message and the offending position; a cancelled search
-  shows an `InlineNotice`. Debounce is the ViewModel's, never the field's.
+- **Every state is a designed state.** `IDLE` shows the intro card ("دنبال چی میگردید؟" — a
+  question, then one line on what can be searched offline), two example groups (six everyday
+  queries, then six **advanced** ones: proximity, field, range, `AND NOT`, grouped `OR`, named
+  surah + ayah), recent and saved queries; `SEARCHING` shows a status row and `SkeletonRows` (never
+  a blank flash); `RESULTS` shows the summary card (totals, occurrences, elapsed ms, surah
+  distribution) and the hit cards; an empty result shows `EmptyState` with suggestion chips; a
+  typed engine error shows `SearchErrorNotice` with the localized message and the offending
+  position; a cancelled search shows an `InlineNotice`. Debounce is the ViewModel's, never the
+  field's. An example chip is a query-language expression: applying one while the screen is in
+  `PHRASE` or `REGEX` mode switches to `ADVANCED` so the example parses as written; `SIMPLE` and
+  `ADVANCED` share the parser and stay as they are.
 - **A hit opens the reader at its verse.** Tapping a card records the query in recent history and
   navigates to `Routes.reader(pageIndex, surah, ayah)`; the reader scrolls to the ayah and the
   reader's own back stack returns to the search results. Search never modifies the mushaf, never
   paginates, and never runs on the main thread.
+- **The manual is one tap away.** The header's **help** bubble (`help` glyph, always present,
+  after the contextual save bubble) opens `SearchHelpSheet` — a `GlassSheet` (`search_help_sheet`)
+  that explains the whole surface: the four modes, the query-language reference (operators,
+  phrases, wildcards, fuzzy, `NEAR/N`, regex, fields, verse addresses), the normalization profiles
+  with their hints, scope, ordering and fuzzy matching, the match-kind badges, how to read the
+  summary and the distribution strip, the visual builder, the engine's limits, and finally the
+  tappable examples (every chip example plus a `juz:` one; tapping runs the query in a
+  parser-safe mode and closes the sheet). Names in the guide are read from the same enums and
+  label composables the controls use (`SearchMode`, `ArabicNormalizationProfile`, `MatchKind`,
+  `modeLabel`, `profileLabel`, `matchKindLabel`), so it cannot drift from the screen. Its copy
+  lives under `search_help_*` in all three locales.
 - **Tokens:** `HawraaGeometry.search` (`SearchGeometry`) owns every size on this screen —
   `fieldHeight`, `verseSizeSp`, `verseMaxLines`, `translationSizeSp`, `distributionHeight`,
   `resultGap`, `badgeRadius`, `highlightAlpha`, `builderFieldHeight`, `maxSuggestions`. Copy lives
