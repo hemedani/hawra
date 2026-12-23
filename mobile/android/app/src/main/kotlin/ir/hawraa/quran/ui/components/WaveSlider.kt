@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -29,6 +30,7 @@ import ir.hawraa.quran.core.HapticIntent
 import ir.hawraa.quran.core.rememberHaptics
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
 import ir.hawraa.quran.ui.theme.useMotionEnabled
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -58,6 +60,15 @@ fun WaveSlider(
     val haptics = rememberHaptics()
     var dragging by remember { mutableStateOf(false) }
 
+    // The gesture coroutine is keyed on the range, not on the value, so it must read the live
+    // value and callbacks through updated-state holders. Capturing the composition's `value`
+    // here made the "did it change?" guard compare against a stale number: once the thumb had
+    // left its starting value the slider could never be dragged back to it (volume stuck below
+    // 100 %, ambient stuck above 0 %, gains unable to return to 0 dB).
+    val currentValue by rememberUpdatedState(value)
+    val currentOnChange by rememberUpdatedState(onValueChange)
+    val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
+
     val span = (range.endInclusive - range.start).takeIf { it > 0f } ?: 1f
     val fraction = ((value - range.start) / span).coerceIn(0f, 1f)
     // The track stops half a thumb short of each edge so the handle at 0 % or 100 %
@@ -74,20 +85,16 @@ fun WaveSlider(
         label = "sliderLiveliness",
     )
 
-    fun emit(x: Float, width: Float) {
+    fun snap(x: Float, width: Float): Float? {
         val inset = thumbInset
         val usable = width - inset * 2f
-        if (usable <= 0f) return
+        if (usable <= 0f) return null
         val raw = range.start + ((x - inset) / usable).coerceIn(0f, 1f) * span
-        val snapped = if (step > 0f) {
+        return if (step > 0f) {
             val ticks = ((raw - range.start) / step).roundToInt()
             (range.start + ticks * step).coerceIn(range.start, range.endInclusive)
         } else {
             raw
-        }
-        if (snapped != value) {
-            haptics.trigger(HapticIntent.Scrub)
-            onValueChange(snapped)
         }
     }
 
@@ -108,18 +115,55 @@ fun WaveSlider(
                 if (!enabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    dragging = true
-                    haptics.trigger(HapticIntent.Press)
-                    emit(down.position.x, size.width.toFloat())
+                    val width = size.width.toFloat()
+                    var dragged = false
+                    var cancelled = false
+                    // The gesture's own last value, not the composed one: several moves can be
+                    // processed before recomposition delivers the previous emit, and comparing
+                    // against the stale composed value would swallow a return to it.
+                    var last = currentValue
+                    fun emit(x: Float) {
+                        val snapped = snap(x, width) ?: return
+                        if (snapped != last) {
+                            last = snapped
+                            haptics.trigger(HapticIntent.Scrub)
+                            currentOnChange(snapped)
+                        }
+                    }
                     while (true) {
                         val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull() ?: break
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         if (!change.pressed) break
-                        emit(change.position.x, size.width.toFloat())
-                        change.consume()
+                        val dx = change.position.x - down.position.x
+                        val dy = change.position.y - down.position.y
+                        if (!dragged) {
+                            // Vertical intent belongs to the scrolling body, not the slider.
+                            if (abs(dy) > viewConfiguration.touchSlop && abs(dy) > abs(dx)) {
+                                cancelled = true
+                                break
+                            }
+                            if (abs(dx) > viewConfiguration.touchSlop && abs(dx) > abs(dy)) {
+                                dragged = true
+                                dragging = true
+                                haptics.trigger(HapticIntent.Press)
+                                emit(change.position.x)
+                                change.consume()
+                            }
+                        } else {
+                            emit(change.position.x)
+                            change.consume()
+                        }
                     }
-                    dragging = false
-                    onValueChangeFinished()
+                    if (!cancelled) {
+                        if (dragged) {
+                            dragging = false
+                            currentOnFinished()
+                        } else {
+                            // A plain tap places the value at the touched point.
+                            haptics.trigger(HapticIntent.Press)
+                            emit(down.position.x)
+                        }
+                    }
                 }
             },
     ) {
