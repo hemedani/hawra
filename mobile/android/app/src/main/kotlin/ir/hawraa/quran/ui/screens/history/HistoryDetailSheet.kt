@@ -229,9 +229,9 @@ private fun Fact(icon: String, label: String, value: String, modifier: Modifier 
     }
 }
 
-/** "1.25×" in the reader's digits. */
+/** "1.25×" in the reader's digits. Shared with the Voyage page's speed tile. */
 @Composable
-private fun speedLabel(speed: Float, persian: Boolean): String {
+internal fun speedLabel(speed: Float, persian: Boolean): String {
     val raw = if (speed == speed.toInt().toFloat()) {
         "${speed.toInt()}\u00d7"
     } else {

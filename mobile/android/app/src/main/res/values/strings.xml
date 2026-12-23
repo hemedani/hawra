@@ -531,6 +531,74 @@
     <string name="history_enhancer_bass">باس</string>
     <string name="history_enhancer_treble">زیر</string>
 
+    <!-- History statistics — «سیاحت‌نامه» (the voyage): every figure is derived from the same
+         completed sittings the History list draws. -->
+    <string name="history_stats_open">آمار و نمودارها</string>
+    <string name="history_stats_title">سیاحت‌نامه</string>
+    <string name="history_stats_overline">آمار تلاوت شما</string>
+    <string name="stats_empty_title">هنوز سیاحت‌نامه‌ای نیست</string>
+    <string name="stats_empty_body">پس از نخستین نشست تلاوت، نقشهٔ روزها، ساعت‌ها و سوره‌هایت اینجا شکل می‌گیرد.</string>
+    <string name="stats_unit_hours">ساعت</string>
+    <string name="stats_unit_minutes">دقیقه</string>
+    <string name="stats_unit_seconds">ثانیه</string>
+    <string name="stats_hours_remainder">و %1$s دقیقه</string>
+    <string name="stats_sessions_count">نشست‌ها: %1$s</string>
+    <string name="stats_scope_note">همهٔ آمار از نشست‌های کامل‌شده در تاریخچه ساخته می‌شود.</string>
+
+    <string name="stats_tide_title">نبض روزها</string>
+    <string name="stats_tide_hint">دوازده هفتهٔ گذشته، یک موج برای هر روز</string>
+    <string name="stats_tide_a11y">نمودار موجی زمان تلاوت در دوازده هفتهٔ گذشته</string>
+    <string name="stats_tide_weeks_ago">۱۲ هفته پیش</string>
+    <string name="stats_tide_today">امروز</string>
+    <string name="stats_tide_tap_hint">روی نمودار بکشید تا هر روز را ببینید</string>
+    <string name="stats_active_days">روزهای فعال</string>
+    <string name="stats_streak">روز پیاپی</string>
+    <string name="stats_streak_best">بهترین: %1$s</string>
+    <string name="stats_best_day">بهترین روز</string>
+    <string name="stats_day_marked">با مهر شما</string>
+    <string name="stats_coverage_of_quran">از قرآن</string>
+
+    <string name="stats_ring_title">حلقهٔ مصحف</string>
+    <string name="stats_ring_hint">کجای قرآن را خوانده‌ای؟</string>
+    <string name="stats_ring_a11y">نقشهٔ دایره‌ای سوره‌های قرآن و نشست‌های تلاوت</string>
+    <string name="stats_ring_surahs">سوره‌ها</string>
+    <string name="stats_ring_juz">جزءها</string>
+    <string name="stats_ring_pages">صفحه‌ها</string>
+    <string name="stats_ring_of">از %1$s</string>
+    <string name="stats_ring_top">بیشترین سوره‌ها</string>
+    <string name="stats_ring_legend_auto">خودکار</string>
+    <string name="stats_ring_legend_manual">مهر شما</string>
+    <string name="stats_ring_legend_untouched">هنوز نخوانده</string>
+
+    <string name="stats_clock_title">ساعت تلاوت</string>
+    <string name="stats_clock_hint">چه ساعتی از شبانه‌روز؟</string>
+    <string name="stats_clock_a11y">نمودار ساعت‌های تلاوت در شبانه‌روز</string>
+    <string name="stats_clock_peak_label">بیشترین ساعت</string>
+    <string name="stats_clock_peak_range">%1$s تا %2$s</string>
+    <string name="stats_clock_peak_share">%1$s از وقت شما</string>
+    <string name="stats_part_night">شب</string>
+    <string name="stats_part_morning">بامداد</string>
+    <string name="stats_part_afternoon">میانهٔ روز</string>
+    <string name="stats_part_evening">شامگاه</string>
+
+    <string name="stats_strand_title">رشتهٔ نشست‌ها</string>
+    <string name="stats_strand_hint">هر مروارید، یک نشست</string>
+    <string name="stats_strand_a11y">رشته‌ای از مرواریدها که هر مروارید یک نشست تلاوت است</string>
+    <string name="stats_strand_legend">بزرگ‌تر = طولانی‌تر · طلایی = با مهر شما</string>
+    <string name="stats_strand_longest">طولانی‌ترین</string>
+    <string name="stats_strand_typical">معمول</string>
+    <string name="stats_strand_ayahs">آیه‌ها</string>
+    <string name="stats_strand_focus">%1$s از نشست‌ها بی‌وقفه بود</string>
+    <string name="stats_strand_recent">%1$s نشست اخیر</string>
+
+    <string name="stats_rivers_title">رودها</string>
+    <string name="stats_rivers_hint">کدام الگوها بیشتر جاری بودند؟</string>
+    <string name="stats_rivers_a11y">نمودار سهم هر الگو از زمان تلاوت</string>
+    <string name="stats_rivers_other">سایر</string>
+    <string name="stats_sound_reciter">قاری محبوب</string>
+    <string name="stats_sound_speed">میانگین سرعت</string>
+    <string name="stats_sound_ambience">با صدای محیط</string>
+
     <!-- Settings redesign -->
     <string name="settings_guide">راهنما</string>
     <string name="settings_guide_hint">علائم قرآن، تلاوت، حفظ و تجوید</string>

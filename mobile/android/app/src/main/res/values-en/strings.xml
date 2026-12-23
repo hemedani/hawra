@@ -529,6 +529,74 @@
     <string name="history_enhancer_bass">bass</string>
     <string name="history_enhancer_treble">treble</string>
 
+    <!-- History statistics — «The Voyage»: every figure is derived from the same completed
+         sittings the History list draws. -->
+    <string name="history_stats_open">Activity insights</string>
+    <string name="history_stats_title">The Voyage</string>
+    <string name="history_stats_overline">Your recitation in charts</string>
+    <string name="stats_empty_title">No voyage yet</string>
+    <string name="stats_empty_body">After your first recitation sitting, the map of your days, hours and surahs takes shape here.</string>
+    <string name="stats_unit_hours">h</string>
+    <string name="stats_unit_minutes">min</string>
+    <string name="stats_unit_seconds">s</string>
+    <string name="stats_hours_remainder">and %1$s min</string>
+    <string name="stats_sessions_count">Sessions: %1$s</string>
+    <string name="stats_scope_note">Every figure is built from the completed sittings in History.</string>
+
+    <string name="stats_tide_title">Pulse of days</string>
+    <string name="stats_tide_hint">The last twelve weeks, one wave per day</string>
+    <string name="stats_tide_a11y">Wave chart of recitation time over the last twelve weeks</string>
+    <string name="stats_tide_weeks_ago">12 weeks ago</string>
+    <string name="stats_tide_today">Today</string>
+    <string name="stats_tide_tap_hint">Drag across the chart to see any day</string>
+    <string name="stats_active_days">Active days</string>
+    <string name="stats_streak">Day streak</string>
+    <string name="stats_streak_best">Best: %1$s</string>
+    <string name="stats_best_day">Best day</string>
+    <string name="stats_day_marked">Sealed by you</string>
+    <string name="stats_coverage_of_quran">of the Quran</string>
+
+    <string name="stats_ring_title">The mushaf ring</string>
+    <string name="stats_ring_hint">Where in the Quran have you read?</string>
+    <string name="stats_ring_a11y">Circular map of the Quran’s surahs and recitation sittings</string>
+    <string name="stats_ring_surahs">Surahs</string>
+    <string name="stats_ring_juz">Juz</string>
+    <string name="stats_ring_pages">Pages</string>
+    <string name="stats_ring_of">of %1$s</string>
+    <string name="stats_ring_top">Most recited surahs</string>
+    <string name="stats_ring_legend_auto">Automatic</string>
+    <string name="stats_ring_legend_manual">Your seal</string>
+    <string name="stats_ring_legend_untouched">Not yet read</string>
+
+    <string name="stats_clock_title">Clock of recitation</string>
+    <string name="stats_clock_hint">What time of day?</string>
+    <string name="stats_clock_a11y">Chart of recitation hours across the day</string>
+    <string name="stats_clock_peak_label">Peak hour</string>
+    <string name="stats_clock_peak_range">%1$s to %2$s</string>
+    <string name="stats_clock_peak_share">%1$s of your time</string>
+    <string name="stats_part_night">Night</string>
+    <string name="stats_part_morning">Morning</string>
+    <string name="stats_part_afternoon">Afternoon</string>
+    <string name="stats_part_evening">Evening</string>
+
+    <string name="stats_strand_title">Strand of sittings</string>
+    <string name="stats_strand_hint">Every pearl is one sitting</string>
+    <string name="stats_strand_a11y">A strand of pearls, one per recitation sitting</string>
+    <string name="stats_strand_legend">Bigger = longer · Gold = sealed by you</string>
+    <string name="stats_strand_longest">Longest</string>
+    <string name="stats_strand_typical">Typical</string>
+    <string name="stats_strand_ayahs">Verses</string>
+    <string name="stats_strand_focus">%1$s of sittings ran uninterrupted</string>
+    <string name="stats_strand_recent">Latest %1$s sittings</string>
+
+    <string name="stats_rivers_title">The rivers</string>
+    <string name="stats_rivers_hint">Which patterns carried your recitation?</string>
+    <string name="stats_rivers_a11y">Chart of each pattern’s share of recitation time</string>
+    <string name="stats_rivers_other">Others</string>
+    <string name="stats_sound_reciter">Favourite reciter</string>
+    <string name="stats_sound_speed">Average speed</string>
+    <string name="stats_sound_ambience">With ambience</string>
+
     <!-- Settings redesign -->
     <string name="settings_guide">Guide</string>
     <string name="settings_guide_hint">Quranic symbols, recitation, memorisation and tajweed</string>

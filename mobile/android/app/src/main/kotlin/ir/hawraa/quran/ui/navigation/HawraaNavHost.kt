@@ -28,6 +28,7 @@ import ir.hawraa.quran.ui.screens.guide.GuideScreen
 import ir.hawraa.quran.ui.screens.guide.GuideTopic
 import ir.hawraa.quran.ui.screens.glossary.GlossaryScreen
 import ir.hawraa.quran.ui.screens.history.HistoryScreen
+import ir.hawraa.quran.ui.screens.history.HistoryStatsScreen
 import ir.hawraa.quran.ui.screens.home.HomeScreen
 import ir.hawraa.quran.ui.screens.presets.PresetsScreen
 import ir.hawraa.quran.ui.screens.reader.ReaderScreen
@@ -63,6 +64,9 @@ object Routes {
     ): String = "reader?page=$pageIndex&surah=${surah ?: -1}&ayah=${ayah ?: -1}" +
         "&preset=${presetClientId.orEmpty()}&select=${if (select) 1 else 0}"
     const val HISTORY = "history"
+
+    /** The Voyage: activity statistics and hand-drawn charts, opened from History (DESIGN.md §10.3.1). */
+    const val HISTORY_STATS = "history/stats"
     const val SETTINGS = "settings"
 
     /** The user page: account details, reading numbers and the session action. */
@@ -178,7 +182,11 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                     }
                 },
                 onUser = { navController.navigate(Routes.USER) },
+                onOpenStats = { navController.navigate(Routes.HISTORY_STATS) },
             )
+        }
+        composable(Routes.HISTORY_STATS) {
+            HistoryStatsScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(

@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Language
@@ -374,6 +375,8 @@ val ICON_GLYPHS: Map<String, ImageVector> = mapOf(
     "translationName" to TranslationNameMark,
     "zen" to ZenMark,
     "history" to Icons.Rounded.History,
+    // The Voyage page's entry bubble in the History header, and its tide plate's tile.
+    "insights" to Icons.Rounded.Insights,
     "notes" to Icons.Rounded.EditNote,
     "note" to Icons.Rounded.EditNote,
     "tag" to Icons.Rounded.Tag,

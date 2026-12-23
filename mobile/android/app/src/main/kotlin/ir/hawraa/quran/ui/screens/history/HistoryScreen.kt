@@ -63,6 +63,7 @@ fun HistoryScreen(
     onOpenReader: (page: Int, surah: Int, ayah: Int, presetClientId: String?) -> Unit =
         { _, _, _, _ -> },
     onUser: () -> Unit = {},
+    onOpenStats: () -> Unit = {},
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -72,6 +73,7 @@ fun HistoryScreen(
         onSelect = viewModel::select,
         onOpenRow = viewModel::openDetail,
         onUser = onUser,
+        onOpenStats = onOpenStats,
     )
 
     state.detail?.let { row ->
@@ -91,6 +93,7 @@ internal fun HistoryContent(
     onSelect: (String) -> Unit = {},
     onOpenRow: (HistoryRow) -> Unit = {},
     onUser: () -> Unit = {},
+    onOpenStats: () -> Unit = {},
 ) {
     val geometry = LocalHawraaGeometry.current
     val shellInsets = LocalShellInsets.current
@@ -104,6 +107,11 @@ internal fun HistoryContent(
                 overline = stringResource(R.string.history_overline),
                 userTitle = true,
                 actions = {
+                    BubbleButton(
+                        icon = ICON_GLYPHS.getValue("insights"),
+                        contentDescription = stringResource(R.string.history_stats_open),
+                        onClick = onOpenStats,
+                    )
                     BubbleButton(
                         icon = ICON_GLYPHS.getValue("person"),
                         contentDescription = stringResource(R.string.home_user),
@@ -162,6 +170,7 @@ internal fun HistoryContent(
                             pages = state.pagesTouched,
                             streak = state.streakDays,
                             persian = persian,
+                            onClick = onOpenStats,
                             modifier = Modifier.oceanEntrance(0),
                         )
                     }
@@ -263,19 +272,23 @@ private fun SegmentPill(
     }
 }
 
-/** The three numbers the reader actually cares about, above the list. */
+/** The three numbers the reader actually cares about, above the list; tapping opens the Voyage. */
 @Composable
 private fun SummaryCard(
     totalSeconds: Int,
     pages: Int,
     streak: Int,
     persian: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val geometry = LocalHawraaGeometry.current
     val tokens = LocalHawraaTokens.current
     GlassSurface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .testTag("history_summary_open"),
         shape = RoundedCornerShape(geometry.radius.card),
         strong = true,
     ) {

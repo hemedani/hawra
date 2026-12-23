@@ -544,6 +544,74 @@
     <string name="history_enhancer_bass">جهير</string>
     <string name="history_enhancer_treble">حادّ</string>
 
+    <!-- History statistics — «سجلّ الرحلة»: every figure is derived from the same completed
+         sittings the History list draws. -->
+    <string name="history_stats_open">الإحصاءات والرسوم</string>
+    <string name="history_stats_title">سجلّ الرحلة</string>
+    <string name="history_stats_overline">تلاوتك في رسوم بيانية</string>
+    <string name="stats_empty_title">لا رحلة بعد</string>
+    <string name="stats_empty_body">بعد أول جلسة تلاوة، تتشكّل هنا خريطة أيامك وساعاتك وسورك.</string>
+    <string name="stats_unit_hours">ساعة</string>
+    <string name="stats_unit_minutes">دقيقة</string>
+    <string name="stats_unit_seconds">ثانية</string>
+    <string name="stats_hours_remainder">و%1$s دقيقة</string>
+    <string name="stats_sessions_count">الجلسات: %1$s</string>
+    <string name="stats_scope_note">كل الإحصاءات مبنية على الجلسات المكتملة في السجل.</string>
+
+    <string name="stats_tide_title">نبض الأيام</string>
+    <string name="stats_tide_hint">الأسابيع الاثنا عشر الماضية، موجة لكل يوم</string>
+    <string name="stats_tide_a11y">مخطط موجي لوقت التلاوة في الأسابيع الاثني عشر الماضية</string>
+    <string name="stats_tide_weeks_ago">قبل ١٢ أسبوعًا</string>
+    <string name="stats_tide_today">اليوم</string>
+    <string name="stats_tide_tap_hint">اسحب على المخطط لرؤية كل يوم</string>
+    <string name="stats_active_days">الأيام النشطة</string>
+    <string name="stats_streak">أيام متتابعة</string>
+    <string name="stats_streak_best">الأفضل: %1$s</string>
+    <string name="stats_best_day">أفضل يوم</string>
+    <string name="stats_day_marked">بختمك</string>
+    <string name="stats_coverage_of_quran">من القرآن</string>
+
+    <string name="stats_ring_title">حلقة المصحف</string>
+    <string name="stats_ring_hint">أين من القرآن قرأت؟</string>
+    <string name="stats_ring_a11y">خريطة دائرية لسور القرآن وجلسات التلاوة</string>
+    <string name="stats_ring_surahs">السور</string>
+    <string name="stats_ring_juz">الأجزاء</string>
+    <string name="stats_ring_pages">الصفحات</string>
+    <string name="stats_ring_of">من %1$s</string>
+    <string name="stats_ring_top">أكثر السور</string>
+    <string name="stats_ring_legend_auto">تلقائي</string>
+    <string name="stats_ring_legend_manual">ختمك</string>
+    <string name="stats_ring_legend_untouched">لم تُقرأ بعد</string>
+
+    <string name="stats_clock_title">ساعة التلاوة</string>
+    <string name="stats_clock_hint">في أي ساعة من اليوم؟</string>
+    <string name="stats_clock_a11y">مخطط ساعات التلاوة خلال اليوم</string>
+    <string name="stats_clock_peak_label">أكثر ساعة</string>
+    <string name="stats_clock_peak_range">%1$s إلى %2$s</string>
+    <string name="stats_clock_peak_share">%1$s من وقتك</string>
+    <string name="stats_part_night">الليل</string>
+    <string name="stats_part_morning">الصباح</string>
+    <string name="stats_part_afternoon">الظهيرة</string>
+    <string name="stats_part_evening">المساء</string>
+
+    <string name="stats_strand_title">عقد الجلسات</string>
+    <string name="stats_strand_hint">كل لؤلؤة جلسة</string>
+    <string name="stats_strand_a11y">عقد من اللآلئ كل لؤلؤة فيه جلسة تلاوة</string>
+    <string name="stats_strand_legend">الأكبر = الأطول · الذهبي = بختمك</string>
+    <string name="stats_strand_longest">الأطول</string>
+    <string name="stats_strand_typical">المعتاد</string>
+    <string name="stats_strand_ayahs">الآيات</string>
+    <string name="stats_strand_focus">%1$s من الجلسات بلا توقّف</string>
+    <string name="stats_strand_recent">آخر %1$s جلسة</string>
+
+    <string name="stats_rivers_title">الأنهار</string>
+    <string name="stats_rivers_hint">أي الأنماط جرت أكثر؟</string>
+    <string name="stats_rivers_a11y">مخطط حصة كل نمط من وقت التلاوة</string>
+    <string name="stats_rivers_other">أخرى</string>
+    <string name="stats_sound_reciter">القارئ المفضّل</string>
+    <string name="stats_sound_speed">متوسط السرعة</string>
+    <string name="stats_sound_ambience">مع صوت المحيط</string>
+
     <!-- Settings redesign -->
     <string name="settings_guide">الدليل</string>
     <string name="settings_guide_hint">علامات المصحف والتلاوة والحفظ والتجويد</string>

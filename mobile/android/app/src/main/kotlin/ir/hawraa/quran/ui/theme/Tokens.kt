@@ -764,6 +764,76 @@ data class OnboardingGeometry(
     val playerVerseSp: Float = 14f,
 )
 
+/**
+ * The Voyage page inside History (DESIGN.md §10.3.1).
+ *
+ * Five hand-drawn instruments over the same sittings the History list draws: a twelve-week tide,
+ * the mushaf ring, a 24-hour clock rose, a pearl strand of sittings and a streamgraph of pattern
+ * shares. Every number is a tuning constant, kept here so the charts draw no dp literal in UI code.
+ */
+@Immutable
+data class StatsGeometry(
+    /** The tide: one crest per day, a gold bead on days the reader sealed a manual sitting. */
+    val tideHeight: Dp = 128.dp,
+    val tideStroke: Dp = 2.dp,
+    val tideDot: Dp = 3.6.dp,
+    val tideDotMarked: Dp = 3.dp,
+    val tideHalo: Dp = 9.dp,
+    val tideEdgePad: Dp = 8.dp,
+    val tideWeekTick: Dp = 4.dp,
+    /** The mushaf ring: 114 true-scale surah rays, session arcs outside them, juz ticks inside. */
+    val ringSize: Dp = 248.dp,
+    val ringRayBase: Dp = 72.dp,
+    val ringRayMax: Dp = 28.dp,
+    val ringRayWidth: Dp = 2.2.dp,
+    val ringArcInner: Dp = 106.dp,
+    val ringArcOuter: Dp = 116.dp,
+    val ringRayDot: Dp = 2.4.dp,
+    val ringRayDotOffset: Dp = 5.dp,
+    val ringJuzInner: Dp = 60.dp,
+    val ringJuzOuter: Dp = 67.dp,
+    val ringAutoAlpha: Float = 0.22f,
+    val ringManualAlpha: Float = 0.55f,
+    val ringMinSweepDeg: Float = 0.6f,
+    val ringCenterWidth: Dp = 124.dp,
+    /** The clock rose: 24 hour petals around a dial, with four hour labels. */
+    val clockSize: Dp = 248.dp,
+    val clockInner: Dp = 46.dp,
+    val clockPetalMax: Dp = 60.dp,
+    val clockPetalWidth: Dp = 5.dp,
+    val clockTipHalo: Dp = 9.dp,
+    val clockTipDot: Dp = 3.2.dp,
+    val clockGuideAlpha: Float = 0.10f,
+    val clockLabelGap: Dp = 10.dp,
+    val clockLabelSp: Float = 10f,
+    val clockCenterWidth: Dp = 92.dp,
+    /** The strand: a tasbih of pearls, one per sitting, sized by duration. */
+    val strandHeight: Dp = 92.dp,
+    val strandBeadMin: Dp = 2.8.dp,
+    val strandBeadMax: Dp = 11.dp,
+    val strandThread: Dp = 1.dp,
+    val strandAmplitude: Dp = 13.dp,
+    val strandCycles: Float = 1.35f,
+    val strandHaloScale: Float = 1.8f,
+    val strandSheenScale: Float = 0.28f,
+    val strandRingGap: Dp = 4.dp,
+    /** The rivers: a stacked streamgraph of pattern shares with a wavy inner boundary. */
+    val riverHeight: Dp = 104.dp,
+    val riverWavelength: Dp = 150.dp,
+    val riverAmplitude: Dp = 5.5.dp,
+    val riverMinBand: Dp = 7.dp,
+    val riverSampleStep: Dp = 6.dp,
+    val riverEdgeAlpha: Float = 0.24f,
+    /** Shared readouts: legend dots, the coverage ring, mini bars, the hero numeral. */
+    val legendDot: Dp = 8.dp,
+    val coverageRing: Dp = 78.dp,
+    val coverageStroke: Dp = 5.dp,
+    val coverageTrackAlpha: Float = 0.16f,
+    val miniBarHeight: Dp = 5.dp,
+    val heroNumeralSp: Float = 54f,
+    val factTile: Dp = 30.dp,
+)
+
 @Immutable
 data class HawraaGeometry(
     val radius: Radius = Radius(),
@@ -790,6 +860,7 @@ data class HawraaGeometry(
     val home: HomeGeometry = HomeGeometry(),
     val guide: GuideGeometry = GuideGeometry(),
     val onboarding: OnboardingGeometry = OnboardingGeometry(),
+    val stats: StatsGeometry = StatsGeometry(),
     val liveSea: LiveSeaGeometry = LiveSeaGeometry(),
     val navMotion: NavMotionGeometry = NavMotionGeometry(),
     val waveSweep: WaveSweepGeometry = WaveSweepGeometry(),
