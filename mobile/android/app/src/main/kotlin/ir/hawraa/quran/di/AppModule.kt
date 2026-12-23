@@ -90,6 +90,18 @@ object AppModule {
             context.preferencesDataStoreFile("hawraa_identity")
         }
 
+    /**
+     * Search history and saved searches live in their own file (plan 29): clearing them is then a
+     * single file's worth of keys, and reading preferences are never touched by the search screen.
+     */
+    @Provides
+    @Singleton
+    @Named("search")
+    fun provideSearchDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create {
+            context.preferencesDataStoreFile("hawraa_search")
+        }
+
     @Provides
     @Singleton
     fun provideHttpClient(): HttpClient = HttpClient(OkHttp) {
