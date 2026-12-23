@@ -11,6 +11,7 @@ import ir.hawraa.quran.data.sync.SyncScheduler
 import ir.hawraa.quran.domain.Clock
 import ir.hawraa.quran.domain.preset.BuiltInPresets
 import ir.hawraa.quran.domain.preset.PresetStep
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -93,5 +94,18 @@ class PresetSeedTest {
         repository.setDefault(BuiltInPresets.MANUAL_CLIENT_ID) // reader promotes manual
         repository.ensureBuiltins() // must be a no-op now
         assertEquals(BuiltInPresets.MANUAL_CLIENT_ID, dao.defaultPreset()?.clientId)
+    }
+
+    /**
+     * The one ordered list every surface reads: a preset the reader made comes first, then the
+     * shipped built-ins (خودکار then دستی). Pinned against the real Room query, because the
+     * repository — not the DAO — is what re-orders the raw rows.
+     */
+    @Test
+    fun the_presets_flow_lists_the_readers_own_preset_before_the_built_ins() = runTest {
+        repository.ensureBuiltins()
+        repository.create(name = "من", steps = listOf(PresetStep.ayah()))
+        val names = repository.observePresets().first().map { it.name }
+        assertEquals(listOf("من", "خودکار", "دستی"), names)
     }
 }

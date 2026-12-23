@@ -10,6 +10,7 @@ import ir.hawraa.quran.domain.Clock
 import ir.hawraa.quran.domain.preset.BuiltInPresets
 import ir.hawraa.quran.domain.preset.Preset
 import ir.hawraa.quran.domain.preset.PresetMode
+import ir.hawraa.quran.domain.preset.PresetOrder
 import ir.hawraa.quran.domain.preset.PresetStep
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,12 +33,17 @@ class PresetRepository @Inject constructor(
     private val syncScheduler: SyncScheduler,
 ) {
 
+    /**
+     * Live presets in the display order every list shows: the reader's own presets first, then the
+     * shipped built-ins (خودکار, دستی) — see [PresetOrder]. Applied here, at the single owner, so
+     * the presets page, Home, Settings and every reader/player picker cannot drift apart.
+     */
     fun observePresets(): Flow<List<Preset>> =
-        dao.observeActive().map { rows -> rows.map(::toDomain) }
+        dao.observeActive().map { rows -> PresetOrder.userFirst(rows.map(::toDomain)) }
 
     fun observeCount(): Flow<Int> = dao.observeCount()
 
-    suspend fun presets(): List<Preset> = dao.all().map(::toDomain)
+    suspend fun presets(): List<Preset> = PresetOrder.userFirst(dao.all().map(::toDomain))
 
     suspend fun preset(clientId: String): Preset? = dao.byClientId(clientId)?.let(::toDomain)
 

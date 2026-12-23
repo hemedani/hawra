@@ -19,7 +19,11 @@ interface PresetDao {
     @Query("SELECT * FROM presets WHERE clientId = :clientId")
     suspend fun byClientId(clientId: String): PresetEntity?
 
-    /** What the presets screen and the reader's picker show: live presets, default first. */
+    /**
+     * Raw live presets, default first. The final display order (the reader's own presets before
+     * the shipped built-ins) is applied by `PresetRepository` via `PresetOrder.userFirst`, so the
+     * rule lives once in Kotlin rather than being duplicated as SQL string literals here.
+     */
     @Query(
         """
         SELECT * FROM presets

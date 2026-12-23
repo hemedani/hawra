@@ -83,4 +83,14 @@ object BuiltInPresets {
 
     /** Seed order: the default first, so an "isDefault only if none" rule leaves it the default. */
     val all: List<Preset> get() = listOf(automatic, manual)
+
+    /**
+     * Whether [clientId] names one of the shipped presets rather than one the reader created.
+     *
+     * The reader may rename or edit a built-in, but its fixed id is what tells the two groups
+     * apart for display ordering: every preset list shows the reader's own presets first, then
+     * these two ([PresetOrder]).
+     */
+    fun isBuiltIn(clientId: String): Boolean =
+        clientId == DUAL_CLIENT_ID || clientId == MANUAL_CLIENT_ID
 }
