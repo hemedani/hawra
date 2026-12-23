@@ -771,10 +771,33 @@ internal fun ReaderContent(
                                     ),
                                 )
 
-                                is MarkerItem -> BoundarySeparator(
-                                    text = boundaryText(item, state, persian),
-                                    modifier = Modifier.padding(vertical = reader.boundarySpacing),
-                                )
+                                is MarkerItem -> {
+                                    // Tapping a page boundary is the same door as the header's
+                                    // quick-move bubble, opened straight on the pages tab: the
+                                    // separator names the page the reader is about to cross.
+                                    // Juz/hizb/rub' boundaries stay ornament.
+                                    val pageBoundary = item.kind == MarkerKind.PAGE
+                                    BoundarySeparator(
+                                        text = boundaryText(item, state, persian),
+                                        modifier = Modifier
+                                            .padding(vertical = reader.boundarySpacing)
+                                            .then(
+                                                if (pageBoundary) {
+                                                    Modifier.testTag("page-boundary-${item.value}")
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
+                                        onClick = if (pageBoundary) {
+                                            {
+                                                moveTab = MoveTab.PAGES
+                                                moveSheetOpen = true
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                    )
+                                }
 
                                 is VerseItem -> VerseBlock(
                                     verse = item.verse,

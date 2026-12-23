@@ -2,6 +2,7 @@ package ir.hawraa.quran.ui.quran
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -23,11 +24,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.hawraa.quran.R
+import ir.hawraa.quran.core.HapticIntent
+import ir.hawraa.quran.core.rememberHaptics
 import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalQuranColors
@@ -44,7 +48,9 @@ import ir.hawraa.quran.ui.theme.LocalQuranColors
  *   inside a pointed **cartouche**, the form a Persian manuscript sets a heading in.
  *
  * Both draw only with `QuranColors` tokens (`hairline`, `mark`, `translation`, `page`): ornament
- * on the reading surface — gold and hairline, never the accent, never interactive.
+ * on the reading surface — gold and hairline, never the accent. The page boundary is the one
+ * tap target: tapping the separator opens quick-move on its pages tab (it names the page being
+ * entered); juz/hizb/rub' boundaries stay ornament.
  */
 
 /**
@@ -235,21 +241,41 @@ data class BoundaryText(
  * Persian, its order is right-to-left, and its arrow points the way the reader reads. Letting it
  * follow the locale would flip the two ends of the transition and point the arrow backwards for
  * the only people who can read the label.
+ *
+ * When [onClick] is given the whole rule is a button (`Role.Button`, `Select` haptic) — the page
+ * boundary uses it to open quick-move on the pages tab, because the label is the page the reader
+ * is about to cross. Without it the separator is pure ornament with no click action.
  */
 @Composable
 fun BoundarySeparator(
     text: BoundaryText,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     val colors = LocalQuranColors.current
     val geometry = LocalHawraaGeometry.current
     val reader = geometry.reader
+    val haptics = rememberHaptics()
+    val clickLabel = stringResource(R.string.reader_move_tab_pages)
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Row(
             modifier = modifier
                 .fillMaxWidth()
                 .height(reader.boundaryHeight)
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(
+                            role = Role.Button,
+                            onClickLabel = clickLabel,
+                        ) {
+                            haptics.trigger(HapticIntent.Select)
+                            onClick()
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(vertical = reader.dividerGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
