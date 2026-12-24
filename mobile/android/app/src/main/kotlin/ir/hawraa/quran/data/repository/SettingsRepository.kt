@@ -1,5 +1,6 @@
 package ir.hawraa.quran.data.repository
 
+import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -8,6 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import dagger.hilt.android.qualifiers.ApplicationContext
 import ir.hawraa.quran.domain.AppLanguage
 import ir.hawraa.quran.domain.MotionSetting
 import ir.hawraa.quran.domain.ThemeMode
@@ -28,11 +30,16 @@ import ir.hawraa.quran.domain.settings.LetterInk
 import ir.hawraa.quran.domain.settings.QuranFace
 import ir.hawraa.quran.domain.settings.ReadingSettings
 import ir.hawraa.quran.domain.settings.RecitationSettings
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Persisted user preferences. Single owner — screens and ViewModels read/write
@@ -44,6 +51,7 @@ import kotlinx.coroutines.flow.map
 @Singleton
 class SettingsRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
+    @ApplicationContext private val context: Context,
 ) {
     private val themeKey = stringPreferencesKey("theme_mode")
     private val fontSizeKey = intPreferencesKey("reader_font_size_sp")
@@ -65,8 +73,22 @@ class SettingsRepository @Inject constructor(
      * Whether the first-launch tutorial has been dismissed (finished or skipped). Absent means
      * "never shown", which is what makes the tutorial appear once on a fresh install — and never
      * again, however the app is later reopened.
+     *
+     * The flag itself lives in `hawraa_settings`, which Auto Backup **restores on reinstall**, so
+     * a restored `true` would otherwise hide the tour from a freshly installed app. The install
+     * marker below is what makes the tour come back: see [applyOnboardingInstallReset].
      */
     private val onboardingSeenKey = booleanPreferencesKey("onboarding_seen")
+
+    /**
+     * Records which installation of the app has already been offered the tour. Kept in
+     * `noBackupFilesDir` on purpose: that directory is never backed up and is wiped on uninstall,
+     * which is exactly the signal that distinguishes a reinstall from an ordinary launch.
+     */
+    private val onboardingInstallMarker: File by lazy {
+        File(context.noBackupFilesDir, "onboarding_install_marker")
+    }
+    private val onboardingInstallMutex = Mutex()
     private val layoutPresetKey = stringPreferencesKey("reader_layout_preset")
     private val volumeKey = intPreferencesKey("playback_volume")
     private val ambientToneKey = stringPreferencesKey("ambient_tone_id")
@@ -114,15 +136,67 @@ class SettingsRepository @Inject constructor(
         prefs[liveBackgroundKey] ?: true
     }
 
-    /** False until the reader finishes or skips the first-launch tutorial. */
-    val onboardingSeen: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[onboardingSeenKey] ?: false
+    /**
+     * False until the reader finishes or skips the first-launch tutorial — on **every** fresh
+     * install, including a reinstall whose settings were restored by Auto Backup.
+     *
+     * The install reset runs before the first value is emitted, so the shell never sees a
+     * restored `true` and the tour never flashes in after the gate.
+     */
+    val onboardingSeen: Flow<Boolean> = flow {
+        applyOnboardingInstallReset()
+        emitAll(dataStore.data.map { prefs -> prefs[onboardingSeenKey] ?: false })
     }
 
     /** Marks the tutorial as seen. Idempotent: dismissing twice writes the same value. */
     suspend fun setOnboardingSeen() {
         dataStore.edit { prefs -> prefs[onboardingSeenKey] = true }
     }
+
+    /**
+     * Makes the tutorial show again after a **remove & reinstall**.
+     *
+     * `android:allowBackup` is on, so reinstalling restores `hawraa_settings` — including
+     * `onboarding_seen = true` — from Auto Backup. The settings file cannot be split per key, and
+     * the rest of it (theme, language, layout) is meant to survive a reinstall, so the tour's flag
+     * is cleared instead whenever this is a new installation:
+     *
+     *  - the marker in `noBackupFilesDir` is wiped by uninstall, so its absence means "new
+     *    installation" (reinstall or clear-data);
+     *  - a plain **app update** also lacks the marker on the first run of the new build, so the
+     *    package timestamps tell the two apart: on a reinstall `firstInstallTime == lastUpdateTime`
+     *    (the APK was installed and last updated in the same event), while an update has
+     *    `lastUpdateTime > firstInstallTime`. An update therefore keeps the reader's dismissal.
+     *
+     * The marker is then written with the install stamp so later launches are a single file read.
+     */
+    suspend fun applyOnboardingInstallReset(
+        firstInstallTime: Long = packageFirstInstallTime(),
+        lastUpdateTime: Long = packageLastUpdateTime(),
+        marker: File = onboardingInstallMarker,
+    ) {
+        onboardingInstallMutex.withLock {
+            val recorded = runCatching {
+                if (marker.exists()) marker.readText().trim().toLongOrNull() else null
+            }.getOrNull()
+            if (recorded == firstInstallTime) return
+            if (lastUpdateTime <= firstInstallTime) {
+                dataStore.edit { prefs -> prefs.remove(onboardingSeenKey) }
+            }
+            runCatching {
+                marker.parentFile?.mkdirs()
+                marker.writeText(firstInstallTime.toString())
+            }
+        }
+    }
+
+    private fun packageFirstInstallTime(): Long = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
+    }.getOrDefault(-1L)
+
+    private fun packageLastUpdateTime(): Long = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+    }.getOrDefault(-1L)
 
     /** Whether the reader chose "enter without an account"; the gate opens for a guest. */
     val guestMode: Flow<Boolean> = dataStore.data.map { prefs ->

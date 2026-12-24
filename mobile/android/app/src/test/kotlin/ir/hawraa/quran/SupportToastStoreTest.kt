@@ -62,7 +62,7 @@ class SupportToastStoreTest {
 
     @Test
     fun first_launch_shows_the_ask_after_the_enter_delay_and_stamps_the_appearance() = runBlocking {
-        val settings = SettingsRepository(dataStore())
+        val settings = SettingsRepository(dataStore(), ApplicationProvider.getApplicationContext())
         val store = SupportToastStore(settings, clock, scope)
         assertNull("a fresh install has no stamp", settings.supportToastLastShown())
 
@@ -75,7 +75,7 @@ class SupportToastStoreTest {
 
     @Test
     fun dismiss_hides_it_for_the_process_and_a_second_evaluate_does_nothing() = runBlocking {
-        val settings = SettingsRepository(dataStore())
+        val settings = SettingsRepository(dataStore(), ApplicationProvider.getApplicationContext())
         val store = SupportToastStore(settings, clock, scope)
         store.evaluate()
         awaitVisible(store)
@@ -91,7 +91,7 @@ class SupportToastStoreTest {
 
     @Test
     fun it_stays_away_inside_three_days_and_returns_once_three_days_have_passed() = runBlocking {
-        val settings = SettingsRepository(dataStore())
+        val settings = SettingsRepository(dataStore(), ApplicationProvider.getApplicationContext())
         val first = SupportToastStore(settings, clock, scope)
         first.evaluate()
         awaitVisible(first)

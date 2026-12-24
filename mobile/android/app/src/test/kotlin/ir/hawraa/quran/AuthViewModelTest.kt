@@ -83,7 +83,7 @@ class AuthViewModelTest {
             .allowMainThreadQueries()
             .build()
         repository = AuthRepository(api, IdentityRepository(dataStore), AccountLocalData(db))
-        settings = SettingsRepository(dataStore)
+        settings = SettingsRepository(dataStore, context)
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
         notices = AppNotices()
         viewModel = AuthViewModel(repository, SyncScheduler(context), settings, notices)

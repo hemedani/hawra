@@ -3,6 +3,7 @@ package ir.hawraa.quran
 import android.app.Application
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -43,7 +44,9 @@ class SettingsRepositoryTest {
         }
     }
 
-    private fun repository(): SettingsRepository = SettingsRepository(dataStore())
+    private fun context(): Application = ApplicationProvider.getApplicationContext()
+
+    private fun repository(): SettingsRepository = SettingsRepository(dataStore(), context())
 
     @Test
     fun app_language_round_trips() = runBlocking {
@@ -75,7 +78,7 @@ class SettingsRepositoryTest {
         store.edit { prefs ->
             prefs[stringPreferencesKey("reader_layout_preset")] = "default"
         }
-        val repository = SettingsRepository(store)
+        val repository = SettingsRepository(store, context())
         assertEquals(BuiltInPresets.DEFAULT_LAYOUT_CLIENT_ID, repository.layoutPresetId.first())
     }
 
@@ -122,7 +125,7 @@ class SettingsRepositoryTest {
             prefs[stringPreferencesKey("ambient_tone_id")] = "room"
             prefs[intPreferencesKey("ambient_tone_level")] = 0
         }
-        val repository = SettingsRepository(store)
+        val repository = SettingsRepository(store, context())
         repository.applyAmbientDefaultsMigration()
         val audio = repository.audioEffects.first()
         assertEquals("forest", audio.toneId)
@@ -133,7 +136,7 @@ class SettingsRepositoryTest {
     @Test
     fun the_migration_never_overrides_a_choice() = runBlocking {
         val store = dataStore()
-        val repository = SettingsRepository(store)
+        val repository = SettingsRepository(store, context())
         repository.setAmbientTone("ocean")
         repository.setAmbientLevel(60)
         repository.applyAmbientDefaultsMigration()
@@ -152,6 +155,50 @@ class SettingsRepositoryTest {
         assertTrue("a fresh install has not seen the tour", !repository.onboardingSeen.first())
         repository.setOnboardingSeen()
         assertTrue(repository.onboardingSeen.first())
+    }
+
+    /**
+     * Round 26: the owner removed and reinstalled the app and the tour never appeared again —
+     * `allowBackup` restored `onboarding_seen = true`. A reinstall (firstInstall == lastUpdate)
+     * must clear the restored flag; an ordinary update (lastUpdate > firstInstall) must keep it.
+     */
+    @Test
+    fun a_reinstall_clears_the_restored_onboarding_flag_but_an_update_keeps_it() = runBlocking {
+        val store = dataStore()
+        val repository = SettingsRepository(store, context())
+        val marker = File(context().cacheDir, "onboarding-marker-${System.nanoTime()}")
+
+        // What Auto Backup restores on a reinstall: the flag is already true.
+        store.edit { prefs -> prefs[booleanPreferencesKey("onboarding_seen")] = true }
+
+        // An app update: the marker is absent on the new build's first run, but the install
+        // timestamps differ — the reader has already seen the tour, so it stays dismissed.
+        repository.applyOnboardingInstallReset(
+            firstInstallTime = 1_000L,
+            lastUpdateTime = 2_000L,
+            marker = marker,
+        )
+        assertEquals(true, store.data.first()[booleanPreferencesKey("onboarding_seen")])
+        assertEquals("1000", marker.readText().trim())
+
+        // A reinstall: the marker was wiped with the app and the timestamps are equal.
+        marker.delete()
+        repository.applyOnboardingInstallReset(
+            firstInstallTime = 3_000L,
+            lastUpdateTime = 3_000L,
+            marker = marker,
+        )
+        assertNull(store.data.first()[booleanPreferencesKey("onboarding_seen")])
+        assertEquals("3000", marker.readText().trim())
+
+        // A later launch of the same install is a single marker read and never touches the flag.
+        repository.setOnboardingSeen()
+        repository.applyOnboardingInstallReset(
+            firstInstallTime = 3_000L,
+            lastUpdateTime = 3_000L,
+            marker = marker,
+        )
+        assertEquals(true, store.data.first()[booleanPreferencesKey("onboarding_seen")])
     }
 
     /** One migration per generation: a later choice survives a second call. */
