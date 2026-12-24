@@ -2,7 +2,7 @@
 
 **An Android-only, offline-first Quran application built for exceptional readability and complete activity tracking.**
 
-Hawraa is a native Kotlin + Jetpack Compose Quran app with a companion Deno + MongoDB backend (Lesan). It ships the whole mushaf — 604 pages, 6,236 verses, 114 surahs — with Uthmani text, separately colorable letters and diacritics, Persian translations, verse-by-verse recitation with 31 reciters, spoken translations, offline downloads, custom recitation patterns, and a reading/listening history that syncs in the background.
+Hawraa is a native Kotlin + Jetpack Compose Quran app with a companion Deno + MongoDB backend (Lesan). It ships the whole mushaf — 604 pages, 6,236 verses, 114 surahs — with Uthmani text, separately colorable letters and diacritics, Persian translations, verse-by-verse recitation with 31 reciters, spoken translations, offline downloads, custom recitation patterns, and a reading/listening history that syncs in the background. On top of that it adds a fully offline **advanced Quran search engine** (Arabic-aware normalization with boolean, phrase, proximity, fuzzy, field and safe-regex queries) and **The Voyage**, a hand-drawn activity dashboard that turns your reading sittings into charts.
 
 The app is free, has no ads and no in-app purchases, and is designed for Persian-first RTL use while supporting English and Arabic.
 
@@ -12,9 +12,11 @@ The app is free, has no ads and no in-app purchases, and is designed for Persian
 [![Deno](https://img.shields.io/badge/Backend-Deno%202%20%2B%20Lesan-black.svg)](#)
 
 <p align="center">
-  <img src="mobile/android/store/cafebazaar/screenshots/01-home.png" width="240" alt="Hawraa home screen" />
-  <img src="mobile/android/store/cafebazaar/screenshots/02-reader.png" width="240" alt="Hawraa mushaf reader" />
-  <img src="mobile/android/store/cafebazaar/screenshots/03-recitation.png" width="240" alt="Hawraa recitation playback" />
+  <img src="mobile/android/store/cafebazaar/screenshots/01-home.png" width="200" alt="Hawraa home screen" />
+  <img src="mobile/android/store/cafebazaar/screenshots/02-reader.png" width="200" alt="Hawraa mushaf reader" />
+  <img src="mobile/android/store/cafebazaar/screenshots/10-search.png" width="200" alt="Hawraa advanced search" />
+  <img src="mobile/android/store/cafebazaar/screenshots/11-stats.png" width="200" alt="Hawraa Voyage activity charts" />
+  <img src="mobile/android/store/cafebazaar/screenshots/03-recitation.png" width="200" alt="Hawraa recitation playback" />
 </p>
 
 ---
@@ -52,7 +54,7 @@ Most Quran apps treat the page as a fixed image or a simple text list. Hawraa st
 1. **Exceptional readability.** A continuous mushaf scroll in Uthmani script, six selectable Quran faces, independent colors for letters, diacritics, and waqf (pause) signs, silent-letter muting, and an Iranian-inspired ornament system. Every `ayah` is shown together with its translations and commentary layers.
 2. **Complete activity tracking.** Every reading session and listening sitting — which verses, when, with which reciter, preset, ambient sound, volume, and enhancer curve — is recorded locally first, then synced to the backend. Reading is never blocked by the network.
 
-The project is developed incrementally over weeks, with frequent testing on a physical Android device. The current release is **v0.2.0** (`versionCode 2`) and has been submitted to CafeBazaar.
+The project is developed incrementally over weeks, with frequent testing on a physical Android device. The current release is **v0.4.0** (`versionCode 4`), which adds the offline advanced search engine and The Voyage activity dashboard.
 
 ---
 
@@ -70,6 +72,20 @@ The project is developed incrementally over weeks, with frequent testing on a ph
 - **Single-verse selection** with a floating preset chooser: tapping a verse or one of its layers selects it; tapping a preset starts that preset's recipe from the selected verse.
 - **Quick Move / Mushaf Atlas**: type `115`, `53:12`, «نجم ۱۲», «کهف», «جزء ۵», or «آیه ۵» — the field parses pages, surahs, juz, hizb, and ayat across Persian/Arabic/English input, with a true-scale map of surahs, juz, and hizb boundaries and a page ruler.
 - **Guide and glossary**: a glyph-level reference for Quranic signs and symbols in Persian, English, and Arabic, with real split-font previews and examples.
+
+### Advanced Quran search
+
+A fully offline, pure-Kotlin search engine (`domain/search/`, no network, no Android imports) reached from a **search bubble in the Home and reader headers**.
+
+- **Four modes** — simple, exact phrase, advanced query, and regex — with an options sheet for normalization profile, scope, sort, and fuzziness, plus a **visual query builder** with a live preview.
+- **Arabic-aware normalization** in four profiles (`STRICT`, `DIACRITICS`, `ORTHOGRAPHIC` default, `EXTENDED`) that fold alef/hamza/ya/kaf/ta-marbuta and strip harakat and rasm marks, while keeping a per-character original-offset map so **highlights always land on the untouched Uthmani text**.
+- **An expressive query language**: `AND` / `OR` / `NOT` / `!`, parentheses, implicit AND, `"exact phrases"`, `*` / `?` wildcards, `~N` fuzzy matching, `NEAR/N` proximity, fields `surah:` / `juz:` / `hizb:` / `page:` / `ayah:` (numbers, names, ranges, lists), and `/regex/`.
+- **Reference parsing** for `2:255`, «البقرة ۲۵۵», `Baqarah 255` and similar forms.
+- **Safe regex** through [RE2/J](https://github.com/google/re2j) — linear-time matching with a match cap, a time budget, and typed syntax errors, so a bad pattern can never hang the app.
+- **Ranked results with cancellation**: an in-memory inverted index built once per process from the bundled content (cold build well under a second; warm word/phrase queries in ~0.3–2 ms), with a summary card showing a **114-bar surah distribution**, match-kind badges, the full verse highlighted behind the ink, and optional translation match blocks.
+- **Scopes** across the Arabic text, surah names, and any installed translations; content-pack changes rebuild the index automatically.
+- **Search history**: recent and saved named queries (with their full option snapshot) in a dedicated DataStore.
+- **An in-screen manual** — a help bubble opens a full guide covering the modes, the query language, normalization, badges, the builder, limits, and tappable examples.
 
 ### Recitation and audio
 
@@ -93,6 +109,20 @@ The project is developed incrementally over weeks, with frequent testing on a ph
 - **Email/password accounts** with PBKDF2-HMAC-SHA256 (210,000 iterations), constant-time verification, and privacy-preserving credential errors.
 - **Server-side history restore** and preset pull on launch/sign-in.
 
+### Activity statistics — The Voyage
+
+**The Voyage (سیاحت‌نامه / سجلّ الرحلة)** is a pushed page inside History, opened from the header's **insights** bubble or by tapping the summary card. A pure domain model (`domain/activity/ReadingVoyage.kt`) derives every figure from the **same completed pattern sittings** the History list draws — **nothing is stored**, "today" comes from an injected `Clock`, and the scope is footnoted on the page.
+
+- **Five hand-drawn `Canvas` instruments**, each answering a different question, plus a hero card and an empty state. All read theme tokens and `StatsGeometry`, so they re-theme and re-localise, and the tide and strand mirror under RTL.
+  - **Hero** — total time, a coverage ring, and fact tiles for days, streak, and best day.
+  - **The tide** (`نبض روزها`) — a 12-week swell, one crest per day; tap or drag to scrub a day's readout.
+  - **The mushaf ring** (`حلقهٔ مصحف`) — 114 surah rays true-scale by ayah count, session arcs, 30 juz ticks, and coverage of surahs/juz/pages.
+  - **The clock rose** (`ساعت تلاوت`) — 24 hour petals with a glowing peak tip and day-part bars for *when* you read.
+  - **The pearl strand** (`رشتهٔ نشست‌ها`) — one pearl per sitting, sized by duration, for sitting length and continuity.
+  - **The rivers** (`رودها`) — a streamgraph of pattern shares, with favourite reciter, average speed, and ambience tiles.
+- **Gold `mark` always means the reader's own seal** (a manual sitting), never an accent; coverage is a union so a repeated page never counts twice.
+- Every chart carries a content description for accessibility.
+
 ### Design and accessibility
 
 - **Glass design language**: an ambient canvas, floating frosted chrome, a single dock combining mini-player and navigation, and a dedicated reading surface that never mixes glass with scripture.
@@ -115,8 +145,10 @@ The project is developed incrementally over weeks, with frequent testing on a ph
 | Settings — the single tuning surface | Font gallery — six Qran faces with live previews |
 | ![Downloads](mobile/android/store/cafebazaar/screenshots/07-downloads.png) | ![History](mobile/android/store/cafebazaar/screenshots/08-history.png) |
 | Downloads — library, recitation voices, and spoken media | History — sittings with pattern and sound snapshots |
-| ![Quick Move](mobile/android/store/cafebazaar/screenshots/09-quick-move.png) | |
-| Quick Move — command line and Mushaf Atlas | |
+| ![Quick Move](mobile/android/store/cafebazaar/screenshots/09-quick-move.png) | ![Search](mobile/android/store/cafebazaar/screenshots/10-search.png) |
+| Quick Move — command line and Mushaf Atlas | Advanced Search — highlighted results and surah distribution |
+| ![The Voyage](mobile/android/store/cafebazaar/screenshots/11-stats.png) | |
+| The Voyage — hand-drawn reading and completion charts | |
 
 All store screenshots live in [`mobile/android/store/cafebazaar/screenshots/`](mobile/android/store/cafebazaar/screenshots/). Raw JVM captures are generated by the screenshot tests into `mobile/android/app/build/screenshots/`.
 
@@ -133,6 +165,7 @@ All store screenshots live in [`mobile/android/store/cafebazaar/screenshots/`](m
 | Sync | **WorkManager 2.12.0** + Ktor client 3.6.1 | Batched, idempotent, never blocks UI |
 | Audio | **Media3 / ExoPlayer 1.11.1** | Background `MediaSessionService` |
 | Settings | **DataStore Preferences 1.3.0** | Account identity kept in a separate DataStore |
+| Search regex | **RE2/J 1.7** (`com.google.re2j:re2j`) | Linear-time matching for the offline search engine (ReDoS-safe, ~150 KB) |
 | Serialization | kotlinx-serialization 1.13.0 | |
 | Android SDK | minSdk 29, targetSdk 36, compileSdk 37 | Android 10+ |
 | Backend runtime | **Deno 2.8.x**, strict TypeScript, no `any` | |
@@ -216,17 +249,21 @@ app/src/main/kotlin/ir/hawraa/quran/
 │   ├── media/              # spoken translation catalogue and audio source
 │   ├── preset/             # preset player and wire models
 │   ├── quran/              # content, mushaf index, content packs
+│   ├── search/             # SearchRepository (cached index, off-main, cancellable) + SearchHistoryStore
 │   └── sync/               # WorkManager worker, sync engines, monitor
 ├── domain/                 # pure Kotlin models and logic — no Android imports
+│   ├── search/             # the offline engine: ArabicNormalizer, tokenizer, parser/AST, reference
+│   │                       #   parser, fuzzy + RE2/J matchers, SearchIndex, ranked SearchEngine
+│   └── activity/           # ReadingVoyage / ReadingVoyageCalculator — derived stats, nothing stored
 ├── di/                     # Hilt modules
 └── ui/
     ├── theme/              # all design tokens and typography
     ├── navigation/         # HawraaNavHost
     ├── components/         # glass surfaces, sheets, dock, notices, player parts
-    ├── quran/              # QuranText, ornaments, page frame, play seal
+    ├── quran/              # QuranText (incl. behind-the-ink highlights), ornaments, page frame, play seal
     ├── recitation/         # now-playing store, playback service, transport
-    └── screens/            # auth, home, reader, history, settings, guide,
-                            # downloads, presets, user, onboarding, glossary
+    └── screens/            # auth, home, reader, history (+ the Voyage stats page), settings, guide,
+                            #   downloads, presets, user, onboarding, glossary, search
 ```
 
 Key principles:
@@ -359,6 +396,8 @@ All calls are `POST /lesan` — **not** `/` — with a JSON body:
 | Preset history | `presetSession/start`, `logEvent`, `finalize`, `getMyPresetHistory`, `count`, `delete` |
 | Coverage | `presetAyahProgress/syncProgress`, `getPresetParts` |
 | Audio mirror | `audioFile/getAudioMirrorStatus`, `prepareAudio`, Ghost-only bootstrap/report acts |
+
+> **Search and The Voyage add no new acts.** The search engine runs entirely offline against the bundled `QuranContent` (no server round-trip, no Room schema change), and the Voyage figures are derived on-device from the same `presetSession` sittings History already syncs — nothing new is stored or transmitted.
 
 ---
 
@@ -529,7 +568,7 @@ For UI changes, inspect the Robolectric captures in `app/build/screenshots/` in 
 ./gradlew testDebugUnitTest --tests "*ScreenshotTest"
 ```
 
-The test suite covers domain logic, session tracking, recitation queues, download scopes, local manifests, preset sync/pull, auth, request-body redaction, backup rules, and screen rendering. Generated captures include Home, Reader, Recitation, Selection, History, Settings, Downloads, Presets, Auth, Onboarding, Guide, Glossary, Quick Move, and notices.
+The test suite covers domain logic, session tracking, recitation queues, download scopes, local manifests, preset sync/pull, auth, request-body redaction, backup rules, the search engine (normalization/offsets, parser, regex safety, fuzzy, reference, real-corpus accuracy, benchmarks) and the Voyage arithmetic, and screen rendering. Generated captures include Home, Reader, Recitation, Selection, History, The Voyage (stats), Settings, Downloads, Presets, Auth, Onboarding, Guide, Glossary, Quick Move, Search, and notices.
 
 ### 6. Content, fonts, and audio catalogues
 
@@ -644,7 +683,9 @@ Each sector keeps a living plan and progress record:
 - Presets: automatic recipes and manual sessions, editor, coverage ledger, one history row per sitting, server sync, and history detail/resume.
 - Guest mode, account gate, offline-first session cache, and server-side history/preset restore.
 - Quick Move command line and Mushaf Atlas; Guide/glossary; Home live sea background; Settings as the single tuning surface; support banner and persistent support card.
-- CafeBazaar release v0.2.0 signed and submitted (in review as of 2026-12-22).
+- **Offline advanced Quran search**: pure-Kotlin engine (four normalization profiles, boolean/phrase/proximity/fuzzy/field/RE2-regex queries, reference parsing, ranked results with behind-the-ink highlights, surah distribution, recent + saved history, an in-screen manual); search bubbles in the Home and reader headers.
+- **The Voyage activity dashboard**: five hand-drawn charts (tide, mushaf ring, clock rose, pearl strand, rivers) plus a hero card, derived on demand from the same completed sittings History lists.
+- CafeBazaar v0.2.0 was signed and submitted (in review as of 2026-12-22); the current **v0.4.0** build (search + Voyage) is in development and not yet published.
 
 ### Known gaps / next steps
 
@@ -652,7 +693,7 @@ Each sector keeps a living plan and progress record:
 - The Maleki **bundled text** requires the owner-supplied drop file at `mobile/android/tools/content/fa.maleki.txt`; until then the base bundle ships Ansarian and the dual preset degrades to it. Maleki guya audio works regardless.
 - A committed backend HTTP/e2e test suite is still pending; current coverage is unit tests plus manual/scripted HTTP smoke tests.
 - A cold start with no server has no media catalogue in memory, so spoken translation steps fall back to TTS.
-- Settings LWW sync and aggregate stats are planned for a later phase.
+- Settings LWW sync is planned for a later phase. (The Voyage activity dashboard now ships, derived locally from synced sittings; it is not itself a synced aggregate.)
 - Google Play readiness: HTTPS backend domain, privacy policy, account deletion path.
 - No durable-download eviction ceiling yet; storage is freed when the reader deletes batches.
 
