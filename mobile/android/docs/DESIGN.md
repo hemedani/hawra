@@ -2031,23 +2031,37 @@ canvas only, `false` → the tour, `true` → the ordinary app), and both **Skip
 primary button write the flag through `ShellViewModel.completeOnboarding()`. There is no dock and no
 `GlassHeader`: the tour sits directly on the ambient canvas.
 
+**It must reappear after a remove & reinstall.** `android:allowBackup` restores `hawraa_settings`
+(theme, language, layout — deliberately) and with it `onboarding_seen = true`, so a restored flag
+would hide the tour from a freshly installed app. `SettingsRepository.applyOnboardingInstallReset`
+runs before `onboardingSeen` emits its first value: an install marker in `noBackupFilesDir` (never
+backed up, wiped on uninstall) is absent on a new installation, and the package timestamps separate
+a reinstall (`firstInstallTime == lastUpdateTime` → clear the flag) from a plain update
+(`lastUpdateTime > firstInstallTime` → keep the reader's dismissal). The marker then records the
+install stamp so later launches only read one file.
+
 **The seven pages**, in order, each a `OnboardingPage` (`key`, `title`, `body`, a short list of
 `bullets`, a `plate`, and an optional closing `dedication`) in `OnboardingPages.all`:
 
-1. **`script`** — the faces, diacritics and waqf inks, with full control in Settings → Reading.
-2. **`presets`** — several translations on one page, every step audio-enabled, order set by the
-   pattern and recited in that order.
-3. **`page`** — the page reshapes around the active preset; surah banner, juz/hizb boundary, verse
-   frame and translation pane; one continuous scroll.
-4. **`move`** — finding any surah, page or verse: the quick-move command line, tabs, atlas bands,
-   live coordinates and the destination-naming go pill.
-5. **`history`** — a sitting is recorded every time a pattern is read; automatic vs. manual presets;
-   the time/pages/streak summary.
-6. **`player`** — the mini-player in the dock and the full player it opens into: the featured verse
-   card on the reading surface, the wavy scrubber, transport, ambient bed, zen mode, sound
-   enhancement (loudness boost, bass, treble) and playback speed.
-7. **`settings`** — appearance/language/live background, reading inks, recitation, presets,
-   downloads and the guide.
+1. **`script`** — six edited Uthmani faces with a live preview; separate, adjustable colours for
+   letters, diacritics and waqf states; rendered properly in light and dark.
+2. **`presets`** — several translations and tafsirs at once on one page, a separate play button for
+   every verse and translation, and automatic/manual playback patterns built on a clever mechanism
+   (the Shakernejad → Maleki → Ansarian → Minshawi example).
+3. **`page`** — the layout follows the chosen pattern; modern design for the surah heading and
+   hizb/juz/page boundaries; a clean separate frame for the verse and its translations with handy
+   buttons; one continuous Quran with complete information and signs.
+4. **`move`** — searching across pages and verses: one unified atlas plus a smart advanced search
+   (`53:12`, `Juz 5`, `Najm 14`), the **Go** modal for juz/hizb/surah/page/ayah, and the advanced
+   Search page with its many features and in-page guide.
+5. **`history`** — a record is created on every full automatic cycle or manual reading; khatms
+   tracked with user-defined presets; comprehensive details kept on each start and stop; creative
+   charts of the reading journey; server sync for sittings and presets when signed in.
+6. **`player`** — the mini-player at the foot of the page and the full-screen player it opens
+   into: ambient sound, professional sound enhancement, synced verse and translation, zen mode,
+   and more.
+7. **`settings`** — appearance/language/live background, font customisation (type, size, letter
+   and diacritic colours), recitations, presets, downloads and account; the closing dedication.
 
 **Anatomy of a page** (inside a `HorizontalPager`, one page per viewport, keyed by `key` so a
 language switch never re-identifies a page):
@@ -2063,7 +2077,8 @@ language switch never re-identifies a page):
   `MushafBanner`, `BoundarySeparator`, `PageFrame`, `ChevronIcon`) and tokens, so a plate cannot
   depict a screen the app no longer has, re-themes with the app, and stays sharp at any density:
   - `ScriptPlate`: two `MiniMushafPage`s side by side — one forced `ThemeMode.LIGHT`, one `DARK` —
-    each rendering Yunus 10:65 through `QuranText` with its `AyahOrnament`, above an `InkLegend`
+    each rendering Ar-Ra\'d 13:28 (a short, hopeful verse on remembrance and the Quran, carrying a
+    waqf mark so the waqf ink shows) through `QuranText` with its `AyahOrnament`, above an `InkLegend`
     strip on `pageVariant` naming the five inks (letters, diacritics, waqf stop / continue / open)
     in the colours they actually print in. The legend strip is always light parchment because that
     is the surface the inks were chosen for.
@@ -2074,12 +2089,17 @@ language switch never re-identifies a page):
     `MushafBanner` (surah division), a `BoundarySeparator` carrying the juz/hizb context, one verse
     frame (QuranText + `AyahOrnament` + play seal), a `LayerRule` and a `pageVariant` translation
     pane with its own play seal.
-  - `MovePlate`: the quick-move sheet in miniature — header, pill field, three tabs, a canvas
-    `AtlasMock` (surah/juz/hizb bands, page ruler, khatam-topped needle, mirrored in RTL), four
-    coordinates (surah · juz · hizb · page) and the accent go pill naming its destination.
-  - `HistoryPlate`: the three-stat summary strip over Today (an automatic pattern, chip
-    `onboarding_plate_history_chip_auto`, `presetAuto` tile) and Yesterday (a manual sitting, chip
-    `…_chip_manual`, `recite` tile), using the real History iconography.
+  - `MovePlate`: the quick-move sheet in miniature — header, the command line holding a typed,
+    understood query (`onboarding_plate_move_query`, accent border, clear bubble), the live resolved
+    line under it (`onboarding_plate_move_resolved`), a `MoveExamples` flow of four outlined query
+    pills (`۵۳:۱۲`, `جزء ۵`, `حزب ۳۰`, `صفحه ۱۱۵`), three tabs, a canvas `AtlasMock`
+    (surah/juz/hizb bands, page ruler, khatam-topped needle, mirrored in RTL), four coordinates
+    (surah · juz · hizb · page) and the accent go pill naming its destination.
+  - `HistoryPlate`: the Voyage in miniature — the `insights` tile over the page title and overline,
+    the hero row (time numeral + the real `CoverageRing` with the coverage percent), three
+    `HistoryFact` tiles (active days · streak · best day), a `HistoryTide` canvas swell (the
+    twelve-week tide with a gold bead on the sealed day) and Today's automatic sitting row
+    (`presetAuto` tile, chip `onboarding_plate_history_chip_auto`).
   - `PlayerPlate`: three stacked pieces on the plate's glass —
     - `PlayerShot`: the full player in miniature over `GlassColors.canvas` (the real player's
       background), with the featured verse card on `LocalQuranColors.page` (zen and close bubbles,

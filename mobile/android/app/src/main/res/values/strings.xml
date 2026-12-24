@@ -656,16 +656,12 @@
     <string name="onboarding_lang_ar">العربية</string>
     <string name="onboarding_lang_en">English</string>
     <string name="onboarding_script_title">قلم، اعراب و نشانه‌ها</string>
-    <string
-        name="onboarding_script_body"
-    >فونت‌هایی رو انتخاب کردیم که هم خوانا باشن هم زیبا؛ بعد حرف به حرف این قلم‌ها رو ویرایش کردیم تا اعراب و نشانه‌ها دقیق و درست قرار بگیرن؛ سعی کردیم رنگ قلم، اعراب و نشانه‌ها معنی‌دار باشه تا شاید قرائت قرآن سر سوزنی راحت‌تر بشه. البته خودتون می‌تونید اون‌طور که می‌پسندید تنظیمش کنید:</string>
-    <string name="onboarding_script_bullet_1">شش قلم عثمانی ویرایش‌شده همراه با پیش‌نمایش زنده</string>
+    <string name="onboarding_script_body">فونت‌هایی رو انتخاب کردیم که هم خوانا باشند هم زیبا؛ بعد حرف به حرف این قلم‌ها رو ویرایش کردیم تا اعراب و نشانه‌ها دقیق و درست قرار بگیرند؛ سعی کردیم رنگ قلم، اعراب و نشانه‌ها معنی‌دار باشه تا شاید قرائت قرآن سر سوزنی راحت‌تر بشه. البته خودتون میتونید اونطور که میپسندید تنظیمش کنید:</string>
+    <string name="onboarding_script_bullet_1">شش قلم عثمانی ویرایش شده همراه با پیش نمایش زنده</string>
     <string name="onboarding_script_bullet_2">رنگ جداگانه و قابل تنظیم برای حروف، اعراب و حالات وقف</string>
-    <string
-        name="onboarding_script_bullet_3"
-    >نمایش درست در هر دو حالت تاریک و روشن</string>
-    <string name="onboarding_verse_text">وَلَا يَحۡزُنكَ قَوۡلُهُمۡۘ إِنَّ ٱلۡعِزَّةَ لِلَّهِ جَمِيعًاۚ هُوَ ٱلسَّمِيعُ ٱلۡعَلِيمُ</string>
-    <string name="onboarding_verse_ref">سورۀ یونس · آیۀ %1$s</string>
+    <string name="onboarding_script_bullet_3">نمایش درست در هر دو حالت تاریک و روشن</string>
+    <string name="onboarding_verse_text">ٱلَّذِينَ ءَامَنُواْ وَتَطۡمَئِنُّ قُلُوبُهُم بِذِكۡرِ ٱللَّهِۗ أَلَا بِذِكۡرِ ٱللَّهِ تَطۡمَئِنُّ ٱلۡقُلُوبُ</string>
+    <string name="onboarding_verse_ref">سورۀ رعد · آیۀ %1$s</string>
     <string name="onboarding_light">روشن</string>
     <string name="onboarding_dark">تیره</string>
     <string name="onboarding_legend_letters">حروف</string>
@@ -674,14 +670,10 @@
     <string name="onboarding_legend_continue">وصل</string>
     <string name="onboarding_legend_open">جایز</string>
     <string name="onboarding_presets_title">الگوها و چیدمان</string>
-    <string
-        name="onboarding_presets_body"
-    >من همیشه دوست داشتم قرآن رو با چند ترجمه هم‌زمان بخونم، به همین خاطر به جای روش‌های سنتی ایده‌ای به اسم الگوهای قرائت در دو نوع خودکار و دستی رو برای این نرم‌افزار پیاده‌سازی کردیم (هر متنی هم به نرم‌افزار اضافه کنیم حتماً صوت اون هم موجود خواهد بود).\nحالا می‌تونید هر نوع پخش یا چینش دلخواهی که دوست دارید برای قرآن داشته باشید؛ مثلاً: پخش قرائت با صدای شاکرنژاد – بعد پخش ترجمه ملکی – بعد ترجمه انصاریان – بعد دوباره پخش قرائت همون آیه با صدای منشاوی و بعد آیه بعدی به همین ترتیب.</string>
-    <string name="onboarding_presets_bullet_1">چند ترجمه و تفسیر، هم‌زمان در یک صفحه</string>
-    <string name="onboarding_presets_bullet_2">هر آیه و هر لایه، دکمهٔ پخش جداگانه دارد</string>
-    <string
-        name="onboarding_presets_bullet_3"
-    >الگوی خودکار یا دستی؛ ترتیب را با کشیدن عوض کنید</string>
+    <string name="onboarding_presets_body">من همیشه دوست داشتم قرآن رو با چند ترجمه همزمان بخونم، به همین خاطر به جای روش‌های سنتی ایده‌ای به اسم الگوهای قرائت در دو نوع خودکار و دستی رو برای این نرم‌ افزار پیاده‌سازی کردیم (هر متنی هم به نرم‌افزار اضافه کنیم حتما صوت اون هم موجود خواهد بود).\nحالا میتونید هر نوع پخش یا چینش دلخواهی که دوست دارید برای قرآن داشته باشید؛ مثلا: پخش قرائت با صدای شاکرنژاد – بعد پخش ترجمه ملکی – بعد ترجمه انصاریان – بعد دوباره پخش قرائت همون آیه با صدای منشاوی و بعد آیه بعدی به همین ترتیب.</string>
+    <string name="onboarding_presets_bullet_1">چند ترجمه و تفسیر، همزمان در یک صفحه</string>
+    <string name="onboarding_presets_bullet_2">دگمه‌ی پخش جداگانه برای هر آیه و ترجمه</string>
+    <string name="onboarding_presets_bullet_3">الگوی پخش خودکار و دستی با ساز و کار خلاقانه</string>
     <string name="onboarding_plate_preset_name">دو ترجمه (انصاریان + ملکی)</string>
     <string name="onboarding_plate_preset_auto">خودکار</string>
     <string name="onboarding_plate_preset_step_verse">آیه</string>
@@ -696,47 +688,43 @@
         name="onboarding_plate_preset_translation_2"
     >همهٔ ستایش‌ها از آنِ خدا، پروردگارِ جهانیان است.</string>
     <string name="onboarding_plate_preset_caption">به همین ترتیب برایتان خوانده می‌شود</string>
-    <string name="onboarding_page_title">صفحه‌ای که با شما هماهنگ می‌شه</string>
-    <string
-        name="onboarding_page_body"
-    >نوع چینش آیات و ترجمه‌ها، با الگویی که انتخاب می‌کنید هماهنگ می‌شه؛ بخش‌بندی، فاصله‌ها، کادرها و اطلاعات حواشی قرآن با دقت طراحی شدن تا یک تجربه روان و کم‌نقص برای مطالعه داشته باشید.\nالگوی خودکار پخش‌کننده صوتی رو فعال می‌کنه و الگوی دستی نشانکی میاره تا مشخص کنید چقدر مطالعه کردید.</string>
-    <string name="onboarding_page_bullet_1">سرلوحهٔ سوره، مرز جزء و حزب، و کادر دوگانهٔ صفحه</string>
-    <string
-        name="onboarding_page_bullet_2"
-    >کادر برای هر آیه و قاب برای هر ترجمه، هرکدام با دکمهٔ پخش</string>
-    <string name="onboarding_page_bullet_3">خواندنِ پیوسته، بی هیچ درزی میان صفحه‌ها</string>
+    <string name="onboarding_page_title">صفحه‌ای که با شما هماهنگ میشود</string>
+    <string name="onboarding_page_body">نوع چینش آیات و ترجمه‌ها، با الگویی که انتخاب میکنید هماهنگ میشه، بخش‌بندی، فاصله‌ها، کادرها و اطلاعات حواشی قرآن با دقت طراحی شدند تا یک تجربه روان و کم نقص برای مطالعه داشته باشید.\nالگوی خودکار پخش کننده صوتی رو فعال میکنه و الگوی دستی نشانکی میاره تا مشخص کنید چقدر مطالعه کردید.</string>
+    <string name="onboarding_page_bullet_1">طراحی مدرن برای سرلوحه‌ی سوره، مرز حزب، جزء، صفحه و ..</string>
+    <string name="onboarding_page_bullet_2">کادر تمیز و جداگانه برای آیه و ترجمه‌ها (با دگمه‌های کاربردی)</string>
+    <string name="onboarding_page_bullet_3">قرآن پیوسته همراه با اطلاعات و علائم کامل</string>
     <string name="onboarding_plate_reader_surah_name">الفاتحة</string>
     <string name="onboarding_plate_reader_verse">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</string>
     <string
         name="onboarding_plate_reader_translation"
     >به نام خدا که رحمتش بی‌اندازه است و مهربانی‌اش همیشگی.</string>
     <string name="onboarding_plate_reader_layer">انصاریان</string>
-    <string name="onboarding_move_title">حرکت در بین صفحات و آیات قرآن</string>
-    <string
-        name="onboarding_move_body"
-    >برای رسیدن به یک جزء، حزب، سوره، صفحه یا آیه لازم نیست به فهرست برید؛ یک نقشه‌ی یکپارچه از کل قرآن آماده کردیم به همراه یک جستجوی هوشمند. فقط کافیه روی این نقشه حرکت کنید یا مثلاً بنویسید: «۵۳:۱۲» یا «جزء ۵» یا «نجم ۱۴» تا به همون جایی که انتظارش رو دارید برسید.</string>
-    <string name="onboarding_move_bullet_1">نقشهٔ سوره‌ها، جزءها و حزب‌ها، همراه با خط‌کش صفحه</string>
-    <string name="onboarding_move_bullet_2">جست‌وجو با نام، شماره، «سوره:آیه» یا جزء</string>
-    <string name="onboarding_move_bullet_3">زبانهٔ سوره‌ها و صفحه‌ها برای انتخاب مستقیم</string>
+    <string name="onboarding_move_title">جستجو در بین صفحات و آیات</string>
+    <string name="onboarding_move_body">برای رسیدن به یک جزء، حزب، سوره، صفحه یا آیه لازم نیست به فهرست برید، یک نقشه‌ی یکپارچه از کل قرآن آماده کردیم به همراه یک جستجوی هوشمند و پیشرفته، فقط کافیه روی این نقشه حرکت کنید یا مثلا بنویسید: «۵۳:۱۲» یا «جزء ۵» یا «نجم ۱۴» به همون جایی که انتظارش رو دارید می‌رسید. توی صفحه جستجوی پیشرفته هم کلی امکانات هست که آموزشش رو توی همون صفحه گذاشتیم.</string>
+    <string name="onboarding_move_bullet_1">جابه‌جایی بین جزء، حزب، سوره، صفحه و آیه با مودال «رفتن»</string>
+    <string name="onboarding_move_bullet_2">جستجوی پیشرفته با امکانات فراوان در صفحه جستجو</string>
+    <string name="onboarding_move_bullet_3">آموزش جامع جستجوی پیشرفته هر همان صفحه جستجو</string>
     <string name="onboarding_plate_move_hint">مثلاً ۱۱۵ یا نجم ۱۲</string>
+    <string name="onboarding_plate_move_query">کهف ۱۲</string>
+    <string name="onboarding_plate_move_resolved">کهف ۱۲ · صفحۀ ۲۹۳</string>
+    <string name="onboarding_plate_move_example_1">۵۳:۱۲</string>
+    <string name="onboarding_plate_move_example_2">جزء ۵</string>
+    <string name="onboarding_plate_move_example_3">حزب ۳۰</string>
+    <string name="onboarding_plate_move_example_4">صفحه ۱۱۵</string>
     <string name="onboarding_plate_move_page">صفحۀ %1$s</string>
     <string name="onboarding_plate_move_juz">جزء %1$s</string>
     <string name="onboarding_plate_move_hizb">حزب %1$s</string>
     <string name="onboarding_plate_move_surah">کهف</string>
     <string name="onboarding_history_title">تاریخچه تلاوت</string>
-    <string
-        name="onboarding_history_body"
-    >اگه یه چرخه‌ی کامل از یک الگوی خودکار پخش بشه، یا به صورت دستی تا جایی از قرآن رو بخونید، یک سند در صفحه تاریخچه ایجاد می‌شه؛ این‌طوری می‌دونید دقیقاً چه روزی، چقدر و به چه شکل مطالعه داشتید و به راحتی می‌تونید چندین نوع ختم قرآن داشته باشید.\nاگه ثبت‌نام کرده باشید و وارد نرم‌افزار شده باشید، این نشست‌ها و الگوهایی که ساختید روی سرور ذخیره می‌شه تا دیگه وقتی گوشی‌تون عوض شد یا اتفاق دیگه‌ای افتاد، نگران از بین رفتن اطلاعاتی که ذخیره کردید نباشید.</string>
-    <string name="onboarding_history_bullet_1">الگوی خودکار: پخش پیوسته که خودش پیش می‌رود</string>
-    <string
-        name="onboarding_history_bullet_2"
-    >الگوی دستی: آیه را شما انتخاب می‌کنید و پخش دست شماست</string>
-    <string
-        name="onboarding_history_bullet_3"
-    >خلاصهٔ زمان، صفحه‌ها و روزهای پیاپی، بالای تاریخچه</string>
+    <string name="onboarding_history_body">اگر یه چرخه‌ی کامل از یک الگوی خودکار پخش بشه، یا به صورت دستی تا جایی از قرآن رو بخونید یک سند در صفحه تاریخچه ایجاد میشه، اینطوری میدونید دقیقا چه روزی، چقدر و به چه شکل مطالعه داشتید، به راحتی میتونید چندين نوع ختم قرآن داشته باشید. توی تاریخچه یک صفحه آماری هم هست که کلی نمودار خلاقانه نشونتون میده.\nاگه ثبت نام کرده باشید و وارد نرم‌افزار شده باشید، این نشست‌ها و الگوهایی که ساختید روی سرور هم ذخیره میشه تا دیگه وقتی گوشیتون عوض شد یا اتفاق دیگه‌ای افتاد نگران از بین رفتن داده‌ها نباشید.</string>
+    <string name="onboarding_history_bullet_1">ثبت و پیگیری انواع ختم و مطالعه با الگوهایی که خودتون تعریف میکنید</string>
+    <string name="onboarding_history_bullet_2">نگهداری جزئیات جامع و متنوع با هر بار شروع و توقف یک الگو</string>
+    <string name="onboarding_history_bullet_3">تهیه نمودارها و چارت‌های خلاقانه از روند مطالعه و ختم قرآن</string>
     <string name="onboarding_plate_history_time_value">۲ ساعت</string>
     <string name="onboarding_plate_history_pages_value">۳۱۵</string>
     <string name="onboarding_plate_history_streak_value">۶</string>
+    <string name="onboarding_plate_history_best_value">۱ ساعت</string>
+    <string name="onboarding_plate_history_coverage_value">۶۲٪</string>
     <string name="onboarding_plate_history_today">امروز</string>
     <string name="onboarding_plate_history_yesterday">دیروز</string>
     <string name="onboarding_plate_history_preset_auto">دو ترجمه</string>
@@ -745,32 +733,23 @@
     <string name="onboarding_plate_history_chip_manual">دستی</string>
     <string name="onboarding_plate_history_row">%1$s · آیۀ %2$s · صفحۀ %3$s</string>
     <string name="onboarding_plate_history_surah">بقره</string>
-    <string name="onboarding_player_title">پخش‌کننده صدا؛ کوچک و تمام‌صفحه</string>
-    <string
-        name="onboarding_player_body"
-    >وقتی یک الگوی خودکار پخش می‌شه، یه پخش‌کننده کوچیک پایین صفحه قرآن نمایش داده می‌شه که می‌تونید باهاش نوع پخش، بازه‌ی پخش و… رو تنظیم کنید؛ اما اگه روش بزنید می‌رید به پخش‌کننده‌ی تمام‌صفحه، جایی که کلی امکانات دارید:</string>
+    <string name="onboarding_player_title">پخش کننده صدا؛ کوچک و تمام صفحه</string>
+    <string name="onboarding_player_body">وقتی یک الگوی خودکار پخش میشه، یه پخش کننده کوچک پایین صفحه قرآن نمایش داده میشه که میتونید باهاش نوع پخش، بازه‌ی پخش و … رو تنظیم کنید؛ حالا اگه روی این مینی‌پلیر بزنید میرید به پخش کننده‌ی تمام صفحه، جایی که کلی امکانات دارید:</string>
     <string name="onboarding_player_bullet_1">صدای محیطی، مثل صدای جنگل</string>
     <string name="onboarding_player_bullet_2">تنظیم و بهبود حرفه‌ای صدا</string>
-    <string
-        name="onboarding_player_bullet_3"
-    >نمایش هماهنگ ترجمه و آیه‌ی در حال پخش</string>
-    <string
-        name="onboarding_player_bullet_4"
-    >حالت آرامش که فقط آیه و ترجمه‌ی هماهنگ در حال پخش رو می‌بینید</string>
+    <string name="onboarding_player_bullet_3">نمایش هماهنگ ترجمه و آیه‌ی در حال پخش</string>
+    <string name="onboarding_player_bullet_4">حالت آرامش که فقط آیه و ترجمه‌ی هماهنگ در حال پخش رو میبینید</string>
+    <string name="onboarding_player_bullet_5">و …</string>
     <string name="onboarding_plate_player_surah">فاتحه</string>
     <string name="onboarding_plate_player_subtitle">آیۀ %1$s · پرهیزگار</string>
     <string name="onboarding_plate_player_download">دانلود</string>
     <string name="onboarding_plate_player_mini">پخش‌کنندهٔ کوچک، در نوار پایین</string>
     <string name="onboarding_settings_title">تنظیمات</string>
-    <string
-        name="onboarding_settings_body"
-    >اگه دوست دارید حوراء رو به سلیقه خودتون بچینید، حتماً به صفحه تنظیمات سر بزنید؛ کشف این صفحه با خودتون (کلی راهنما براتون آماده کردیم). یادتون نره کمک‌مون کنید تا این اپ زنده بمونه و پیشرفت کنه.</string>
-    <string
-        name="onboarding_dedication"
-    >تقدیم به بهانه‌ی خلقت صدیقه‌ی طاهره، سلام الله علیها.\nالتماس دعا.</string>
-    <string name="onboarding_settings_bullet_1">ظاهر، زبان و پس‌زمینهٔ زنده</string>
-    <string name="onboarding_settings_bullet_2">خواندن: قلم، اندازه، رنگ حروف و اعراب</string>
-    <string name="onboarding_settings_bullet_3">تلاوت، صدا، الگوها، دانلودها و حساب کاربری</string>
+    <string name="onboarding_settings_body">اگه دوست دارید حوراء رو به سلیقه خودتون بچینید، حتما به صفحه تنظیمات سر بزنید، کشف این صفحه با خودتون (کلی راهنما براتون آماده کردیم)؛ یادتون نره کمکون کنید تا این اپ زنده بمونه و پیشرفت کنه.</string>
+    <string name="onboarding_dedication">تقدیم به بهانه‌ی خلقت صدیقه‌ی طاهره سلام الله علیها\nالتماس دعا</string>
+    <string name="onboarding_settings_bullet_1">تنظم ظاهر، زبان و پس‌زمینه زنده</string>
+    <string name="onboarding_settings_bullet_2">شخصی سازی قلم‌ها: نوع، اندازه، رنگ حروف و اعراب</string>
+    <string name="onboarding_settings_bullet_3">مدیریت تلاوت‌ها، الگوها، دانلودها و حساب کاربری</string>
     <string name="onboarding_plate_settings_dark">تیره</string>
 
     <!-- Plan 29: offline Quran search -->

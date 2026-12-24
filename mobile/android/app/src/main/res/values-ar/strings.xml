@@ -667,16 +667,12 @@
     <string name="onboarding_lang_ar">العربية</string>
     <string name="onboarding_lang_en">English</string>
     <string name="onboarding_script_title">الحرف والإعراب والعلامات</string>
-    <string
-        name="onboarding_script_body"
-    >اخترنا خطوطًا سهلة القراءة وجميلة في الوقت نفسه، ثم عدّلناها حرفًا حرفًا حتى تجلس الحركات والعلامات في مكانها الصحيح تمامًا. وحاولنا أن يكون للون الحروف والحركات والعلامات معنى، لعلّ تلاوة القرآن تصير أسهل ولو قليلًا. وبالطبع يمكنك ضبط كل شيء كما تحب:</string>
-    <string name="onboarding_script_bullet_1">ستة خطوط عثمانية معدّلة، مع معاينة حيّة</string>
-    <string
-        name="onboarding_script_bullet_2"
-    >لون منفصل وقابل للضبط للحروف والحركات وعلامات الوقف</string>
+    <string name="onboarding_script_body">اخترنا خطوطًا تُقرأ بسهولة وتَسرّ العين معًا، ثم عدّلناها حرفًا حرفًا لتستقرّ الحركات والعلامات في مواضعها الصحيحة بدقّة؛ وحاولنا أن يحمل لون الحرف والحركات والعلامات معنًى، لعلّ تلاوة القرآن تصير أسهل ولو بقدر شعرة. وبالطبع يمكنك ضبط كل ذلك كما يحلو لك:</string>
+    <string name="onboarding_script_bullet_1">ستة خطوط عثمانية معدّلة مع معاينة حيّة</string>
+    <string name="onboarding_script_bullet_2">لون منفصل وقابل للضبط للحروف والحركات وحالات الوقف</string>
     <string name="onboarding_script_bullet_3">عرض صحيح في الوضعين الداكن والفاتح</string>
-    <string name="onboarding_verse_text">وَلَا يَحۡزُنكَ قَوۡلُهُمۡۘ إِنَّ ٱلۡعِزَّةَ لِلَّهِ جَمِيعًاۚ هُوَ ٱلسَّمِيعُ ٱلۡعَلِيمُ</string>
-    <string name="onboarding_verse_ref">سورة يونس · الآية %1$s</string>
+    <string name="onboarding_verse_text">ٱلَّذِينَ ءَامَنُواْ وَتَطۡمَئِنُّ قُلُوبُهُم بِذِكۡرِ ٱللَّهِۗ أَلَا بِذِكۡرِ ٱللَّهِ تَطۡمَئِنُّ ٱلۡقُلُوبُ</string>
+    <string name="onboarding_verse_ref">سورة الرعد · الآية %1$s</string>
     <string name="onboarding_light">فاتح</string>
     <string name="onboarding_dark">داكن</string>
     <string name="onboarding_legend_letters">الحروف</string>
@@ -685,12 +681,10 @@
     <string name="onboarding_legend_continue">الوصل</string>
     <string name="onboarding_legend_open">جائز</string>
     <string name="onboarding_presets_title">الأنماط والترتيب</string>
-    <string
-        name="onboarding_presets_body"
-    >كنت أحب دائمًا أن أقرأ القرآن بأكثر من ترجمة في الوقت نفسه؛ لذلك، بدلًا من الطرق التقليدية، أضفنا إلى التطبيق فكرة «أنماط التلاوة» بنوعين: تلقائي ويدوي (وأي نص نضيفه إلى التطبيق ستكون تلاوته الصوتية موجودة أيضًا).\nالآن يمكنك أن تجعل للقرآن أي نوع من التشغيل أو الترتيب تحبه؛ مثلًا: تشغيل التلاوة بصوت شاكرنژاد، ثم ترجمة ملكي، ثم ترجمة أنصاريان، ثم تشغيل الآية نفسها بصوت منشاوي، ثم الآية التالية، وهكذا.</string>
-    <string name="onboarding_presets_bullet_1">ترجمات وتفاسير متعدّدة في صفحة واحدة</string>
-    <string name="onboarding_presets_bullet_2">لكل آيةٍ وكل طبقةٍ زرّ تشغيلٍ خاص</string>
-    <string name="onboarding_presets_bullet_3">نمط تلقائي ويدوي؛ اسحب لإعادة الترتيب</string>
+    <string name="onboarding_presets_body">طالما أحببتُ أن أقرأ القرآن بأكثر من ترجمة في الوقت نفسه؛ لذلك، بدلًا من الطرق التقليدية، أضفنا إلى التطبيق فكرة «أنماط التلاوة» بنوعين: تلقائي ويدوي (وأي نص نضيفه إلى التطبيق فلا بدّ أن تتوافر تلاوته الصوتية أيضًا).\nالآن يمكنك أن تجعل للقرآن أي نوع من التشغيل أو الترتيب الذي تحبّه؛ مثلًا: تشغيل التلاوة بصوت شاكرنژاد – ثم ترجمة ملكي – ثم ترجمة أنصاريان – ثم إعادة تشغيل الآية نفسها بصوت منشاوي – ثم الآية التالية، وهكذا.</string>
+    <string name="onboarding_presets_bullet_1">ترجمات وتفاسير متعدّدة في صفحة واحدة، في الوقت نفسه</string>
+    <string name="onboarding_presets_bullet_2">زرّ تشغيل مستقلّ لكل آية وكل ترجمة</string>
+    <string name="onboarding_presets_bullet_3">نمط تشغيل تلقائي ويدوي بآلية مبتكرة</string>
     <string name="onboarding_plate_preset_name">ترجمتان (أنصاريان + ملكي)</string>
     <string name="onboarding_plate_preset_auto">تلقائي</string>
     <string name="onboarding_plate_preset_step_verse">الآية</string>
@@ -702,40 +696,40 @@
     <string name="onboarding_plate_preset_translation_2">الثناء كله لله ربّ العالمين.</string>
     <string name="onboarding_plate_preset_caption">تُتلى عليك بهذا الترتيب تمامًا</string>
     <string name="onboarding_page_title">صفحة تتكيّف معك</string>
-    <string
-        name="onboarding_page_body"
-    >طريقة ترتيب الآيات والترجمات تتبع النمط الذي تختاره؛ وقد صُممت التقسيمات والمسافات والأطر ومعلومات هوامش المصحف بعناية، لتكون تجربة القراءة سلسة وقريبة من الكمال.\nوالنمط التلقائي يشغّل مشغّل الصوت، أما النمط اليدوي فيضع لك علامة لتعرف كم قرأت.</string>
-    <string
-        name="onboarding_page_bullet_1"
-    >عنوان السورة وحدود الجزء والحزب وإطار الصفحة المزدوج</string>
-    <string name="onboarding_page_bullet_2">إطارٌ لكل آيةٍ ولوحةٌ لكل ترجمة، ولكلٍّ زرّ تشغيل</string>
-    <string name="onboarding_page_bullet_3">تمريرٌ متصل بلا فواصل من صفحةٍ إلى أخرى</string>
+    <string name="onboarding_page_body">طريقة ترتيب الآيات والترجمات تتناغم مع النمط الذي تختاره؛ فالتقسيمات والمسافات والأطر ومعلومات هوامش المصحف صُمّمت بعناية لتمنحك تجربة قراءة سلسة تكاد تكون خالية من النقص.\nوالنمط التلقائي يُشغّل مشغّل الصوت، أما النمط اليدوي فيضع لك علامةً تعرف بها كم قرأت.</string>
+    <string name="onboarding_page_bullet_1">تصميم عصري لعنوان السورة وحدود الحزب والجزء والصفحة وغيرها</string>
+    <string name="onboarding_page_bullet_2">إطار أنيق ومستقلّ لكل آية وترجمة (مع أزرار عمليّة)</string>
+    <string name="onboarding_page_bullet_3">مصحف متّصل مع معلومات وعلامات كاملة</string>
     <string name="onboarding_plate_reader_surah_name">الفاتحة</string>
     <string name="onboarding_plate_reader_verse">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</string>
     <string name="onboarding_plate_reader_translation">بسم الله الرحمن الرحيم.</string>
     <string name="onboarding_plate_reader_layer">أنصاريان</string>
-    <string name="onboarding_move_title">التنقّل بين صفحات القرآن وآياته</string>
-    <string
-        name="onboarding_move_body"
-    >للوصول إلى جزء أو حزب أو سورة أو صفحة أو آية، لا تحتاج أن تذهب إلى فهرس؛ فقد أعددنا خريطة واحدة للمصحف كله مع بحث ذكي. يكفي أن تتحرك على هذه الخريطة، أو تكتب مثلًا «٥٣:١٢» أو «الجزء ٥» أو «النجم ١٤»، لتصل إلى المكان الذي تتوقعه تمامًا.</string>
-    <string name="onboarding_move_bullet_1">خريطة للسور والأجزاء والأحزاب مع مسطرة الصفحات</string>
-    <string name="onboarding_move_bullet_2">البحث بالاسم أو الرقم أو «السورة:الآية» أو الجزء</string>
-    <string name="onboarding_move_bullet_3">تبويبا السور والصفحات للاختيار المباشر</string>
+    <string name="onboarding_move_title">البحث بين الصفحات والآيات</string>
+    <string name="onboarding_move_body">للوصول إلى جزء أو حزب أو سورة أو صفحة أو آية لا حاجة إلى المرور بالفهرس؛ فقد أعددنا خريطة موحّدة للمصحف كله مع بحث ذكي ومتقدّم. يكفي أن تتحرّك على الخريطة، أو تكتب مثلًا: «٥٣:١٢» أو «الجزء ٥» أو «النجم ١٤»، لتصل إلى حيث تتوقّع تمامًا. وفي صفحة البحث المتقدّم مزايا كثيرة أيضًا، وقد وضعنا شرحها في الصفحة نفسها.</string>
+    <string name="onboarding_move_bullet_1">التنقّل بين الجزء والحزب والسورة والصفحة والآية عبر نافذة «الذهاب»</string>
+    <string name="onboarding_move_bullet_2">بحث متقدّم بمزايا وفيرة في صفحة البحث</string>
+    <string name="onboarding_move_bullet_3">شرح شامل للبحث المتقدّم في صفحة البحث نفسها</string>
     <string name="onboarding_plate_move_hint">مثلًا ١١٥ أو الكهف ١٢</string>
+    <string name="onboarding_plate_move_query">الكهف ١٢</string>
+    <string name="onboarding_plate_move_resolved">الكهف ١٢ · صفحة ٢٩٣</string>
+    <string name="onboarding_plate_move_example_1">٥٣:١٢</string>
+    <string name="onboarding_plate_move_example_2">الجزء ٥</string>
+    <string name="onboarding_plate_move_example_3">الحزب ٣٠</string>
+    <string name="onboarding_plate_move_example_4">صفحة ١١٥</string>
     <string name="onboarding_plate_move_page">صفحة %1$s</string>
     <string name="onboarding_plate_move_juz">الجزء %1$s</string>
     <string name="onboarding_plate_move_hizb">الحزب %1$s</string>
     <string name="onboarding_plate_move_surah">الكهف</string>
     <string name="onboarding_history_title">سجل التلاوة</string>
-    <string
-        name="onboarding_history_body"
-    >إذا اكتملت دورة كاملة من نمط تلقائي، أو قرأت يدويًا حتى موضع معين، يُنشأ سجل في صفحة السجل؛ بهذه الطريقة تعرف بدقة في أي يوم، وكم، وكيف كانت قراءتك، ويمكنك بسهولة أن يكون لك أكثر من ختمة للقرآن.\nوإذا سجلت ودخلت التطبيق، تُحفظ هذه الجلسات والأنماط التي صنعتها على الخادم، حتى إذا غيّرت هاتفك أو حدث شيء آخر، لا تقلق على ضياع ما حفظته.</string>
-    <string name="onboarding_history_bullet_1">التلقائي: تشغيلٌ متصل يتقدّم من تلقاء نفسه</string>
-    <string name="onboarding_history_bullet_2">اليدوي: تختار الآية وتتحكّم في التشغيل</string>
-    <string name="onboarding_history_bullet_3">ملخّص الوقت والصفحات والتتابع في الأعلى</string>
+    <string name="onboarding_history_body">إذا اكتملت دورة كاملة من نمط تلقائي، أو قرأت يدويًا حتى موضع معيّن من القرآن، يُنشأ سجلّ في صفحة السجل؛ وهكذا تعرف بالضبط في أي يوم، وكم، وكيف قرأت، ويمكنك بسهولة أن تحتفظ بأنواع متعدّدة من ختم القرآن. وفي السجل صفحة إحصاءات تعرض لك كثيرًا من الرسوم المبتكرة.\nوإذا كنت قد سجّلت ودخلت إلى التطبيق، تُحفظ هذه الجلسات والأنماط التي أنشأتها على الخادم أيضًا، حتى لا تقلق على ضياع بياناتك إن تغيّر هاتفك أو حدث أي أمر آخر.</string>
+    <string name="onboarding_history_bullet_1">تسجيل ومتابعة أنواع الختم والقراءة بالأنماط التي تعرّفها بنفسك</string>
+    <string name="onboarding_history_bullet_2">الاحتفاظ بتفاصيل شاملة ومتنوّعة مع كل بدء وإيقاف لنمط</string>
+    <string name="onboarding_history_bullet_3">رسوم بيانية ومخطّطات مبتكرة لمسيرة قراءتك وختمك للقرآن</string>
     <string name="onboarding_plate_history_time_value">ساعتان</string>
     <string name="onboarding_plate_history_pages_value">٣١٥</string>
     <string name="onboarding_plate_history_streak_value">٦</string>
+    <string name="onboarding_plate_history_best_value">ساعة</string>
+    <string name="onboarding_plate_history_coverage_value">٦٢٪</string>
     <string name="onboarding_plate_history_today">اليوم</string>
     <string name="onboarding_plate_history_yesterday">أمس</string>
     <string name="onboarding_plate_history_preset_auto">ترجمتان</string>
@@ -745,31 +739,22 @@
     <string name="onboarding_plate_history_row">%1$s · الآية %2$s · صفحة %3$s</string>
     <string name="onboarding_plate_history_surah">البقرة</string>
     <string name="onboarding_player_title">مشغّل الصوت؛ مصغّرًا وبملء الشاشة</string>
-    <string
-        name="onboarding_player_body"
-    >عندما يُشغّل نمط تلقائي، يظهر مشغّل صغير أسفل صفحة القرآن، يمكنك به ضبط نوع التشغيل ونطاقه وغير ذلك؛ وإذا نقرت عليه، تنتقل إلى المشغّل بملء الشاشة، حيث تجد خيارات كثيرة:</string>
+    <string name="onboarding_player_body">عندما يُشغّل نمط تلقائي، يظهر مشغّل صغير أسفل صفحة القرآن، يمكنك به ضبط نوع التشغيل ونطاقه وغير ذلك؛ وإذا نقرت على هذا المشغّل المصغّر، انتقلت إلى المشغّل بملء الشاشة حيث تجد خيارات كثيرة:</string>
     <string name="onboarding_player_bullet_1">صوت محيط، مثل صوت الغابة</string>
     <string name="onboarding_player_bullet_2">ضبط الصوت وتحسينه باحتراف</string>
-    <string
-        name="onboarding_player_bullet_3"
-    >عرض الترجمة والآية التي تُتلى في تزامن</string>
-    <string
-        name="onboarding_player_bullet_4"
-    >وضع السكينة، حيث ترى فقط الآية وترجمتها المتزامنة</string>
+    <string name="onboarding_player_bullet_3">عرض الترجمة والآية التي تُتلى في تزامن</string>
+    <string name="onboarding_player_bullet_4">وضع السكينة، حيث ترى فقط الآية وترجمتها المتزامنة مع التلاوة</string>
+    <string name="onboarding_player_bullet_5">وغيرها الكثير…</string>
     <string name="onboarding_plate_player_surah">الفاتحة</string>
     <string name="onboarding_plate_player_subtitle">الآية %1$s · برهيزگار</string>
     <string name="onboarding_plate_player_download">تنزيل</string>
     <string name="onboarding_plate_player_mini">المشغّل المصغّر في الشريط السفلي</string>
     <string name="onboarding_settings_title">الإعدادات</string>
-    <string
-        name="onboarding_settings_body"
-    >إذا أحببت أن ترتب حوراء على ذوقك، فمرّ على صفحة الإعدادات؛ اكتشاف هذه الصفحة متروك لك (أعددنا لك أدلة كثيرة). ولا تنسَ أن تساعدنا ليبقى هذا التطبيق حيًا ويتقدم.</string>
-    <string
-        name="onboarding_dedication"
-    >إهداء بمناسبة خلق الصديقة الطاهرة، سلام الله عليها.\nنرجو منكم الدعاء.</string>
-    <string name="onboarding_settings_bullet_1">المظهر واللغة والخلفية الحيّة</string>
-    <string name="onboarding_settings_bullet_2">القراءة: الخط والحجم وحبرا الحروف والإعراب</string>
-    <string name="onboarding_settings_bullet_3">التلاوة والصوت والأنماط والتنزيلات والحساب</string>
+    <string name="onboarding_settings_body">إذا أحببت أن ترتّب حوراء على ذوقك، فمرّ على صفحة الإعدادات؛ فاكتشاف هذه الصفحة متروك لك (أعددنا لك أدلّة كثيرة)؛ ولا تنسَ أن تساعدنا ليبقى هذا التطبيق حيًّا ويتقدّم.</string>
+    <string name="onboarding_dedication">إهداء بمناسبة خلق الصديقة الطاهرة، سلام الله عليها.\nنرجو منكم الدعاء.</string>
+    <string name="onboarding_settings_bullet_1">ضبط المظهر واللغة والخلفية الحيّة</string>
+    <string name="onboarding_settings_bullet_2">تخصيص الخطوط: النوع والحجم ولونا الحروف والإعراب</string>
+    <string name="onboarding_settings_bullet_3">إدارة التلاوات والأنماط والتنزيلات وحساب المستخدم</string>
     <string name="onboarding_plate_settings_dark">داكن</string>
 
     <!-- Plan 29: offline Quran search -->

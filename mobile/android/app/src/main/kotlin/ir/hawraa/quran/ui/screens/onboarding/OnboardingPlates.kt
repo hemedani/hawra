@@ -32,7 +32,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -63,6 +66,8 @@ import ir.hawraa.quran.ui.quran.MushafBanner
 import ir.hawraa.quran.ui.quran.PageFrame
 import ir.hawraa.quran.ui.quran.QuranText
 import ir.hawraa.quran.ui.quran.quranLineHeight
+import ir.hawraa.quran.ui.screens.history.CoverageRing
+import ir.hawraa.quran.ui.screens.history.smoothCurve
 import ir.hawraa.quran.ui.theme.Estedad
 import ir.hawraa.quran.ui.theme.HawraaTheme
 import ir.hawraa.quran.ui.theme.LocalGlassColors
@@ -192,7 +197,7 @@ private fun ScriptPlate() {
     val onboarding = geometry.onboarding
     val language = localeLanguage()
     val verse = stringResource(R.string.onboarding_verse_text)
-    val reference = stringResource(R.string.onboarding_verse_ref, digits(65, language))
+    val reference = stringResource(R.string.onboarding_verse_ref, digits(28, language))
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(onboarding.miniGap),
@@ -271,7 +276,7 @@ private fun MiniMushafPage(
                     maxLines = 8,
                 )
                 Spacer(Modifier.height(geometry.spacing.xs))
-                AyahOrnament(size = onboarding.miniSeal, number = 65)
+                AyahOrnament(size = onboarding.miniSeal, number = 28)
             }
         }
         Spacer(Modifier.height(geometry.spacing.xs))
@@ -712,7 +717,7 @@ private fun MovePlate() {
             )
         }
 
-        // Command line.
+        // The command line with a query already understood, its accent border saying "focused".
         val fieldShape = RoundedCornerShape(geometry.radius.pill)
         Row(
             modifier = Modifier
@@ -720,25 +725,47 @@ private fun MovePlate() {
                 .height(onboarding.miniFieldHeight)
                 .clip(fieldShape)
                 .background(tokens.canvasBase.copy(alpha = 0.5f))
-                .border(geometry.glass.borderWidth, glass.glassBorder, fieldShape)
-                .padding(horizontal = geometry.spacing.md),
+                .border(
+                    geometry.glass.borderWidth,
+                    tokens.accent.copy(alpha = 0.7f),
+                    fieldShape,
+                )
+                .padding(start = geometry.spacing.md, end = geometry.spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
         ) {
             Icon(
                 name = "search",
                 contentDescription = null,
-                tint = tokens.textTertiary,
+                tint = tokens.text,
                 size = geometry.icons.sm,
             )
             Text(
-                text = stringResource(R.string.onboarding_plate_move_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = tokens.textTertiary,
+                text = stringResource(R.string.onboarding_plate_move_query),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = Estedad),
+                color = tokens.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                name = "close",
+                contentDescription = null,
+                tint = tokens.textTertiary,
+                size = geometry.icons.xs,
             )
         }
+
+        // What the command line understood, stated live under the field — the same line the real
+        // sheet prints before anything is committed.
+        Text(
+            text = stringResource(R.string.onboarding_plate_move_resolved),
+            style = MaterialTheme.typography.labelSmall.copy(fontFamily = Estedad),
+            color = tokens.textSecondary,
+        )
+
+        // The forms the command line accepts, as example pills.
+        MoveExamples()
 
         MoveTabsMock()
         AtlasMock(Modifier.fillMaxWidth().height(onboarding.miniAtlasHeight))
@@ -780,6 +807,43 @@ private fun MovePlate() {
                 color = tokens.onAccent,
                 maxLines = 1,
             )
+        }
+    }
+}
+
+/** The query forms the command line understands, drawn as outlined example pills. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MoveExamples() {
+    val geometry = LocalHawraaGeometry.current
+    val tokens = LocalHawraaTokens.current
+    val shape = RoundedCornerShape(geometry.radius.pill)
+    val examples = listOf(
+        R.string.onboarding_plate_move_example_1,
+        R.string.onboarding_plate_move_example_2,
+        R.string.onboarding_plate_move_example_3,
+        R.string.onboarding_plate_move_example_4,
+    )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+    ) {
+        examples.forEach { label ->
+            Box(
+                modifier = Modifier
+                    .clip(shape)
+                    .border(geometry.glass.borderWidth, tokens.glassBorder, shape)
+                    .padding(horizontal = geometry.spacing.sm, vertical = geometry.spacing.xxs),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(label),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = Estedad),
+                    color = tokens.textSecondary,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -971,34 +1035,114 @@ private fun HistoryPlate() {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(onboarding.miniGap),
     ) {
-        // Summary strip — the same three numbers History opens with.
-        val stripShape = RoundedCornerShape(geometry.radius.lg)
+        // The Voyage's own header: insights tile, title and overline.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(onboarding.miniTile)
+                    .clip(RoundedCornerShape(geometry.radius.tile))
+                    .background(glass.accentSoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    name = "insights",
+                    contentDescription = null,
+                    tint = tokens.accent,
+                    size = geometry.icons.sm,
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.history_stats_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = tokens.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.history_stats_overline),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.textTertiary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        // Hero: total time and the share of the Quran covered, the Voyage's opening card.
+        val heroShape = RoundedCornerShape(geometry.radius.lg)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(stripShape)
+                .clip(heroShape)
                 .background(glass.glassFill)
-                .border(geometry.glass.borderWidth, glass.glassBorder, stripShape)
-                .padding(vertical = geometry.spacing.md, horizontal = geometry.spacing.sm),
+                .border(geometry.glass.borderWidth, glass.glassBorder, heroShape)
+                .padding(horizontal = geometry.spacing.md, vertical = geometry.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
         ) {
-            HistoryStat(
-                value = stringResource(R.string.onboarding_plate_history_time_value),
-                label = stringResource(R.string.user_stat_time),
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.onboarding_plate_history_time_value),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.accent,
+                    maxLines = 1,
+                )
+                Text(
+                    text = stringResource(R.string.user_stat_time),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.textSecondary,
+                    maxLines = 1,
+                )
+            }
+            CoverageRing(
+                fraction = 0.62f,
+                centerText = stringResource(R.string.onboarding_plate_history_coverage_value),
+            )
+        }
+
+        // Three quiet facts from the same card: active days, streak, best day.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+        ) {
+            HistoryFact(
+                value = digits(42, language),
+                label = stringResource(R.string.stats_active_days),
                 modifier = Modifier.weight(1f),
             )
-            HistoryStat(
-                value = stringResource(R.string.onboarding_plate_history_pages_value),
-                label = stringResource(R.string.user_stat_pages),
-                modifier = Modifier.weight(1f),
-            )
-            HistoryStat(
+            HistoryFact(
                 value = stringResource(R.string.onboarding_plate_history_streak_value),
-                label = stringResource(R.string.user_stat_streak),
+                label = stringResource(R.string.stats_streak),
+                modifier = Modifier.weight(1f),
+            )
+            HistoryFact(
+                value = stringResource(R.string.onboarding_plate_history_best_value),
+                label = stringResource(R.string.stats_best_day),
                 modifier = Modifier.weight(1f),
             )
         }
 
-        // Today — an automatic pattern's sitting.
+        // The tide: the Voyage's first instrument, twelve weeks of reading as one swell.
+        Column(verticalArrangement = Arrangement.spacedBy(geometry.spacing.xxs)) {
+            Text(
+                text = stringResource(R.string.stats_tide_title),
+                style = MaterialTheme.typography.labelSmall,
+                color = tokens.textTertiary,
+            )
+            HistoryTide(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(onboarding.historyTideHeight),
+            )
+        }
+
+        // Today — an automatic pattern's sitting, the record every statistic is built from.
         Text(
             text = stringResource(R.string.onboarding_plate_history_today),
             style = MaterialTheme.typography.labelSmall,
@@ -1015,29 +1159,11 @@ private fun HistoryPlate() {
             ),
             chip = stringResource(R.string.onboarding_plate_history_chip_auto),
         )
-
-        // Yesterday — a manual sitting.
-        Text(
-            text = stringResource(R.string.onboarding_plate_history_yesterday),
-            style = MaterialTheme.typography.labelSmall,
-            color = tokens.textTertiary,
-        )
-        HistoryEntry(
-            icon = "recite",
-            preset = stringResource(R.string.onboarding_plate_history_preset_manual),
-            row = stringResource(
-                R.string.onboarding_plate_history_row,
-                surah,
-                digits(255, language),
-                digits(42, language),
-            ),
-            chip = stringResource(R.string.onboarding_plate_history_chip_manual),
-        )
     }
 }
 
 @Composable
-private fun HistoryStat(value: String, label: String, modifier: Modifier = Modifier) {
+private fun HistoryFact(value: String, label: String, modifier: Modifier = Modifier) {
     val tokens = LocalHawraaTokens.current
     Column(
         modifier = modifier,
@@ -1045,7 +1171,8 @@ private fun HistoryStat(value: String, label: String, modifier: Modifier = Modif
     ) {
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.SemiBold,
             color = tokens.accent,
             maxLines = 1,
         )
@@ -1056,6 +1183,39 @@ private fun HistoryStat(value: String, label: String, modifier: Modifier = Modif
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/** A miniature twelve-week swell: the same tide the Voyage opens with, without axes. */
+@Composable
+private fun HistoryTide(modifier: Modifier = Modifier) {
+    val tokens = LocalHawraaTokens.current
+    val glass = LocalGlassColors.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val values = listOf(
+        0.15f, 0.35f, 0.22f, 0.60f, 0.45f, 0.82f, 0.30f,
+        0.55f, 0.90f, 0.40f, 0.70f, 0.50f, 0.28f, 0.64f,
+    )
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val points = values.mapIndexed { index, value ->
+            val fraction = index.toFloat() / (values.size - 1)
+            val x = if (rtl) w * (1f - fraction) else w * fraction
+            Offset(x, h * 0.88f - h * 0.76f * value)
+        }
+        drawPath(
+            path = smoothCurve(points),
+            color = tokens.accent,
+            style = Stroke(
+                width = 2.dp.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            ),
+        )
+        // The sealed day in gold and the latest day in the accent.
+        drawCircle(color = glass.mark, radius = 2.4.dp.toPx(), center = points[8])
+        drawCircle(color = tokens.accent, radius = 2.dp.toPx(), center = points.last())
     }
 }
 

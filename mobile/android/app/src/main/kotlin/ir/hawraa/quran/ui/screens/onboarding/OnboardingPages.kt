@@ -114,6 +114,7 @@ internal object OnboardingPages {
                 R.string.onboarding_player_bullet_2,
                 R.string.onboarding_player_bullet_3,
                 R.string.onboarding_player_bullet_4,
+                R.string.onboarding_player_bullet_5,
             ),
             plate = OnboardingPlate.PLAYER,
         ),

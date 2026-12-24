@@ -752,6 +752,8 @@ data class OnboardingGeometry(
     val atlasKnot: Dp = 8.dp,
     /** The history row's accent bar. */
     val rowBar: Dp = 3.dp,
+    /** Height of the miniature twelve-week tide in the history plate. */
+    val historyTideHeight: Dp = 44.dp,
     /** The settings plate's trailing value column width. */
     val settingsValueMax: Dp = 96.dp,
     /** The player plate's full-player shot: inner air around the miniature player. */
