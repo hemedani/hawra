@@ -19,7 +19,7 @@ impossible to change later.
 | minSdk / targetSdk / compileSdk | 29 / 36 / 37 |
 | Locales | `fa` (default), `en`, `ar` |
 | Category | Religion (مذهبی) |
-| Version | `versionCode` 3, `versionName` `0.3.0` (`app/build.gradle.kts`) |
+| Version | `versionCode` 4, `versionName` `0.4.0` (`app/build.gradle.kts`) |
 
 The package name is the permanent identity on every store. It is already `ir.hawraa.quran` in
 the manifest; do not change it. **Bump `versionCode` by 1 for every upload to any store** — it
@@ -194,6 +194,14 @@ Maleki → Ansarian; manual with the page arranged Ansarian → Maleki); the bar
 is retired. Release notes are in `release-notes-fa.txt` / `release-notes-en.txt` and
 `listing.json` (`changelog_fa` / `changelog_en`). After building `app_release.apk`, publish with
 `python3 store/tools/publish_cafebazaar.py release --auto-publish --rollout 100`.
+
+**Next release prepared (2026-12-24):** **v0.4.0 / versionCode 4** — offline Quran search engine
+(verses, words, phrases, ayah numbers and advanced patterns, with an in-screen manual and search
+bubbles in the Home and reader headers); the Voyage reading-stats page inside History (hand-drawn
+charts of sessions and khatm progress); saved presets now listed before the built-ins; page edges
+open quick move; a user bubble in the History and Settings headers. Release notes are in
+`release-notes-fa.txt` / `release-notes-en.txt` and `listing.json` (`changelog_fa` /
+`changelog_en`). Build `app_release.apk` and upload **manually** to CafeBazaar and Myket.
 
 If the API is unreachable from the current network (it answered `403 Access is Denied` from a
 non-Iranian egress during preparation; it worked again on 2026-12-22 with a freshly issued
