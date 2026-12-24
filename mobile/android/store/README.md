@@ -6,7 +6,7 @@ release checklist, tokens, per-store differences — is in [`../docs/RELEASE.md`
 ```
 cafebazaar/
   icon-512.png              512×512 store icon (same artwork as the launcher icon)
-  screenshots/01..08.png    1080×1920 (9:16) store screenshots, Persian captions
+  screenshots/01..11.png    1080×1920 (9:16) store screenshots, Persian captions
   listing/
     listing.json            machine-readable bundle (package, names, category, contacts, assets)
     short-description-fa.txt / -en.txt   ≤ 60 / ≤ 80 chars
