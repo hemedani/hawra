@@ -837,6 +837,75 @@ data class StatsGeometry(
 )
 
 /**
+ * The preset statistics page (DESIGN.md §10.6.1).
+ *
+ * The recitation ring is the centrepiece: 6,236 ayah ticks around a circle whose height is the
+ * repeat tier. Every number here is a tuning constant, so the screen composes no dp/sp literal.
+ */
+@Immutable
+data class PresetStatsGeometry(
+    /** The recitation ring: base radius, four tier heights, tick width, juz ticks and guides. */
+    val ringSize: Dp = 248.dp,
+    val ringBase: Dp = 70.dp,
+    val ringOnce: Dp = 12.dp,
+    val ringTwice: Dp = 24.dp,
+    val ringThrice: Dp = 36.dp,
+    val ringMany: Dp = 48.dp,
+    val ringTickWidth: Dp = 1.2.dp,
+    val ringUntouchedLength: Dp = 2.5.dp,
+    val ringUntouchedAlpha: Float = 0.14f,
+    val ringGuideAlpha: Float = 0.10f,
+    val ringJuzInner: Dp = 56.dp,
+    val ringJuzOuter: Dp = 64.dp,
+    val ringJuzAlpha: Float = 0.18f,
+    val ringOnceAlpha: Float = 0.38f,
+    val ringTwiceAlpha: Float = 0.58f,
+    val ringThriceAlpha: Float = 0.78f,
+    val ringManyAlpha: Float = 1f,
+    val ringCenterWidth: Dp = 112.dp,
+    /** The compact hero coverage ring. */
+    val coverageRing: Dp = 78.dp,
+    val coverageStroke: Dp = 5.dp,
+    val coverageTrackAlpha: Float = 0.16f,
+    /** The repeat distribution bars. */
+    val bucketBarHeight: Dp = 8.dp,
+    val bucketTrackAlpha: Float = 0.12f,
+    val bucketLabelWidth: Dp = 76.dp,
+    val bucketCountWidth: Dp = 44.dp,
+    /** Fill alphas shared by the repeat, juz and preset bars. */
+    val barFillAlpha: Float = 0.85f,
+    val barTrackAlpha: Float = 0.12f,
+    /** The thirty-juz tile grid. */
+    val juzColumns: Int = 5,
+    val juzTileHeight: Dp = 44.dp,
+    val juzTileGap: Dp = 6.dp,
+    val juzTileTrackAlpha: Float = 0.07f,
+    val juzTileFillAlpha: Float = 0.30f,
+    val juzTileBorderAlpha: Float = 0.65f,
+    val juzDot: Dp = 4.dp,
+    val juzDotInset: Dp = 5.dp,
+    /** The most-returned-verses beads: one dot per completed pass, capped at echoMaxBeads. */
+    val echoBead: Dp = 6.dp,
+    val echoBeadGap: Dp = 3.dp,
+    val echoMaxBeads: Int = 8,
+    /** The surah skyline: 114 bars, one per surah (single-preset page). */
+    val skylineHeight: Dp = 84.dp,
+    val skylineBarMin: Dp = 1.5.dp,
+    val skylineUntouchedHeight: Dp = 2.dp,
+    val skylineUntouchedAlpha: Float = 0.16f,
+    val skylineBarGap: Dp = 1.dp,
+    val skylineGuideAlpha: Float = 0.10f,
+    /** The per-preset rows. */
+    val presetBarHeight: Dp = 6.dp,
+    val presetBarTrackAlpha: Float = 0.12f,
+    /** Shared readouts: legend swatches, mini bars, the hero numeral. */
+    val legendSwatch: Dp = 8.dp,
+    val legendRingAlpha: Float = 0.85f,
+    val miniBarHeight: Dp = 5.dp,
+    val heroNumeralSp: Float = 54f,
+)
+
+/**
  * The search screen (plan 29, DESIGN.md §10.14).
  *
  * Every measurement the screen needs beyond the shared scale: the input field, the match cards,
@@ -908,6 +977,7 @@ data class HawraaGeometry(
     val guide: GuideGeometry = GuideGeometry(),
     val onboarding: OnboardingGeometry = OnboardingGeometry(),
     val stats: StatsGeometry = StatsGeometry(),
+    val presetStats: PresetStatsGeometry = PresetStatsGeometry(),
     val search: SearchGeometry = SearchGeometry(),
     val liveSea: LiveSeaGeometry = LiveSeaGeometry(),
     val navMotion: NavMotionGeometry = NavMotionGeometry(),

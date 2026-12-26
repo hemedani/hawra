@@ -48,9 +48,11 @@ import ir.hawraa.quran.ui.components.BubbleButton
 import ir.hawraa.quran.ui.components.GlassHeader
 import ir.hawraa.quran.ui.components.GlassSurface
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
+import ir.hawraa.quran.ui.components.Icon
 import ir.hawraa.quran.ui.components.LocalShellInsets
 import ir.hawraa.quran.ui.components.PrimaryButton
 import ir.hawraa.quran.ui.components.ScreenFrame
+import ir.hawraa.quran.ui.components.StatsPill
 import ir.hawraa.quran.ui.components.SkeletonRows
 import ir.hawraa.quran.ui.theme.HawraaDuration
 import ir.hawraa.quran.ui.theme.LocalGlassColors
@@ -70,6 +72,7 @@ import java.util.Locale
 @Composable
 fun PresetsScreen(
     onBack: () -> Unit,
+    onOpenStats: () -> Unit = {},
     viewModel: PresetsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -83,6 +86,7 @@ fun PresetsScreen(
         onEdit = { clientId -> sheetTarget = clientId },
         onSetDefault = viewModel::setDefault,
         onDelete = viewModel::remove,
+        onOpenStats = onOpenStats,
     )
 
     val target = sheetTarget
@@ -103,6 +107,7 @@ internal fun PresetsContent(
     onEdit: (String) -> Unit = {},
     onSetDefault: (String) -> Unit = {},
     onDelete: (String) -> Unit = {},
+    onOpenStats: () -> Unit = {},
 ) {
     val geometry = LocalHawraaGeometry.current
     val glass = LocalGlassColors.current
@@ -133,6 +138,7 @@ internal fun PresetsContent(
                 onEdit = onEdit,
                 onSetDefault = onSetDefault,
                 onDelete = onDelete,
+                onOpenStats = onOpenStats,
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
@@ -161,6 +167,7 @@ internal fun PresetListBody(
     onEdit: (String) -> Unit = {},
     onSetDefault: (String) -> Unit = {},
     onDelete: (String) -> Unit = {},
+    onOpenStats: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val geometry = LocalHawraaGeometry.current
@@ -168,13 +175,30 @@ internal fun PresetListBody(
     val persian = LocalConfiguration.current.appLocale().language == "fa"
 
     Column(modifier = modifier) {
-        PrimaryButton(
-            label = stringResource(R.string.presets_new),
-            onClick = onNew,
-            modifier = Modifier
-                .testTag("presets_new")
-                .oceanEntrance(0),
-        )
+        // Two actions on one line: the primary "new preset" pill keeps the row's weight, and the
+        // statistics entry is a labelled soft-accent pill beside it (DESIGN.md §10.6.1) — an icon
+        // alone would hide the page the reader asked to see.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PrimaryButton(
+                label = stringResource(R.string.presets_new),
+                onClick = onNew,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("presets_new")
+                    .oceanEntrance(0),
+            )
+            StatsPill(
+                label = stringResource(R.string.presets_stats_open),
+                onClick = onOpenStats,
+                modifier = Modifier
+                    .testTag("presets_stats_open")
+                    .oceanEntrance(0),
+            )
+        }
 
         Spacer(Modifier.height(geometry.spacing.xl))
         when {

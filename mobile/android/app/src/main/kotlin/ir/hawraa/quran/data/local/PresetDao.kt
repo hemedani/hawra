@@ -33,6 +33,18 @@ interface PresetDao {
     )
     fun observeActive(): Flow<List<PresetEntity>>
 
+    /**
+     * Every preset including archived ones, live first. Used by the statistics page so coverage
+     * recorded under a preset that was later archived still resolves to its name.
+     */
+    @Query(
+        """
+        SELECT * FROM presets
+        ORDER BY isArchived ASC, isDefault DESC, updatedAtMs DESC
+        """,
+    )
+    fun observeAll(): Flow<List<PresetEntity>>
+
     @Query("SELECT * FROM presets ORDER BY isDefault DESC, updatedAtMs DESC")
     suspend fun all(): List<PresetEntity>
 

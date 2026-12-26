@@ -64,6 +64,7 @@ fun HistoryScreen(
         { _, _, _, _ -> },
     onUser: () -> Unit = {},
     onOpenStats: () -> Unit = {},
+    onOpenPresetStats: (presetClientId: String?) -> Unit = {},
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -82,6 +83,12 @@ fun HistoryScreen(
             onDismiss = viewModel::dismissDetail,
             onResume = { fromStart -> viewModel.resume(row, fromStart, onOpenReader) },
             onDelete = { viewModel.delete(row) },
+            onOpenPresetStats = { presetClientId ->
+                // Close the record before leaving for the preset's statistics page, so coming
+                // back lands on the list rather than on a stale sheet.
+                viewModel.dismissDetail()
+                onOpenPresetStats(presetClientId)
+            },
         )
     }
 }

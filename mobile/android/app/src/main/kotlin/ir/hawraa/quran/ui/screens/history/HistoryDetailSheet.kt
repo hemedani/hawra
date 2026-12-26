@@ -34,6 +34,7 @@ import ir.hawraa.quran.ui.components.BubbleButton
 import ir.hawraa.quran.ui.components.GlassSheet
 import ir.hawraa.quran.ui.components.ICON_GLYPHS
 import ir.hawraa.quran.ui.components.PrimaryButton
+import ir.hawraa.quran.ui.components.StatsPill
 import ir.hawraa.quran.ui.theme.LocalGlassColors
 import ir.hawraa.quran.ui.theme.LocalHawraaGeometry
 import ir.hawraa.quran.ui.theme.LocalHawraaTokens
@@ -46,7 +47,11 @@ import java.util.Locale
  * start and end page, the listened time, the speed, the reciter, the ambient bed, the volume,
  * the enhancer curve and the status, then one accent **resume** action, a delete bubble and a
  * quiet «از ابتدا» text action. Every value is the **snapshot** the row was heard with (D115) —
- * renaming a preset or changing the ambient bed never rewrites the past.
+ * renaming a preset or changing the ambient bed never rewrites the past. Every record also
+ * carries a soft-accent [StatsPill] above the actions: the way into that preset's statistics page
+ * (DESIGN.md §10.6.1). Manual records are included — their preset has no coverage ledger, so the
+ * page is built from the preset's recorded sittings; a record whose preset was deleted while the
+ * session was open (no client id) opens the all-presets page rather than a dead end.
  *
  * Round 26: the facts scroll between the header and a **fixed** action footer. On a small screen
  * the record is taller than the sheet, and the resume action must stay reachable without hunting
@@ -61,6 +66,7 @@ internal fun HistoryDetailSheet(
     onDismiss: () -> Unit,
     onResume: (fromStart: Boolean) -> Unit,
     onDelete: () -> Unit,
+    onOpenPresetStats: (presetClientId: String?) -> Unit = {},
 ) {
     val persian = LocalConfiguration.current.appLocale().language == "fa"
     val surahName = if (persian) row.surahNameFa else row.surahNameEn
@@ -149,8 +155,19 @@ internal fun HistoryDetailSheet(
                     .fillMaxWidth()
                     .padding(top = geometry.spacing.md)
                     .testTag("history_detail_footer"),
-                verticalArrangement = Arrangement.spacedBy(geometry.spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(geometry.spacing.sm),
             ) {
+                // The door to this preset's statistics (DESIGN.md §10.6.1). Every record has
+                // it: a manual preset's page is built from its sittings, and a record whose
+                // preset was deleted while the session was open (a null id) opens the all-presets
+                // page, so the pill is never a dead end and never missing.
+                StatsPill(
+                    label = stringResource(R.string.history_detail_stats),
+                    onClick = { onOpenPresetStats(row.sitting.presetClientId?.takeIf { it.isNotBlank() }) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("history_detail_stats"),
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,

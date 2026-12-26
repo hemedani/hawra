@@ -41,6 +41,13 @@ class PresetRepository @Inject constructor(
     fun observePresets(): Flow<List<Preset>> =
         dao.observeActive().map { rows -> PresetOrder.userFirst(rows.map(::toDomain)) }
 
+    /**
+     * Every preset including archived ones — the statistics page needs names for coverage rows
+     * that outlived a preset being deleted, so its per-preset breakdown never drops history.
+     */
+    fun observeAllPresets(): Flow<List<Preset>> =
+        dao.observeAll().map { rows -> rows.map(::toDomain) }
+
     fun observeCount(): Flow<Int> = dao.observeCount()
 
     suspend fun presets(): List<Preset> = PresetOrder.userFirst(dao.all().map(::toDomain))

@@ -15,6 +15,10 @@ interface PresetProgressDao {
     @Query("SELECT * FROM preset_ayah_progress WHERE presetClientId = :presetClientId")
     suspend fun forPreset(presetClientId: String): List<PresetProgressEntity>
 
+    /** The whole ledger across every preset, in mushaf order — the statistics page's one stream. */
+    @Query("SELECT * FROM preset_ayah_progress ORDER BY globalAyah ASC, presetClientId ASC")
+    fun observeAll(): Flow<List<PresetProgressEntity>>
+
     /** Coverage for one preset, in mushaf order. */
     @Query(
         """

@@ -1635,6 +1635,124 @@ the voice that is actually sounding, because a manual pattern has none of its ow
 is the **span the reader spent** between opening the session and marking the point — nothing plays,
 so a playback-seconds counter would file every manual row as zero.
 
+### 10.6.1 The presets' statistics page
+
+A **pushed page** (`PresetStatsScreen`, route `Routes.PRESET_STATS = "presets/stats"`), opened from
+the presets page by a labelled **«آمار تلاوت» / "Statistics"** pill (`presets_stats_open`) that sits
+beside the primary «الگوی تازه» pill in the list's first row. It is a labelled soft-accent pill
+(`ui/components/StatsPill.kt`, shared with the History record's entry below), not a header glyph
+(History's Voyage entry is a header bubble): the page is a destination a reader looks for, and an
+unlabelled icon would only be a signpost for people who already know it. The page carries a back
+bubble, the title «آمار تلاوت» / "Recitation statistics" / «إحصاءات التلاوة» and the overline
+«قرآن در آینهٔ الگوها» / "The Quran through your presets".
+
+**Two scopes, one page.** The same route also serves the **single-preset** page opened from a
+History record (and from a Home preset's record, which shares `HistoryDetailSheet`):
+`Routes.presetStats(clientId)` = `"presets/stats?preset=<id>"` (`Routes.PRESET_STATS_SCOPED`, the
+optional `preset` nav argument is read by `PresetStatsViewModel` from `SavedStateHandle`; absent or
+blank means every preset). `HistoryDetailSheet` carries a full-width `StatsPill`
+(`history_detail_stats`, label «آمار این الگو» / "Preset statistics") above its resume row on
+**every** record — automatic, manual, and a record whose preset was deleted while the session was
+open (a null `presetClientId`, which asks for the all-presets page: `Routes.presetStats(null)` =
+`presets/stats`). Tapping it dismisses the record and navigates. A manual record is never a dead
+end: manual presets write no coverage ledger (nothing plays, so no cue ever finishes), so a scoped
+preset with **no ledger rows** is folded from its completed sittings instead —
+`PresetStatisticsCalculator.fromSittings(preset, sittings, id)` merges each finished sitting's
+contiguous `from…to` range into the ledger's own shape (one row per ayah, `plays` = how many
+sittings covered it, the sitting's `activeSec` spread evenly over the range with the remainder to
+the first verses, `firstAt`/`lastAt` from the sitting's stamps), and that shape goes through the
+same `of` fold. Abandoned or backwards sittings are ignored; when the preset is gone from the
+table the newest sitting's snapshot names the row (and the row reads as archived).
+
+Scoped, the ViewModel folds with `PresetStatisticsCalculator.forPreset(presets, entries, id)` when
+the ledger has rows for that preset, or `fromSittings` when it does not, so every chart is that
+one preset's own numbers and never another preset's coverage: the header overline becomes «آمار
+این الگو» / "Preset statistics", the hero adds the preset's name (and its archived badge) and its
+journey span from the stamps (`preset_stats_journey`, `yyyy/MM/dd` in the reader's digits), the
+presets' share plate is dropped, and two personal instruments take its place — the most returned
+verses and the surah skyline. The footnote names the source: `preset_stats_scope_note` (the
+ledger) or `preset_stats_manual_note` when the figures come from sittings, and a scoped manual
+preset with no sittings yet gets `preset_stats_empty_manual_body` instead of the automatic
+preset's empty copy.
+
+`PresetStatsViewModel` combines **three** streams — every preset including archived ones
+(`PresetRepository.observeAllPresets`, so old coverage keeps its name), the whole per-ayah coverage
+ledger (`PresetProgressRepository.observeLedger`, a new `observeAll` on `preset_ayah_progress`), and
+the bundled Quran content for surah names — and runs the pure
+`domain/preset/PresetStatistics.kt` (`PresetStatisticsCalculator.of(presets, entries)`) on every
+emission. **Nothing is stored**: the statistics are derived from the same ledger the presets page's
+coverage bars read, so the two pages can never disagree. The footnote (`preset_stats_scope_note`)
+says the figures come from the automatic presets' ledger and that manual sessions are not recorded
+there.
+
+The page is five glass plates (one `LazyColumn`, `preset_stats_screen`), every measurement from
+`LocalHawraaGeometry.current.presetStats` (`PresetStatsGeometry`) and every colour from the theme
+tokens, so it re-themes and re-localises like the Voyage:
+
+| Plate | Instrument | Question it answers |
+|---|---|---|
+| Hero (`preset_stats_hero`) | Covered-verses numeral + `PresetCoverageRing` (share of the Quran) + three fact tiles (completed surahs / juz, recitation time) | **How much** of the Quran, and how much of it is finished |
+| «حلقهٔ تلاوت» (`preset_stats_ring`) | `RecitationRing`: **6,236 radial ticks**, one per ayah, starting at 12 o'clock and running clockwise — the order of the mushaf. A tick's height and brightness are its repeat tier: untouched = a faint stub on the base circle, once / twice / 3× / 4×+ = 12 / 24 / 36 / 48 dp rays at alpha 0.38 / 0.58 / 0.78 / 1.0. Thirty juz ticks sit inside the baseline, a ceiling guide marks the tallest tier, and the centre names the coverage share. Below: the five-tier legend (untouched is a **hollow** ring — the 6,236 overlapping stubs read as one solid base ring, so a faint filled dot would misdescribe them), covered / repeated / most-repeated facts, and the five most-recited surahs | **Where** in the Quran the recitation landed, and **how often** each part was returned to |
+| «بازگشت‌ها» (`preset_stats_echo`) | `BucketRow` × 4: one bar per repeat tier (once, twice, 3×, 4×+), scaled to the fullest tier, filled at the ring's own tier alpha — plus extra passes (`totalPlays − coveredAyahs`) and complete khatms | **How the returns distribute** — most verses read once, a few read many times |
+| «سی جزء» (`preset_stats_juz`) | A 5-column grid of 30 tiles (`preset_stats_juz_1…30`): fill = coverage fraction, accent border = completed juz, accent dot = the juz holds repeated verses | **Which juz** are finished, and which hold returns |
+| «الگوها» (`preset_stats_presets`, all-presets scope only) | One `PresetShareRow` per preset with coverage (fullest first): name, archived badge, a bar of its share of the whole Quran, and `percent · verses` | **Which preset** carried the reader furthest |
+| «پرتکرارترین آیه‌ها» (`preset_stats_echoes`, single-preset scope) | `RepeatedVerseRow` × up to 8 (`PresetStatistics.topRepeated`): surah name + ayah, a row of **beads** — one per recitation, capped at `echoMaxBeads = 8` with a `+n` tail — at the tier's brightness, and the count in accent; empty state `preset_stats_echoes_empty` | **Which verses** the reader keeps returning to |
+| «خط آسمان سوره‌ها» (`preset_stats_surahs`, single-preset scope) | `SurahConstellation`: 114 bars in mushaf order, height = that surah's coverage, brightness = its highest repeat tier, untouched surahs a faint stub on a baseline hairline; in RTL the skyline mirrors so surah 1 sits at the right edge. Below: the completed-surah count or `preset_stats_surahs_none` | **How far through the book** the preset got, surah by surah, and where its returns are |
+
+Rules the fold and the charts keep:
+
+- **Coverage is a union, passes are a sum.** The hero, the ring and the juz tiles count distinct
+  global ayahs; `playsByAyah[i]` sums `plays` across presets, so an ayah completed under two
+  presets is two passes — exactly the "recited multiple times" question the ring answers. The
+  per-preset bars are each preset's own union, so their sum may exceed the hero's total; the
+  fixture `statsFixturePresetStatistics` pins this (186 covered, 279 passes, 42 repeated).
+- **Tiers are capped at 4+** (`RepeatTier`): a verse repeated twenty times does not stretch the
+  scale for a verse repeated twice. `khatms` is the minimum pass count over all 6,236 ayahs when
+  the whole Quran is covered, else 0. `extraPlays = totalPlays − coveredAyahs`.
+- A legacy ledger row with `plays = 0` still means "heard once" (matching the presets page's
+  coverage); rows outside 1…6,236 are ignored rather than crashing the page. A row whose preset
+  no longer exists keeps its coverage with an empty name («الگوی بی‌نام» / "Untitled preset").
+- **One emphasis colour, no gold.** The page uses only `accent` and its brightness ladder: height
+  and alpha mean "how many times", never "selected". Gold `mark` is absent because nothing on this
+  page was placed by the reader by hand.
+- **The ring is not mirrored in RTL**: it is drawn in screen coordinates in every locale, 1:1 at 12
+  o'clock with the book running clockwise. The bars, the juz grid and the preset rows follow the
+  layout direction (they fill from the start edge; the grid reads right-to-left in Persian/Arabic),
+  and the surah skyline is mirrored so surah 1 is the rightmost bar in Persian/Arabic.
+- **Most returned verses** (`topRepeated`) are the ayahs with two or more passes, ranked by passes
+  descending then mushaf order, capped at `PresetStatistics.TOP_REPEATED = 8`, each carrying its
+  `(globalAyah, surah, ayah, plays)` so the row can name the verse without a second lookup.
+- **Manual presets fold from sittings, never from the ledger.** One completed sitting is one pass
+  over its declared range, so reading the same range in three sessions is three passes (the
+  `topRepeated` list and the repeat tiers follow); a sitting's recitation time is its own
+  `activeSec`, apportioned over the verses it covers so the surah and juz slices add up to it
+  exactly. The two sources never mix for one page: ledger rows win whenever the preset has any.
+- **Every chart has a content description** (`preset_stats_ring_a11y`, `preset_stats_echo_a11y`,
+  `preset_stats_juz_a11y`, `preset_stats_presets_a11y`, `preset_stats_echoes_a11y`,
+  `preset_stats_surahs_a11y`) and every juz tile names itself
+  (`preset_stats_juz_tile`: juz, covered verses, total verses).
+- **The empty state** (`preset_stats_empty`) is the Voyage's card: `insights` glyph, title «هنوز
+  آماری نیست» / "No statistics yet" and one sentence; the page never shows empty charts. Loading
+  renders nothing.
+- Strings live in `res/values*/strings.xml` key-for-key (`presets_stats_open`, `preset_stats_*`).
+  Persian uses Persian digits and `٪` / `٫`; percentages take one decimal below 1 % and whole
+  numbers above, like the presets page's coverage line.
+- **Tests:** `PresetStatisticsTest` (22 pure cases: empty shape, passes across presets, tiers,
+  legacy zero, surah/juz slices, khatm, out-of-range rows, preset order/archived/unknown, stamps,
+  shares, `topRepeated` ranking/cap/coordinates and its empty case, `forPreset` isolation and the
+  fixture's per-preset folds; `fromSittings` range/time/cross-surah/khatm/invalid/deleted-preset
+  cases and the manual fixture), `PresetStatsTest` (the Statistics action opens, all five
+  all-presets plates scroll, ring and juz grid compose, empty/loading states, back, English copy;
+  the scoped page's plates, its echoes rows and skyline, its empty-echoes copy; the manual scoped
+  page's figures, echoes, skyline and manual footnote, its manual empty copy; and the History
+  record's pill on automatic, manual and preset-less records), `PresetStatsScreenshotTest`
+  (all-presets top in fa/en/ar light + fa/en dark, each plate in fa light + en dark, the juz plate
+  in ar light, the empty card; the scoped page's top in fa light / en dark / ar light and its
+  echoes and surah-skyline plates in fa light + en dark; the manual page's top in fa light + en
+  dark and its echoes plate) and `HistoryScreenshotTest` (the record in fa/en/ar light, plus an
+  automatic record in fa/en light, all showing the statistics pill). `PresetManagerScreenshotTest`
+  asserts the Statistics pill on the presets page.
+
 ### 10.7 Now Playing — the morph
 
 Owned by the shell (`ui/HawraaShell.kt` → `ui/screens/player/NowPlayingSheet.kt`): it is mounted

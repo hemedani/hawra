@@ -159,6 +159,7 @@ class PresetManagerScreenshotTest {
         composeRule.onNodeWithTag("preset_card_morning").assertExists()
         composeRule.onNodeWithTag("preset_card_review").assertExists()
         composeRule.onNodeWithTag("presets_new").performScrollTo().assertExists()
+        composeRule.onNodeWithTag("presets_stats_open").performScrollTo().assertExists()
     }
 
     @Test

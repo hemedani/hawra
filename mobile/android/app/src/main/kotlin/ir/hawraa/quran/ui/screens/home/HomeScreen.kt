@@ -108,6 +108,7 @@ fun HomeScreen(
     onGlossary: () -> Unit,
     onUser: () -> Unit = {},
     onSearch: () -> Unit = {},
+    onOpenPresetStats: (presetClientId: String?) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -140,6 +141,10 @@ fun HomeScreen(
             onDismiss = viewModel::dismissDetail,
             onResume = { fromStart -> viewModel.resume(row, fromStart, onOpenVerse) },
             onDelete = { viewModel.delete(row) },
+            onOpenPresetStats = { presetClientId ->
+                viewModel.dismissDetail()
+                onOpenPresetStats(presetClientId)
+            },
         )
     }
 }

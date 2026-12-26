@@ -348,7 +348,7 @@ class HistoryScreenshotTest {
         },
     )
 
-    private fun detailPlate(language: AppLanguage, name: String) {
+    private fun detailPlate(language: AppLanguage, name: String, automatic: Boolean = false) {
         composeRule.setContent {
             LocalizedApp(language) {
                 HawraaTheme(themeMode = ThemeMode.LIGHT) {
@@ -358,7 +358,21 @@ class HistoryScreenshotTest {
                             LocalMotionPreference provides MotionPreference.Reduced,
                         ) {
                             HistoryDetailSheet(
-                                row = detailRow(language),
+                                row = if (automatic) {
+                                    presetRow(
+                                        key = "detail-auto",
+                                        presetName = when (language) {
+                                            AppLanguage.PERSIAN -> "تهجد"
+                                            AppLanguage.ARABIC -> "تهجد"
+                                            AppLanguage.ENGLISH, AppLanguage.SYSTEM -> "Tahajjud"
+                                        },
+                                        mode = PresetMode.AUTOMATIC,
+                                        startedAt = at(today, 21),
+                                        durationSec = 1_500,
+                                    )
+                                } else {
+                                    detailRow(language)
+                                },
                                 onDismiss = {},
                                 onResume = {},
                                 onDelete = {},
@@ -425,4 +439,12 @@ class HistoryScreenshotTest {
     @Test
     fun history_detail_light_ar() =
         detailPlate(AppLanguage.ARABIC, "history-detail-light-ar.png")
+
+    @Test
+    fun history_detail_auto_light_fa() =
+        detailPlate(AppLanguage.PERSIAN, "history-detail-auto-light-fa.png", automatic = true)
+
+    @Test
+    fun history_detail_auto_light_en() =
+        detailPlate(AppLanguage.ENGLISH, "history-detail-auto-light-en.png", automatic = true)
 }

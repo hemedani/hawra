@@ -30,6 +30,8 @@ import ir.hawraa.quran.ui.screens.glossary.GlossaryScreen
 import ir.hawraa.quran.ui.screens.history.HistoryScreen
 import ir.hawraa.quran.ui.screens.history.HistoryStatsScreen
 import ir.hawraa.quran.ui.screens.home.HomeScreen
+import ir.hawraa.quran.ui.screens.presets.PresetStatsScreen
+import ir.hawraa.quran.ui.screens.presets.PresetStatsViewModel
 import ir.hawraa.quran.ui.screens.presets.PresetsScreen
 import ir.hawraa.quran.ui.screens.reader.ReaderScreen
 import ir.hawraa.quran.ui.screens.search.SearchScreen
@@ -97,6 +99,23 @@ object Routes {
     /** All presets: coverage, default, edit and delete, with create/edit in one sheet. */
     const val PRESETS = "presets"
 
+    /** The presets' statistics page: the whole Quran as a ring, repeat tiers, juz and preset shares. */
+    const val PRESET_STATS = "presets/stats"
+
+    /**
+     * The single-preset statistics page, opened from a History (or Home) record. The optional
+     * `preset` argument scopes the page's fold to that one preset; absent, the page covers every
+     * preset, which is what the presets page's Statistics button opens.
+     */
+    const val PRESET_STATS_SCOPED = "presets/stats?preset={preset}"
+
+    fun presetStats(presetClientId: String? = null): String =
+        if (presetClientId.isNullOrBlank()) {
+            PRESET_STATS
+        } else {
+            "$PRESET_STATS?preset=${android.net.Uri.encode(presetClientId)}"
+        }
+
     /** Legacy editor route kept for restoring an old back stack; edits now open in a sheet. */
     const val PRESET_EDITOR = "presets/edit?clientId={clientId}"
 
@@ -146,6 +165,9 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                 onGlossary = { navController.navigate(Routes.GLOSSARY) },
                 onUser = { navController.navigate(Routes.USER) },
                 onSearch = { navController.navigate(Routes.SEARCH) },
+                onOpenPresetStats = { presetClientId ->
+                    navController.navigate(Routes.presetStats(presetClientId))
+                },
             )
         }
         composable(
@@ -201,6 +223,9 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
                 },
                 onUser = { navController.navigate(Routes.USER) },
                 onOpenStats = { navController.navigate(Routes.HISTORY_STATS) },
+                onOpenPresetStats = { presetClientId ->
+                    navController.navigate(Routes.presetStats(presetClientId))
+                },
             )
         }
         composable(Routes.HISTORY_STATS) {
@@ -220,7 +245,21 @@ fun HawraaNavHost(navController: NavHostController = rememberNavController()) {
             )
         }
         composable(Routes.PRESETS) {
-            PresetsScreen(onBack = { navController.popBackStack() })
+            PresetsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenStats = { navController.navigate(Routes.PRESET_STATS) },
+            )
+        }
+        composable(
+            route = Routes.PRESET_STATS_SCOPED,
+            arguments = listOf(
+                navArgument(PresetStatsViewModel.PRESET_ARG) {
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) {
+            PresetStatsScreen(onBack = { navController.popBackStack() })
         }
         composable(
             route = "${Routes.GUIDE}?topic={topic}",

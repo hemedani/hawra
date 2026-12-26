@@ -7,6 +7,7 @@ import ir.hawraa.quran.data.sync.SyncScheduler
 import ir.hawraa.quran.domain.Clock
 import ir.hawraa.quran.domain.preset.AyahProgress
 import ir.hawraa.quran.domain.preset.CoverageRange
+import ir.hawraa.quran.domain.preset.PresetAyahEntry
 import ir.hawraa.quran.domain.preset.PresetCoverage
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -58,6 +59,15 @@ class PresetProgressRepository @Inject constructor(
     fun observeCoverage(presetClientId: String): Flow<PresetCoverageSummary> =
         dao.observeForPreset(presetClientId).map { rows ->
             PresetCoverageSummary.of(presetClientId, rows.map { it.toDomain() })
+        }
+
+    /**
+     * The whole coverage ledger across every preset, each row tagged with its preset — the one
+     * stream the statistics page folds into a whole-Quran picture.
+     */
+    fun observeLedger(): Flow<List<PresetAyahEntry>> =
+        dao.observeAll().map { rows ->
+            rows.map { row -> PresetAyahEntry(row.presetClientId, row.toDomain()) }
         }
 
     suspend fun coverage(presetClientId: String): PresetCoverageSummary =
