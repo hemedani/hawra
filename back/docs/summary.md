@@ -26,7 +26,7 @@ client + append-heavy session ingest + idempotent batched sync).
 ## 2. Current status (Phase 1 — recitation domain, + plans 02/03 audio bootstrap)
 
 **Phase 0 and Phase 1 both complete and verified live.** `deno check mod.ts`, `deno lint`,
-`deno fmt --check` all pass; `deno test --allow-all content/ src/` → **37 passed, 0 failed**.
+`deno fmt --check` all pass; `deno test --allow-all content/ src/ utils/` → **101 passed, 0 failed**.
 The server has been booted on port 1407 against local MongoDB and every act has been exercised
 end-to-end over HTTP.
 
@@ -42,7 +42,8 @@ end-to-end over HTTP.
 | Acts: reading tracking (`registerDevice`, sync, history) | ✅ done, smoke-tested |
 | Acts: presets (add/gets/get/update/remove/count/setDefault/sync/coverage) | ✅ done, smoke-tested |
 | Acts: preset sessions (start/logEvent/finalize/history/count) | ✅ done, smoke-tested |
-| Acts: progress (syncProgress/getPresetParts) | ✅ done, smoke-tested |
+| Acts: progress (syncProgress/getPresetParts/pullProgress/getMyStatistics) | ✅ done, smoke-tested |
+| Preset statistics (plan 09: ledger pull + whole-Quran aggregate) | ✅ done, 7 tests, smoke-tested |
 | Acts: reciters + editions + download manifest | ✅ done, smoke-tested |
 | Audio mirror (`audioFile`, engine, `audio-mirror`, 2 acts) | ✅ done, 23 tests, **37 files mirrored live** |
 | Verse-by-verse catalogue (plan 02: 10 reciters, 14 editions, 5 media) | ✅ done, seeded, **648 files mirrored live across 18 editions** |
@@ -114,7 +115,8 @@ back/
 │   ├── presets/                  # add, gets, get, update, remove, count, setDefault, syncPresets, getMyCoverage
 │   │                             # + presetInput.ts (shared field sets), shared.ts (newClientId/clearDefaultPresets/requirePreset)
 │   ├── presetSessions/           # start, logEvent, finalize, getMyPresetHistory, count
-│   └── presetProgress/           # syncProgress, getPresetParts
+│   └── presetProgress/           # syncProgress, getPresetParts, pullProgress, getMyStatistics
+│                                 # + statistics.ts (pure fold) + statistics_test.ts
 ├── utils/
 │   ├── mod.ts                    # @lib barrel
 │   ├── context.ts                # MyContext (LesanContenxt + user)
@@ -413,6 +415,8 @@ upstream caveats are in `../AGENTS.md` §5.4.
 |---|---|---|
 | `presetAyahProgress/syncProgress` | token | Batched monotonic merge; returns `{ received, inserted, merged }` |
 | `presetAyahProgress/getPresetParts` | token | Coalesced ayah **ranges** actually covered + sample ayahs |
+| `presetAyahProgress/pullProgress` | token | Keyset-paged ledger pull for one preset (`afterGlobalAyah`, `limit` default 500, max 1000) so a device can rebuild its coverage after sign-in/reinstall; archived presets remain pullable |
+| `presetAyahProgress/getMyStatistics` | token | Whole-Quran repeat-tier aggregate (covered/repeated/plays/buckets/surahs/juz/presets/topRepeated/khatms) matching the Android statistics page (`PresetStatisticsCalculator`) |
 
 **Idempotency contract:** a device resends its queue whenever a response is lost, so duplicates are
 the normal case. Every sync act matches existing `clientId`s within the user and skips/merges them;
@@ -525,8 +529,8 @@ See the plan for the ordered, checkable list. Headlines:
 |---|---|
 | `../AGENTS.md` | sector rules / conventions |
 | `docs/summary.md` | this file — orientation & ground truth |
-| `docs/plans/NN-*.md` | roadmap **and** progress record — update after every small task (05 = preset modes & the sound of a history item; 06 = a manual pattern's arrangement and voice — **both planned/implemented per their own status line**) |
-| `docs/prompts/01-*.md` | the original user brief(s) — the "why" |
+| `docs/plans/NN-*.md` | roadmap **and** progress record — update after every small task (05 = preset modes & the sound of a history item; 06 = a manual pattern's arrangement and voice — **both planned/implemented per their own status line**; 08 = guest catalogue access; 09 = preset statistics: ledger pull + whole-Quran aggregate — **implemented 2026-12-26**) |
+| `docs/prompts/01-*.md`, `docs/prompts/09-preset-statistics.md` | the original user brief(s) — the "why" (09 = preset statistics: ledger pull + whole-Quran aggregate) |
 | `../../AGENTS.md` | root product invariants |
 | `../../docs/ROADMAP.md` | cross-sector phased plan |
 
